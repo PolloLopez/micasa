@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.106.0] - 2026-11-29
+### Agregado
+- **Avance y firmeza siempre a la vista** (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en
+  un rincón"). Un cartelito fijo (abajo a la derecha en la compu; en el celular, abajo a la izquierda, arriba de las
+  pestañas), en cualquier pestaña: "🔩 Hierro 39 %" (la estructura de hierro puesta, con su barrita) y el semáforo de la
+  firmeza ("🔴 floja 579 mm", la peor dirección del viento). Tocar cada uno lleva a Obra → Armado o a Paredes → ¿Qué tan
+  firme queda?; ◂ lo achica a los dos íconos (se recuerda). `componentes/IndicadorObra.jsx`.
+
 ## [1.105.0] - 2026-11-29
 ### Arreglado
 - **Los jabalcones no se veían en el 3D** (Leandro: "tampoco veo que aparezcan los jabalcones"): entraban al presupuesto,

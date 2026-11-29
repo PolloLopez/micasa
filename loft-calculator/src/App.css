@@ -1212,3 +1212,15 @@ option { background: var(--tarjeta); color: var(--texto); }
 .muestra-osb { display: inline-block; width: 0.9em; height: 0.9em; margin: 0 0.2em; vertical-align: middle; background: #fde68a; border: 1px solid #92400e; }
 .muestra-osb.entera { background: #bbf7d0; }
 .muestra-osb.recorte { background: #fdba74; }
+/* v1.106: avance y firmeza siempre a la vista (abajo a la izquierda; en el celular, arriba de la barra de pestañas). */
+.indicador-obra { position: fixed; right: 14px; bottom: 10px; /* en la compu, abajo a la derecha (a la izquierda está "Capas" del 3D) */ z-index: 40; display: flex; align-items: center; gap: 4px;
+  padding: 4px 6px; border-radius: 10px; background: rgba(15, 23, 42, 0.92); border: 1px solid var(--borde, #334155);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); font-size: 0.8rem; color: #e2e8f0; }
+.indicador-obra .dato-indicador { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; color: inherit;
+  padding: 3px 6px; border-radius: 6px; cursor: pointer; font-size: inherit; min-height: 32px; }
+.indicador-obra .dato-indicador:hover { background: rgba(148, 163, 184, 0.15); }
+.indicador-obra small { color: #94a3b8; }
+.indicador-obra .barrita { display: inline-block; width: 46px; height: 6px; border-radius: 3px; background: #334155; overflow: hidden; }
+.indicador-obra .barrita > span { display: block; height: 100%; background: #22c55e; }
+.indicador-obra .btn-plegar-indicador { background: none; border: none; color: #94a3b8; cursor: pointer; padding: 2px 4px; min-height: 32px; }
+@media (max-width: 1000px) { .indicador-obra { bottom: 74px; left: 6px; right: auto; } }

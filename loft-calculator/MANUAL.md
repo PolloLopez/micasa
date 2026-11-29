@@ -45,6 +45,9 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Avance y firmeza en el rincón** (v1.106): abajo (a la derecha en la compu) se ve siempre "🔩 Hierro N %" y el semáforo de
+la firmeza. Tocalos para ir al Armado o a "¿Qué tan firme queda?"; ◂ los achica.
+
 **Diagonales largas** (v1.105): en Paredes → la pared → "Jabalcones y diagonales", "Larga ←" o "Larga →" en una columna pone
 una diagonal de lo alto de la columna al piso (hasta la columna de al lado, o a la distancia que pongas en "¿Qué tan firme
 queda?"). "Diagonales largas en las 2 esquinas" las pone en las puntas de la pared.

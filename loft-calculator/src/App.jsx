@@ -64,6 +64,7 @@ import { rigidezDeLaObra } from './motor/rigidez.js';
 import { medidasJabalcon } from './motor/jabalcones.js';
 import JabalconesDePared from './componentes/JabalconesDePared.jsx';
 import PanelRigidez from './componentes/PanelRigidez.jsx';
+import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
 import { partesAFuturo, cambiosParteAFuturo, asignacionesConFuturo, subtotalAFuturo, materialesSinPrecio, resumenDelTotal, montoDeObraCivilAFuturo } from './motor/totalDeLaObra.js';
@@ -128,7 +129,7 @@ const VERSION_APP = typeof __VERSION_APP__ === 'string' ? __VERSION_APP__ : '';
 import Tarjeta from './componentes/Tarjeta.jsx';
 import NotaPlegable from './componentes/NotaPlegable.jsx';
 import PanelArmado from './componentes/PanelArmado.jsx';
-import { marcarPiezas, errorDeMedidaReal, porcentajeDeHierros } from './motor/armado.js'; // v1.83: armado en obra
+import { marcarPiezas, errorDeMedidaReal, porcentajeDeHierros, resumenDeArmado } from './motor/armado.js'; // v1.83: armado en obra
 
 // --- Validadores para descartar datos viejos de localStorage ---
 const paramsGuardadosValidos = (p) =>
@@ -284,6 +285,11 @@ export default function App() {
   // v1.33: con el catálogo, las piezas que se cruzan se cortan contra la que queda entera (uniones).
   const estructura = useMemo(() => generarEstructura(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
   const piezasDeLaEstructura = useMemo(() => listarPiezas(estructura), [estructura]); // v1.60: para las piezas editadas
+  // v1.106: el % de la estructura de hierro puesta (metros), para el indicador del rincón.
+  const avanceDeLaEstructura = useMemo(() => {
+    const r = resumenDeArmado(piezasDeLaEstructura, params.avancePiezas ?? {});
+    return { porcentaje: porcentajeDeHierros(piezasDeLaEstructura, params.avancePiezas ?? {}), instaladas: r.instaladas, total: r.total };
+  }, [piezasDeLaEstructura, params.avancePiezas]);
   // v1.63: para cada abertura, cuánto correrla para que caiga en las juntas de los paneles (y cuánto se ahorra).
   const sugerenciasPaneles = useMemo(() => sugerenciasDeAberturas(estructura, aberturasValidas, catalogo), [estructura, aberturasValidas, catalogo]);
   const esGrada = params.tipoProyecto === 'grada'; // proyecto de grada: otra pantalla de datos
@@ -1505,6 +1511,12 @@ export default function App() {
         <div className="columna-panel">
           {/* Pestañas (v1.18): una sección a la vez. En el celular la barra va fija abajo, con "3D". */}
           <BarraPestanas pestanas={pestanas} activa={vistaMovil === '3d' ? '3d' : pestanaActiva} onElegir={elegirPestana} />
+          {/* v1.106 (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en un rincón"). */}
+          {esConstruccion && (
+            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez}
+              onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+              onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }} />
+          )}
 
           <section id="pestana-estructura" role="tabpanel" aria-labelledby="boton-estructura"
             className={`pestana${pestanaActiva === 'estructura' ? '' : ' oculta'}`}>
