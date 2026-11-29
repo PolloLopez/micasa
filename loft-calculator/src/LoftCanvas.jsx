@@ -39,7 +39,7 @@ import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
 import { FORMAS_DE_UNION } from './motor/armado.js';
 import CampoNumero from './componentes/CampoNumero.jsx';
-import { resumenDeArmado } from './motor/armado.js';
+import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
 import { FilaAbertura } from './componentes/AberturasDePared.jsx';
 import { juntasDePano, pedazosDePared, encimadosDePano, tiraDeCadaPedazo, destinosDeTiras, cambiarTiraManual } from './motor/revestimientos.js';
 import { panosDeLaPared, panosDelTecho, panoEn, tramosConPanel } from './motor/tramosPanel.js'; // v1.96
@@ -1437,8 +1437,11 @@ export default function LoftCanvas({
   // v1.83 (Leandro: "marcar qué fierros fueron ya instalados"): el color de cada pieza dice si ya está puesta.
   const [verAvance, setVerAvance] = useState(false);
   const avancePiezas = params.avancePiezas ?? {};
-  const resumenAvance = useMemo(() => (verAvance && estructura ? resumenDeArmado(listarPiezas(estructura), avancePiezas) : null),
-    [verAvance, estructura, avancePiezas]);
+  // v1.107 (Leandro: "la leyenda del avance no se actualiza como el indicador"): daba el % de PIEZAS (con madera, mesadas y
+  // tabiques) y el indicador el % de METROS de hierro. Ahora los dos dicen el mismo: el de la estructura de hierro.
+  const resumenAvance = useMemo(() => (verAvance && estructura ? {
+    ...resumenDeArmado(listarPiezas(estructura), avancePiezas), porcentajeHierro: porcentajeDeHierros(listarPiezas(estructura), avancePiezas),
+  } : null), [verAvance, estructura, avancePiezas]);
   const [verAyudaVisor, setVerAyudaVisor] = useState(false); // v1.63: la ayuda de cómo moverse, con "?"
   const capasVista = useMemo(() => {
     const base = realista
@@ -2540,8 +2543,8 @@ export default function LoftCanvas({
       {/* v1.83: con "Avance", cuánto está puesto. */}
       {resumenAvance && (
         <div className="leyenda-encimado leyenda-avance" role="status">
-          <span style={{ color: '#4ade80' }}>■</span> Puestas <strong>{resumenAvance.instaladas} de {resumenAvance.total}</strong> piezas
-          ({resumenAvance.porcentaje} %) · {resumenAvance.metrosInstalados.toFixed(0)} de {resumenAvance.metros.toFixed(0)} m<br />
+          <span style={{ color: '#4ade80' }}>■</span> Estructura de hierro: <strong>{resumenAvance.porcentajeHierro} %</strong> puesta
+          ({resumenAvance.instaladas} de {resumenAvance.total} piezas)<br />
           <span style={{ color: '#94a3b8' }}>■</span> Falta · {resumenAvance.verificadas} con la medida verificada<br />
           <small>Tocá una pieza para marcarla.</small>
         </div>

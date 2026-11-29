@@ -40,7 +40,11 @@ export const FACTOR_UNION = 6; // 6·E·I/h³: entre articulada arriba (3) y emp
 export const VIENTO_INICIAL = 1; // kN/m² (≈ viento fuerte de la zona sobre una casa baja; editable)
 export const LIMITE_FIRME = 500; // alto / 500
 export const LIMITE_ACEPTABLE = 300; // alto / 300
-const VERTICALES = new Set(['columna', 'montante']);
+// v1.107 (Leandro: "…incluyendo paneles y demás perfiles"): cuenta toda vertical de la pared que vaya de piso a solera
+// (columnas, montantes, jambas largas, piezas agregadas), no solo columnas y montantes. Las diagonales van aparte.
+const NO_VERTICALES = new Set(['jabalcon', 'diagonal', 'riostra']);
+// v1.107: los paneles atornillados también traban (aproximado y conservador): N/mm por metro de pared sin aberturas.
+export const PANELES_POR_METRO_INICIAL = 300;
 const idBase = (id) => String(id).split('~')[0];
 
 /**
@@ -91,7 +95,7 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0 }
   const sinDatos = new Set();
   // Las verticales enteras (sus tramos cortados en los cruces, juntos).
   const verticales = new Map();
-  deLaPared.filter((p) => VERTICALES.has(p.tipo) && esVertical(p)).forEach((p) => {
+  deLaPared.filter((p) => !NO_VERTICALES.has(p.tipo) && esVertical(p)).forEach((p) => {
     const id = idBase(p.id);
     const v = verticales.get(id) ?? { id, x: p.desde[0], z: p.desde[2], abajo: Infinity, arriba: -Infinity, pieza: p, tipo: p.tipo };
     v.abajo = Math.min(v.abajo, p.desde[1], p.hasta[1]);
@@ -147,21 +151,40 @@ export function estadoDelMovimiento(desplazamiento, alto) {
   return 'floja';
 }
 
+/** Lo puesto en obra (Obra → Armado): la pieza o la entera de la que es tramo. */
+const estaPuesta = (avance, p) => Boolean(avance?.[p.id]?.instalada || avance?.[idBase(p.id)]?.instalada);
+
+/** Cuánto aportan los paneles de una pared: N/mm por metro de pared sin aberturas (dos caras = el doble). */
+function rigidezDePaneles(pared, porMetro) {
+  if (!(porMetro > 0) || !pared.panel) return 0;
+  const aberturas = (pared.huecos ?? []).reduce((a, h) => a + Math.max(0, h.hasta - h.desde), 0);
+  return porMetro * Math.max(0, pared.largo - aberturas) * (pared.panelInterior ? 2 : 1);
+}
+
 /**
  * El semáforo de cada pared y el total en las dos direcciones del viento.
  * @param estructura la generada (paredes con largo y alturas)
  * @param piezas     listarPiezas(estructura)
  * @param catalogo   el resuelto (con la lista de perfiles y sus medidas)
  * @param viento     kN/m²
+ * @param opciones   v1.107: { avance } solo lo puesto en obra (cómo está HOY); { panelesPorMetro } contar los paneles
+ * @returns { viento, paredes, direcciones, peor } — cada pared y dirección con `firmeza`: % de la rigidez que hace falta
+ *   para quedar en el límite (alto/300): 100 % = justo; 200 % = el doble de lo necesario.
  */
-export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_INICIAL) {
+export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_INICIAL, { avance = null, panelesPorMetro = 0 } = {}) {
   const paredes = Object.fromEntries((estructura.paredes ?? []).map((p) => [p.lado, p]));
   if (!LADOS.every((l) => paredes[l])) return null;
+  const usadas = avance ? piezas.filter((p) => estaPuesta(avance, p)) : piezas;
   const alto = (l) => (paredes[l].alturas[0] + paredes[l].alturas[1]) / 2;
   const pa = viento / 1000; // N/mm² (1 kN/m² = 0,001 N/mm²)
   // Viento contra una cara (A o B): la mitad de la fuerza llega arriba y la toman las dos paredes perpendiculares.
   const fuerzaArriba = (cara) => (pa * paredes[cara].largo * 1000 * alto(cara) * 1000) / 2; // N
-  const r = Object.fromEntries(LADOS.map((l) => [l, rigidezDePared(l, piezas, catalogo)]));
+  const r = Object.fromEntries(LADOS.map((l) => {
+    const x = rigidezDePared(l, usadas, catalogo);
+    const kPaneles = rigidezDePaneles(paredes[l], panelesPorMetro);
+    return [l, { ...x, kPaneles, k: x.k + kPaneles }];
+  }));
+  const firmezaDe = (k, F, h) => (F > 0 ? Math.round((100 * k) / (F / ((h * 1000) / LIMITE_ACEPTABLE))) : 100);
   const direcciones = [
     { clave: 'frente', cara: 'A', resisten: ['B', 'D'] },
     { clave: 'costado', cara: 'B', resisten: ['A', 'C'] },
@@ -170,7 +193,7 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
     const k = d.resisten.reduce((a, l) => a + r[l].k, 0);
     const h = Math.max(...d.resisten.map(alto));
     const desplazamiento = k > 0 ? F / k : Infinity;
-    return { ...d, fuerza: F, k, desplazamiento, alto: h, estado: estadoDelMovimiento(desplazamiento, h) };
+    return { ...d, fuerza: F, k, desplazamiento, alto: h, estado: estadoDelMovimiento(desplazamiento, h), firmeza: firmezaDe(k, F, h) };
   });
   const porPared = LADOS.map((l) => {
     const d = direcciones.find((x) => x.resisten.includes(l));
@@ -178,10 +201,13 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
     const h = alto(l);
     const desplazamiento = r[l].k > 0 ? F / r[l].k : Infinity;
     // ¿Y con jabalcones abajo y arriba en todas sus columnas? (para saber qué se gana)
-    const conJabalcones = rigidezDePared(l, piezas, catalogo, { jabalconesEnTodas: 0.9 });
-    const desplazamientoConJabalcones = conJabalcones.k > 0 ? F / conJabalcones.k : Infinity;
+    const conJabalcones = rigidezDePared(l, usadas, catalogo, { jabalconesEnTodas: 0.9 });
+    const kCon = conJabalcones.k + r[l].kPaneles;
+    const desplazamientoConJabalcones = kCon > 0 ? F / kCon : Infinity;
     return { ...r[l], fuerza: F, alto: h, desplazamiento, limite: (h * 1000) / LIMITE_ACEPTABLE, estado: estadoDelMovimiento(desplazamiento, h),
-      desplazamientoConJabalcones, estadoConJabalcones: estadoDelMovimiento(desplazamientoConJabalcones, h), direccion: d.clave };
+      firmeza: firmezaDe(r[l].k, F, h), desplazamientoConJabalcones, estadoConJabalcones: estadoDelMovimiento(desplazamientoConJabalcones, h), direccion: d.clave };
   });
-  return { viento, paredes: porPared, direcciones };
+  const ORDEN = { firme: 0, aceptable: 1, floja: 2 };
+  const peor = [...direcciones].sort((a, b) => ORDEN[b.estado] - ORDEN[a.estado] || a.firmeza - b.firmeza)[0];
+  return { viento, paredes: porPared, direcciones, peor };
 }

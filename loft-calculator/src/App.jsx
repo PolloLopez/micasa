@@ -9,7 +9,7 @@
 // válidos. Un valor inválido se muestra en el campo pero no se guarda.
 // ==========================================================
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import TramosPanel from './componentes/TramosPanel.jsx'; // v1.96
 import LoftCanvas from './LoftCanvas.jsx';
 import { ContextoFoco, focoDe } from './componentes/contextoFoco.js';
@@ -60,7 +60,8 @@ import PanelCompras from './componentes/PanelCompras.jsx';
 import { resumenDeCompras } from './motor/compras.js';
 import { filasDeLaLista, informeDeCompras } from './motor/listaCompras.js';
 import { usoDePerfiles } from './motor/usoDePerfiles.js';
-import { rigidezDeLaObra } from './motor/rigidez.js';
+import { rigidezDeLaObra, PANELES_POR_METRO_INICIAL } from './motor/rigidez.js';
+import { sugerenciasDeFirmeza } from './motor/sugerenciasFirmeza.js';
 import { medidasJabalcon } from './motor/jabalcones.js';
 import JabalconesDePared from './componentes/JabalconesDePared.jsx';
 import PanelRigidez from './componentes/PanelRigidez.jsx';
@@ -471,6 +472,17 @@ export default function App() {
   // v1.103: qué tan firme queda cada pared con viento fuerte (columnas, cruces y jabalcones; orientativo).
   const rigidez = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1) : null),
     [esConstruccion, estructura, catalogoResuelto, params.viento]);
+  // v1.107 (Leandro: "tener en cuenta lo que falta instalar, qué firmeza quedaría con paneles y demás perfiles"):
+  // hoy (solo lo puesto en obra) y terminada con los paneles atornillados (aproximado).
+  const rigidezHoy = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1, { avance: params.avancePiezas ?? {} }) : null),
+    [esConstruccion, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
+  const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1, { panelesPorMetro: PANELES_POR_METRO_INICIAL }) : null),
+    [esConstruccion, estructura, catalogoResuelto, params.viento]);
+  // Las sugerencias: se calculan al abrir el panel (regeneran la obra con cada refuerzo).
+  const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
+    const e = generarEstructura(variante, aberturasValidas, catalogo);
+    return rigidezDeLaObra(e, listarPiezas(e), catalogoResuelto, params.viento ?? 1);
+  }, (lado) => columnasDePared(paramsObra, lado).length), [paramsObra, rigidez, aberturasValidas, catalogo, catalogoResuelto, params.viento]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;
@@ -1513,7 +1525,8 @@ export default function App() {
           <BarraPestanas pestanas={pestanas} activa={vistaMovil === '3d' ? '3d' : pestanaActiva} onElegir={elegirPestana} />
           {/* v1.106 (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en un rincón"). */}
           {esConstruccion && (
-            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez}
+            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles}
+              calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => cambiarVarios(cambios)} nombreDe={(l) => nombreDePared(l, params)}
               onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
               onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }} />
           )}

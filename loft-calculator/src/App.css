@@ -1224,3 +1224,11 @@ option { background: var(--tarjeta); color: var(--texto); }
 .indicador-obra .barrita > span { display: block; height: 100%; background: #22c55e; }
 .indicador-obra .btn-plegar-indicador { background: none; border: none; color: #94a3b8; cursor: pointer; padding: 2px 4px; min-height: 32px; }
 @media (max-width: 1000px) { .indicador-obra { bottom: 74px; left: 6px; right: auto; } }
+/* v1.107: el panel del indicador (firmeza hoy / terminada / con paneles y sugerencias). */
+.panel-indicador { position: absolute; bottom: calc(100% + 6px); right: 0; width: min(460px, calc(100vw - 24px)); max-height: 70vh; overflow: auto;
+  padding: 0.6rem 0.7rem; border-radius: 10px; background: #0f172a; border: 1px solid var(--borde, #334155); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
+.titulo-panel-indicador { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
+.tabla-escenarios { width: 100%; margin: 0.3rem 0; }
+.sugerencias-firmeza { padding-left: 1rem; margin: 0.3rem 0; }
+.sugerencias-firmeza li { margin: 0.25rem 0; }
+@media (max-width: 1000px) { .panel-indicador { right: auto; left: 0; } }

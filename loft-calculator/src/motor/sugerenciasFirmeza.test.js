@@ -1,0 +1,53 @@
+// Tests v1.107: firmeza hoy / terminada / con paneles y sugerencias para mejorar. Correr con: npm test
+import { describe, it, expect } from 'vitest';
+import { sugerenciasDeFirmeza } from './sugerenciasFirmeza.js';
+import { rigidezDeLaObra } from './rigidez.js';
+import { generarEstructura, listarPiezas, columnasDePared } from './estructura.js';
+import { CATALOGO_INICIAL } from './presupuesto.js';
+import { resolverCatalogo } from './perfiles.js';
+import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
+
+const cat = resolverCatalogo(CATALOGO_INICIAL);
+const rig = (params, opciones) => { const e = generarEstructura(params, ABERTURAS_INICIALES, CATALOGO_INICIAL); return rigidezDeLaObra(e, listarPiezas(e), cat, 1, opciones); };
+
+describe('v1.107: firmeza en % y escenarios', () => {
+  it('firmeza: % de lo que hace falta para el límite (100 % = justo en alto/300)', () => {
+    const r = rig(P);
+    r.paredes.forEach((p) => {
+      const kNecesaria = p.fuerza / p.limite;
+      expect(p.firmeza).toBe(Math.round((100 * p.k) / kNecesaria));
+    });
+    expect(r.peor).toBeDefined();
+  });
+  it('hoy (solo lo puesto) es menos firme que terminada, y con paneles más', () => {
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const piezas = listarPiezas(e);
+    const mitad = Object.fromEntries(piezas.filter((_, i) => i % 2 === 0).map((p) => [p.id, { instalada: true }]));
+    const hoy = rigidezDeLaObra(e, piezas, cat, 1, { avance: mitad });
+    const terminada = rigidezDeLaObra(e, piezas, cat, 1);
+    const conPaneles = rigidezDeLaObra(e, piezas, cat, 1, { panelesPorMetro: 300 });
+    expect(hoy.direcciones[0].k).toBeLessThan(terminada.direcciones[0].k);
+    expect(conPaneles.direcciones[0].k).toBeGreaterThan(terminada.direcciones[0].k);
+    const b = conPaneles.paredes.find((p) => p.lado === 'B');
+    expect(b.kPaneles).toBeCloseTo(300 * e.paredes.find((p) => p.lado === 'B').largo * 1, 3); // sin aberturas ni interior
+  });
+});
+
+describe('v1.107: sugerencias (Leandro: "mostrar las sugerencias para mejorar")', () => {
+  it('a cada pared floja le propone refuerzos que la mejoran, el mejor primero, con los cambios para aplicar', () => {
+    const r = rig(P);
+    const s = sugerenciasDeFirmeza(P, r, (p) => rig(p), (lado) => columnasDePared(P, lado).length);
+    expect(s.length).toBeGreaterThan(0);
+    s.forEach((x) => {
+      expect(x.opciones.length).toBeGreaterThan(0);
+      expect(x.opciones[0].firmeza).toBeGreaterThan(x.firmeza);
+      expect(x.opciones[0].cambios[0][0]).toMatch(new RegExp(`^paredes\\.${x.lado}\\.`));
+    });
+    // las diagonales largas dejan firme un costado
+    const b = s.find((x) => x.lado === 'B');
+    expect(b.opciones.find((o) => o.clave === 'largas')?.estado).toBe('firme');
+  });
+  it('sin paredes flojas, nada que sugerir', () => {
+    expect(sugerenciasDeFirmeza(P, null, () => null, () => 2)).toEqual([]);
+  });
+});

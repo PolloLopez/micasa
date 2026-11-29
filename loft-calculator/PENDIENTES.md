@@ -38,6 +38,9 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
 - 🟢 [ ] Código: App.jsx (≈2.000 líneas) y LoftCanvas.jsx (≈2.900) — partir por tema; 6 avisos del lint.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. 🔴 El avance (piezas puestas) se guarda por id, y el id depende de la posición: con el archivo del 25/11 (ancho 4,80)
+   las 4 columnas marcadas (en 4,50) no matchean. Pasar las marcas al cambiar medidas o avisar las huérfanas.
+0. 🟡 Rigidez: los 300 N/mm por metro de los paneles, editable (y distinto por tipo de revestimiento).
 0. 🟡 Test: todo tipo de pieza que genera la estructura tiene estilo en el 3D (así se coló que los jabalcones no se
    dibujaban, v1.103 → v1.105).
 0. 🟡 Rigidez: opción para contar los paneles/chapa atornillados (hoy no cuentan y todo da 🔴 sin cruces); probar una cruz

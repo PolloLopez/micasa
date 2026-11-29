@@ -45,6 +45,9 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Cómo va la obra** (v1.107): tocá el cartelito del rincón: la firmeza **hoy** (con lo puesto), **terminada** y **con
+paneles**, en % de lo necesario, y para cada pared floja qué sumar (diagonales, jabalcones, cruces) con **Aplicar**.
+
 **Avance y firmeza en el rincón** (v1.106): abajo (a la derecha en la compu) se ve siempre "🔩 Hierro N %" y el semáforo de
 la firmeza. Tocalos para ir al Armado o a "¿Qué tan firme queda?"; ◂ los achica.
 

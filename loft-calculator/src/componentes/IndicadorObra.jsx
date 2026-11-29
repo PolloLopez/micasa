@@ -2,43 +2,103 @@
 // IndicadorObra (v1.106): firmeza y avance siempre a la vista, en un rincón
 // ----------------------------------------------------------
 // Pedido de Leandro (29/11): "la firmeza y el avance de obra deberían verse
-// permanentemente en un rincón". Un cartelito fijo abajo a la derecha
-// (en el celular, abajo a la izquierda, arriba de la barra de pestañas), en cualquier pestaña:
+// permanentemente en un rincón". Un cartelito fijo abajo a la derecha (en el
+// celular, abajo a la izquierda, arriba de las pestañas), en cualquier pestaña:
 //   🔩 la estructura de hierro puesta (% de los metros, de Obra → Armado);
-//   🟢/🟡/🔴 la firmeza (la peor de las dos direcciones del viento, ver
-//      rigidez.js).
-// Tocar cada dato lleva a su pantalla; ▾ lo achica a los dos íconos.
+//   🟢/🟡/🔴 la firmeza de la obra terminada (la peor dirección del viento).
+// v1.107 (Leandro: "al hacer clic debe mostrar las sugerencias para mejorar;
+// tener en cuenta lo que falta instalar, qué firmeza quedaría con paneles y
+// demás perfiles"): al tocarlo se abre un panel con la firmeza HOY (con lo
+// puesto), TERMINADA (todo lo cargado) y CON PANELES (aproximado), en % de lo
+// necesario, y las sugerencias para cada pared floja, con "Aplicar".
 // ==========================================================
 
+import { useMemo, useState } from 'react';
 import { useEstadoGuardado } from '../hooks/useEstadoGuardado.js';
 
 const SEMAFORO = { firme: '🟢', aceptable: '🟡', floja: '🔴' };
 const TEXTO = { firme: 'firme', aceptable: 'aceptable', floja: 'floja' };
-const ORDEN = { firme: 0, aceptable: 1, floja: 2 };
 const mm = (n) => (Number.isFinite(n) ? `${n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n)} mm` : '—');
+const pct = (n) => `${n > 999 ? '+999' : n} %`;
+
+/** Una fila de escenario: cómo queda la peor dirección. */
+function Escenario({ titulo, detalle, r }) {
+  if (!r) return null;
+  return (
+    <tr>
+      <td>{titulo}<br /><small>{detalle}</small></td>
+      <td className="num">{SEMAFORO[r.peor.estado]} <strong>{pct(r.peor.firmeza)}</strong><br /><small>{mm(r.peor.desplazamiento)}</small></td>
+    </tr>
+  );
+}
 
 /**
- * @param avance   { porcentaje, instaladas, total } de la estructura de hierro (resumenDeArmado), o null
- * @param rigidez  rigidezDeLaObra(…) o null (grada, montaje)
+ * @param avance        { porcentaje, instaladas, total } de la estructura de hierro, o null
+ * @param rigidez       la de la obra terminada (todo lo cargado, sin paneles)
+ * @param rigidezHoy    con lo puesto en obra
+ * @param rigidezPaneles terminada y con los paneles (aproximado)
+ * @param calcularSugerencias () => sugerenciasDeFirmeza(…) (se calcula al abrir: regenera la obra con cada refuerzo)
+ * @param onAplicar     (cambios) => void
  */
-export default function IndicadorObra({ avance, rigidez, onIrAvance, onIrFirmeza }) {
+export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
+  nombreDe = (l) => l, onIrAvance, onIrFirmeza }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
+  const [abierto, setAbierto] = useState(false);
+  const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
   if (!avance && !rigidez) return null;
-  // La dirección más floja manda (si una se mueve mucho, la casa se mueve).
-  const peor = rigidez ? [...rigidez.direcciones].sort((a, b) => ORDEN[b.estado] - ORDEN[a.estado] || b.desplazamiento - a.desplazamiento)[0] : null;
+  const peor = rigidez?.peor;
   return (
     <aside className={`indicador-obra no-print${chico ? ' chico' : ''}`} aria-label="Avance y firmeza de la obra">
+      {abierto && (
+        <div className="panel-indicador" role="dialog" aria-label="Avance, firmeza y sugerencias">
+          <div className="titulo-panel-indicador"><strong>Cómo va la obra</strong>
+            <button type="button" className="btn-cerrar" onClick={() => setAbierto(false)} aria-label="Cerrar">✕</button></div>
+          {avance && (
+            <p>🔩 Estructura de hierro: <strong>{avance.porcentaje} %</strong> puesta ({avance.instaladas} de {avance.total} piezas).
+              {' '}<button type="button" className="btn-mini" onClick={() => { setAbierto(false); onIrAvance(); }}>Ir al Armado</button></p>
+          )}
+          {rigidez && (<>
+            <table className="tabla-plano tabla-escenarios">
+              <thead><tr><th>Firmeza con viento fuerte</th><th className="num">De lo necesario</th></tr></thead>
+              <tbody>
+                <Escenario titulo="Hoy" detalle="con lo que ya está puesto (Armado)" r={rigidezHoy} />
+                <Escenario titulo="Terminada" detalle="todo lo cargado: columnas, perfiles, cruces, jabalcones y diagonales" r={rigidez} />
+                <Escenario titulo="Terminada con paneles" detalle="además, los paneles atornillados (aproximado)" r={rigidezPaneles} />
+              </tbody>
+            </table>
+            <small className="nota">100 % = justo en el límite usual (se mueve alto/300 arriba). Orientativo: no reemplaza el cálculo de un ingeniero.</small>
+            <h4 className="subtitulo-pared">Para mejorar</h4>
+            {sugerencias.length === 0 && <p>Terminada, todas las paredes quedan 🟢 firmes. Nada que sumar.</p>}
+            <ul className="sugerencias-firmeza">
+              {sugerencias.map((s) => (
+                <li key={s.lado}>
+                  <strong>{nombreDe(s.lado)}</strong> {SEMAFORO[s.estado]} {pct(s.firmeza)} ({mm(s.desplazamiento)})
+                  {s.opciones.length === 0 ? <small> · no encontré un refuerzo que la mejore: revisá sus columnas o una cruz en otro vano</small> : (
+                    <ul>
+                      {s.opciones.slice(0, 2).map((o) => (
+                        <li key={o.clave}>{o.texto} → {SEMAFORO[o.estado]} <strong>{pct(o.firmeza)}</strong> ({mm(o.desplazamiento)})
+                          {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button></li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onIrFirmeza(); }}>Ver el detalle por pared</button>
+          </>)}
+        </div>
+      )}
       {avance && (
-        <button type="button" className="dato-indicador" onClick={onIrAvance}
-          title={`Estructura de hierro: ${avance.instaladas} de ${avance.total} piezas puestas (Obra → Armado)`}>
+        <button type="button" className="dato-indicador" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
+          title={`Estructura de hierro: ${avance.instaladas} de ${avance.total} piezas puestas. Tocá para ver la firmeza y qué mejorar`}>
           🔩{!chico && <> Hierro <strong>{avance.porcentaje} %</strong></>}
           {!chico && <span className="barrita"><span style={{ width: `${avance.porcentaje}%` }} /></span>}
         </button>
       )}
       {peor && (
-        <button type="button" className="dato-indicador" onClick={onIrFirmeza}
-          title={`Con viento fuerte se movería ${mm(peor.desplazamiento)} arriba (límite ${mm((peor.alto * 1000) / 300)}). Orientativo: no cuenta los paneles. Paredes → ¿Qué tan firme queda?`}>
-          {SEMAFORO[peor.estado]}{!chico && <> <strong>{TEXTO[peor.estado]}</strong> <small>{mm(peor.desplazamiento)}</small></>}
+        <button type="button" className="dato-indicador" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
+          title={`Terminada, con viento fuerte se movería ${mm(peor.desplazamiento)} arriba (${pct(peor.firmeza)} de lo necesario). Tocá para ver qué mejorar`}>
+          {SEMAFORO[peor.estado]}{!chico && <> <strong>{TEXTO[peor.estado]}</strong> <small>{pct(peor.firmeza)}</small></>}
         </button>
       )}
       <button type="button" className="btn-plegar-indicador" onClick={() => setChico(!chico)}

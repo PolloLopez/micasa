@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.107.0] - 2026-11-29
+### Agregado
+- **Tocar el indicador muestra cómo va la obra y qué mejorar** (Leandro: "al hacer clic debe mostrar las sugerencias
+  para mejorar; tener en cuenta lo que falta instalar, qué firmeza quedaría incluyendo paneles y demás perfiles"):
+  - la firmeza en **% de lo necesario** (100 % = justo en el límite alto/300) en tres momentos: **hoy** (solo lo marcado
+    como puesto en el Armado), **terminada** (todo lo cargado) y **terminada con paneles** (atornillados, aproximado:
+    300 N/mm por metro de pared sin aberturas, el doble con revestimiento interior);
+  - para cada pared que no queda 🟢, los refuerzos que la mejoran y cuánto quedaría (diagonales largas en las esquinas,
+    jabalcones abajo y arriba, riostras en cruz), con **Aplicar**. `motor/sugerenciasFirmeza.js`.
+- La rigidez cuenta **toda vertical de piso a solera** de la pared (jambas largas, piezas agregadas…), no solo columnas
+  y montantes.
+### Arreglado
+- **La leyenda del Avance del 3D no coincidía con el indicador**: decía el % de piezas (con madera, mesadas y tabiques) y
+  el indicador el % de metros de hierro. Ahora las dos dicen "Estructura de hierro: N % puesta".
+
 ## [1.106.0] - 2026-11-29
 ### Agregado
 - **Avance y firmeza siempre a la vista** (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en
