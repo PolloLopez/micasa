@@ -93,7 +93,7 @@ function CotasVerticales({ alturas, x, alto }) {
  * @param soloContorno v1.60 (para el proveedor de paneles): sin la estructura ni sus cotas; quedan el contorno, las
  *        aberturas que se cortan (las "a futuro" no: la pared va entera) y las cotas de cada abertura.
  */
-function DibujoPared({ vista, soloContorno = false, codigos = null }) {
+function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida = null }) {
   const [h1, h2] = vista.alturas;
   const alto = Math.max(h1, h2);
   const margenIzq = 1.1;
@@ -157,6 +157,16 @@ function DibujoPared({ vista, soloContorno = false, codigos = null }) {
           ))}
         </g>
       ))}
+      {/* v1.103 (Leandro: "no muestra bien cuál es el seleccionado… en los planos"): la tira tocada en el 3D, marcada. */}
+      {tiraElegida && tiraElegida.cara !== 'interior' && (tiraElegida.lado === vista.lado || (vista.esTecho && tiraElegida.lado === 'techo'))
+        && (vista.panelesTramos ?? (vista.paneles ? [vista.paneles] : [])).flatMap((pn) => (pn.tiras ?? [])
+          .filter((t) => tiraElegida.x >= (pn.offsetX ?? 0) + t.x0 - 1e-6 && tiraElegida.x <= (pn.offsetX ?? 0) + t.x0 + t.ancho + 1e-6)
+          .map((t) => (
+            <g key={`elegida${pn.offsetX ?? 0}-${t.n}`}>
+              <rect className="tira-elegida-plano" x={(pn.offsetX ?? 0) + t.x0} y={y(Math.max(pn.pano.h1, pn.pano.h2))} width={t.ancho} height={Math.max(pn.pano.h1, pn.pano.h2)} />
+              <text className="texto-tira-elegida" x={(pn.offsetX ?? 0) + t.x0 + t.ancho / 2} y={y(0) - 0.15} fontSize={TEXTO * 0.6} textAnchor="middle">la del 3D</text>
+            </g>
+          ))).slice(0, 1)}
       {(vista.panelesTramos ?? []).length > 1 && vista.panelesTramos.map((pn) => (
         <g key={`tr${pn.offsetX}`} className="tramo-panel">
           {pn.offsetX > 0 && <line x1={pn.offsetX} y1={y(0)} x2={pn.offsetX} y2={y(Math.max(h1, h2))} className="limite-tramo-panel" />}
@@ -371,7 +381,7 @@ function TablaPiezas({ lista }) {
  * Una pared completa: título, dibujo acotado, piezas, aberturas y revestimiento.
  * La usan la pestaña Planos y las hojas del PDF (v1.28).
  */
-export function PlanoDePared({ vista: v, params, soloContorno = false, codigos = null }) {
+export function PlanoDePared({ vista: v, params, soloContorno = false, codigos = null, tiraElegida = null }) {
   // v1.60: para el proveedor de paneles: solo lo que se corta en el panel (sin piezas ni aberturas a futuro).
   const aberturas = soloContorno ? v.aberturas.filter((a) => !a.futura) : v.aberturas;
   return (
@@ -388,7 +398,7 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
       </h3>
       )}
       {v.esTecho && <p className="nota">Visto desde arriba: abajo en el dibujo, el borde bajo (por donde cae el agua); las tiras van a lo largo del faldón.</p>}
-      <DibujoPared vista={v} soloContorno={soloContorno} codigos={codigos} />
+      <DibujoPared vista={v} soloContorno={soloContorno} codigos={codigos} tiraElegida={tiraElegida} />
       {!soloContorno && <TablaPiezas lista={v.lista} />}
       {aberturas.length > 0 && (
         <div className="table-wrap">
@@ -464,7 +474,7 @@ function tramosSinHuecos(x, alto, huecos = []) {
   return tramos;
 }
 
-export default function Planos({ vistas, params, estructura = null, onExportar, implantacion = null, codigosCorte = null, sinCortesAberturas = false, onSinCortesAberturas = null }) {
+export default function Planos({ vistas, params, estructura = null, onExportar, implantacion = null, codigosCorte = null, sinCortesAberturas = false, onSinCortesAberturas = null, tiraElegida = null }) {
   // v1.60: las paredes como las ve el proveedor de paneles (contorno y aberturas, sin la estructura ni sus medidas).
   const [paraPaneles, setParaPaneles] = useEstadoGuardado('planosParaPaneles', false, (v) => typeof v === 'boolean');
   // v1.68: el código de la hoja de corte en cada pieza (el mismo de Presupuesto → Cortes y del 3D).
@@ -515,10 +525,10 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
         </section>
       )}
       {vistas.paredes.map((v) => (
-        <section key={v.lado} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} /></section>
+        <section key={v.lado} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} tiraElegida={tiraElegida} /></section>
       ))}
       {/* v1.91: para el proveedor de paneles, el techo como un paño más; sin plantas ni instalaciones (son de hierro). */}
-      {paraPaneles && vistas.techo && <section className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno /></section>}
+      {paraPaneles && vistas.techo && <section className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno tiraElegida={tiraElegida} /></section>}
       {!paraPaneles && vistas.plantas.map((p) => (
         <section key={p.nivel} className="card plano"><PlanoDePlanta vista={p} codigos={verCodigos ? codigosCorte : null} /></section>
       ))}

@@ -62,6 +62,7 @@ export const INSUMO = {
   ESCALON: 'escalon',
   PISO_DESCANSO: 'pisoDescanso',
   RIOSTRA: 'riostra', // escalera y grada
+  JABALCON: 'jabalcon', // v1.102.1: diagonales cortas de una columna al piso o a la viga (riostra de esquina)
   // Grada
   GRADA_ZANCA: 'gradaZanca',
   GRADA_PARANTE: 'gradaParante',

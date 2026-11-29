@@ -20,6 +20,7 @@ export const PARED_INICIAL = {
   separacionHorizontales: 0.8, // horizontales (fajas) en altura (eje Y)
   separacionMontantes: 0, // v1.17: montantes (verticales livianos) entre columnas; 0 = sin
   riostras: 'no', // v1.17: riostras en cruz: 'no' | 'extremos' | 'todos'
+  jabalcones: [], // v1.103: [{ columna, donde: 'abajo' | 'arriba', hacia: 'p1' | 'p2' }] (ver jabalcones.js)
   panel: 'panelMuros', // revestimiento exterior: id del tipo (ver TIPOS_PANEL_INICIALES en presupuesto.js)
   panelInterior: '', // revestimiento interior (v1.15): id del tipo, '' = sin
   tramosPanel: [], // v1.96: [{ desde, hasta, panel }] otro panel en una parte de la pared (ver tramosPanel.js)
@@ -39,6 +40,8 @@ export const PARAMS_INICIALES = {
   ancho: 4.5, // lados B y D (eje Z)
   altura: 4.5, // altura del lado bajo del techo
   elevacion: 0.5, // piso sobre el terreno
+  viento: 1, // v1.103: presión de viento (kN/m²) para estimar cuánto se mueve la estructura (ver rigidez.js)
+  jabalcon: { alto: 0.91, horizontal: 0.77 }, // v1.103: medidas de los jabalcones (m): sube por la columna / se aleja de ella
   ladoFrente: 'A',
 
   // Paredes: una configuración por lado

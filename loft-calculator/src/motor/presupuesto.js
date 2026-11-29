@@ -64,6 +64,8 @@ export const CATALOGO_FIJO = [
   { id: INSUMO.PISO_DESCANSO, categoria: 'placa', nombre: 'Piso del descanso', perfil: 'Madera 2"', unidad: 'm²', largoBarra: null, precio: 60000 },
   // Riostras (cruces de San Andrés): escalera y grada
   { id: INSUMO.RIOSTRA, categoria: 'perfil', nombre: 'Riostras en cruz', perfil: 'Ángulo 1 1/4" x 1/8"', unidad: 'barra', largoBarra: 6, precio: 12000 },
+  // v1.103: jabalcones (diagonales cortas de columna a piso o viga); en un proyecto de antes copian el perfil de las columnas.
+  { id: INSUMO.JABALCON, categoria: 'perfil', nombre: 'Jabalcones', perfil: 'Caño estructural 100x100x1.6', unidad: 'barra', largoBarra: 6, precio: 38000 },
   // Grada
   { id: INSUMO.GRADA_ZANCA, categoria: 'perfil', nombre: 'Zancas de grada', perfil: 'Caño estructural 100x50x2.0', unidad: 'barra', largoBarra: 6, precio: 34000 },
   { id: INSUMO.GRADA_PARANTE, categoria: 'perfil', nombre: 'Parantes de grada', perfil: 'Caño estructural 60x60x2.0', unidad: 'barra', largoBarra: 6, precio: 25000 },
@@ -554,6 +556,8 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
   // Riostras de la escalera y de las paredes (v1.17) van al mismo renglón.
   const riostras = [...piezasEsc('riostra'), ...(e.riostrasParedes ?? [])];
   if (riostras.length > 0 || reasignadas.some((p) => p.insumo === INSUMO.RIOSTRA)) items.push(perfil(INSUMO.RIOSTRA, riostras));
+  // v1.103: jabalcones de las paredes (su renglón aparece solo si hay).
+  if ((e.jabalcones ?? []).length > 0 || reasignadas.some((p) => p.insumo === INSUMO.JABALCON)) items.push(perfil(INSUMO.JABALCON, e.jabalcones ?? []));
   const pisadas = escalera?.escalones.length ?? 0;
   items.push(itemSimple(insumo(INSUMO.ESCALON), pisadas,
     pisadas ? `${pisadas} pisadas de ${(escalera.resumen.huella * 100).toFixed(0)} cm` : 'no lleva'));

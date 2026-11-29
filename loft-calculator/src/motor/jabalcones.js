@@ -1,0 +1,88 @@
+// ==========================================================
+// JABALCONES (v1.103)
+// ----------------------------------------------------------
+// Pedido de Leandro (28/11): "en las esquinas estoy poniendo un 80×80 que
+// mide 1,20, llega a 91 cm de altura y queda a 70 y pico en el piso. Debo
+// instalarlos". Eligió: en cada columna que quiera (por pared), abajo
+// (columna → piso) y/o arriba (columna → viga o solera), hacia un lado o el
+// otro.
+//
+// Un jabalcón es una diagonal corta que traba la esquina entre la columna y
+// el piso (o la viga): la columna deja de doblarse en ese tramo, y la pared
+// se mueve mucho menos con el viento (ver rigidez.js).
+//
+// Se guarda por pared: params.paredes[lado].jabalcones = [{ columna, donde, hacia }]
+//   columna: el número de columna de esa pared (0 = la de la punta 1, la de la
+//            izquierda vista desde afuera);
+//   donde:   'abajo' (de la columna al piso) | 'arriba' (de la columna a la viga);
+//   hacia:   'p1' (hacia la punta 1) | 'p2' (hacia la punta 2).
+// Las medidas son de la obra: params.jabalcon = { alto, horizontal } (m): cuánto
+// sube por la columna y cuánto se aleja de ella. De fábrica, las de Leandro
+// (0,91 y 0,77 → 1,19 m de largo).
+// ==========================================================
+
+import { pieza, cm } from './segmentos.js';
+
+export const JABALCON_INICIAL = { alto: 0.91, horizontal: 0.77 };
+export const LIMITES_JABALCON = { alto: { min: 0.2, max: 3 }, horizontal: { min: 0.2, max: 3 } };
+export const DONDES = ['abajo', 'arriba'];
+export const HACIAS = ['p1', 'p2'];
+const MAXIMO = 80;
+
+/** Deja solo los jabalcones válidos y sin repetir (los proyectos de antes: ninguno). */
+export function normalizarJabalcones(lista) {
+  if (!Array.isArray(lista)) return [];
+  const vistos = new Set();
+  return lista.slice(0, MAXIMO).filter((j) => j && Number.isInteger(j.columna) && j.columna >= 0 && j.columna < 100
+    && DONDES.includes(j.donde) && HACIAS.includes(j.hacia))
+    .map((j) => ({ columna: j.columna, donde: j.donde, hacia: j.hacia }))
+    .filter((j) => { const k = claveJabalcon(j); if (vistos.has(k)) return false; vistos.add(k); return true; });
+}
+
+/** Las medidas de la obra (las guardadas si son válidas; si no, las de fábrica). */
+export function medidasJabalcon(j) {
+  const ok = (campo) => Number.isFinite(j?.[campo]) && j[campo] >= LIMITES_JABALCON[campo].min && j[campo] <= LIMITES_JABALCON[campo].max;
+  return { alto: ok('alto') ? j.alto : JABALCON_INICIAL.alto, horizontal: ok('horizontal') ? j.horizontal : JABALCON_INICIAL.horizontal };
+}
+
+export const claveJabalcon = (j) => `${j.columna}:${j.donde}:${j.hacia}`;
+
+/** El largo de cada jabalcón (la diagonal). */
+export const largoJabalcon = (m) => Math.hypot(m.alto, m.horizontal);
+
+/** Pone o saca un jabalcón de la lista de una pared. */
+export function alternarJabalcon(lista = [], j, si) {
+  const sin = lista.filter((x) => claveJabalcon(x) !== claveJabalcon(j));
+  return si ? [...sin, j] : sin;
+}
+
+/**
+ * Las piezas de los jabalcones de todas las paredes.
+ * @param columnasDe  (lado) => distancias de sus columnas desde la punta 1 (m), en orden
+ * @param puntoEn     (lado, d) => [x, z] del punto a d metros de la punta 1
+ * @param altoEn      (lado, d) => alto de la pared ahí (desde el piso)
+ * @param largoDe     (lado) => largo de la pared
+ * @returns piezas { id, tipo: 'jabalcon', grupos: [lado], desde, hasta, largo, columna, donde }
+ */
+export function piezasDeJabalcones(params, lados, { columnasDe, puntoEn, altoEn, largoDe }) {
+  const m = medidasJabalcon(params.jabalcon);
+  const y0 = params.elevacion ?? 0;
+  const piezas = [];
+  lados.forEach((lado) => {
+    const columnas = columnasDe(lado);
+    normalizarJabalcones(params.paredes?.[lado]?.jabalcones).forEach((j) => {
+      const d = columnas[j.columna];
+      if (d === undefined) return; // esa columna ya no está (cambió el largo o la separación)
+      const d2 = d + (j.hacia === 'p2' ? m.horizontal : -m.horizontal);
+      if (d2 < -1e-6 || d2 > largoDe(lado) + 1e-6) return; // se saldría de la pared
+      const [xa, za] = puntoEn(lado, d);
+      const [xb, zb] = puntoEn(lado, d2);
+      const id = `jab:${lado}:${j.columna}:${j.donde}:${j.hacia}`;
+      const p = j.donde === 'abajo'
+        ? pieza(id, 'jabalcon', [lado], [xa, y0 + m.alto, za], [xb, y0, zb])
+        : pieza(id, 'jabalcon', [lado], [xa, y0 + altoEn(lado, d) - m.alto, za], [xb, y0 + altoEn(lado, d2), zb]);
+      piezas.push({ ...p, columna: { lado, d: cm(d) / 100 }, donde: j.donde });
+    });
+  });
+  return piezas;
+}

@@ -45,6 +45,12 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Jabalcones y qué tan firme queda** (v1.103): en Paredes, cada pared tiene **Jabalcones**: tildá en qué columna van,
+abajo (columna → piso) o arriba (columna → viga) y hacia qué lado (← → vistos desde afuera). Arriba de Paredes,
+**"¿Qué tan firme queda?"** dice, con viento fuerte, cuánto se movería arriba cada pared (🟢 firme, 🟡 aceptable, 🔴 floja)
+y cuánto daría con jabalcones en todas sus columnas. Es orientativo: no cuenta los paneles atornillados (que ayudan mucho)
+ni reemplaza a un ingeniero; sirve para ver qué se gana con cada refuerzo. Ahí también se cargan las medidas del jabalcón.
+
 **Revestimiento por capas** (v1.102): en Materiales → Revestimientos, **"+ Sistema por capas: chapa + lana +
 fenólico"** agrega la chapa trapezoidal (por fuera) que "por dentro va con" el fenólico, y sus capas: lana de vidrio,
 membrana, listones de madera y tacos (cada una con cuánto lleva por m²; se cambian). Cargá sus precios y la **mano de

@@ -8,6 +8,7 @@
 // Los campos de cada pared usan la clave "paredes.A.separacionVerticales".
 // ==========================================================
 
+import { LIMITES_JABALCON } from './jabalcones.js';
 import {
   LIMITES, LIMITES_CORTE, LIMITES_PARED, LIMITES_ESCALERA, LIMITES_GRADA, LIMITES_COMPONENTE, LIMITES_MESA, LIMITES_TANQUE, LADOS, ALTURA_PISO_2, CAMPOS_PERFIL_PARED } from './constantes.js';
 import { calcularEscalones, DESCANSOS_POR_FORMA } from './escalera.js';
@@ -88,6 +89,9 @@ export function validarParametros(params) {
   };
 
   Object.entries(LIMITES).forEach(([campo, limites]) => anotar(campo, revisarNumero(params[campo], limites)));
+  // v1.103: el viento de la rigidez (kN/m²) y las medidas de los jabalcones (opcionales: sin ellos, los de fábrica).
+  if (params.viento !== undefined) anotar('viento', revisarNumero(params.viento, { min: 0.2, max: 3 }));
+  if (params.jabalcon !== undefined) Object.entries(LIMITES_JABALCON).forEach(([campo, limites]) => anotar(`jabalcon.${campo}`, revisarNumero(params.jabalcon?.[campo], limites)));
   // v1.68: disco y retazo mínimo (opcionales: sin ellos, los de fábrica).
   Object.entries(LIMITES_CORTE).forEach(([campo, limites]) => params[campo] !== undefined && anotar(campo, revisarNumero(params[campo], limites)));
   // v1.25: proveedor ('' = el primero) y forma de pago. Proyectos sin estos datos los completa migrarParams.
@@ -176,6 +180,8 @@ export function validarParametros(params) {
     }
     if (typeof pared?.mostrarEtiqueta !== 'boolean') anotar(`paredes.${lado}.mostrarEtiqueta`, 'Valor inválido');
     if (!['no', 'extremos', 'todos'].includes(pared?.riostras)) anotar(`paredes.${lado}.riostras`, 'Elegí sin, en las puntas o en todos');
+    // v1.103: jabalcones (los inválidos se descartan al cargar; acá, que sea una lista).
+    if (pared?.jabalcones !== undefined && !Array.isArray(pared.jabalcones)) anotar(`paredes.${lado}.jabalcones`, 'Jabalcones inválidos');
     // v1.22: id de un perfil de la lista ('' = el general). Si el perfil ya no existe, se usa el general.
     CAMPOS_PERFIL_PARED.forEach((campo) => {
       if (typeof pared?.[campo] !== 'string' || pared[campo].length > 40) anotar(`paredes.${lado}.${campo}`, 'Perfil inválido');
@@ -364,7 +370,10 @@ function validarEscalera(params, anotar) {
   const perpendicular = esc.bajaHacia === opuesto(params.ladoEntrepiso);
   const minimo = perpendicular ? esc.ancho / 2 : 0;
   if (esc.posicion < minimo - 1e-9 || esc.posicion > largoBorde - minimo + 1e-9) {
-    anotar('escalera.posicion', `Sobre el borde del entrepiso va de ${minimo.toFixed(2)} a ${(largoBorde - minimo).toFixed(2)} m`);
+    // v1.103 (Leandro: "cuando modifico el ancho me dice 'Sobre el borde del entrepiso va de 0.38 a 4.03 m', explicalo mejor").
+    const m = (n) => n.toFixed(2).replace('.', ',');
+    anotar('escalera.posicion', `La escalera quedaría fuera del entrepiso: está a ${m(esc.posicion)} m sobre su borde, y con estas medidas `
+      + `tiene que ir entre ${m(minimo)} y ${m(largoBorde - minimo)} m. Corréla primero en Estructura → Escalera → "Posición"`);
   }
   const cantidad = DESCANSOS_POR_FORMA[esc.forma] ?? 0;
   if (cantidad > 0) {

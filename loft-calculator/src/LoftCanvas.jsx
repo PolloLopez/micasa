@@ -128,6 +128,7 @@ const capaDe = (p) => {
   if (p.tipo === 'riostra' && p.grupos.includes('grada')) return 'grada';
   if (p.tipo === 'riostra' && p.grupos.includes('montaje')) return 'montaje';
   if (p.tipo === 'riostra' && LADOS.some((l) => p.grupos.includes(l))) return 'columnas'; // riostras de pared (v1.17)
+  if (p.tipo === 'jabalcon') return 'columnas'; // v1.103: jabalcones, con las columnas
   return ESTILO_PIEZA[p.tipo]?.capa;
 };
 const ESPESOR_ESCALON = 0.05; // madera de 2"
@@ -139,6 +140,7 @@ const MEDIA_SECCION_PARED = 0.06;
 const COLOR_SELECCION = '#facc15';
 const COLOR_RESALTADO = '#f472b6'; // v1.27: rosa, distinto de la selección (amarilla) y de las capas
 const COLOR_JUNTAS = '#fde047'; // juntas de paneles: amarillo claro, se ve sobre paneles claros y oscuros
+const COLOR_TIRA_ELEGIDA = '#22d3ee'; // v1.103: la tira tocada (celeste: distinta de las juntas amarillas)
 const COLOR_MEDIDA = '#facc15';
 const COLOR_MEDIDA_FIJA = '#fb923c'; // v1.28: medidas fijadas (naranja, distinta de la que se está tomando)
 const COLOR_COTAS = '#64748b'; // v1.28: cotas generales (gris: se leen en pantalla oscura y en el PDF blanco)
@@ -204,7 +206,10 @@ function crearMateriales(colores) {
     color: COLOR_RESALTADO, emissive: COLOR_RESALTADO, emissiveIntensity: 0.9, depthTest: false, transparent: true, opacity: 0.75, depthWrite: false,
   });
   // v1.65: la tira de panel tocada (amarilla como la selección, a medias: se ven las juntas y la ventana).
-  materiales.tira = new THREE.MeshBasicMaterial({ color: COLOR_SELECCION, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+  // v1.103 (Leandro: "no muestra bien cuál es el seleccionado"): antes amarilla a medias, se confundía con las juntas (también
+  // amarillas) y quedaba tapada por el panel. Ahora celeste, encima de todo y con borde.
+  materiales.tira = new THREE.MeshBasicMaterial({ color: COLOR_TIRA_ELEGIDA, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  materiales.bordeTira = new THREE.LineBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true });
   return materiales;
 }
 
@@ -901,7 +906,14 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
     const malla = cuadrilatero([punto(tira.x0, y0), punto(x1, y0), punto(x1, arriba(x1)), punto(tira.x0, arriba(tira.x0))], materiales.tira);
     malla.renderOrder = 998;
     malla.userData.ladosPared = [pared.lado];
+    malla.userData.sinSombra = true;
     grupo.add(malla);
+    // v1.103: el borde, para que se lea aunque el panel sea del mismo color.
+    const esquinas = [punto(tira.x0, y0), punto(x1, y0), punto(x1, arriba(x1)), punto(tira.x0, arriba(tira.x0))];
+    const borde = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(esquinas.map((q) => new THREE.Vector3(...q))), materiales.bordeTira);
+    borde.renderOrder = 999;
+    borde.userData.ladosPared = [pared.lado];
+    grupo.add(borde);
   }
 
   // Juntas de los paneles (v1.16): dónde termina cada tira o placa, para acomodar las aberturas.
@@ -1278,6 +1290,7 @@ export default function LoftCanvas({
   pedidoVerTerreno = 0, // v1.32: cada vez que cambia, la cámara muestra todo el lote
   onCambiarParam = null, // v1.37: (ruta, valor) para el norte desde el panel del sol
   onCambiarInsumo = null, // v1.90: (id, campo, valor) para elegir de qué tira sale un pedazo tocándolo
+  onTiraElegida = null, // v1.103: avisa la tira tocada (para marcarla también en Planos)
 }) {
   const lienzoRef = useRef(null);
   const visorRef = useRef(null); // { grupo, controles, camara, materiales, ... }
@@ -1313,6 +1326,8 @@ export default function LoftCanvas({
   const [editandoId, setEditandoId] = useState(null); // pieza con el formulario de edición abierto
   const [aberturaSeleccionada, setAberturaSeleccionada] = useState(null); // id de la abertura tocada (v1.16)
   const [tiraElegida, setTiraElegida] = useState(null); // v1.65: { lado, cara, x, h } la tira de panel tocada
+  // v1.103 (Leandro: "no muestra bien cuál es el seleccionado… en el 3D, las listas y los planos"): App la sabe para los planos.
+  useEffect(() => { onTiraElegida?.(tiraElegida); }, [tiraElegida]); // eslint-disable-line react-hooks/exhaustive-deps
   // v1.67 (Leandro: "el cartel de selección me tapa mucho el 3D"): más chico y se puede plegar a solo su título.
   const [seleccionPlegada, setSeleccionPlegada] = useEstadoGuardado('seleccionPlegada', false, (v) => typeof v === 'boolean');
   const botonPlegar = (

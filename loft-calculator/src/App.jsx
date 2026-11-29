@@ -46,7 +46,8 @@ import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARGO_MAXIMO_ETIQUETA } from './motor/validacion.js';
 import { esEdicionVacia, piezaEditadaEnLaEstructura } from './motor/edicionPiezas.js';
 import { duplicarPieza, PREFIJO_AGREGADA } from './motor/piezasAgregadas.js';
-import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA } from './motor/estructura.js';
+import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared } from './motor/estructura.js';
+import { largoLado } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
 import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista } from './motor/perfiles.js';
@@ -59,6 +60,10 @@ import PanelCompras from './componentes/PanelCompras.jsx';
 import { resumenDeCompras } from './motor/compras.js';
 import { filasDeLaLista, informeDeCompras } from './motor/listaCompras.js';
 import { usoDePerfiles } from './motor/usoDePerfiles.js';
+import { rigidezDeLaObra } from './motor/rigidez.js';
+import { medidasJabalcon } from './motor/jabalcones.js';
+import JabalconesDePared from './componentes/JabalconesDePared.jsx';
+import PanelRigidez from './componentes/PanelRigidez.jsx';
 import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
 import { partesAFuturo, cambiosParteAFuturo, asignacionesConFuturo, subtotalAFuturo, materialesSinPrecio, resumenDelTotal, montoDeObraCivilAFuturo } from './motor/totalDeLaObra.js';
@@ -457,6 +462,9 @@ export default function App() {
   }, [esConstruccion, estructura, paneles]);
   // v1.21: cada uso con el nombre, la barra y el precio de su perfil (para el 3D y el editor de piezas).
   const catalogoResuelto = useMemo(() => resolverCatalogo(catalogoConPrecios), [catalogoConPrecios]);
+  // v1.103: qué tan firme queda cada pared con viento fuerte (columnas, cruces y jabalcones; orientativo).
+  const rigidez = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1) : null),
+    [esConstruccion, estructura, catalogoResuelto, params.viento]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;
@@ -468,6 +476,7 @@ export default function App() {
   // ahí se ve solo el modelo; en las demás, solo los datos (el 3D tapaba toda la pantalla).
   const [pestanaGuardada, setPestanaGuardada] = useEstadoGuardado('pestana', 'estructura', (v) => typeof v === 'string');
   const [vistaMovil, setVistaMovil] = useState('datos');
+  const [tiraElegida, setTiraElegida] = useState(null); // v1.103: la tira tocada en el 3D (para marcarla en Planos)
   // v1.62: el ancho del panel de datos en la compu (el 3D usa el resto). Se arrastra el borde entre los dos.
   const [anchoPanel, setAnchoPanel] = useEstadoGuardado('anchoPanel', ANCHO_PANEL_INICIAL,
     (v) => Number.isFinite(v) && v >= ANCHO_PANEL_MINIMO && v <= ANCHO_PANEL_MAXIMO);
@@ -685,7 +694,9 @@ export default function App() {
   /** Valida unos parámetros nuevos y, si están bien, los deja. Devuelve el error (para el campo `ruta`) o null. */
   const aplicarSiValido = (nuevos, ruta) => {
     const errores = validarParametros(nuevos);
-    if (Object.keys(errores).length > 0) return errores[ruta] || Object.values(errores)[0];
+    // v1.103 (Leandro: "explicalo mejor"): si lo que no entra es OTRO dato (ej. al achicar el ancho, la escalera), se dice que
+    // es por eso; antes salía el mensaje de la escalera en el campo del ancho, sin más.
+    if (Object.keys(errores).length > 0) return errores[ruta] || `Con ese valor, otra cosa deja de entrar. ${Object.values(errores)[0]}.`;
 
     const aberturaQueNoEntra = aberturas.find((op) => validarAbertura(op, nuevos) !== null);
     if (aberturaQueNoEntra) {
@@ -1479,7 +1490,8 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
-            pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo} />
+            pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
+            onTiraElegida={setTiraElegida} />
         </div>
 
         {/* v1.62: arrastrando este borde se cambia el ancho del 3D y del panel (en la compu). */}
@@ -1862,6 +1874,8 @@ export default function App() {
           {/* PAREDES (PANELES) */}
           <PanelSub grupo="paredes" activa={subParedes} clave="paredes">
           <Tarjeta id="paredes" titulo="Paredes">
+            {/* v1.103: qué tan firme queda (columnas, cruces y jabalcones; orientativo). */}
+            <PanelRigidez rigidez={rigidez} params={params} nombreDe={(l) => nombreDePared(l, params)} cambiar={cambiar} />
             <NotaPlegable>
               <strong>Columnas</strong>: verticales principales a lo largo de la pared.{' '}
               <strong>Horizontales (fajas)</strong>: separación en altura.{' '}
@@ -1906,6 +1920,10 @@ export default function App() {
                     <CampoSelect etiqueta="Riostras en cruz" valor={params.paredes[lado].riostras}
                       opciones={[['no', 'Sin riostras'], ['extremos', 'En las puntas'], ['todos', 'En todos los vanos']]}
                       onCambio={cambiar(`paredes.${lado}.riostras`)} />
+                    {/* v1.103: jabalcones en las columnas elegidas (abajo y/o arriba). */}
+                    <JabalconesDePared nombre={nombreDePared(lado, params)} columnas={columnasDePared(params, lado)}
+                      lista={params.paredes[lado].jabalcones ?? []} largo={largoLado(lado, params)} horizontal={medidasJabalcon(params.jabalcon).horizontal}
+                      onCambiar={cambiar(`paredes.${lado}.jabalcones`)} />
                     {selectorPanel(`paredes.${lado}.panel`, 'Revestimiento exterior', params.paredes[lado].panel)}
                     {selectorPanel(`paredes.${lado}.panelInterior`, 'Revestimiento interior', params.paredes[lado].panelInterior, true)}
                     {/* v1.99 (Leandro: "en el frente monto de izquierda a derecha, y la pared de atrás en sentido inverso"). */}
@@ -1996,7 +2014,7 @@ export default function App() {
           {/* v1.26: planos de cada pared y planta (en pantalla y en el PDF) + Excel. */}
           <section id="pestana-planos" role="tabpanel" aria-labelledby="boton-planos"
             className={`pestana${pestanaActiva === 'planos' ? '' : ' oculta'}`}>
-            <Planos vistas={vistas} params={params} estructura={estructura} implantacion={implantacion} codigosCorte={codigosCorte} onExportar={() => setDialogoImprimir(true)}
+            <Planos vistas={vistas} params={params} estructura={estructura} implantacion={implantacion} tiraElegida={tiraElegida} codigosCorte={codigosCorte} onExportar={() => setDialogoImprimir(true)}
               sinCortesAberturas={sinCortesAberturas} onSinCortesAberturas={(v) => setOpcionesImpresion({ ...opcionesImpresion, panelesSinCortesAberturas: v })} />
           </section>
           <section id="pestana-instalaciones" role="tabpanel" aria-labelledby="boton-instalaciones"

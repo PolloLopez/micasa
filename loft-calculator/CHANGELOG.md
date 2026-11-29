@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.103.0] - 2026-11-28
+### Agregado
+- **Jabalcones** (Leandro: "en las esquinas estoy poniendo un 80×80 que mide 1,20, llega a 91 cm de altura y queda a
+  70 y pico en el piso"). En Paredes, cada pared tiene "Jabalcones": por columna, abajo (columna → piso) y/o arriba
+  (columna → viga), hacia la izquierda o la derecha (vista desde afuera); atajo "En las 2 esquinas, abajo". Las medidas
+  son de la obra (0,91 m en la columna y 0,77 m de alejamiento de fábrica = 1,19 m). Se dibujan en el 3D, entran al
+  Armado, a los planos y al presupuesto en su renglón "Jabalcones" (en un proyecto de antes, del caño de las columnas).
+  `motor/jabalcones.js`.
+- **¿Qué tan firme queda?** (Leandro: "el sistema debe decir qué tan rígida está quedando la estructura"). Arriba de
+  Paredes: un semáforo por pared y el total en las dos direcciones del viento: cuánto se movería arriba con viento
+  fuerte (editable, 1 kN/m² de fábrica) contando columnas (6·E·I/h³), cruces (E·A·cos²θ/L) y jabalcones (acortan lo
+  que se dobla), contra alto/500 (🟢) y alto/300 (🟡). Y cuánto daría con jabalcones abajo y arriba en todas. No cuenta
+  paneles, entrepiso ni soldaduras: orientativo, para comparar. `motor/rigidez.js`.
+### Cambiado
+- **La tira elegida se ve** (Leandro: "no muestra bien cuál es el seleccionado… 3D, listas y planos"): en el 3D, celeste,
+  encima de todo y con borde blanco (antes amarilla a medias, como las juntas, y tapada por el panel); en Planos, la
+  misma tira marcada en el plano de su pared ("la del 3D"); en Materiales → Revestimientos, cada uno dice dónde se usa
+  ("✓ Frente, Calle, Techo" o "sin uso").
+- **Avisos de los campos más claros** (Leandro: "explicalo mejor"): si al cambiar un dato (ej. el ancho) lo que deja de
+  entrar es otra cosa (la escalera), el aviso lo dice y explica qué hacer ("La escalera quedaría fuera del entrepiso:
+  está a 4,12 m sobre su borde, y con estas medidas tiene que ir entre 0,38 y 3,23 m. Corréla primero en Estructura →
+  Escalera → Posición. No se cambió: sigue en 4,80 m"). Y los campos muestran coma decimal (4,50), como el resto.
+
 ## [1.102.0] - 2026-11-26
 ### Agregado
 - **Revestimiento por capas** (Leandro: "chapa trapezoidal sin aislante, manta de lana de vidrio de 5 cm y placas de

@@ -32,12 +32,14 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
 - 🟡 [ ] El panel de la pieza tocada en el 3D se hizo largo (puesta, medida real, perfil, cruces, empalmes, editar):
   partirlo en secciones plegables o pestañas chicas.
 - 🟡 [ ] Información solo por color: puntos de los cruces (rojo/verde/violeta) sin leyenda; avance verde/gris.
-- 🟡 [ ] Números: los campos muestran "4.50" (punto) y los textos "4,50" (coma).
+- 🟡 [x] (v1.103) Números: los campos muestran "4.50" (punto) y los textos "4,50" (coma). (Falta: las cotas de los planos.)
 - 🟡 [ ] En el celular la barra de abajo corta los nombres ("Estruc…", "Materi…").
 - 🟢 [ ] Borrar una compra o un tramo no pide confirmación (se puede deshacer con ↶, pero no lo dice).
 - 🟢 [ ] Código: App.jsx (≈2.000 líneas) y LoftCanvas.jsx (≈2.900) — partir por tema; 6 avisos del lint.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. 🟡 Rigidez: opción para contar los paneles/chapa atornillados (hoy no cuentan y todo da 🔴 sin cruces); probar una cruz
+   "qué pasa si" por pared; el entrepiso como apoyo intermedio de las columnas.
 0. 🟡 Revestimiento por capas: la mano de obra por m² solo se usa en Comparar; si se elige un sistema, que el
    segmento "Revestimiento" de Mano de obra pueda tomarla. Y el 3D/planos no dibujan la lana ni los listones.
 1. 🟡 **Lint de dependencias de los `useMemo`** (react-hooks en `.oxlintrc.json`): así se coló el error de la comparación.

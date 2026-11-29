@@ -17,10 +17,14 @@ import { useId, useState } from 'react';
 const FACTOR = { m: 1, cm: 100, mm: 1000 };
 const DECIMALES = { m: 2, cm: 1, mm: 0 };
 
-/** Metros -> texto en la unidad elegida. Sin unidad: número tal cual. */
+/**
+ * Metros -> texto en la unidad elegida. Sin unidad: número tal cual.
+ * v1.103 (auditoría: "los campos muestran 4.50 y los textos 4,50"): con coma decimal, como en el resto de la app
+ * (se puede escribir con coma o con punto).
+ */
 function formatear(valor, unidad, decimales) {
-  if (!unidad) return String(Number(valor.toFixed(decimales ?? 2)));
-  return (valor * FACTOR[unidad]).toFixed(DECIMALES[unidad]);
+  const texto = !unidad ? String(Number(valor.toFixed(decimales ?? 2))) : (valor * FACTOR[unidad]).toFixed(DECIMALES[unidad]);
+  return texto.replace('.', ',');
 }
 
 /** Texto -> metros (o número sin unidad). NaN si no es un número. */
@@ -80,7 +84,9 @@ export default function CampoNumero({ etiqueta, valor, unidad, onCambio, decimal
       />
       {error && (
         <small className="error" role="alert">
-          {error}{!editando && ` · se sigue usando ${formatear(valor, unidad, decimales)} (Esc para volver)`}
+          {/* v1.103 (Leandro: "explicalo mejor"): qué pasó con lo que escribiste y qué hacer. */}
+          {error}{!editando && <><br />No se cambió: sigue en <strong>{formatear(valor, unidad, decimales)}{unidad ? ` ${unidad}` : sufijo ? ` ${sufijo}` : ''}</strong>. Corregí
+            el número, o tocá Esc para volver a ese.</>}
         </small>
       )}
     </div>

@@ -66,6 +66,7 @@ import { REVESTIMIENTO_POR_DEFECTO, TIRA_ANGOSTA, LIMITES_REVESTIMIENTO, VENTAS,
 import { TIPOS_PERFIL, LIMITES_PERFIL, revisarPerfil, armarListaDePerfiles } from './perfiles.js';
 import { conProveedores, FORMAS_DE_PAGO } from './proveedores.js';
 import { completarConsumible } from './consumibles.js';
+import { normalizarJabalcones, medidasJabalcon } from './jabalcones.js';
 import { normalizarAvance, normalizarEnteras, normalizarUnionesPieza, normalizarEmpalmes } from './armado.js';
 
 const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -150,6 +151,8 @@ export function migrarParams(params) {
   nuevos.empalmesPieza = normalizarEmpalmes(nuevos.empalmesPieza);
   nuevos.piezasAgregadas ??= []; // v1.16: piezas duplicadas a mano
   nuevos.escalera.riostras ??= false; // v1.9
+  nuevos.viento ??= 1; // v1.103: kN/m² (orientativo)
+  nuevos.jabalcon = medidasJabalcon(nuevos.jabalcon); // v1.103: las medidas de los jabalcones (las de Leandro de fábrica)
   nuevos.tipoProyecto ??= 'construccion'; // v1.9: todo lo anterior es una construcción
   nuevos.grada = esObjeto(nuevos.grada) ? { ...GRADA_INICIAL, ...nuevos.grada } : { ...GRADA_INICIAL };
   nuevos.montaje = esObjeto(nuevos.montaje) ? nuevos.montaje : structuredClone(MONTAJE_INICIAL); // v1.11
@@ -172,6 +175,7 @@ export function migrarParams(params) {
           sentidoPanel: pared.sentidoPanel === 'derIzq' ? 'derIzq' : 'izqDer', // v1.99: de qué lado se monta
           separacionMontantes: pared.separacionMontantes ?? 0, // v1.17: sin montantes (como antes)
           riostras: pared.riostras ?? 'no', // v1.17: sin riostras en cruz (como antes)
+          jabalcones: normalizarJabalcones(pared.jabalcones), // v1.103: ninguno (como antes)
           etiqueta: pared.etiqueta ?? '', // v1.8: '' = nombre automático (Frente, Lateral…)
           mostrarEtiqueta: pared.mostrarEtiqueta ?? true,
           // v1.22: perfiles por pared; '' = el general (como antes).
@@ -323,6 +327,7 @@ const RENGLONES_QUE_COPIAN = {
   [INSUMO.BORDE_TECHO]: INSUMO.VIGA_TECHO, // v1.28
   [INSUMO.COLUMNA_ENTREPISO]: INSUMO.COLUMNA, // v1.28: antes iban con las columnas
   [INSUMO.ESTRUCTURA_MESADA]: INSUMO.MONTAJE_MARCO, // v1.38: el mismo caño 40x40 de fábrica
+  [INSUMO.JABALCON]: INSUMO.COLUMNA, // v1.103: los jabalcones, del mismo caño que las columnas
 };
 
 /** Un accesorio guardado (v1.29): se conserva si tiene id; los textos se recortan y la cantidad se valida. */

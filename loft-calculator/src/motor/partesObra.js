@@ -23,7 +23,7 @@ import { INSUMO } from './constantes.js';
 export const PARTES_FIJAS = [
   { clave: 'pilotines', nombre: 'Pilotines y zapatas', items: ['pilotin', 'hormigonZapata', 'excavacion'], obraCivil: ['pilotines'] },
   { clave: 'piso', nombre: 'Piso (planta baja)', items: ['bordePiso', 'piso', 'transversalPiso', 'tiranteMadera'] },
-  { clave: 'paredes', nombre: 'Estructura de paredes', items: ['columna', 'columnaEsquina', 'montante', 'marcoAbertura', 'marco', 'correa', 'riostra'] },
+  { clave: 'paredes', nombre: 'Estructura de paredes', items: ['columna', 'columnaEsquina', 'montante', 'marcoAbertura', 'marco', 'correa', 'riostra', 'jabalcon'] },
   { clave: 'entrepiso', nombre: 'Entrepiso', items: ['columnaEntrepiso', 'vigaCierre', 'piso2', 'transversalPiso2', 'bordePiso2', 'tiranteMadera2'] },
   { clave: 'cubierta', nombre: 'Cubierta de los pisos (OSB, machimbre)', items: ['osb', 'machimbre'] },
   { clave: 'escalera', nombre: 'Escalera', items: ['zanca', 'apoyoEscalon', 'columnaEscalera', 'escalon', 'pisoDescanso'] },

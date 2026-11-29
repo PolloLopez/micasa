@@ -32,6 +32,7 @@ import { generarGrada } from './grada.js';
 import { generarMontaje } from './montaje.js';
 import { aplicarEdicion } from './edicionPiezas.js';
 import { piezasDeAgregadas } from './piezasAgregadas.js';
+import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
 import { aplicarUniones, completarUniones } from './uniones.js';
@@ -71,6 +72,7 @@ export const NOMBRE_TIPO_PIEZA = {
   'apoyo-escalon': 'Apoyo de escalón',
   'columna-escalera': 'Parante de escalera',
   riostra: 'Riostra',
+  jabalcon: 'Jabalcón', // v1.103
   'grada-zanca': 'Zanca de grada',
   'grada-apoyo': 'Apoyo de fila',
   'grada-parante': 'Parante de grada',
@@ -783,7 +785,7 @@ function generarParedes(params, lados, aberturas) {
 /** Todas las piezas lineales de la estructura en una sola lista. */
 export function listarPiezas(e) {
   return [
-    ...e.columnas, ...e.refuerzosAberturas, ...(e.montantes ?? []), ...(e.riostrasParedes ?? []), ...e.marcos,
+    ...e.columnas, ...e.refuerzosAberturas, ...(e.montantes ?? []), ...(e.riostrasParedes ?? []), ...(e.jabalcones ?? []), ...e.marcos, // v1.103: + jabalcones
     ...e.piso.tirantes, ...e.piso.transversales,
     ...e.piso2.tirantes, ...e.piso2.transversales,
     ...e.correas, ...e.techo.vigas, ...e.techo.correas, ...(e.techo.bordes ?? []),
@@ -808,6 +810,7 @@ function transformarPiezas(e, cambiar) {
     refuerzosAberturas: t(e.refuerzosAberturas),
     montantes: t(e.montantes ?? []),
     riostrasParedes: t(e.riostrasParedes ?? []),
+    jabalcones: t(e.jabalcones ?? []), // v1.103
     marcos: t(e.marcos),
     piso: { tirantes: t(e.piso.tirantes), transversales: t(e.piso.transversales) },
     piso2: { tirantes: t(e.piso2.tirantes), transversales: t(e.piso2.transversales) },
@@ -849,7 +852,7 @@ function aplicarCambiosManuales(e, idsEliminados, ediciones) {
  */
 function generarEstructuraSuelta(params, propia) {
   const vacia = {
-    pilotines: [], columnas: [], refuerzosAberturas: [], montantes: [], riostrasParedes: [], marcos: [],
+    pilotines: [], columnas: [], refuerzosAberturas: [], montantes: [], riostrasParedes: [], jabalcones: [], marcos: [],
     piso: { tirantes: [], transversales: [] }, piso2: { tirantes: [], transversales: [] },
     correas: [], techo: { vigas: [], correas: [], bordes: [], esquinas: [], superficie: 0 },
     escalera: null, paredes: [], entrepiso: null,
@@ -894,6 +897,13 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     refuerzosAberturas: generarRefuerzos(params, lados, posiciones, aberturas),
     montantes: generarMontantes(params, lados, posiciones, aberturas), // v1.17
     riostrasParedes: generarRiostrasPared(params, lados, posiciones, aberturas), // v1.17
+    // v1.103: jabalcones en las columnas elegidas de cada pared (abajo y/o arriba).
+    jabalcones: piezasDeJabalcones(params, LADOS, {
+      columnasDe: (lado) => columnasDeLado(lado, lados, posiciones),
+      puntoEn: (lado, d) => puntoSobreLado(lados[lado], d),
+      altoEn: (lado, d) => { const [x, z] = puntoSobreLado(lados[lado], d); return alturaEn(x, z, params); },
+      largoDe: (lado) => lados[lado].largo,
+    }),
     marcos: generarMarcos(params, lados, entrepiso),
     piso: entramadoPiso(planta, params.separacionPiso, params.separacionTransversalesPiso, params.elevacion, 'piso', params),
     piso2: entrepiso
@@ -1065,4 +1075,12 @@ function largoDeCampo(params, lados, ruta) {
   const reparto = cruzanV ? rect.largoU : rect.largoV;
   const luz = cruzanV ? rect.largoV : rect.largoU;
   return ruta.startsWith('separacionTransversales') ? luz : reparto;
+}
+
+/**
+ * v1.103: dónde están las columnas de una pared (m desde la punta 1), para elegir en cuáles van jabalcones.
+ */
+export function columnasDePared(params, lado) {
+  const lados = geometriaLados(params);
+  return columnasDeLado(lado, lados, posicionesDeColumnas(params, lados));
 }

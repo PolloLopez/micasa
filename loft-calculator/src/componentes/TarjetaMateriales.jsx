@@ -128,7 +128,9 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
   return (
     <FichaPlegable clave={`revestimiento:${tipo.id}`} className="rubro" abiertaAlInicio={nuevo}
       encabezado={<><span className="muestra-chica" style={{ background: tipo.color }} aria-hidden="true" /><strong>{tipo.nombre}</strong>
-        <small>{tipo.venta === 'estandar' ? 'placa fija' : tipo.cobro === 'tira' ? 'tira entera' : 'a medida'} · {tipo.espesor} mm · {usos.length > 0 ? `en ${usos.length} lugar${usos.length === 1 ? '' : 'es'}` : 'sin uso'}</small>
+        <small>{tipo.venta === 'estandar' ? 'placa fija' : tipo.cobro === 'tira' ? 'tira entera' : 'a medida'} · {tipo.espesor} mm</small>
+        {/* v1.103 (Leandro: "no muestra bien cuál es el seleccionado"): dónde se usa, a la vista (antes "en 3 lugares"). */}
+        <span className={`chip-uso${usos.length ? ' en-uso' : ''}`} title={usos.join(', ')}>{usos.length > 0 ? `✓ ${usos.join(', ')}` : 'sin uso'}</span>
         <PrecioCorto precio={precio} /></>}>
       <div className="abertura-titulo">
         {/* Dos colores: la cara de afuera y la de adentro (se ven distintas en el 3D). */}
