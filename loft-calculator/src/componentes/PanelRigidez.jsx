@@ -19,7 +19,7 @@ const NOMBRE_DIRECCION = { frente: 'Viento contra el frente (lo toman los costad
 /** Qué traba la pared, en palabras. */
 function queLaTraba(p) {
   const partes = [`${p.columnas} columna${p.columnas === 1 ? '' : 's'}${p.conJabalcon ? ` (${p.conJabalcon} con jabalcón)` : ''}`];
-  if (p.riostras) partes.push(`${p.riostras} diagonales en cruz`);
+  if (p.riostras) partes.push(`${p.riostras} diagonales (cruces o largas)`);
   return partes.join(' · ');
 }
 
@@ -37,7 +37,7 @@ export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
   const medidas = medidasJabalcon(params.jabalcon);
   const conLimites = (campo) => (v) => {
     const { min, max } = LIMITES_JABALCON[campo];
-    if (v < min || v > max) return `Entre ${min} y ${max} m`;
+    if (v < min || v > max) return `Entre ${min} y ${max} m`.replace('.', ',');
     cambiar(`jabalcon.${campo}`)(v);
     return null;
   };
@@ -78,8 +78,10 @@ export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
           onCambio={(v) => { if (v < 0.2 || v > 3) return 'Entre 0,2 y 3'; cambiar('viento')(v); return null; }} />
         <CampoNumero etiqueta="Jabalcón: alto en la columna" sufijo="m" decimales={2} valor={medidas.alto} onCambio={conLimites('alto')} />
         <CampoNumero etiqueta="Jabalcón: se aleja de la columna" sufijo="m" decimales={2} valor={medidas.horizontal} onCambio={conLimites('horizontal')} />
+        {/* v1.105: hasta dónde llega en el piso una diagonal larga (0 = a la columna de al lado). */}
+        <CampoNumero etiqueta="Diagonal larga: llega al piso a (0 = la columna de al lado)" sufijo="m" decimales={2} valor={medidas.largaHorizontal} onCambio={conLimites('largaHorizontal')} />
       </div>
-      <small className="nota">Cada jabalcón mide {String(largoJabalcon(medidas).toFixed(2)).replace('.', ',')} m. Se eligen en cada pared (abajo).</small>
+      <small className="nota">Cada jabalcón mide {String(largoJabalcon(medidas).toFixed(2)).replace('.', ',')} m. Los jabalcones y las diagonales largas se eligen en cada pared (abajo).</small>
       <NotaPlegable>
         Cuenta cuánto se movería arriba cada pared, de costado, con viento fuerte, si solo la sostuvieran sus <strong>columnas</strong>
         (que se doblan), sus <strong>cruces</strong> (que se estiran) y sus <strong>jabalcones</strong> (que traban la columna: la parte

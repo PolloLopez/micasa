@@ -23,9 +23,11 @@
 
 import { pieza, cm } from './segmentos.js';
 
-export const JABALCON_INICIAL = { alto: 0.91, horizontal: 0.77 };
-export const LIMITES_JABALCON = { alto: { min: 0.2, max: 3 }, horizontal: { min: 0.2, max: 3 } };
-export const DONDES = ['abajo', 'arriba'];
+export const JABALCON_INICIAL = { alto: 0.91, horizontal: 0.77, largaHorizontal: 0 }; // largaHorizontal 0 = hasta la columna de al lado
+export const LIMITES_JABALCON = { alto: { min: 0.2, max: 3 }, horizontal: { min: 0.2, max: 3 }, largaHorizontal: { min: 0, max: 8 } };
+// v1.105 (Leandro, con la foto de la obra: "jabalcones son diagonales chicas, implementá también diagonales largas"):
+// 'larga' = de lo alto de la columna al piso, hasta la columna de al lado (la diagonal del vano) o a la distancia elegida.
+export const DONDES = ['abajo', 'arriba', 'larga'];
 export const HACIAS = ['p1', 'p2'];
 const MAXIMO = 80;
 
@@ -42,13 +44,25 @@ export function normalizarJabalcones(lista) {
 /** Las medidas de la obra (las guardadas si son válidas; si no, las de fábrica). */
 export function medidasJabalcon(j) {
   const ok = (campo) => Number.isFinite(j?.[campo]) && j[campo] >= LIMITES_JABALCON[campo].min && j[campo] <= LIMITES_JABALCON[campo].max;
-  return { alto: ok('alto') ? j.alto : JABALCON_INICIAL.alto, horizontal: ok('horizontal') ? j.horizontal : JABALCON_INICIAL.horizontal };
+  return { alto: ok('alto') ? j.alto : JABALCON_INICIAL.alto, horizontal: ok('horizontal') ? j.horizontal : JABALCON_INICIAL.horizontal,
+    largaHorizontal: ok('largaHorizontal') ? j.largaHorizontal : JABALCON_INICIAL.largaHorizontal };
 }
 
 export const claveJabalcon = (j) => `${j.columna}:${j.donde}:${j.hacia}`;
 
 /** El largo de cada jabalcón (la diagonal). */
 export const largoJabalcon = (m) => Math.hypot(m.alto, m.horizontal);
+
+/**
+ * v1.105: dónde apoya en el piso una diagonal larga: en la columna de al lado (hacia donde va) o, si se eligió una
+ * distancia, a esa distancia de la columna. null si no hay columna de ese lado.
+ */
+export function pieDeLaLarga(columnas, j, m) {
+  const d = columnas[j.columna];
+  if (m.largaHorizontal > 0) return d + (j.hacia === 'p2' ? m.largaHorizontal : -m.largaHorizontal);
+  const vecina = columnas[j.columna + (j.hacia === 'p2' ? 1 : -1)];
+  return vecina === undefined ? null : vecina;
+}
 
 /** Pone o saca un jabalcón de la lista de una pared. */
 export function alternarJabalcon(lista = [], j, si) {
@@ -73,14 +87,17 @@ export function piezasDeJabalcones(params, lados, { columnasDe, puntoEn, altoEn,
     normalizarJabalcones(params.paredes?.[lado]?.jabalcones).forEach((j) => {
       const d = columnas[j.columna];
       if (d === undefined) return; // esa columna ya no está (cambió el largo o la separación)
-      const d2 = d + (j.hacia === 'p2' ? m.horizontal : -m.horizontal);
+      const d2 = j.donde === 'larga' ? pieDeLaLarga(columnas, j, m) : d + (j.hacia === 'p2' ? m.horizontal : -m.horizontal);
+      if (d2 === null) return;
       if (d2 < -1e-6 || d2 > largoDe(lado) + 1e-6) return; // se saldría de la pared
       const [xa, za] = puntoEn(lado, d);
       const [xb, zb] = puntoEn(lado, d2);
       const id = `jab:${lado}:${j.columna}:${j.donde}:${j.hacia}`;
       const p = j.donde === 'abajo'
         ? pieza(id, 'jabalcon', [lado], [xa, y0 + m.alto, za], [xb, y0, zb])
-        : pieza(id, 'jabalcon', [lado], [xa, y0 + altoEn(lado, d) - m.alto, za], [xb, y0 + altoEn(lado, d2), zb]);
+        : j.donde === 'larga' // de lo alto de la columna (la solera) al piso
+          ? pieza(id, 'diagonal', [lado], [xa, y0 + altoEn(lado, d), za], [xb, y0, zb])
+          : pieza(id, 'jabalcon', [lado], [xa, y0 + altoEn(lado, d) - m.alto, za], [xb, y0 + altoEn(lado, d2), zb]);
       piezas.push({ ...p, columna: { lado, d: cm(d) / 100 }, donde: j.donde });
     });
   });

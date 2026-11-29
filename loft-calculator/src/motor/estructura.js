@@ -73,6 +73,7 @@ export const NOMBRE_TIPO_PIEZA = {
   'columna-escalera': 'Parante de escalera',
   riostra: 'Riostra',
   jabalcon: 'Jabalcón', // v1.103
+  diagonal: 'Diagonal', // v1.105: de lo alto de una columna al piso
   'grada-zanca': 'Zanca de grada',
   'grada-apoyo': 'Apoyo de fila',
   'grada-parante': 'Parante de grada',

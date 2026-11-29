@@ -91,7 +91,7 @@ export function validarParametros(params) {
   Object.entries(LIMITES).forEach(([campo, limites]) => anotar(campo, revisarNumero(params[campo], limites)));
   // v1.103: el viento de la rigidez (kN/m²) y las medidas de los jabalcones (opcionales: sin ellos, los de fábrica).
   if (params.viento !== undefined) anotar('viento', revisarNumero(params.viento, { min: 0.2, max: 3 }));
-  if (params.jabalcon !== undefined) Object.entries(LIMITES_JABALCON).forEach(([campo, limites]) => anotar(`jabalcon.${campo}`, revisarNumero(params.jabalcon?.[campo], limites)));
+  if (params.jabalcon !== undefined) Object.entries(LIMITES_JABALCON).forEach(([campo, limites]) => params.jabalcon?.[campo] !== undefined && anotar(`jabalcon.${campo}`, revisarNumero(params.jabalcon[campo], limites)));
   // v1.68: disco y retazo mínimo (opcionales: sin ellos, los de fábrica).
   Object.entries(LIMITES_CORTE).forEach(([campo, limites]) => params[campo] !== undefined && anotar(campo, revisarNumero(params[campo], limites)));
   // v1.25: proveedor ('' = el primero) y forma de pago. Proyectos sin estos datos los completa migrarParams.

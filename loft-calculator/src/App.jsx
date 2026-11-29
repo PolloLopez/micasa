@@ -1922,7 +1922,7 @@ export default function App() {
                       onCambio={cambiar(`paredes.${lado}.riostras`)} />
                     {/* v1.103: jabalcones en las columnas elegidas (abajo y/o arriba). */}
                     <JabalconesDePared nombre={nombreDePared(lado, params)} columnas={columnasDePared(params, lado)}
-                      lista={params.paredes[lado].jabalcones ?? []} largo={largoLado(lado, params)} horizontal={medidasJabalcon(params.jabalcon).horizontal}
+                      lista={params.paredes[lado].jabalcones ?? []} largo={largoLado(lado, params)} medidas={medidasJabalcon(params.jabalcon)}
                       onCambiar={cambiar(`paredes.${lado}.jabalcones`)} />
                     {selectorPanel(`paredes.${lado}.panel`, 'Revestimiento exterior', params.paredes[lado].panel)}
                     {selectorPanel(`paredes.${lado}.panelInterior`, 'Revestimiento interior', params.paredes[lado].panelInterior, true)}

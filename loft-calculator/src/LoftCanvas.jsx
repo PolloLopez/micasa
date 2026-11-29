@@ -88,6 +88,8 @@ const ESTILO_PIEZA = {
   'apoyo-escalon': { capa: 'escalera', seccion: 0.04 },
   'columna-escalera': { capa: 'escalera', seccion: 0.08 },
   riostra: { capa: 'escalera', seccion: 0.035 }, // en una grada va en la capa "grada" (ver capaDe)
+  // v1.103.1 (Leandro: "tampoco veo que aparezcan los jabalcones"): sin estilo, el 3D no los dibujaba.
+  jabalcon: { capa: 'columnas', seccion: 0.08 }, diagonal: { capa: 'columnas', seccion: 0.08 },
   'grada-zanca': { capa: 'grada', seccion: 0.1 },
   'grada-apoyo': { capa: 'grada', seccion: 0.06 },
   'grada-parante': { capa: 'grada', seccion: 0.07 },
@@ -108,7 +110,7 @@ const ESTILO_PIEZA = {
 const INSUMO_POR_TIPO = {
   'viga-cierre': INSUMO.VIGA_CIERRE, 'viga-apoyo': INSUMO.VIGA_CIERRE, 'columna-entrepiso': INSUMO.COLUMNA_ENTREPISO,
   zanca: INSUMO.ZANCA, 'apoyo-escalon': INSUMO.APOYO_ESCALON, 'columna-escalera': INSUMO.COLUMNA_ESCALERA,
-  riostra: INSUMO.RIOSTRA,
+  riostra: INSUMO.RIOSTRA, jabalcon: INSUMO.JABALCON, diagonal: INSUMO.JABALCON, // v1.103.1: con el grosor de su caño
   'grada-zanca': INSUMO.GRADA_ZANCA, 'grada-parante': INSUMO.GRADA_PARANTE, 'grada-apoyo': INSUMO.GRADA_APOYO,
   'grada-viga': INSUMO.GRADA_VIGA, 'grada-union': INSUMO.GRADA_UNION,
   'mont-pata': INSUMO.MONTAJE_PATA, 'mont-marco': INSUMO.MONTAJE_MARCO, 'mont-travesano': INSUMO.MONTAJE_MARCO,
@@ -128,7 +130,7 @@ const capaDe = (p) => {
   if (p.tipo === 'riostra' && p.grupos.includes('grada')) return 'grada';
   if (p.tipo === 'riostra' && p.grupos.includes('montaje')) return 'montaje';
   if (p.tipo === 'riostra' && LADOS.some((l) => p.grupos.includes(l))) return 'columnas'; // riostras de pared (v1.17)
-  if (p.tipo === 'jabalcon') return 'columnas'; // v1.103: jabalcones, con las columnas
+  if (p.tipo === 'jabalcon' || p.tipo === 'diagonal') return 'columnas'; // v1.103: jabalcones (y v1.105 diagonales), con las columnas
   return ESTILO_PIEZA[p.tipo]?.capa;
 };
 const ESPESOR_ESCALON = 0.05; // madera de 2"

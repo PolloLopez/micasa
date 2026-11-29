@@ -71,4 +71,12 @@ describe('v1.103: rigidez de las paredes', () => {
     expect(estadoDelMovimiento(11, 3)).toBe('floja');
     expect(estadoDelMovimiento(Infinity, 3)).toBe('floja');
   });
+  it('v1.105: una diagonal larga traba la pared como una riostra', () => {
+    const sin = obra();
+    const con = obra({ B: { jabalcones: [{ columna: 0, donde: 'larga', hacia: 'p2' }] } });
+    const b0 = rigidezDeLaObra(sin.e, sin.piezas, cat, 1).paredes.find((p) => p.lado === 'B');
+    const b1 = rigidezDeLaObra(con.e, con.piezas, cat, 1).paredes.find((p) => p.lado === 'B');
+    expect(b1.riostras).toBe(1);
+    expect(b1.desplazamiento).toBeLessThan(b0.desplazamiento / 20);
+  });
 });

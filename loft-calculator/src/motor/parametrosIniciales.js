@@ -41,7 +41,7 @@ export const PARAMS_INICIALES = {
   altura: 4.5, // altura del lado bajo del techo
   elevacion: 0.5, // piso sobre el terreno
   viento: 1, // v1.103: presión de viento (kN/m²) para estimar cuánto se mueve la estructura (ver rigidez.js)
-  jabalcon: { alto: 0.91, horizontal: 0.77 }, // v1.103: medidas de los jabalcones (m): sube por la columna / se aleja de ella
+  jabalcon: { alto: 0.91, horizontal: 0.77, largaHorizontal: 0 }, // v1.103: medidas de los jabalcones (m): sube por la columna / se aleja de ella
   ladoFrente: 'A',
 
   // Paredes: una configuración por lado

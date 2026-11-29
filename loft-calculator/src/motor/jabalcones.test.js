@@ -11,9 +11,9 @@ const conJabalcones = (lado, lista) => ({ ...P, paredes: { ...P.paredes, [lado]:
 
 describe('v1.103: jabalcones (Leandro: "un 80×80 de 1,20 que llega a 91 cm y queda a 70 y pico en el piso")', () => {
   it('las medidas de fábrica son las de Leandro: 1,19 m de largo', () => {
-    expect(medidasJabalcon(undefined)).toEqual({ alto: 0.91, horizontal: 0.77 });
+    expect(medidasJabalcon(undefined)).toEqual({ alto: 0.91, horizontal: 0.77, largaHorizontal: 0 });
     expect(largoJabalcon(medidasJabalcon({}))).toBeCloseTo(1.192, 3);
-    expect(medidasJabalcon({ alto: 50, horizontal: 0.5 })).toEqual({ alto: 0.91, horizontal: 0.5 });
+    expect(medidasJabalcon({ alto: 50, horizontal: 0.5 })).toEqual({ alto: 0.91, horizontal: 0.5, largaHorizontal: 0 });
   });
   it('descarta los inválidos y los repetidos; alternar pone y saca', () => {
     expect(normalizarJabalcones([{ columna: 0, donde: 'abajo', hacia: 'p2' }, { columna: 0, donde: 'abajo', hacia: 'p2' }, { columna: -1, donde: 'abajo', hacia: 'p2' }, { columna: 1, donde: 'x', hacia: 'p1' }, null]))
@@ -48,7 +48,22 @@ describe('v1.103: jabalcones (Leandro: "un 80×80 de 1,20 que llega a 91 cm y qu
     delete viejo.jabalcon;
     const m = migrarParams(viejo);
     expect(m.paredes.A.jabalcones).toEqual([]);
-    expect(m.jabalcon).toEqual({ alto: 0.91, horizontal: 0.77 });
+    expect(m.jabalcon).toEqual({ alto: 0.91, horizontal: 0.77, largaHorizontal: 0 });
     expect(validarParametros(m)).toEqual({});
+  });
+  it('v1.105: diagonal larga: de lo alto de la columna al piso, hasta la columna de al lado (o a la distancia elegida)', () => {
+    const e = generarEstructura(conJabalcones('A', [{ columna: 0, donde: 'larga', hacia: 'p2' }]), ABERTURAS_INICIALES);
+    const [d] = e.jabalcones;
+    expect(d.tipo).toBe('diagonal');
+    expect(d.hasta[1]).toBeCloseTo(P.elevacion, 6);
+    expect(d.desde[1]).toBeGreaterThan(P.elevacion + 2);
+    const columnas = e.columnas.filter((c) => c.grupos.includes('A')).map((c) => c.desde[0]).sort((a, b) => a - b);
+    expect(columnas.some((x) => Math.abs(x - d.hasta[0]) < 0.01)).toBe(true); // llega a otra columna
+    const corta = generarEstructura({ ...conJabalcones('A', [{ columna: 0, donde: 'larga', hacia: 'p2' }]), jabalcon: { alto: 0.91, horizontal: 0.77, largaHorizontal: 1.5 } }, ABERTURAS_INICIALES);
+    expect(Math.abs(corta.jabalcones[0].hasta[0] - corta.jabalcones[0].desde[0])).toBeCloseTo(1.5, 6);
+    // la columna de la punta 2 no tiene vecina hacia la derecha: no se pone
+    expect(generarEstructura(conJabalcones('A', [{ columna: 99, donde: 'larga', hacia: 'p2' }]), ABERTURAS_INICIALES).jabalcones).toHaveLength(0);
+    // van al renglón de los jabalcones
+    expect(calcularPresupuesto(e, CATALOGO_INICIAL).items.find((i) => i.id === 'jabalcon').largosPiezas).toHaveLength(1);
   });
 });

@@ -123,7 +123,8 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0 }
   // Diagonales (riostras en cruz de la pared).
   let kRiostras = 0;
   let riostras = 0;
-  deLaPared.filter((p) => p.tipo === 'riostra').forEach((p) => {
+  // v1.105: + las diagonales largas (de lo alto de la columna al piso): trabajan igual que una riostra.
+  deLaPared.filter((p) => p.tipo === 'riostra' || p.tipo === 'diagonal').forEach((p) => {
     const perfil = perfilDe(p, catalogo);
     const s = seccionDelPerfil(perfil);
     if (!s) { sinDatos.add('riostra'); return; }

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.105.0] - 2026-11-29
+### Arreglado
+- **Los jabalcones no se veían en el 3D** (Leandro: "tampoco veo que aparezcan los jabalcones"): entraban al presupuesto,
+  al armado y a la rigidez, pero el 3D solo dibuja los tipos de pieza que tienen estilo y el jabalcón no tenía. Ahora se
+  dibujan con el grosor de su caño, como las columnas.
+### Agregado
+- **Diagonales largas** (Leandro, con la foto de la obra: "jabalcones son diagonales chicas, implementá también
+  diagonales largas"). En cada pared, "Jabalcones y diagonales" suma "Larga ←" y "Larga →" por columna: de lo alto de la
+  columna (la solera) al piso, hasta la columna de al lado (la diagonal del vano) o a la distancia elegida en "¿Qué tan
+  firme queda?". Atajo "Diagonales largas en las 2 esquinas". Van al mismo renglón ("Jabalcones y diagonales") y en la
+  rigidez cuentan como una riostra: con una por esquina, las 4 paredes pasan de 🔴 a 🟢.
+
 ## [1.104.0] - 2026-11-29
 ### Agregado
 - **Registrar un pago a un contratista, en un paso** (Leandro: "quiero ingresar de forma sencilla que le pagué a un

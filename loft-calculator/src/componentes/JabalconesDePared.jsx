@@ -8,27 +8,33 @@
 // afuera: ← hacia la izquierda) abajo y arriba. Las piezas: motor/jabalcones.js.
 // ==========================================================
 
-import { alternarJabalcon, claveJabalcon } from '../motor/jabalcones.js';
+import { alternarJabalcon, claveJabalcon, pieDeLaLarga } from '../motor/jabalcones.js';
 
 const m = (n) => n.toFixed(2).replace('.', ',');
-const CASILLAS = [['abajo', 'p1', 'Abajo ←'], ['abajo', 'p2', 'Abajo →'], ['arriba', 'p1', 'Arriba ←'], ['arriba', 'p2', 'Arriba →']];
+// v1.105: + las diagonales largas (de lo alto de la columna al piso).
+const CASILLAS = [['abajo', 'p1', 'Abajo ←'], ['abajo', 'p2', 'Abajo →'], ['arriba', 'p1', 'Arriba ←'], ['arriba', 'p2', 'Arriba →'],
+  ['larga', 'p1', 'Larga ←'], ['larga', 'p2', 'Larga →']];
 
 /**
  * @param columnas  distancias de sus columnas desde la izquierda (vista desde afuera), en m
  * @param lista     los jabalcones guardados de la pared
  * @param largo     el largo de la pared (los que se salen no se pueden marcar)
- * @param horizontal cuánto se aleja el jabalcón de la columna (m)
+ * @param medidas   las de la obra ({ alto, horizontal, largaHorizontal }, ver medidasJabalcon)
  * @param onCambiar (listaNueva) => void
  */
-export default function JabalconesDePared({ nombre, columnas, lista = [], largo, horizontal, onCambiar }) {
+export default function JabalconesDePared({ nombre, columnas, lista = [], largo, medidas, onCambiar }) {
   const marcados = new Set(lista.map(claveJabalcon));
-  const cabe = (d, hacia) => (hacia === 'p1' ? d - horizontal >= -1e-6 : d + horizontal <= largo + 1e-6);
+  const cabe = (i, donde, hacia) => {
+    const d = columnas[i];
+    const d2 = donde === 'larga' ? pieDeLaLarga(columnas, { columna: i, hacia }, medidas) : d + (hacia === 'p2' ? medidas.horizontal : -medidas.horizontal);
+    return d2 !== null && d2 >= -1e-6 && d2 <= largo + 1e-6;
+  };
   // Atajo: en las dos esquinas, abajo y hacia adentro de la pared.
   const enEsquinas = () => onCambiar([...lista.filter((j) => !(j.donde === 'abajo' && (j.columna === 0 || j.columna === columnas.length - 1))),
     { columna: 0, donde: 'abajo', hacia: 'p2' }, { columna: columnas.length - 1, donde: 'abajo', hacia: 'p1' }]);
   return (
     <details className="jabalcones-pared" open={lista.length > 0 || undefined}>
-      <summary>Jabalcones {lista.length ? <small>({lista.length})</small> : <small>(ninguno)</small>}</summary>
+      <summary>Jabalcones y diagonales {lista.length ? <small>({lista.length})</small> : <small>(ninguno)</small>}</summary>
       {/* Una fila por columna; las 4 casillas se acomodan solas (la ficha de la pared es angosta). */}
       <div className="filas-jabalcones">
         {columnas.map((d, i) => (
@@ -37,7 +43,7 @@ export default function JabalconesDePared({ nombre, columnas, lista = [], largo,
             {CASILLAS.map(([donde, hacia, t]) => {
               const j = { columna: i, donde, hacia };
               const marcado = marcados.has(claveJabalcon(j));
-              const puede = cabe(d, hacia);
+              const puede = cabe(i, donde, hacia);
               return (
                 <label key={t} className={`casilla-jabalcon${marcado ? ' marcada' : ''}`} title={puede ? '' : 'Se saldría de la pared'}>
                   <input type="checkbox" checked={marcado} disabled={!puede && !marcado}
@@ -52,9 +58,14 @@ export default function JabalconesDePared({ nombre, columnas, lista = [], largo,
       </div>
       <div className="pie-acciones no-print">
         {columnas.length > 1 && <button type="button" className="btn-mini" onClick={enEsquinas}>En las 2 esquinas, abajo</button>}
+        {columnas.length > 1 && (
+          <button type="button" className="btn-mini" onClick={() => onCambiar([...lista.filter((j) => j.donde !== 'larga' || (j.columna !== 0 && j.columna !== columnas.length - 1)),
+            { columna: 0, donde: 'larga', hacia: 'p2' }, { columna: columnas.length - 1, donde: 'larga', hacia: 'p1' }])}>Diagonales largas en las 2 esquinas</button>
+        )}
         {lista.length > 0 && <button type="button" className="btn-mini" onClick={() => onCambiar([])}>Sacar todos</button>}
       </div>
-      <small className="nota">← y → vistas desde afuera. Las medidas (alto en la columna y cuánto se aleja) son de toda la obra:
+      <small className="nota">Jabalcón: diagonal corta (abajo, de la columna al piso; arriba, de la columna a la viga). Larga: de lo alto
+        de la columna al piso (hasta la columna de al lado, o a la distancia elegida). ← y → vistas desde afuera. Las medidas (alto en la columna y cuánto se aleja) son de toda la obra:
         Paredes → "¿Qué tan firme queda?".</small>
     </details>
   );
