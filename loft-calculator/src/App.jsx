@@ -613,7 +613,7 @@ export default function App() {
     { clave: 'lista', icono: '🛒', nombre: 'Lista de compras', ayuda: 'Tildar lo retirado y lo pagado' },
     { clave: 'compras', icono: '🧾', nombre: 'Compras hechas', marca: params.seguimiento?.compras?.length || null },
     { clave: 'partes', icono: '✅', nombre: 'Partes y extras', ayuda: 'Partes terminadas y lo que agregaste a cada una' },
-    { clave: 'armado', icono: '🔩', nombre: 'Armado', ayuda: 'Qué fierros ya están puestos y con qué medida' }, // v1.83
+    { clave: 'armado', icono: '🔩', nombre: 'Armado (hierro)', ayuda: 'Qué fierros de la estructura de hierro ya están puestos y con qué medida' }, // v1.83; v1.104: dice que es el hierro
     { clave: 'seguimiento', icono: '👷', nombre: 'Avance y contratistas' },
     { clave: 'finanzas', icono: '💰', nombre: 'Finanzas' },
   ];

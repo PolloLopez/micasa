@@ -1,4 +1,5 @@
 // Tests de la escalera. Correr con: npm test
+import { despiecesDeLaObra } from './despieceOsb.js';
 import { describe, it, expect } from 'vitest';
 import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL } from './escalera.js';
 import { generarEstructura, listarPiezas } from './estructura.js';
@@ -253,8 +254,9 @@ describe('v1.76: hueco de la escalera en el piso 2', () => {
     expect(hueco).toBeLessThan(e.superficies.piso2);
     const r = osb(params);
     expect(r.detalle).toMatch(/sin el hueco de la escalera/);
-    // Mismo cálculo que el presupuesto: (piso + piso 2 − hueco) × 1,10 / placa.
-    const placa = 2.44 * 1.22;
-    expect(r.cantidad).toBe(Math.ceil(((e.superficies.piso + e.superficies.piso2 - hueco) * 1.1) / placa - 1e-9));
+    // v1.105: sale del despiece; las placas del entrepiso que toca el hueco van marcadas para recortar en obra.
+    const [, entrepiso] = despiecesDeLaObra(e);
+    expect(entrepiso.d.placas.some((p) => p.recorte)).toBe(true);
+    expect(r.cantidad).toBe(despiecesDeLaObra(e).reduce((a, x) => a + x.d.compradas, 0));
   });
 });

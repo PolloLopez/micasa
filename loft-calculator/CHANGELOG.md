@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.104.0] - 2026-11-29
+### Agregado
+- **Registrar un pago a un contratista, en un paso** (Leandro: "quiero ingresar de forma sencilla que le pagué a un
+  contratista por un cierto trabajo hecho"). Arriba de Obra → Seguimiento: a quién (de la lista u otro, escribiendo el
+  nombre), por qué trabajo (uno suyo u otro nuevo), cuánto, cuándo, cómo y una nota. Si el contratista o el trabajo no
+  existen, se crean ("José" y "jose" son el mismo). `motor/pagoRapido.js`.
+- **OSB del piso: cómo se colocan y qué pedir cortado** (Leandro: "faltan las placas de OSB del piso, para armar el
+  esquema de cómo se instalan y pedirlas cortadas a la maderera"). En Planos, por cada piso con OSB (planta baja y
+  entrepiso): el dibujo con cada placa numerada (cruzando los tirantes, cada punta sobre un tirante, filas trabadas;
+  enteras en verde, cortadas en amarillo, a recortar por la escalera en naranja), la lista de cortes (largo × ancho,
+  cuántas y cuáles) y "Copiar el pedido para la maderera". El presupuesto cuenta las placas del despiece (antes m² + 10 %).
+  Avisa si una junta queda sin tirante abajo. `motor/despieceOsb.js`.
+### Cambiado
+- **El avance dice que es de la estructura de hierro** (Leandro: "los avances de obra deberían aclarar sobre la
+  estructura de hierro"): la sub-pestaña es "Armado (hierro)", su título "Estructura de hierro: N de M piezas puestas", y
+  un trabajo cuyo avance sale del armado dice "estructura de hierro 23 % puesta" (no "23 % hecho").
+
 ## [1.103.0] - 2026-11-28
 ### Agregado
 - **Jabalcones** (Leandro: "en las esquinas estoy poniendo un 80×80 que mide 1,20, llega a 91 cm de altura y queda a

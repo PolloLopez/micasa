@@ -1,4 +1,5 @@
 // Tests del motor de cálculo. Correr con: npm test
+import { despiecesDeLaObra } from './despieceOsb.js';
 import { describe, it, expect } from 'vitest';
 import { optimizarCortes, dividirPiezaLarga } from './optimizadorCortes.js';
 import { validarParametros, validarAbertura } from './validacion.js';
@@ -447,8 +448,14 @@ describe('calcularPresupuesto', () => {
     expect(piso2.cantidad).toBe(6); // 11 piezas de 3,00 => 6 barras de 6,06
   });
 
-  it('OSB: (7,5 x 4,5 + 4,5 x 3) x 1,1 / 2,9768 => 18 placas', () => {
-    expect(item(INSUMO.OSB).cantidad).toBe(18);
+  // v1.105: las placas salen del despiece (juntas sobre los tirantes, filas trabadas), no de m² + 10 %.
+  it('OSB: las placas del despiece de planta baja y entrepiso (cerca de los m² + 10 % de antes: 18)', () => {
+    const e = generarEstructura(P, ABERTURAS_INICIALES);
+    const esperadas = despiecesDeLaObra(e).reduce((a, x) => a + x.d.compradas, 0);
+    expect(item(INSUMO.OSB).cantidad).toBe(esperadas);
+    expect(esperadas).toBeGreaterThanOrEqual(15);
+    expect(esperadas).toBeLessThanOrEqual(22);
+    expect(item(INSUMO.OSB).detalle).toMatch(/según el despiece/);
   });
 });
 

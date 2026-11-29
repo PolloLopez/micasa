@@ -22,6 +22,7 @@ import { textoPilotin } from './ejes.js';
 import { INSUMO, PLACA_OSB, DESPERDICIO_PLACAS, LADOS } from './constantes.js';
 import { cuentaRevestimiento, REVESTIMIENTO_POR_DEFECTO, unidadDeCompra } from './revestimientos.js';
 import { medidasParaConsumibles, cantidadDeConsumible } from './consumibles.js';
+import { despiecesDeLaObra } from './despieceOsb.js';
 import { tablasDeMadera } from './maderaComercial.js';
 import { unionesConMaterial } from './armado.js'; // v1.86
 
@@ -409,9 +410,15 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
   const conOsb = [['piso', e.cubiertas?.piso ?? 'osb', s.piso], [hueco > 0 ? `piso 2 sin el hueco de la escalera (${hueco.toFixed(2)} m²)` : 'piso 2', e.cubiertas?.piso2 ?? 'osb', (s.piso2 ?? 0) - hueco]];
   const areaOsb = conOsb.filter(([, c]) => c === 'osb').reduce((a, [, , m2]) => a + m2, 0);
   const nombresOsb = conOsb.filter(([, c, m2]) => c === 'osb' && m2 > 0).map(([n]) => n).join(' + ') || 'sin OSB';
+  // v1.105: con el despiece (cada junta sobre un tirante, filas trabadas) se compran las placas que salen de él;
+  // sin rectángulo de piso (proyectos sueltos), por m² + recortes como antes.
+  const despieces = despiecesDeLaObra(e);
+  const porDespiece = despieces.reduce((a, x) => a + x.d.compradas, 0);
   items.push(
-    itemSimple(insumo(INSUMO.OSB), Math.max(0, Math.ceil((areaOsb * (1 + recortes)) / areaPlaca - 1e-9)),
-      areaOsb > 0 ? `${areaOsb.toFixed(2)} m² (${nombresOsb}) + ${textoRecortes}` : 'no lleva')
+    despieces.length > 0
+      ? itemSimple(insumo(INSUMO.OSB), porDespiece, `${areaOsb.toFixed(2)} m² (${nombresOsb}) · según el despiece (Planos → OSB del piso)`)
+      : itemSimple(insumo(INSUMO.OSB), Math.max(0, Math.ceil((areaOsb * (1 + recortes)) / areaPlaca - 1e-9)),
+        areaOsb > 0 ? `${areaOsb.toFixed(2)} m² (${nombresOsb}) + ${textoRecortes}` : 'no lleva')
   );
   // v1.42.1: machimbre (m² + recortes) y tirantes de madera (metros), solo si algún piso los lleva.
   const areaMachimbre = conOsb.filter(([, c]) => c === 'machimbre').reduce((a, [, , m2]) => a + m2, 0);

@@ -95,11 +95,13 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
   const grupos = gruposDeArmado(encontradas, avance, nombreZona);
   const r = resumenDeArmado(piezas, avance);
   return (
-    <Tarjeta id="armado" titulo={`Armado: ${r.instaladas} de ${r.total} piezas puestas (${r.porcentaje} %)`}>
+    <Tarjeta id="armado" titulo={`Estructura de hierro: ${r.instaladas} de ${r.total} piezas puestas (${r.porcentaje} %)`}>
       <div className="barra-avance" role="progressbar" aria-valuenow={r.porcentaje} aria-valuemin={0} aria-valuemax={100}>
         <span style={{ width: `${r.porcentaje}%` }} />
       </div>
-      <p className="nota" role="status">{m(r.metrosInstalados)} de {m(r.metros)} m de fierro puestos · {r.verificadas} piezas con la medida verificada.</p>
+      <p className="nota" role="status">{m(r.metrosInstalados)} de {m(r.metros)} m de fierro puestos · {r.verificadas} piezas con la medida verificada.
+        {' '}Es el avance de la <strong>estructura de hierro</strong> (columnas, vigas, piso, techo, jabalcones…): los paneles, el OSB y las
+        terminaciones se marcan en Obra → Partes.</p>
       <UsoDePerfiles lista={usoPerfiles} />
       <NotaPlegable>
         Tildá <strong>Puesta</strong> cuando la pieza ya está soldada y <strong>Medida ✓</strong> cuando la mediste en obra. Si no

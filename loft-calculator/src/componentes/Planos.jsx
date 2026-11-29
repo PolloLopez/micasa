@@ -8,6 +8,8 @@
 // revestimiento. Los datos salen de motor/planos.js.
 // ==========================================================
 
+import DespieceOsb from './DespieceOsb.jsx';
+import { despiecesDeLaObra } from '../motor/despieceOsb.js';
 import { useId } from 'react';
 import { textoDeCodigo } from '../motor/hojaDeCorte.js';
 import Tarjeta from './Tarjeta.jsx';
@@ -529,6 +531,8 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
       ))}
       {/* v1.91: para el proveedor de paneles, el techo como un paño más; sin plantas ni instalaciones (son de hierro). */}
       {paraPaneles && vistas.techo && <section className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno tiraElegida={tiraElegida} /></section>}
+      {/* v1.105: el OSB del piso (no para el proveedor de paneles). */}
+      {!paraPaneles && estructura && <DespieceOsb despieces={despiecesDeLaObra(estructura)} nombreProyecto={params.nombre ?? ''} />}
       {!paraPaneles && vistas.plantas.map((p) => (
         <section key={p.nivel} className="card plano"><PlanoDePlanta vista={p} codigos={verCodigos ? codigosCorte : null} /></section>
       ))}

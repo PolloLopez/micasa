@@ -45,6 +45,12 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Pago rápido** (v1.104): en Obra → Seguimiento, arriba, "💸 Registrar un pago a un contratista": elegís a quién, por qué
+trabajo (o escribís uno nuevo), cuánto, la fecha y cómo, y "Registrar el pago". Queda en ese trabajo, abajo.
+
+**OSB del piso** (v1.104): en Planos, al final, "OSB del piso": cada placa numerada sobre los tirantes (las
+puntas siempre sobre un tirante, filas trabadas), la lista de cortes y "Copiar el pedido para la maderera".
+
 **Jabalcones y qué tan firme queda** (v1.103): en Paredes, cada pared tiene **Jabalcones**: tildá en qué columna van,
 abajo (columna → piso) o arriba (columna → viga) y hacia qué lado (← → vistos desde afuera). Arriba de Paredes,
 **"¿Qué tan firme queda?"** dice, con viento fuerte, cuánto se movería arriba cada pared (🟢 firme, 🟡 aceptable, 🔴 floja)

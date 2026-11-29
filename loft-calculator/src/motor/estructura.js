@@ -906,6 +906,7 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     }),
     marcos: generarMarcos(params, lados, entrepiso),
     piso: entramadoPiso(planta, params.separacionPiso, params.separacionTransversalesPiso, params.elevacion, 'piso', params),
+    plantaPiso: planta, // v1.105: el rectángulo del piso (para el despiece del OSB)
     piso2: entrepiso
       ? entramadoPiso(entrepiso, params.separacionPiso2, params.separacionTransversalesPiso2, entrepiso.y, 'piso2', params)
       : { tirantes: [], transversales: [] },

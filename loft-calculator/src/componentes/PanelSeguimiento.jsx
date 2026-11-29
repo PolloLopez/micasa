@@ -17,6 +17,7 @@ import { MEDIOS_PAGO, hoy, rubroNuevo, pagoNuevo, rubrosDesdePresupuesto, cuenta
 import { PlanDeCuotas, EstadoDeCuotas, SelectorCuota, SelectorAcreedor } from './Cuotas.jsx';
 import { esDeMateriales, trabajosPorContratista, contratistaNuevo } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
+import PagoRapido from './PagoRapido.jsx';
 
 const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
@@ -89,7 +90,9 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
       encabezado={<>
         <span className={`chip-estado etapa-${etapa.etapa}`}>{etapa.texto.split(' · ')[0]}</span>
         <strong>{r.nombre}</strong>{contratista && <small className="contratista-rubro"> · {contratista.nombre}</small>}
-        <small>{c.pagadoTodo ? 'pagado ✓' : `pagado ${pesos(c.pagado)} de ${pesos(c.contratado)}`}{r.avance > 0 && r.avance < 100 ? ` · ${Math.round(r.avance)} % hecho` : ''}</small>
+        {/* v1.104 (Leandro: "los avances de obra deberían aclarar sobre la estructura de hierro"): si el % sale del Armado, se dice. */}
+        <small>{c.pagadoTodo ? 'pagado ✓' : `pagado ${pesos(c.pagado)} de ${pesos(c.contratado)}`}{r.avance > 0 && r.avance < 100
+          ? (r.avanceDelArmado ? ` · estructura de hierro ${Math.round(r.avance)} % puesta` : ` · ${Math.round(r.avance)} % hecho`) : ''}</small>
       </>}
       acciones={<button type="button" className="btn-del" onClick={onQuitar} aria-label={`Quitar ${r.nombre}`} title="Quitar">✕</button>}>
       <p className="etapa-rubro" role="status">{etapa.texto}</p>
@@ -130,7 +133,7 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
           </div>
         )}
         {r.avanceDelArmado
-          ? <p className="nota">Avance: <strong>{Math.round(r.avance ?? 0)} %</strong> (los metros de hierro puestos en Obra → Armado)</p>
+          ? <p className="nota">Avance: <strong>{Math.round(r.avance ?? 0)} % de la estructura de hierro</strong> puesta (los metros de fierro marcados en Obra → Armado; no cuenta paneles, OSB ni terminaciones)</p>
           : <CampoNumero etiqueta="Avance (cuánto está hecho)" sufijo="%" decimales={0} valor={r.avance ?? 0} onCambio={cambiarAvance} />}
         {/* v1.93 (Leandro: "Zopapa me dice 0 % hecho, cuando ya registré caños instalados"): el avance del herrero, del armado.
             v1.98: de los fierros de SU parte de la obra (si tiene una elegida), y si hay fierros puestos y no lo usa, se
@@ -148,7 +151,7 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
             )}
             <label className="casilla-opcional">
               <input type="checkbox" checked={Boolean(r.avanceDelArmado)} onChange={(e) => usar(e.target.checked)} />
-              El avance sale del Armado (fierros puestos de {deQue.toLowerCase()}: hoy {pct} %)
+              El avance sale del Armado: estructura de hierro de {deQue.toLowerCase()} puesta (hoy {pct} %)
             </label>
           </>);
         })()}
@@ -227,6 +230,8 @@ export default function PanelSeguimiento({ params, partes, precioObra, cambiar, 
         Lo contratado, lo pagado (en partes o todo) y lo terminado, por rubro. Se guarda con el proyecto. No es
         contabilidad: es para saber cuánto se pagó y cuánto falta.
       </NotaPlegable>
+      {/* v1.104 (Leandro: "ingresar de forma sencilla que le pagué a un contratista por un trabajo hecho"). */}
+      <PagoRapido seguimiento={seguimiento} cambiar={cambiar} />
       <div className="resumen-seguimiento">
         <div><small>Presupuestado</small><strong>{pesos(resumen.presupuestado)}</strong></div>
         <div><small>Contratado</small><strong>{pesos(resumen.contratado)}</strong></div>

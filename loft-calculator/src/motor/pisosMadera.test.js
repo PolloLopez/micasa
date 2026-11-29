@@ -41,7 +41,8 @@ describe('altillo con perfiles C y tirantes de madera con machimbre', () => {
     const con = (pct) => ({ ...altillo, desperdicioPlacas: pct });
     expect(renglon(con(0), INSUMO.MACHIMBRE).cantidad).toBeCloseTo(Math.ceil(s.piso2 * 100 - 1e-9) / 100, 6);
     expect(renglon(con(25), INSUMO.MACHIMBRE)).toMatchObject({ detalle: expect.stringContaining('25 % recortes') });
-    expect(renglon(con(30), INSUMO.OSB).cantidad).toBeGreaterThan(renglon(con(0), INSUMO.OSB).cantidad);
+    // v1.105: el OSB ya no usa el %: sale del despiece (las placas que de verdad se cortan).
+    expect(renglon(con(30), INSUMO.OSB).cantidad).toBe(renglon(con(0), INSUMO.OSB).cantidad);
     // Sin dato (proyecto viejo) = 10 %; fuera de rango no vale.
     const { desperdicioPlacas, ...viejo } = P;
     expect(desperdicioPlacas).toBe(10);
