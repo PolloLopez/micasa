@@ -1232,3 +1232,20 @@ option { background: var(--tarjeta); color: var(--texto); }
 .sugerencias-firmeza { padding-left: 1rem; margin: 0.3rem 0; }
 .sugerencias-firmeza li { margin: 0.25rem 0; }
 @media (max-width: 1000px) { .panel-indicador { right: auto; left: 0; } }
+/* v1.108: dónde se une cada pieza (esquema de la barra, botones claros e íconos). */
+.esquema-barra { width: 100%; max-height: 70px; margin: 0.2rem 0; }
+.esquema-barra .barra-esquema { stroke: #94a3b8; stroke-width: 0.22; stroke-linecap: round; }
+.esquema-barra text { fill: #cbd5e1; }
+.esquema-barra .marca-esquema { cursor: pointer; }
+.esquema-barra .marca-esquema circle { stroke: #0f172a; stroke-width: 0.06; }
+.esquema-barra .marca-esquema.cruce-corta circle { fill: #ef4444; }
+.esquema-barra .marca-esquema.cruce-entera circle { fill: #22c55e; }
+.esquema-barra .marca-esquema.cruce-debajo circle { fill: #a855f7; }
+.esquema-barra .marca-esquema.activo circle { stroke: #facc15; stroke-width: 0.14; }
+.esquema-barra .marca-esquema text { fill: #fff; font-weight: 700; pointer-events: none; }
+.leyenda-cruces .cruce-corta { color: #ef4444; font-weight: 700; }
+.leyenda-cruces .cruce-entera { color: #22c55e; font-weight: 700; }
+.leyenda-cruces .cruce-debajo { color: #a855f7; font-weight: 700; }
+.botones-cruce { flex-wrap: wrap; gap: 4px; }
+.botones-cruce .btn-mini.activo { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+.cruces-de-pieza li { cursor: pointer; }

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.108.0] - 2026-11-30
+### Cambiado
+- **Cómo está soldada cada pieza, más claro** (Leandro: "las soldaduras no las veo claras, quiero que sea más claro cómo
+  están soldadas, y poder elegir en una barra dónde se une o dónde está entera en el cruce"):
+  - al tocar una pieza, "Dónde se une" queda abierto (antes "Sus cruces (6)" plegado) con un **esquema de la barra**: cada
+    cruce en su lugar con su ícono (✂ se corta y se suelda a la otra, ━ pasa entera, ⤓ va debajo); tocar un punto marca
+    su fila;
+  - en cada cruce, tres botones: **✂ Se corta acá**, **━ Pasa entera**, **⤓ Va debajo** (lo demás en "Más…"), cómo se
+    suelda donde se corta, e "igual en sus N cruces con …";
+  - en el 3D, los puntos de los cruces de la pieza llevan el mismo ícono encima;
+  - botón **🔥 Soldaduras** en el visor: un cubito naranja en cada unión de la obra donde una pieza se corta y se suelda.
+
 ## [1.107.0] - 2026-11-29
 ### Agregado
 - **Tocar el indicador muestra cómo va la obra y qué mejorar** (Leandro: "al hacer clic debe mostrar las sugerencias

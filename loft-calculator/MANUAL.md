@@ -45,6 +45,10 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Soldaduras y dónde se une** (v1.108): en el 3D, **🔥 Soldaduras** muestra un cubito naranja en cada unión soldada. Tocá una
+pieza: "Dónde se une" dibuja la barra con cada cruce (✂ se corta acá, ━ pasa entera, ⤓ va debajo) y en cada uno elegís con
+un botón; "igual en sus N cruces" lo repite con las de ese tipo.
+
 **Cómo va la obra** (v1.107): tocá el cartelito del rincón: la firmeza **hoy** (con lo puesto), **terminada** y **con
 paneles**, en % de lo necesario, y para cada pared floja qué sumar (diagonales, jabalcones, cruces) con **Aplicar**.
 

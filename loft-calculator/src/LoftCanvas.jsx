@@ -198,6 +198,8 @@ function crearMateriales(colores) {
     debajo: new THREE.MeshStandardMaterial({ color: '#a855f7', emissive: '#4c1d95', emissiveIntensity: 0.6 }),
   };
   materiales.cruceActivo = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#facc15', emissiveIntensity: 0.9 });
+  // v1.108: las soldaduras ("Soldaduras" en el visor): naranja brillante, se ven sobre cualquier perfil.
+  materiales.soldadura = new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#c2410c', emissiveIntensity: 0.8 });
   // Piezas resaltadas (v1.27): rosa que brilla y se ve A TRAVÉS de todo (depthTest apagado),
   // así una columna tapada por los paneles o por otra pared igual se ve.
   materiales.resaltado = new THREE.MeshStandardMaterial({
@@ -466,7 +468,8 @@ function cartel(texto, esFrente) {
 /** Arma todas las mallas del modelo dentro de `grupo`. */
 function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
   const { params, estructura: e, aberturas, capas, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas = [],
-    perfiles = null, opacidadHierros = 1, tiraElegida = null, avance = null, empalmes = null, cruces = null, cruceActivo = null, varias = null } = opciones;
+    perfiles = null, opacidadHierros = 1, tiraElegida = null, avance = null, empalmes = null, cruces = null, cruceActivo = null, varias = null,
+    soldaduras = false } = opciones; // v1.108
   // v1.55: con "Color por perfil", cada pieza del color de su caño (el mismo perfil, el mismo color).
   const colorDePerfil = perfiles ? new Map(perfiles.map((x) => [x.perfil, x.color])) : null;
   const materialDePerfil = (p) => {
@@ -526,7 +529,20 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       });
     }
   });
+  // v1.108 (Leandro: "las soldaduras no las veo claras"): con "Soldaduras", un cubito naranja en cada unión de la obra donde
+  // una pieza se corta y se suelda contra otra (la que pasa entera sigue de largo).
+  if (soldaduras && cruces) {
+    const vistas = new Set();
+    Object.values(cruces).flat().filter((c) => c.resultado === 'se corta' && !vistas.has(c.clave) && vistas.add(c.clave)).forEach((c) => {
+      const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), materiales.soldadura);
+      cubo.position.set(...c.punto);
+      cubo.renderOrder = 996;
+      cubo.userData.sinSombra = true;
+      grupo.add(cubo);
+    });
+  }
   // v1.88: un punto en cada cruce de la pieza elegida; tocarlo marca ese cruce en la lista del panel.
+  // v1.108: con su ícono encima (✂ se corta, ━ pasa entera, ⤓ va debajo), como en el esquema del panel.
   if (seleccionada && cruces) {
     const base = String(seleccionada).split('~')[0];
     (cruces[base] ?? []).forEach((c) => {
@@ -537,6 +553,15 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       marca.userData.idPieza = seleccionada; // tocarlo no cambia la pieza elegida…
       marca.userData.cruce = c.clave; // …y marca el cruce
       grupo.add(marca);
+      const icono = { 'se corta': ['✂', 'rgba(220,38,38,0.95)'], entera: ['━', 'rgba(22,163,74,0.95)'], debajo: ['⤓', 'rgba(147,51,234,0.95)'], arriba: ['⤒', 'rgba(147,51,234,0.95)'] }[c.resultado];
+      if (icono) {
+        const cartel = cartelChico(icono[0], icono[1]);
+        cartel.scale.multiplyScalar(0.8);
+        cartel.position.set(c.punto[0], c.punto[1] + 0.26, c.punto[2]);
+        cartel.userData.idPieza = seleccionada;
+        cartel.userData.cruce = c.clave;
+        grupo.add(cartel);
+      }
     });
   }
   // v1.64: las eliminadas que se miran desde la lista se dibujan como fantasma en su lugar (no se pueden elegir).
@@ -1436,6 +1461,7 @@ export default function LoftCanvas({
   const [soloPaneles, setSoloPaneles] = useState(false);
   // v1.83 (Leandro: "marcar qué fierros fueron ya instalados"): el color de cada pieza dice si ya está puesta.
   const [verAvance, setVerAvance] = useState(false);
+  const [verSoldaduras, setVerSoldaduras] = useState(false); // v1.108: un cubito en cada unión soldada
   const avancePiezas = params.avancePiezas ?? {};
   // v1.107 (Leandro: "la leyenda del avance no se actualiza como el indicador"): daba el % de PIEZAS (con madera, mesadas y
   // tabiques) y el indicador el % de METROS de hierro. Ahora los dos dicen el mismo: el de la estructura de hierro.
@@ -2022,7 +2048,7 @@ export default function LoftCanvas({
     dibujarModelo(visor.grupo, visor.materiales, visor.materialesPanel,
       { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas,
         perfiles: perfilesVista, opacidadHierros: opacidadesVista.hierros, tiraElegida, avance: verAvance ? avancePiezas : null, empalmes,
-        cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet });
+        cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet, soldaduras: verSoldaduras });
     visor.corte.version += 1; // v1.45: hay que volver a ver qué paredes tapan
     juntarPuertas(visor);
     // Se reacomoda la cámara si cambia el frente o el tipo de proyecto (construcción / grada).
@@ -2031,7 +2057,7 @@ export default function LoftCanvas({
       mirarAlFrente(visor.camara, visor.controles, medidasVista(params, estructura));
       visor.frente = encuadre;
     }
-  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet]);
+  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras]);
 
   // 2a) v1.45.1: "Lo enterrado" apagado = se corta todo lo que está debajo del suelo (un plano de corte en y = 0,
   // un poquito más abajo para no cortar el piso que recibe las sombras, que está a −1 cm).
@@ -2598,6 +2624,12 @@ export default function LoftCanvas({
               <span aria-hidden="true">🏠</span><span className="etiqueta-ctrl">Adentro</span>
             </button>
           )}
+          {onCruces && (
+            <button className={`btn-ctrl${verSoldaduras ? ' activo' : ''}`} aria-pressed={verSoldaduras} onClick={() => setVerSoldaduras((v) => !v)}
+              title="Soldaduras: un cubito naranja en cada unión donde una pieza se corta y se suelda contra otra. Tocá una pieza para elegir, en cada cruce, si se corta o pasa entera">
+              <span aria-hidden="true">🔥</span><span className="etiqueta-ctrl">Soldaduras</span>
+            </button>
+          )}
           <button className={`btn-ctrl${verAvance ? ' activo' : ''}`} aria-pressed={verAvance} onClick={() => setVerAvance((v) => !v)}
             title="Avance del armado: en verde los fierros que ya pusiste, en gris lo que falta (se marcan tocando cada pieza)">
             <span aria-hidden="true">🏗</span><span className="etiqueta-ctrl">Avance</span>
@@ -2895,7 +2927,8 @@ export default function LoftCanvas({
                 {piezaSeleccionada.cortesEnCruces > 0 && <small> · se corta en {piezaSeleccionada.cortesEnCruces} cruce{piezaSeleccionada.cortesEnCruces > 1 ? 's' : ''}</small>}
                 {piezaSeleccionada.corridaDebajo && <small> · {piezaSeleccionada.corridaDebajo < 0 ? 'bajada' : 'subida'} {Math.abs(piezaSeleccionada.corridaDebajo * 100).toFixed(0)} cm por un cruce elegido</small>}
                 <CrucesDePieza pieza={piezaSeleccionada} cruces={estructura.crucesDePiezas} elegidos={params.crucesElegidos}
-                  activo={cruceActivo} punta={punta} onCambiar={(cambios) => onCruces('cruce', null, cambios)} />
+                  largoBase={[...piezasPorId.values()].filter((p) => p.id.split('~')[0] === base).reduce((a, p) => a + p.largo, 0)}
+                  activo={cruceActivo} onActivar={setCruceActivo} punta={punta} onCambiar={(cambios) => onCruces('cruce', null, cambios)} />
                 {empalme && (
                   <div className="empalme-pieza">
                     <small>⛓ Empalmada {empalme.elegido ? '(elegido a mano)' : '(la app eligió)'}: tramos de {empalme.tramos.map(m).join(' + ')} m
