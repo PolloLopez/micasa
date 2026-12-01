@@ -37,6 +37,7 @@ import { seccionDesdePerfil } from './motor/canos.js';
 import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
+import { puntasDeLaPieza, MODOS_PUNTA } from './motor/puntasAgregadas.js';
 import { FORMAS_DE_UNION } from './motor/armado.js';
 import CampoNumero from './componentes/CampoNumero.jsx';
 import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
@@ -540,6 +541,15 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       cubo.userData.sinSombra = true;
       grupo.add(cubo);
     });
+  }
+  // v1.109: y en las puntas de las agregadas que llegan a la cara de la pieza que cruzan (también van soldadas).
+  if (soldaduras) {
+    (e.agregadas ?? []).filter((p) => p.puntasElegidas).forEach((p) => ['desde', 'hasta'].filter((k) => p.puntasElegidas[k] === 'cara').forEach((k) => {
+      const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), materiales.soldadura);
+      cubo.position.set(...p[k]);
+      cubo.userData.sinSombra = true;
+      grupo.add(cubo);
+    }));
   }
   // v1.88: un punto en cada cruce de la pieza elegida; tocarlo marca ese cruce en la lista del panel.
   // v1.108: con su ícono encima (✂ se corta, ━ pasa entera, ⤓ va debajo), como en el esquema del panel.
@@ -1318,12 +1328,15 @@ export default function LoftCanvas({
   onCambiarParam = null, // v1.37: (ruta, valor) para el norte desde el panel del sol
   onCambiarInsumo = null, // v1.90: (id, campo, valor) para elegir de qué tira sale un pedazo tocándolo
   onTiraElegida = null, // v1.103: avisa la tira tocada (para marcarla también en Planos)
+  onPuntas = null, // v1.109: (id, 'desde' | 'hasta', 'cara' | 'eje' | 'afuera') dónde llega cada punta de una agregada
 }) {
   const lienzoRef = useRef(null);
   const visorRef = useRef(null); // { grupo, controles, camara, materiales, ... }
   const coloresRef = useRef(colores); // colores iniciales para el montaje
   const [autoRotar, setAutoRotar] = useState(false);
   const [seleccionada, setSeleccionada] = useState(null); // id de la pieza seleccionada
+  // v1.109: para las pruebas en el navegador (elegir una pieza por su id sin tener que acertarle con el mouse).
+  useEffect(() => { if (typeof window !== 'undefined') window.__elegirPieza3D = setSeleccionada; }, []);
   const [cruceActivo, setCruceActivo] = useState(null); // v1.88: clave del cruce tocado en el 3D
   const conCruces = Boolean(onCruces);
   // v1.89 (Leandro: "seleccionar varias para registrar como instaladas, más rápido… manteniendo apretado Shift"):
@@ -2906,6 +2919,35 @@ export default function LoftCanvas({
               )}
             </div>
           )}
+          {/* v1.109 (Leandro: "llega al lado interno de la pieza que cruza, como las soldaduras; en las que agregué a mano"):
+              en una pieza agregada, dónde llega cada punta respecto de la pieza con la que choca. */}
+          {onPuntas && piezaSeleccionada.agregada && (() => {
+            const puntas = puntasDeLaPieza(piezaSeleccionada, listarPiezas(estructura), params.puntasAgregadas);
+            const nombres = nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes });
+            return (
+              <div className="puntas-agregada">
+                <h4 className="subtitulo-pared">Dónde llega cada punta <small>(pieza agregada a mano)</small></h4>
+                {[['desde', nombres.inicio], ['hasta', nombres.fin]].map(([punta, nombre]) => {
+                  const p = puntas[punta];
+                  return (
+                    <div key={punta} className="fila-punta">
+                      <span>Punta {nombre}: {p ? <>choca con <strong>{(NOMBRE_TIPO_PIEZA[p.otra.tipo] ?? p.otra.tipo)}</strong> <small>({p.otra.id})</small></> : <small>no toca otra pieza</small>}</span>
+                      {p && (
+                        <div className="botones-cruce" role="group" aria-label={`Dónde llega la punta ${nombre}`}>
+                          {MODOS_PUNTA.map(([modo, texto]) => (
+                            <button key={modo} type="button" className={`btn-mini${p.modo === modo ? ' activo' : ''}`} aria-pressed={p.modo === modo}
+                              onClick={() => onPuntas(piezaSeleccionada.id, punta, modo)}>{modo === 'cara' ? '✂ ' : modo === 'afuera' ? '━ ' : '┼ '}{texto}</button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <small className="nota">Cara de adentro: se acorta media medida del perfil que cruza (4 cm con el 80×80) y se suelda contra su
+                  costado, como en las uniones. Cara de afuera: pasa por el costado hasta el otro lado.</small>
+              </div>
+            );
+          })()}
           {/* v1.86: cruces y empalmes de esta pieza. */}
           {onCruces && (() => {
             const base = piezaSeleccionada.id.split('~')[0];

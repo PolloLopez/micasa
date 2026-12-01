@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.109.0] - 2026-12-01
+### Agregado
+- **Dónde llega cada punta de una pieza agregada** (Leandro: "debería poder seleccionar que llega al lado interno de la
+  pieza que cruza, como las soldaduras; en las que agregué a mano"). Las agregadas no entran en las uniones (iban de eje
+  a eje). Ahora, al tocar una, "Dónde llega cada punta" dice con qué pieza choca cada punta y se elige: **✂ hasta la cara
+  de adentro** (se acorta medio perfil del que cruza, 4 cm con el 80×80, y la luz para soldar), **┼ hasta el eje** (como
+  antes) o **━ hasta la cara de afuera**. Con 🔥 Soldaduras, esas puntas también llevan su cubito.
+  `params.puntasAgregadas`, `motor/puntasAgregadas.js`.
+- **Guardar el plano y limpiar lo hecho a mano** (Leandro: "guardar el plano como lo tengo, así limpio lo que se eliminó y
+  editó a mano… para tener trazabilidad"). En Estructura → Piezas a mano, dos botones, y los dos guardan antes una copia
+  con fecha (archivo .json y Mis proyectos, "… — plano del 01-12-2026"):
+  - **📌 Congelar el plano**: la obra queda igual; lo hecho a mano hasta hoy pasa a ser la base y deja de listarse
+    (se puede ver con "Verlos en la lista"); lo que hagas después se lista solo.
+  - **↺ Volver a la de la app**: se borra todo lo hecho a mano (agregadas, eliminadas, editadas, cruces, empalmes y
+    puntas) y la estructura vuelve a la que calcula la app; el avance de obra se queda.
+  `params.planoCongelado`, `motor/limpiarProyecto.js`.
+
 ## [1.108.0] - 2026-11-30
 ### Cambiado
 - **Cómo está soldada cada pieza, más claro** (Leandro: "las soldaduras no las veo claras, quiero que sea más claro cómo

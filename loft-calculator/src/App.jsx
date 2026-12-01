@@ -60,6 +60,7 @@ import PanelCompras from './componentes/PanelCompras.jsx';
 import { resumenDeCompras } from './motor/compras.js';
 import { filasDeLaLista, informeDeCompras } from './motor/listaCompras.js';
 import { usoDePerfiles } from './motor/usoDePerfiles.js';
+import { congelarPlano, volverALaDeLaApp, cuentaAMano, esCongelado, CAMPOS_A_MANO } from './motor/limpiarProyecto.js';
 import { rigidezDeLaObra, PANELES_POR_METRO_INICIAL } from './motor/rigidez.js';
 import { sugerenciasDeFirmeza } from './motor/sugerenciasFirmeza.js';
 import { medidasJabalcon } from './motor/jabalcones.js';
@@ -596,6 +597,39 @@ export default function App() {
 
   // --- Sub-pestañas (v1.73): cada pestaña larga partida en pocas partes (una a la vez) ---
   // tarjetas = ids de las tarjetas de cada parte: lo elegido en el 3D abre la suya (contextoFoco.js).
+  // v1.109: dónde llega cada punta de una pieza agregada ('eje' = como estaba: se borra).
+  const cambiarPuntaAgregada = (id, punta, modo) => {
+    const actuales = params.puntasAgregadas ?? {};
+    const { [punta]: _x, ...resto } = actuales[id] ?? {}; // eslint-disable-line no-unused-vars
+    const deEsta = modo === 'eje' ? resto : { ...resto, [punta]: modo };
+    const { [id]: _y, ...otras } = actuales; // eslint-disable-line no-unused-vars
+    return cambiar('puntasAgregadas')(Object.keys(deEsta).length ? { ...otras, [id]: deEsta } : otras);
+  };
+  // v1.109 (Leandro: "guardar el plano como lo tengo, así limpio lo que se eliminó y editó a mano… para tener trazabilidad"):
+  // primero una copia con fecha (archivo + Mis proyectos), después congelar o volver a la de la app.
+  const guardarCopiaDelPlano = () => {
+    const fecha = hoy();
+    const nombre = `${nombreProyecto || 'Proyecto'} — plano del ${fecha.split('-').reverse().join('-')}`;
+    descargarJson(crearArchivoProyecto({ ...proyectoActual, nombre }), nombreDeArchivo(`${nombreProyecto || 'Proyecto'} plano`)); // el archivo ya lleva la fecha
+    setBiblioteca((prev) => guardarEntrada(prev, crearEntrada({ ...proyectoActual, nombre }, { nombre })));
+    return nombre;
+  };
+  const limpiarLoHechoAMano = async (forma) => {
+    const ok = await confirmar({
+      titulo: forma === 'congelar' ? 'Congelar el plano como está' : 'Volver a la estructura de la app',
+      mensaje: forma === 'congelar'
+        ? 'La obra queda igual. Lo hecho a mano hasta hoy pasa a ser "el plano de hoy" y deja de aparecer en la lista (se puede ver). Antes se guarda una copia con fecha (archivo y Mis proyectos).'
+        : 'Se borra todo lo hecho a mano (agregadas, eliminadas, editadas, cruces, empalmes y puntas) y la estructura vuelve a la que calcula la app. El avance de lo puesto en obra se queda. Antes se guarda una copia con fecha (archivo y Mis proyectos).',
+      aceptar: forma === 'congelar' ? 'Guardar copia y congelar' : 'Guardar copia y volver', cancelar: 'Cancelar',
+    });
+    if (!ok) return;
+    const copia = guardarCopiaDelPlano();
+    const nuevos = forma === 'congelar' ? congelarPlano(params, hoy()) : volverALaDeLaApp(params);
+    const cambios = forma === 'congelar' ? [['planoCongelado', nuevos.planoCongelado]] : [...Object.keys(CAMPOS_A_MANO).map((c) => [c, nuevos[c]]), ['planoCongelado', null]];
+    const error = cambiarVarios(cambios);
+    setAviso(error ? { tipo: 'error', texto: error } : { tipo: 'ok', texto: `Copia guardada: "${copia}" (archivo y Mis proyectos). ${forma === 'congelar' ? 'Plano congelado.' : 'Volvió a la estructura de la app.'}` });
+  };
+  const [verCongeladas, setVerCongeladas] = useState(false);
   const cantidadPiezasAMano = params.piezasAgregadas.length + params.piezasEliminadas.length + Object.keys(params.piezasEditadas).length
     + (params.piezasEnteras?.length ?? 0) + Object.keys(params.unionesPieza ?? {}).length + Object.keys(params.empalmesPieza ?? {}).length
     + Object.keys(params.crucesElegidos ?? {}).length; // v1.86; v1.88: + los cruces elegidos uno por uno
@@ -941,11 +975,15 @@ export default function App() {
         detalles: pieza ? detallesDePieza(pieza, perfilDePieza(pieza, catalogoResuelto)) : [] };
     };
     const NOMBRE_UNION = { cubrejunta: 'unida con cubrejunta', chapa: 'unida con chapa' };
+    const con = (campo) => (f) => ({ ...f, campo }); // v1.109: de qué lista es (para saber si está congelada)
     const cruces = [
-      ...(params.piezasEnteras ?? []).map((id) => deCruce(id, 'entera en sus cruces', () => cambiarCruces('entera', id, false))),
-      ...Object.entries(params.unionesPieza ?? {}).map(([id, v]) => deCruce(id, NOMBRE_UNION[v] ?? v, () => cambiarCruces('union', id, 'soldada'))),
+      ...(params.piezasEnteras ?? []).map((id) => deCruce(id, 'entera en sus cruces', () => cambiarCruces('entera', id, false))).map(con('piezasEnteras')),
+      ...Object.entries(params.unionesPieza ?? {}).map(([id, v]) => deCruce(id, NOMBRE_UNION[v] ?? v, () => cambiarCruces('union', id, 'soldada'))).map(con('unionesPieza')),
       ...Object.entries(params.empalmesPieza ?? {}).map(([id, v]) => deCruce(id, `empalme a ${v.en.map((x) => x.toFixed(2)).join(' y ')} m${v.hecho ? ' (ya hecho)' : ''}`,
-        () => cambiarCruces('empalme', id, null))),
+        () => cambiarCruces('empalme', id, null))).map(con('empalmesPieza')),
+      // v1.109: dónde llega cada punta de las agregadas.
+      ...Object.entries(params.puntasAgregadas ?? {}).map(([id, v]) => deCruce(id, `puntas: ${Object.entries(v).map(([k, m]) => `${k === 'desde' ? 'inicio' : 'fin'} hasta la cara ${m === 'cara' ? 'de adentro' : 'de afuera'}`).join(', ')}`,
+        () => { const { [id]: _x, ...resto } = params.puntasAgregadas; cambiar('puntasAgregadas')(resto); })).map(con('puntasAgregadas')), // eslint-disable-line no-unused-vars
       // v1.88: cada cruce elegido uno por uno ("Transversal de piso · con Tirante de piso: la transversal va debajo").
       ...Object.entries(params.crucesElegidos ?? {}).map(([clave, v]) => {
         const [a, b] = clave.split('|');
@@ -954,12 +992,14 @@ export default function App() {
           : v.forma === 'debajo' ? `${nombre(v.abajo)} va debajo (se mueve ${v.mueve === v.abajo ? 'esa' : 'la otra'})` : '';
         const union = v.union ? NOMBRE_UNION[v.union] : '';
         return { id: clave, deshacer: () => { const { [clave]: _x, ...resto } = params.crucesElegidos; cambiar('crucesElegidos')(resto); }, // eslint-disable-line no-unused-vars
-          titulo: `Cruce de ${nombre(a)} con ${nombre(b)}: ${[que, union].filter(Boolean).join(' · ')}`, detalles: [] };
+          titulo: `Cruce de ${nombre(a)} con ${nombre(b)}: ${[que, union].filter(Boolean).join(' · ')}`, detalles: [], campo: 'crucesElegidos' };
       }),
     ];
-    return { agregadas: filtrarPor(agregadas, buscarPiezas, texto), editadas: filtrarPor(editadas, buscarPiezas, texto), eliminadas: filtrarPor(eliminadas, buscarPiezas, texto),
-      cruces: filtrarPor(cruces, buscarPiezas, texto) };
-  }, [params, piezasDeLaEstructura, estructura, catalogo, catalogoResuelto, buscarPiezas]); // eslint-disable-line react-hooks/exhaustive-deps
+    // v1.109: lo del plano congelado no se lista (salvo "ver lo congelado").
+    const visible = (campo) => (f) => verCongeladas || !esCongelado(params, f.campo ?? campo, f.id);
+    return { agregadas: filtrarPor(agregadas.filter(visible('piezasAgregadas')), buscarPiezas, texto), editadas: filtrarPor(editadas.filter(visible('piezasEditadas')), buscarPiezas, texto), eliminadas: filtrarPor(eliminadas.filter(visible('piezasEliminadas')), buscarPiezas, texto),
+      cruces: filtrarPor(cruces.filter(visible('crucesElegidos')), buscarPiezas, texto) };
+  }, [params, piezasDeLaEstructura, estructura, catalogo, catalogoResuelto, buscarPiezas, verCongeladas]); // eslint-disable-line react-hooks/exhaustive-deps
   // v1.86 (Leandro: "seleccionar cuáles son enteras y cuáles quedan unidas en los cruces, y dónde están empalmados"):
   //   'entera' (id base, sí/no) · 'union' (id base, 'soldada' | 'cubrejunta' | 'chapa') · 'empalme' (id, { en, hecho } o null)
   const cambiarCruces = (que, id, valor) => {
@@ -1509,7 +1549,7 @@ export default function App() {
             resaltado={resaltado} cartelResaltado={cartelResaltado}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
-            onTiraElegida={setTiraElegida} />
+            onTiraElegida={setTiraElegida} onPuntas={cambiarPuntaAgregada} />
         </div>
 
         {/* v1.62: arrastrando este borde se cambia el ancho del 3D y del panel (en la compu). */}
@@ -1822,7 +1862,23 @@ export default function App() {
 
           {/* PIEZAS ELIMINADAS Y EDITADAS */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="piezas">
-          <Tarjeta id="eliminadas" titulo={`Piezas agregadas, eliminadas y editadas (${cantidadPiezasAMano})`}>
+          <Tarjeta id="eliminadas" titulo={`Piezas agregadas, eliminadas y editadas (${cuentaAMano(params).nuevas}${params.planoCongelado ? ` + ${cuentaAMano(params).congeladas} del plano congelado` : ''})`}>
+            {/* v1.109 (Leandro: "guardar el plano como lo tengo, limpiar lo editado y agregado a mano… para tener trazabilidad"). */}
+            <div className="limpiar-plano no-print">
+              {params.planoCongelado && (
+                <p className="nota">📌 Plano congelado el {params.planoCongelado.fecha.split('-').reverse().join('/')}: {cuentaAMano(params).congeladas} cambios a mano
+                  quedaron como base (siguen en la obra, no en la lista).{' '}
+                  <label className="casilla-opcional"><input type="checkbox" checked={verCongeladas} onChange={(e) => setVerCongeladas(e.target.checked)} /> Verlos en la lista</label></p>
+              )}
+              {cantidadPiezasAMano > 0 && (
+                <div className="pie-acciones">
+                  {cuentaAMano(params).nuevas > 0 && <button type="button" className="btn-sec" onClick={() => limpiarLoHechoAMano('congelar')}
+                    title="La obra queda igual; lo hecho a mano hasta hoy pasa a ser la base (se guarda antes una copia con fecha)">📌 Guardar copia y congelar el plano</button>}
+                  <button type="button" className="btn-sec" onClick={() => limpiarLoHechoAMano('volver')}
+                    title="Se borra lo hecho a mano y vuelve la estructura de la app (se guarda antes una copia con fecha)">↺ Guardar copia y volver a la de la app</button>
+                </div>
+              )}
+            </div>
             <NotaPlegable>
               Hacé clic en un hierro del 3D: podés <strong>eliminarlo</strong> o <strong>editarlo</strong> (recortar,
               mover o cotizarlo con otro perfil). Lo eliminado sale del dibujo y del presupuesto; lo editado se dibuja

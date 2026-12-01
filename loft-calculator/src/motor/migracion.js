@@ -43,6 +43,8 @@
 
 import { normalizarTramosPanel } from './tramosPanel.js';
 import { normalizarCrucesElegidos } from './crucesElegidos.js';
+import { normalizarPuntasAgregadas } from './puntasAgregadas.js';
+import { normalizarPlanoCongelado } from './limpiarProyecto.js';
 import { LADOS, INSUMO, CAMPOS_PERFIL_PARED, ALTURA_PISO_2 } from './constantes.js';
 import { PARAMS_INICIALES } from './parametrosIniciales.js';
 import { CATALOGO_FIJO, TIPOS_PANEL_INICIALES, ACCESORIOS_INICIALES, LIMITES_ACCESORIO } from './presupuesto.js';
@@ -150,6 +152,8 @@ export function migrarParams(params) {
   nuevos.crucesElegidos = normalizarCrucesElegidos(nuevos.crucesElegidos); // v1.88
   nuevos.empalmesPieza = normalizarEmpalmes(nuevos.empalmesPieza);
   nuevos.piezasAgregadas ??= []; // v1.16: piezas duplicadas a mano
+  nuevos.puntasAgregadas = normalizarPuntasAgregadas(nuevos.puntasAgregadas); // v1.109
+  nuevos.planoCongelado = normalizarPlanoCongelado(nuevos.planoCongelado); // v1.109
   nuevos.escalera.riostras ??= false; // v1.9
   nuevos.viento ??= 1; // v1.103: kN/m² (orientativo)
   nuevos.jabalcon = medidasJabalcon(nuevos.jabalcon); // v1.103: las medidas de los jabalcones (las de Leandro de fábrica)

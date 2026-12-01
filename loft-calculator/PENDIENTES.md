@@ -51,6 +51,7 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🔴 [ ] `C:\Users\LLopez\loft-calculator\.git-token.txt` sigue ahí (1/12): borrarlo y revocar el token `claude-micasa`.
 - 🟡 [ ] Revestimiento por capas (v1.102): cargar precios de chapa (por metro = por m²), lana, membrana, listones, tacos
   y fenólico, y la mano de obra por m² de cada sistema; mirar Presupuesto → Comparar revestimientos.
 - 🔴 [ ] **Compras repetidas?** Hay 2 compras de 12 caños 80×80 (20/11 y 25/11) y 2 de 12 perfiles C (20/11 y 25/11):

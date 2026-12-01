@@ -45,6 +45,13 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Puntas de las piezas agregadas** (v1.109): tocá una pieza que agregaste: "Dónde llega cada punta" dice con qué choca cada
+punta y elegís hasta la cara de adentro (−medio perfil), el eje o la cara de afuera.
+
+**Guardar el plano y limpiar** (v1.109): en Estructura → Piezas a mano, "📌 Guardar copia y congelar el plano" (la obra queda
+igual y la lista queda limpia) o "↺ Guardar copia y volver a la de la app" (se borra lo hecho a mano). Las dos guardan antes
+una copia con fecha en un archivo y en Mis proyectos.
+
 **Soldaduras y dónde se une** (v1.108): en el 3D, **🔥 Soldaduras** muestra un cubito naranja en cada unión soldada. Tocá una
 pieza: "Dónde se une" dibuja la barra con cada cruce (✂ se corta acá, ━ pasa entera, ⤓ va debajo) y en cada uno elegís con
 un botón; "igual en sus N cruces" lo repite con las de ese tipo.

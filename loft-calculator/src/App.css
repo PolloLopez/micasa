@@ -1249,3 +1249,8 @@ option { background: var(--tarjeta); color: var(--texto); }
 .botones-cruce { flex-wrap: wrap; gap: 4px; }
 .botones-cruce .btn-mini.activo { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
 .cruces-de-pieza li { cursor: pointer; }
+/* v1.109: puntas de las agregadas y guardar/limpiar el plano. */
+.puntas-agregada { flex-basis: 100%; font-size: 0.82rem; margin: 0.3rem 0; }
+.puntas-agregada .fila-punta { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-bottom: 1px solid var(--borde, #334155); }
+.puntas-agregada .btn-mini.activo { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+.limpiar-plano { margin: 0.4rem 0 0.6rem; }

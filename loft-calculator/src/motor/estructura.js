@@ -36,6 +36,7 @@ import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
 import { aplicarUniones, completarUniones } from './uniones.js';
+import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -949,6 +950,12 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   const conCambios = aplicarCambiosManuales(conUniones, ...soloDe(esTramo));
   conCambios.eliminadasEncontradas = [...antes.eliminadasEncontradas, ...conCambios.eliminadasEncontradas];
   conCambios.editadasEncontradas = [...antes.editadasEncontradas, ...conCambios.editadasEncontradas];
+  // v1.109: las puntas de las piezas agregadas a mano (hasta la cara de adentro, el eje o la cara de afuera de la que cruzan).
+  if (Object.keys(params.puntasAgregadas ?? {}).length && conCambios.agregadas?.length) {
+    const conPuntas = new Map(aplicarPuntasAgregadas(listarPiezas(conCambios), params.puntasAgregadas, catalogo ?? [], completarUniones(params.uniones).luz)
+      .filter((p) => p.agregada).map((p) => [p.id, p]));
+    conCambios.agregadas = conCambios.agregadas.map((p) => conPuntas.get(p.id) ?? p);
+  }
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
   const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conCambios, params.avancePiezas), params.empalmesPieza), params);

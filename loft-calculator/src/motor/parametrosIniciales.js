@@ -109,6 +109,8 @@ export const PARAMS_INICIALES = {
   montaje: structuredClone(MONTAJE_INICIAL), // solo se usa si tipoProyecto = 'montaje'
   piezasEliminadas: [],
   piezasAgregadas: [], // v1.16: [{ id: 'agr:1', tipo, grupos, desde, hasta, insumo }] (duplicadas a mano)
+  puntasAgregadas: {}, // v1.109: { 'agr:3': { desde: 'cara' } } dónde llega cada punta de una agregada (ver puntasAgregadas.js)
+  planoCongelado: null, // v1.109: { fecha, claves } lo hecho a mano hasta esa fecha, congelado (ver limpiarProyecto.js)
   piezasEditadas: {}, // { idPieza: { recorteInicio, recorteFin, moverX, moverY, moverZ, perfil } }
   avancePiezas: {}, // v1.83: { idPieza: { instalada, verificada, medidaReal } } (ver motor/armado.js)
   piezasEnteras: [], // v1.86: las que pasan de largo en sus cruces (elegidas a mano)
