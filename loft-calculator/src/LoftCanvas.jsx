@@ -37,8 +37,6 @@ import { seccionDesdePerfil } from './motor/canos.js';
 import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
-import { puntasDeLaPieza, MODOS_PUNTA } from './motor/puntasAgregadas.js';
-import { FORMAS_DE_UNION } from './motor/armado.js';
 import CampoNumero from './componentes/CampoNumero.jsx';
 import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
 import { FilaAbertura } from './componentes/AberturasDePared.jsx';
@@ -59,6 +57,7 @@ import { dibujarTerreno, vaciarTerreno, encuadreTerreno, PARTES_TERRENO } from '
 import { posicionDelSol, salidaYPuesta, diaDelAnio, direccionDelSol, aberturasConSol, completarSol } from './motor/sol.js';
 import PanelSol from './componentes/PanelSol.jsx';
 import CrucesDePieza from './componentes/CrucesDePieza.jsx'; // v1.88
+import ComoTerminaLaPieza from './componentes/ComoTerminaLaPieza.jsx'; // v1.110
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -197,6 +196,7 @@ function crearMateriales(colores) {
     'se corta': new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#7f1d1d', emissiveIntensity: 0.6 }),
     entera: new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#14532d', emissiveIntensity: 0.6 }),
     debajo: new THREE.MeshStandardMaterial({ color: '#a855f7', emissive: '#4c1d95', emissiveIntensity: 0.6 }),
+    mitad: new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#78350f', emissiveIntensity: 0.6 }), // v1.110: eje a eje
   };
   materiales.cruceActivo = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#facc15', emissiveIntensity: 0.9 });
   // v1.108: las soldaduras ("Soldaduras" en el visor): naranja brillante, se ven sobre cualquier perfil.
@@ -534,7 +534,7 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
   // una pieza se corta y se suelda contra otra (la que pasa entera sigue de largo).
   if (soldaduras && cruces) {
     const vistas = new Set();
-    Object.values(cruces).flat().filter((c) => c.resultado === 'se corta' && !vistas.has(c.clave) && vistas.add(c.clave)).forEach((c) => {
+    Object.values(cruces).flat().filter((c) => (c.resultado === 'se corta' || c.resultado === 'mitad') && !vistas.has(c.clave) && vistas.add(c.clave)).forEach((c) => {
       const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), materiales.soldadura);
       cubo.position.set(...c.punto);
       cubo.renderOrder = 996;
@@ -563,7 +563,7 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       marca.userData.idPieza = seleccionada; // tocarlo no cambia la pieza elegida…
       marca.userData.cruce = c.clave; // …y marca el cruce
       grupo.add(marca);
-      const icono = { 'se corta': ['✂', 'rgba(220,38,38,0.95)'], entera: ['━', 'rgba(22,163,74,0.95)'], debajo: ['⤓', 'rgba(147,51,234,0.95)'], arriba: ['⤒', 'rgba(147,51,234,0.95)'] }[c.resultado];
+      const icono = { 'se corta': ['✂', 'rgba(220,38,38,0.95)'], entera: ['━', 'rgba(22,163,74,0.95)'], debajo: ['⤓', 'rgba(147,51,234,0.95)'], mitad: ['½', 'rgba(217,119,6,0.95)'], arriba: ['⤒', 'rgba(147,51,234,0.95)'] }[c.resultado];
       if (icono) {
         const cartel = cartelChico(icono[0], icono[1]);
         cartel.scale.multiplyScalar(0.8);
@@ -2919,35 +2919,6 @@ export default function LoftCanvas({
               )}
             </div>
           )}
-          {/* v1.109 (Leandro: "llega al lado interno de la pieza que cruza, como las soldaduras; en las que agregué a mano"):
-              en una pieza agregada, dónde llega cada punta respecto de la pieza con la que choca. */}
-          {onPuntas && piezaSeleccionada.agregada && (() => {
-            const puntas = puntasDeLaPieza(piezaSeleccionada, listarPiezas(estructura), params.puntasAgregadas);
-            const nombres = nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes });
-            return (
-              <div className="puntas-agregada">
-                <h4 className="subtitulo-pared">Dónde llega cada punta <small>(pieza agregada a mano)</small></h4>
-                {[['desde', nombres.inicio], ['hasta', nombres.fin]].map(([punta, nombre]) => {
-                  const p = puntas[punta];
-                  return (
-                    <div key={punta} className="fila-punta">
-                      <span>Punta {nombre}: {p ? <>choca con <strong>{(NOMBRE_TIPO_PIEZA[p.otra.tipo] ?? p.otra.tipo)}</strong> <small>({p.otra.id})</small></> : <small>no toca otra pieza</small>}</span>
-                      {p && (
-                        <div className="botones-cruce" role="group" aria-label={`Dónde llega la punta ${nombre}`}>
-                          {MODOS_PUNTA.map(([modo, texto]) => (
-                            <button key={modo} type="button" className={`btn-mini${p.modo === modo ? ' activo' : ''}`} aria-pressed={p.modo === modo}
-                              onClick={() => onPuntas(piezaSeleccionada.id, punta, modo)}>{modo === 'cara' ? '✂ ' : modo === 'afuera' ? '━ ' : '┼ '}{texto}</button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                <small className="nota">Cara de adentro: se acorta media medida del perfil que cruza (4 cm con el 80×80) y se suelda contra su
-                  costado, como en las uniones. Cara de afuera: pasa por el costado hasta el otro lado.</small>
-              </div>
-            );
-          })()}
           {/* v1.86: cruces y empalmes de esta pieza. */}
           {onCruces && (() => {
             const base = piezaSeleccionada.id.split('~')[0];
@@ -2957,20 +2928,20 @@ export default function LoftCanvas({
             const m = (n) => n.toFixed(2).replace('.', ',');
             return (
               <div className="cruces-pieza">
-                <label className="casilla-opcional" title="En sus cruces pasa de largo y las otras se cortan contra ella (manda sobre la regla de su tipo)">
-                  <input type="checkbox" checked={(params.piezasEnteras ?? []).includes(base)} onChange={(e) => onCruces('entera', base, e.target.checked)} />
-                  Entera en sus cruces
-                </label>
-                <label className="union-pieza">Donde se corta, va
-                  <select value={params.unionesPieza?.[base] ?? 'soldada'} onChange={(e) => onCruces('union', base, e.target.value)}>
-                    {FORMAS_DE_UNION.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                  </select>
-                </label>
-                {piezaSeleccionada.cortesEnCruces > 0 && <small> · se corta en {piezaSeleccionada.cortesEnCruces} cruce{piezaSeleccionada.cortesEnCruces > 1 ? 's' : ''}</small>}
-                {piezaSeleccionada.corridaDebajo && <small> · {piezaSeleccionada.corridaDebajo < 0 ? 'bajada' : 'subida'} {Math.abs(piezaSeleccionada.corridaDebajo * 100).toFixed(0)} cm por un cruce elegido</small>}
-                <CrucesDePieza pieza={piezaSeleccionada} cruces={estructura.crucesDePiezas} elegidos={params.crucesElegidos}
+                {/* v1.110 (Leandro: "no es tan intuitivo los cortes y uniones… muchos símbolos"): por punta, en palabras,
+                    con un dibujo y los cm; lo de antes (cada cruce con todas sus opciones) queda en "Más opciones". */}
+                <ComoTerminaLaPieza pieza={piezaSeleccionada} estructura={estructura} piezas={listarPiezas(estructura)} params={params}
+                  catalogo={catalogo} nombres={nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes })}
                   largoBase={[...piezasPorId.values()].filter((p) => p.id.split('~')[0] === base).reduce((a, p) => a + p.largo, 0)}
-                  activo={cruceActivo} onActivar={setCruceActivo} punta={punta} onCambiar={(cambios) => onCruces('cruce', null, cambios)} />
+                  onCruces={onCruces} onPuntas={onPuntas}
+                  detalle={(
+                    <details className="detalle-cruces">
+                      <summary>Cada cruce, con todas sus opciones</summary>
+                      <CrucesDePieza pieza={piezaSeleccionada} cruces={estructura.crucesDePiezas} elegidos={params.crucesElegidos}
+                        largoBase={[...piezasPorId.values()].filter((p) => p.id.split('~')[0] === base).reduce((a, p) => a + p.largo, 0)}
+                        activo={cruceActivo} onActivar={setCruceActivo} punta={punta} onCambiar={(cambios) => onCruces('cruce', null, cambios)} />
+                    </details>
+                  )} />
                 {empalme && (
                   <div className="empalme-pieza">
                     <small>⛓ Empalmada {empalme.elegido ? '(elegido a mano)' : '(la app eligió)'}: tramos de {empalme.tramos.map(m).join(' + ')} m

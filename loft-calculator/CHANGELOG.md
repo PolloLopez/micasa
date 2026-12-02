@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.110.0] - 2026-12-02
+### Cambiado
+- **Cómo termina cada punta, en palabras** (Leandro: "no es tan intuitivo los cortes y uniones… demasiados controles,
+  no veo cómo queda la unión, no veo cuántos cm descuenta, hay muchos símbolos. Necesito: finaliza del lado exterior del
+  otro perfil, o se une a la mitad del otro perfil que cruza"). Al tocar una pieza, en lugar de la lista de cruces con
+  botones, símbolos y dos listas por cruce, ahora hay **una caja por punta**: con qué choca, un **dibujo del encuentro**
+  (la otra en gris, esta en celeste, la soldadura en naranja) y **tres opciones**, cada una con los cm que suma o resta:
+  - Llega al lado de afuera de la otra (la otra se corta) · +media medida de la otra
+  - Llega a la mitad de la otra (eje a eje) · sin cambio  ← **nuevo** para las piezas de la app
+  - Se corta en el lado de adentro de la otra · −media medida (y la luz)
+  Arriba, el **largo de corte** (y el de eje a eje). Abajo dice si es la regla general o algo elegido para esta pieza,
+  con "volver a la regla general". En una esquina (dos piezas en la misma punta) lo elegido va para las dos.
+  Igual para las piezas de la app y las agregadas a mano (antes cada una hablaba distinto).
+- Los cruces del medio quedan plegados, con **una sola lista** por cruce. "Entera en sus cruces", la soldadura y la lista
+  vieja con todas las opciones pasan a "Más opciones".
+- Estructura → Uniones aclara que es la regla de toda la obra y que una pieza sola se cambia tocándola en el 3D.
+### Agregado
+- `crucesElegidos` admite `{ forma: 'eje' }` (las dos a la mitad: ninguna se alarga ni se corta en ese cruce); en el 3D,
+  ese cruce se ve en ámbar y lleva soldadura. `motor/comoTermina.js`, `componentes/ComoTerminaLaPieza.jsx`.
+
 ## [1.109.0] - 2026-12-01
 ### Agregado
 - **Dónde llega cada punta de una pieza agregada** (Leandro: "debería poder seleccionar que llega al lado interno de la

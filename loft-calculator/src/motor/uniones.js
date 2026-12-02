@@ -286,6 +286,8 @@ function ajustarPieza(p, otras, catalogo, ctx) {
     const invierte = forzado || parInvertible(p, q) || marcadaEntera(p, q, ctx);
     const anotar = (resultado) => ctx.registro?.(p, q, x.t, resultado, clave);
     if (elegido?.forma === 'debajo') { anotar(elegido.abajo === baseDe(p.id) ? 'debajo' : 'arriba'); return; } // no se tocan
+    // v1.110 (Leandro: "o se une a la mitad del otro perfil que cruza"): las dos llegan al eje de la otra, sin ajustes.
+    if (elegido?.forma === 'eje') { anotar('mitad'); return; }
     const pEnInicio = x.t <= hq + TOLERANCIA;
     const pEnFin = x.t >= lp - hq - TOLERANCIA;
     const pTermina = pEnInicio || pEnFin;

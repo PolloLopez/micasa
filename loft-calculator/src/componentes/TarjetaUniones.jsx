@@ -29,6 +29,9 @@ export default function TarjetaUniones({ uniones, resultado, cambiar }) {
   const enRed = uniones.modo === 'red';
   return (
     <Tarjeta id="uniones" titulo="Uniones (cómo se cruzan los hierros)">
+      {/* v1.110 (Leandro: "está en muchos lugares"): qué se elige acá y qué en cada pieza. */}
+      <p className="nota">Esto es la <strong>regla para toda la obra</strong>. Para cambiar una pieza sola, tocala en el 3D:
+        en "Cómo termina cada punta" elegís si llega al lado de afuera, a la mitad o se corta en el lado de adentro de la otra.</p>
       <div className="grid-params grid-uniones">
         <CampoSelect etiqueta="Las piezas que se cruzan" valor={uniones.modo} onCambio={cambiar('uniones.modo')}
           opciones={[['red', 'Se cortan y se sueldan (red)'], ['eje', 'Eje a eje (como antes)']]} />

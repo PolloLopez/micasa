@@ -15,6 +15,8 @@
 //   { forma: 'debajo', abajo: idDeAbajo, mueve: id }  las dos enteras: una va debajo de la otra
 //                                                     (`mueve` = la que se corre de altura: baja la
 //                                                     de abajo o sube la de arriba)
+//   { forma: 'eje' }                                  v1.110: las dos llegan a la mitad de la otra
+//                                                     (eje a eje: ninguna se alarga ni se corta ahí)
 //   { union: 'cubrejunta' | 'chapa' }                 donde se corta, cómo se une (se suma a lo anterior)
 //
 // Lo que no está elegido sigue la regla de siempre. Lo aplica aplicarUniones (uniones.js).
@@ -34,7 +36,8 @@ export function normalizarCrucesElegidos(c) {
     if (ids.length !== 2 || clave.length > 170 || !v || typeof v !== 'object') return null;
     const esDeEste = (id) => ids.includes(id);
     const forma = v.forma === 'corta' && esDeEste(v.entera) ? { forma: 'corta', entera: v.entera }
-      : v.forma === 'debajo' && esDeEste(v.abajo) && esDeEste(v.mueve) ? { forma: 'debajo', abajo: v.abajo, mueve: v.mueve } : {};
+      : v.forma === 'debajo' && esDeEste(v.abajo) && esDeEste(v.mueve) ? { forma: 'debajo', abajo: v.abajo, mueve: v.mueve }
+        : v.forma === 'eje' ? { forma: 'eje' } : {};
     const union = ['cubrejunta', 'chapa'].includes(v.union) && forma.forma !== 'debajo' ? { union: v.union } : {};
     const limpio = { ...forma, ...union };
     return Object.keys(limpio).length ? [clave, limpio] : null;
@@ -49,6 +52,7 @@ export const OPCIONES_DE_CRUCE = [
   ['', 'Como la regla general'],
   ['corta:otra', 'Se corta esta (pasa entera la otra)'],
   ['corta:esta', 'Pasa entera esta (se corta la otra)'],
+  ['eje', 'Las dos llegan a la mitad de la otra (eje a eje)'],
   ['debajo:esta:esta', 'Esta va debajo (baja esta)'],
   ['debajo:esta:otra', 'Esta va debajo (sube la otra)'],
   ['debajo:otra:otra', 'La otra va debajo (baja la otra)'],
@@ -60,6 +64,7 @@ export function aOpcion(elegido, esta) {
   const quien = (id) => (id === idBase(esta) ? 'esta' : 'otra');
   if (elegido?.forma === 'corta') return `corta:${quien(elegido.entera)}`;
   if (elegido?.forma === 'debajo') return `debajo:${quien(elegido.abajo)}:${quien(elegido.mueve)}`;
+  if (elegido?.forma === 'eje') return 'eje';
   return '';
 }
 
@@ -69,6 +74,7 @@ export function deOpcion(opcion, esta, otra) {
   const [forma, a, b] = String(opcion).split(':');
   if (forma === 'corta' && a) return { forma: 'corta', entera: id(a) };
   if (forma === 'debajo' && a && b) return { forma: 'debajo', abajo: id(a), mueve: id(b) };
+  if (forma === 'eje') return { forma: 'eje' };
   return {};
 }
 

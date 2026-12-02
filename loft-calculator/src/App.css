@@ -1254,3 +1254,27 @@ option { background: var(--tarjeta); color: var(--texto); }
 .puntas-agregada .fila-punta { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-bottom: 1px solid var(--borde, #334155); }
 .puntas-agregada .btn-mini.activo { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
 .limpiar-plano { margin: 0.4rem 0 0.6rem; }
+
+/* v1.110: cómo termina cada punta (en palabras, con dibujo y cm) */
+.como-termina { flex-basis: 100%; font-size: 0.85rem; }
+.como-termina .largo-de-corte { margin: 0.2rem 0 0.4rem; }
+.punta-pieza { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.punta-cabecera { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.dibujo-encuentro { display: block; width: 100%; max-width: 220px; height: auto; margin: 2px auto 4px; }
+.encuentro-otra { fill: #94a3b8; stroke: #475569; stroke-width: 0.6; }
+.encuentro-esta { fill: #0ea5e9; stroke: #0369a1; stroke-width: 0.6; }
+.encuentro-esta.encimada { fill-opacity: 0.85; }
+.encuentro-soldadura { stroke: #f97316; stroke-width: 2.4; stroke-linecap: round; }
+.encuentro-eje { stroke: #64748b; stroke-width: 0.5; stroke-dasharray: 2 2; }
+.opciones-punta { display: flex; flex-direction: column; gap: 3px; }
+.opcion-punta { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 6px 6px;
+  border: 1px solid transparent; border-radius: 6px; cursor: pointer; min-height: 36px; }
+.opcion-punta.activa { border-color: #0ea5e9; background: rgba(14, 165, 233, 0.12); font-weight: 600; }
+.opcion-punta small { white-space: nowrap; opacity: 0.85; }
+.origen-punta { display: block; margin-top: 4px; opacity: 0.85; }
+.btn-link { background: none; border: none; padding: 0; color: #0ea5e9; text-decoration: underline; cursor: pointer; font: inherit; }
+.cruces-medio, .mas-opciones-union, .detalle-cruces { margin: 6px 0; }
+.cruces-medio summary, .mas-opciones-union summary, .detalle-cruces summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.cruces-medio ul { list-style: none; padding: 0; margin: 4px 0; }
+.cruces-medio li { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-bottom: 1px solid var(--borde, #334155); }
+.punta-cabecera .aviso { color: #f59e0b; }
