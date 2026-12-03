@@ -61,7 +61,7 @@ function DibujoDelEncuentro({ modo, medidaOtra, espejo }) {
 }
 
 /** Una punta: con qué choca, el dibujo y las tres opciones. */
-function Punta({ nombre, punta, info, onElegir, onVolver }) {
+function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false }) {
   if (!info) {
     return (
       <div className="punta-pieza">
@@ -97,8 +97,8 @@ function Punta({ nombre, punta, info, onElegir, onVolver }) {
       </div>
       <small className="origen-punta">
         {info.aMano
-          ? <>Elegido para esta pieza · <button type="button" className="btn-link" onClick={onVolver}>volver a la regla general</button></>
-          : 'Así lo dice la regla general (Estructura → Uniones).'}
+          ? <>Elegido para esta pieza · <button type="button" className="btn-link" onClick={onVolver}>{agregada ? 'volver a como estaba' : 'volver a la regla general'}</button></>
+          : agregada ? 'Como se agregó (hasta la mitad de la otra).' : 'Así lo dice la regla general (Estructura → Uniones).'}
       </small>
     </div>
   );
@@ -113,7 +113,13 @@ const OPCIONES_DEL_MEDIO = [
   ['debajo:esta:esta', 'Esta va por debajo (no se tocan)'],
   ['debajo:otra:otra', 'La otra va por debajo (no se tocan)'],
 ];
-const QUE_PASA = { 'se corta': 'esta se corta', entera: 'esta pasa entera', mitad: 'a la mitad', debajo: 'esta va por debajo', arriba: 'esta va por encima' };
+// v1.111: con una pieza agregada a mano, solo estas (la agregada no entra en las reglas de uniones).
+const OPCIONES_CON_AGREGADA = [
+  ['', 'Se cruzan sin cortar (como estaba)'],
+  ['corta:otra', 'Esta se corta contra la otra y se suelda (queda en dos)'],
+  ['corta:esta', 'Esta pasa entera (la otra se corta contra ella)'],
+];
+const QUE_PASA = { encimada: 'se cruzan sin cortar', 'se corta': 'esta se corta', entera: 'esta pasa entera', mitad: 'a la mitad', debajo: 'esta va por debajo', arriba: 'esta va por encima' };
 
 /**
  * @param pieza       la pieza tocada (o un tramo)
@@ -129,17 +135,18 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
   const cruces = estructura.crucesDePiezas ?? {};
   const puntas = comoTerminaCadaPunta(pieza, { cruces, piezas }, params, catalogo);
   const base = idBase(pieza.id);
-  const medio = pieza.agregada ? [] : crucesDelMedio(pieza, cruces, puntas);
+  const medio = crucesDelMedio(pieza, cruces, puntas);
   const porId = new Map(piezas.map((p) => [idBase(p.id), p]));
   const largoEje = pieza.largoEje ?? pieza.largo;
+  const pedazos = piezas.filter((p) => idBase(p.id) === base); // v1.111: si quedó en tramos, cuáles
 
   const elegir = (punta) => (modo) => {
     const info = puntas[punta];
-    if (pieza.agregada) return onPuntas?.(pieza.id, punta, modo);
+    if (pieza.agregada) return onPuntas?.(base, punta, modo);
     return onCruces?.('cruce', null, cambiosDeLaPunta(modo, pieza, info));
   };
   const volver = (punta) => () => {
-    if (pieza.agregada) return onPuntas?.(pieza.id, punta, 'eje');
+    if (pieza.agregada) return onPuntas?.(base, punta, 'eje');
     return onCruces?.('cruce', null, cambiosDeLaPunta(null, pieza, puntas[punta]));
   };
 
@@ -148,24 +155,26 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
       <h4 className="subtitulo-pared">Cómo termina cada punta</h4>
       <p className="largo-de-corte">
         Largo de corte: <strong>{metros(largoBase || pieza.largo)} m</strong>
+        {pedazos.length > 1 && <> en {pedazos.length} pedazos <small>({pedazos.map((p) => metros(p.largo)).join(' + ')})</small></>}
         {Math.abs((largoBase || pieza.largo) - largoEje) > 0.0005 && <small> (de eje a eje {metros(largoEje)} m)</small>}
       </p>
-      <Punta nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
-      <Punta nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
+      <Punta agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
+      <Punta agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
 
       {medio.length > 0 && (
-        <details className="cruces-medio">
-          <summary>En el medio cruza con {medio.length} pieza{medio.length > 1 ? 's' : ''}</summary>
+        <details className="cruces-medio" open={Boolean(pieza.agregada) || undefined}>
+          <summary>{pieza.agregada ? 'La atraviesa' : 'En el medio cruza con'} {medio.length} pieza{medio.length > 1 ? 's' : ''}</summary>
           <ul>
             {medio.map((c) => {
               const otra = porId.get(c.otra);
               const opcion = aOpcion(params.crucesElegidos?.[c.clave], base);
+              const opciones = c.conAgregada ? OPCIONES_CON_AGREGADA : OPCIONES_DEL_MEDIO;
               return (
                 <li key={c.clave}>
                   <span>a {metros(c.en)} m, {otra ? nombreDe(otra) : c.otra}: <strong>{QUE_PASA[c.resultado] ?? c.resultado}</strong></span>
-                  <select aria-label={`Qué pasa a ${metros(c.en)} m`} value={OPCIONES_DEL_MEDIO.some(([v]) => v === opcion) ? opcion : ''}
+                  <select aria-label={`Qué pasa a ${metros(c.en)} m`} value={opciones.some(([v]) => v === opcion) ? opcion : ''}
                     onChange={(e) => onCruces?.('cruce', null, { [c.clave]: deOpcion(e.target.value, base, c.otra) })}>
-                    {OPCIONES_DEL_MEDIO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                    {opciones.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                   </select>
                 </li>
               );

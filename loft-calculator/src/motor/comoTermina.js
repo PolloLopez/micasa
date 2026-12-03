@@ -57,8 +57,10 @@ export function comoTerminaCadaPunta(pieza, { cruces = {}, piezas = [] }, params
 
   // Piezas agregadas a mano: no entran en las uniones, tienen su propia elección por punta.
   if (pieza.agregada) {
-    const puntas = puntasDeLaPieza(pieza, piezas, params.puntasAgregadas);
-    const elegidas = params.puntasAgregadas?.[pieza.id] ?? {};
+    // v1.111: si la cortaron en un cruce, las puntas son las de la pieza entera.
+    const entera = pieza.agregadaEntera ? { ...pieza, id: idBase(pieza.id), ...pieza.agregadaEntera } : pieza;
+    const puntas = puntasDeLaPieza(entera, piezas, params.puntasAgregadas);
+    const elegidas = params.puntasAgregadas?.[idBase(pieza.id)] ?? {};
     return Object.fromEntries(['desde', 'hasta'].map((punta) => {
       const p = puntas[punta];
       return [punta, p ? armar(p.otra, p.modo, Boolean(elegidas[punta])) : null];

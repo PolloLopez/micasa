@@ -917,7 +917,7 @@ export default function App() {
   // --- Piezas eliminadas a mano (se guardan en params.piezasEliminadas) ---
   // Una pieza agregada a mano (agr:…) se saca de su lista; las del motor van a "eliminadas".
   const eliminarPieza = (id) => (id.startsWith(PREFIJO_AGREGADA)
-    ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id))
+    ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: un tramo saca la agregada entera
     : cambiar('piezasEliminadas')([...params.piezasEliminadas, id]));
   /** Duplicar / pegar una pieza (v1.16). Devuelve el id de la copia (o null si no se pudo). */
   const duplicarPiezaElegida = (pieza) => {
@@ -944,7 +944,10 @@ export default function App() {
   const filasPiezasAMano = useMemo(() => {
     const texto = (f) => `${f.titulo} ${f.detalles.join(' ')} ${f.renglon ?? ''} ${f.id}`;
     const agregadas = params.piezasAgregadas.map((agregada) => {
-      const actual = piezasDeLaEstructura.find((p) => p.id === agregada.id) ?? agregada;
+      // v1.111: si se cortó en un cruce queda en tramos ("agr:1~1", "agr:1~2"): se muestra entera, con el largo sumado.
+      const tramos = piezasDeLaEstructura.filter((p) => p.id.split('~')[0] === agregada.id);
+      const actual = tramos.length > 1 ? { ...tramos[0], id: agregada.id, largo: tramos.reduce((a, p) => a + p.largo, 0) }
+        : tramos[0] ?? { ...agregada, largo: Math.hypot(...agregada.hasta.map((v, i) => v - agregada.desde[i])) };
       return { id: agregada.id, titulo: `${describirPieza(actual, params)} · ${catalogo.find((p) => p.id === agregada.insumo)?.nombre ?? ''}`,
         detalles: detallesDePieza(actual, perfilDePieza(actual, catalogoResuelto)) };
     });

@@ -37,6 +37,7 @@ import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
 import { aplicarUniones, completarUniones } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
+import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -802,10 +803,14 @@ export function listarPiezas(e) {
 
 /**
  * Aplica `cambiar` a cada pieza lineal de la estructura: devuelve la
- * pieza (igual o editada) o null para sacarla.
+ * pieza (igual o editada), null para sacarla o (v1.111) una lista de tramos.
  */
 function transformarPiezas(e, cambiar) {
-  const t = (lista) => lista.map(cambiar).filter(Boolean);
+  const t = (lista) => lista.flatMap((p) => {
+    const r = cambiar(p);
+    if (!r) return [];
+    return Array.isArray(r) ? r : [r];
+  });
   return {
     ...e,
     columnas: t(e.columnas),
@@ -956,9 +961,19 @@ export function generarEstructura(params, aberturas, catalogo = null) {
       .filter((p) => p.agregada).map((p) => [p.id, p]));
     conCambios.agregadas = conCambios.agregadas.map((p) => conPuntas.get(p.id) ?? p);
   }
+  // v1.111 (Leandro: "me dice que no cruza y realmente cruza"): los cruces de las agregadas con lo que las atraviesa
+  // (cortada y soldada contra la otra, o entera y la otra cortada; sin elegir, se cruzan sin cortar como antes).
+  let conAgregadas = conCambios;
+  if (conCambios.agregadas?.length) {
+    const { cortes, anotar } = cortesDeAgregadas(listarPiezas(conCambios), params.crucesElegidos ?? {}, catalogo ?? [],
+      completarUniones(params.uniones).luz);
+    conAgregadas = cortes.size ? transformarPiezas(conCambios, partirSiHace(cortes)) : { ...conCambios };
+    ['uniones', 'eliminadasEncontradas', 'editadasEncontradas'].forEach((k) => { conAgregadas[k] = conCambios[k]; });
+    conAgregadas.crucesDePiezas = anotar(conCambios.crucesDePiezas);
+  }
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
-  const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conCambios, params.avancePiezas), params.empalmesPieza), params);
+  const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, params.avancePiezas), params.empalmesPieza), params);
   final.unionesPieza = params.unionesPieza ?? {}; // v1.86: cómo se une cada pieza donde se corta (para el presupuesto)
   final.crucesElegidos = params.crucesElegidos ?? {}; // v1.88: y lo elegido en cada cruce (la unión de ese cruce manda)
   return final;

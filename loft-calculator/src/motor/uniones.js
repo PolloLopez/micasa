@@ -238,8 +238,11 @@ function apoyarTirantes(e, catalogo, conRed, niveles = ['piso', 'piso2']) {
   };
 }
 
-/** Dónde se cruzan los ejes de p y q: t sobre p, s sobre q (o null si no se tocan o son casi paralelas). */
-function cruce(p, q) {
+/**
+ * Dónde se cruzan los ejes de p y q: t sobre p, s sobre q (o null si no se tocan o son casi paralelas).
+ * v1.111: se exporta (cruces de las agregadas) y la tolerancia se puede pasar.
+ */
+export function cruce(p, q, tolerancia = TOLERANCIA) {
   const lp = largoDe(resta(p.hasta, p.desde));
   const lq = largoDe(resta(q.hasta, q.desde));
   if (lp < 1e-9 || lq < 1e-9) return null;
@@ -254,8 +257,8 @@ function cruce(p, q) {
   const t = (c * e - d) / den; // sobre p
   const s = (e - c * d) / den; // sobre q
   const distancia = largoDe(resta(suma(p.desde, por(u, t)), suma(q.desde, por(w, s))));
-  if (distancia > TOLERANCIA) return null;
-  return { t, s, lp, lq, u };
+  if (distancia > tolerancia) return null;
+  return { t, s, lp, lq, u, distancia };
 }
 
 /**

@@ -95,6 +95,9 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- 🟡 [ ] v1.111: editar (recortar/mover) un PEDAZO de una agregada cortada no se aplica (las ediciones van antes del corte);
+  hoy hay que editar con la agregada sin cortar. La medida "a X m" del cruce en la pieza que la atraviesa se mide desde su
+  tramo, no desde la pieza entera.
 - [ ] v1.110: "Cómo termina cada punta" en el celular (el dibujo y las tres opciones) y en una pieza del techo o del piso.
 - 🟡 [ ] v1.110: el dibujo del encuentro es siempre "acostado"; en una columna contra el borde de piso se lee girado. Ver si
   conviene dibujarlo vertical para las piezas paradas.

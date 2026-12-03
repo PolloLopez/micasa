@@ -1256,7 +1256,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .limpiar-plano { margin: 0.4rem 0 0.6rem; }
 
 /* v1.110: cómo termina cada punta (en palabras, con dibujo y cm) */
-.como-termina { flex-basis: 100%; font-size: 0.85rem; }
+.como-termina { flex-basis: 100%; font-size: 0.85rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .como-termina .largo-de-corte { margin: 0.2rem 0 0.4rem; }
 .punta-pieza { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
 .punta-cabecera { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
@@ -1267,7 +1267,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .encuentro-soldadura { stroke: #f97316; stroke-width: 2.4; stroke-linecap: round; }
 .encuentro-eje { stroke: #64748b; stroke-width: 0.5; stroke-dasharray: 2 2; }
 .opciones-punta { display: flex; flex-direction: column; gap: 3px; }
-.opcion-punta { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 6px 6px;
+.opcion-punta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 6px;
   border: 1px solid transparent; border-radius: 6px; cursor: pointer; min-height: 36px; }
 .opcion-punta.activa { border-color: #0ea5e9; background: rgba(14, 165, 233, 0.12); font-weight: 600; }
 .opcion-punta small { white-space: nowrap; opacity: 0.85; }

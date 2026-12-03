@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.111.0] - 2026-12-03
+### Arreglado
+- **Las piezas agregadas a mano ahora ven lo que las atraviesa** (Leandro, con foto: "me dice que no cruza y realmente
+  cruza, no puedo seleccionar que está cortada y soldada desde el interior con el perfil que le atraviesa"). Las agregadas
+  no entran en las uniones, así que la app decía "esta pieza no se cruza con otras". Ahora se buscan sus cruces con todas
+  las piezas y, al tocar la agregada, "La atraviesa N piezas" (abierto) deja elegir en cada uno:
+  - Se cruzan sin cortar (como estaba, lo de siempre si no elegís nada)
+  - **Esta se corta contra la otra y se suelda (queda en dos)**: se le saca el ancho de la otra y la luz para soldar
+  - Esta pasa entera (la otra se corta contra ella)
+  El largo de corte dice en cuántos pedazos quedó ("2,90 m en 2 pedazos (0,95 + 1,95)"). La pieza que la cruza también
+  muestra ese cruce. Con 🔥 Soldaduras, el corte lleva su cubito. Eliminar un pedazo saca la agregada entera.
+  `motor/crucesAgregadas.js` (se guarda en `crucesElegidos`, igual que los demás cruces).
+- La lista de "Piezas a mano" ya no se rompe si una agregada quedó en pedazos.
+- En "Cómo termina cada punta" las opciones ya no se salen del panel en pantallas angostas, y en una agregada dice
+  "como se agregó" (no "la regla general").
+
 ## [1.110.0] - 2026-12-02
 ### Cambiado
 - **Cómo termina cada punta, en palabras** (Leandro: "no es tan intuitivo los cortes y uniones… demasiados controles,

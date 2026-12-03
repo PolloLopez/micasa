@@ -45,6 +45,10 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Lo que atraviesa una pieza agregada** (v1.111): tocá la pieza que agregaste. En "La atraviesa…" ves cada perfil que la
+cruza y elegís si se cruzan sin cortar, si tu pieza se corta contra ese perfil y se suelda (queda en dos pedazos) o si tu
+pieza pasa entera y se corta el otro. Arriba dice el largo total y en cuántos pedazos quedó.
+
 **Cómo termina cada punta** (v1.110): tocá cualquier pieza. Para cada punta ves con qué choca, un dibujo del encuentro y
 tres opciones: llega al lado de afuera de la otra (la otra se corta), llega a la mitad (eje a eje) o se corta en el lado de
 adentro. Al lado de cada una, cuántos cm suma o resta; arriba, el largo de corte. "Volver a la regla general" deshace lo
