@@ -30,7 +30,7 @@ const mm = (v) => v.map((x) => Math.round(x * 1000) / 1000);
 
 const EN_LA_LINEA = 0.05; // m: a menos de esto de la línea de la marca, está "en el mismo lugar"
 const CERCA = 0.35; // m: con una medida cambiada, la pieza nueva puede estar corrida hasta esto
-const CAMPOS = ['instalada', 'verificada', 'medidaReal'];
+const CAMPOS = ['instalada', 'fecha', 'verificada', 'medidaReal']; // v1.115: + el día que se puso
 
 /** ¿La marca tiene algo marcado? (una entrada con solo `donde` no es una marca). */
 export const tieneMarca = (v) => Boolean(v && (v.instalada || v.verificada || v.medidaReal));

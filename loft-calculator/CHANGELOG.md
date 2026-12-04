@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.115.0] - 2026-12-04
+### Agregado
+- **El día que se puso cada pieza** (Leandro: "quisiera seleccionar las piezas y elegir el día que fueron instaladas").
+  Al marcar "Instalada" queda el día de hoy y se cambia ahí mismo ("el día [fecha]"). Con **☑ Varias**: elegís las piezas,
+  el **Día** y "✓ Marcar puestas el dd/mm" (a las que ya tenían su día no se les cambia; "Poner este día a las ya
+  puestas" para corregir). En Obra → Armado cada pieza puesta muestra su día y hay un **Puesto por día** (piezas y metros
+  de cada día, con "ver" que las busca). El día viaja con la marca si la pieza cambia de id. `instaladasPorDia`.
+- **🔎 Ir a pieza** (revisión del flujo): en la barra del 3D, escribís el código de corte ("5.13f"), el tipo, la pared o
+  la medida ("columna 4,90") y elegís; Enter va a la primera. `motor/irAPieza.js`.
+- **◀ anterior · siguiente ▶** en el panel de la pieza: recorre la pared (o el piso, el techo…) de izquierda a derecha y de
+  abajo hacia arriba ("2 de 58 en Frente").
+- **Lo hecho a mano, más a mano**: en Mis proyectos, "Versión del plano" con "📌 Guardar copia y congelar el plano" y "Ver
+  los cambios a mano"; en Uniones, "✋ Hay N cambios a mano que mandan sobre esta regla · Verlos".
+### Cambiado
+- **Orden del panel de la pieza**, como se trabaja en la obra: medidas → cómo termina cada punta → empalme → puesta /
+  verificada / medida real → editar. Los cruces del medio quedan plegados si son más de 2.
+
 ## [1.114.0] - 2026-12-03
 ### Arreglado
 - **Las marcas de avance ya no se pierden al cambiar una unión o una medida** (el 🔴 de la revisión del flujo; Leandro:

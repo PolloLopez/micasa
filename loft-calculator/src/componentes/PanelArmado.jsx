@@ -16,7 +16,7 @@ import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
 import NotaPlegable from './NotaPlegable.jsx';
-import { gruposDeArmado, resumenDeArmado, zonaDePieza } from '../motor/armado.js';
+import { gruposDeArmado, resumenDeArmado, zonaDePieza, instaladasPorDia } from '../motor/armado.js';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import Buscador from './Buscador.jsx';
 import { filtrarPor } from '../motor/buscar.js';
@@ -89,11 +89,15 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
     const estado = avance[p.id] ?? {};
     const codigo = codigosCorte?.get(p.id);
     return `${nombreZona(zonaDePieza(p))} ${NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo} ${m(p.largo)} m ${codigo ? `corte ${textoDeCodigo(codigo)}` : ''} `
-      + `${estado.instalada ? 'puesta instalada' : 'falta'} ${estado.verificada ? 'verificada medida' : ''} ${p.medidaReal ? 'medida en obra' : ''}`;
+      + `${estado.instalada ? 'puesta instalada' : 'falta'} ${estado.verificada ? 'verificada medida' : ''} ${p.medidaReal ? 'medida en obra' : ''}`
+      // v1.115: buscar por día ("día 03/12") o las que no tienen
+      + ` ${estado.instalada ? (estado.fecha ? `día ${estado.fecha.split('-').reverse().join('/')}` : 'sin día') : ''}`;
   };
   const encontradas = filtrarPor(piezas, buscar, textoDe);
   const grupos = gruposDeArmado(encontradas, avance, nombreZona);
   const r = resumenDeArmado(piezas, avance);
+  const porDia = instaladasPorDia(piezas, avance); // v1.115
+  const onBuscar = setBuscar;
   return (
     <Tarjeta id="armado" titulo={`Estructura de hierro: ${r.instaladas} de ${r.total} piezas puestas (${r.porcentaje} %)`}>
       <div className="barra-avance" role="progressbar" aria-valuenow={r.porcentaje} aria-valuemin={0} aria-valuemax={100}>
@@ -112,6 +116,21 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
             {onBorrarHuerfanas && <button type="button" className="btn-sec" onClick={onBorrarHuerfanas}>Borrar esas marcas</button>}
           </div>
         </div>
+      )}
+      {/* v1.115 (Leandro: "elegir el día que fueron instaladas"): lo puesto cada día. */}
+      {porDia.length > 0 && (
+        <FichaPlegable clave="armado:porDia" className="rubro" encabezado={<><strong>Puesto por día</strong>
+          <small>{porDia.filter((d) => d.fecha).length} día{porDia.filter((d) => d.fecha).length === 1 ? "" : "s"}{porDia.some((d) => !d.fecha) ? ' · hay piezas puestas sin día' : ''}</small></>}>
+          <ul className="por-dia">
+            {porDia.map((d) => (
+              <li key={d.fecha ?? 'sin'}>
+                <strong>{d.fecha ? d.fecha.split('-').reverse().join('/') : 'Sin día cargado'}</strong>
+                {' '}· {d.piezas} pieza{d.piezas > 1 ? 's' : ''} · {m(d.metros)} m
+                {onBuscar && <button type="button" className="btn-link" onClick={() => onBuscar(d.fecha ? `día ${d.fecha.split('-').reverse().join('/')}` : 'sin día')}> ver</button>}
+              </li>
+            ))}
+          </ul>
+        </FichaPlegable>
       )}
       <UsoDePerfiles lista={usoPerfiles} />
       <NotaPlegable>
@@ -152,6 +171,11 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
                           {p.medidaReal ? <small className="marca-editada"> · medida en obra (plano {m(p.largoPlano)} m)</small> : p.editada ? <small className="marca-editada"> · editada</small> : null}</span>
                         <label><input type="checkbox" checked={Boolean(estado.instalada)} onChange={(e) => onMarcar([p.id], 'instalada', e.target.checked)}
                           aria-label={`Puesta: ${t.nombre} de ${m(p.largo)} m (${g.nombre})`} /> Puesta</label>
+                        {/* v1.115: el día que se puso */}
+                        {estado.instalada && (
+                          <input type="date" className="dia-armado" value={estado.fecha ?? ''} aria-label={`Día que se puso: ${t.nombre} de ${m(p.largo)} m`}
+                            onChange={(e) => onMarcar([p.id], 'fecha', e.target.value || null)} />
+                        )}
                         <label><input type="checkbox" checked={Boolean(estado.verificada)} onChange={(e) => onMarcar([p.id], 'verificada', e.target.checked)}
                           aria-label={`Medida verificada: ${t.nombre} de ${m(p.largo)} m (${g.nombre})`} /> Medida ✓</label>
                         {onMedidaReal && (

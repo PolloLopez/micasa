@@ -58,6 +58,8 @@ import { posicionDelSol, salidaYPuesta, diaDelAnio, direccionDelSol, aberturasCo
 import PanelSol from './componentes/PanelSol.jsx';
 import CrucesDePieza from './componentes/CrucesDePieza.jsx'; // v1.88
 import ComoTerminaLaPieza from './componentes/ComoTerminaLaPieza.jsx'; // v1.110
+import { buscarPiezas, recorridoDeLaPared } from './motor/irAPieza.js'; // v1.115
+import { hoy as fechaDeHoy } from './motor/seguimiento.js'; // v1.115 ("hoy" ya es otra cosa en este archivo)
 import MedidasDeLaPieza from './componentes/MedidasDeLaPieza.jsx'; // v1.112
 import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
 
@@ -1344,6 +1346,9 @@ export default function LoftCanvas({
   // v1.89 (Leandro: "seleccionar varias para registrar como instaladas, más rápido… manteniendo apretado Shift"):
   // Shift + clic suma o saca una pieza de las elegidas; en el celular, el botón "☑ Varias" hace lo mismo con cada toque.
   const [varias, setVarias] = useState([]);
+  const [diaVarias, setDiaVarias] = useState(() => fechaDeHoy()); // v1.115: el día para marcar puestas las elegidas
+  const [buscandoPieza, setBuscandoPieza] = useState(false); // v1.115: "🔎 Ir a pieza"
+  const [textoBuscarPieza, setTextoBuscarPieza] = useState('');
   const [modoVarias, setModoVarias] = useState(false);
   const modoVariasRef = useRef(false);
   modoVariasRef.current = modoVarias && Boolean(onMarcarAvance);
@@ -2563,6 +2568,15 @@ export default function LoftCanvas({
     const base = String(seleccionada).split('~')[0];
     return todas.find((p) => p.id === seleccionada) ?? todas.find((p) => p.id === base) ?? todas.find((p) => p.id.startsWith(`${base}~`)) ?? null;
   }, [seleccionada, estructura]);
+  // v1.115: las piezas para buscar y recorrer, y lo que se busca de cada una (tipo, pared, largo, código de corte).
+  const piezasDeLaVista = useMemo(() => listarPiezas(estructura), [estructura]);
+  const textoDePieza = (p) => `${describirPieza(p, params)}${codigosCorte?.get(p.id) ? ` corte ${textoDeCodigo(codigosCorte.get(p.id))}` : ''}`;
+  const recorrido = useMemo(() => {
+    const r = recorridoDeLaPared(piezaSeleccionada, piezasDeLaVista);
+    const nombre = !r.zona ? '' : LADOS.includes(r.zona) ? nombreDePared(r.zona, params)
+      : ({ piso: 'el piso', entrepiso: 'el entrepiso', piso2: 'el piso 2', techo: 'el techo', escalera: 'la escalera' }[r.zona] ?? r.zona);
+    return { ...r, nombre };
+  }, [piezaSeleccionada, piezasDeLaVista, params]);
   // …y la elegida pasa a ser esa (así se sigue pintando de amarillo en el 3D).
   useEffect(() => {
     if (piezaSeleccionada && piezaSeleccionada.id !== seleccionada) setSeleccionada(piezaSeleccionada.id);
@@ -2679,6 +2693,11 @@ export default function LoftCanvas({
           <button className={`btn-ctrl${midiendo ? ' activo' : ''}`} aria-pressed={midiendo} title={midiendo ? 'Terminar de medir' : 'Medir: tocá dos puntos'}
             onClick={() => { setMidiendo((v) => !v); setSeleccionada(null); setAberturaSeleccionada(null); }}>
             <span aria-hidden="true">📏</span><span className="etiqueta-ctrl">{midiendo ? 'Terminar' : 'Medir'}</span>
+          </button>
+          {/* v1.115: ir a una pieza escribiendo (las finitas cuestan agarrarlas en el 3D). */}
+          <button className={`btn-ctrl${buscandoPieza ? ' activo' : ''}`} aria-pressed={buscandoPieza} title="Buscar una pieza por código de corte, tipo, pared o medida"
+            onClick={() => setBuscandoPieza((v) => !v)}>
+            <span aria-hidden="true">🔎</span><span className="etiqueta-ctrl">Ir a pieza</span>
           </button>
           <button className={`btn-ctrl btn-ayuda-ctrl${verAyudaVisor ? ' activo' : ''}`} aria-pressed={verAyudaVisor} onClick={() => setVerAyudaVisor((v) => !v)}
             title="Cómo moverse en el 3D" aria-label="Cómo moverse en el 3D">?</button>
@@ -2867,6 +2886,25 @@ export default function LoftCanvas({
         </div>
       )}
 
+      {/* v1.115: ir a pieza */}
+      {buscandoPieza && (() => {
+        const encontradas = buscarPiezas(piezasDeLaVista, textoBuscarPieza, textoDePieza);
+        return (
+          <div className="ir-a-pieza no-print" role="search">
+            <input type="search" autoFocus placeholder="5.13f · columna frente · 4,95" value={textoBuscarPieza} aria-label="Buscar una pieza"
+              onChange={(e) => setTextoBuscarPieza(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && encontradas[0]) { setSeleccionada(encontradas[0].id); setBuscandoPieza(false); } if (e.key === 'Escape') setBuscandoPieza(false); }} />
+            {textoBuscarPieza.trim() && (encontradas.length ? (
+              <ul>
+                {encontradas.map((p) => (
+                  <li key={p.id}><button type="button" className="btn-link" onClick={() => { setSeleccionada(p.id); setBuscandoPieza(false); }}>
+                    {textoDePieza(p).split(' corte ')[0].replace(/(\d)\.(\d)/g, '$1,$2')}{codigosCorte?.get(p.id) ? <small> · corte {textoDeCodigo(codigosCorte.get(p.id))}</small> : null}</button></li>
+                ))}
+              </ul>
+            ) : <p className="vacio">Ninguna pieza con "{textoBuscarPieza}".</p>)}
+          </div>
+        );
+      })()}
       {/* v1.89: las elegidas con Shift + clic: marcarlas puestas (o verificadas) todas juntas. */}
       {onMarcarAvance && (varias.length > 0 || modoVarias) && (
         <div className="varias-elegidas no-print" role="region" aria-label="Piezas elegidas">
@@ -2874,7 +2912,16 @@ export default function LoftCanvas({
           <small>{varias.length ? `${varias.reduce((a, id) => a + (piezasPorId.get(id)?.largo ?? 0), 0).toFixed(2).replace('.', ',')} m · ${varias.filter((id) => avancePiezas[id]?.instalada).length} ya puestas`
             : 'Tocá las piezas (o Shift + clic) para sumarlas'}</small>
           {varias.length > 0 && (<>
-            <button type="button" className="btn-ctrl" onClick={() => { onMarcarAvance(varias, 'instalada', true); setVarias([]); }}>✓ Marcar puestas</button>
+            {/* v1.115 (Leandro: "seleccionar las piezas y elegir el día que fueron instaladas"). */}
+            <label className="dia-instalada">Día{' '}
+              <input type="date" value={diaVarias} max={fechaDeHoy()} onChange={(e) => setDiaVarias(e.target.value || fechaDeHoy())} />
+            </label>
+            <button type="button" className="btn-ctrl" onClick={() => { onMarcarAvance(varias, 'instalada', diaVarias); setVarias([]); }}>
+              ✓ Marcar puestas {diaVarias === fechaDeHoy() ? 'hoy' : `el ${diaVarias.split('-').reverse().join('/')}`}</button>
+            {varias.some((id) => avancePiezas[id]?.instalada) && (
+              <button type="button" className="btn-mini" title="A las ya puestas les cambia el día"
+                onClick={() => onMarcarAvance(varias.filter((id) => avancePiezas[id]?.instalada), 'fecha', diaVarias)}>Poner este día a las ya puestas</button>
+            )}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'verificada', true)}>Medida ✓</button>
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'instalada', false)}>Sacar "puesta"</button>
             <button type="button" className="btn-mini" onClick={() => setVarias([])}>Soltar</button>
@@ -2897,28 +2944,14 @@ export default function LoftCanvas({
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => { setSeleccionada(null); setEditandoId(null); }}
               aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
-          {/* v1.83: armado en obra: puesta, medida verificada y, si no coincide, la medida real (la pieza se ajusta). */}
-          {onMarcarAvance && (
-            <div className="avance-pieza">
-              <label className="casilla-opcional">
-                <input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.instalada)}
-                  onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'instalada', e.target.checked)} />
-                Instalada
-              </label>
-              <label className="casilla-opcional">
-                <input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.verificada)}
-                  onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'verificada', e.target.checked)} />
-                Medida verificada
-              </label>
-              {onMedidaReal && (
-                <CampoNumero key={piezaSeleccionada.id} etiqueta="Medida real (si no coincide)" unidad={unidad}
-                  valor={avancePiezas[piezaSeleccionada.id]?.medidaReal ?? piezaSeleccionada.largo}
-                  onCambio={(v) => (Math.abs(v - piezaSeleccionada.largo) < 0.0005 ? null : onMedidaReal(piezaSeleccionada, v))} />
-              )}
-              {onMedidaReal && piezaSeleccionada.medidaReal && (
-                <button type="button" className="btn-mini" onClick={() => onMedidaReal(piezaSeleccionada, null)}>
-                  ↶ la del plano ({piezaSeleccionada.largoPlano.toFixed(2).replace('.', ',')} m)</button>
-              )}
+          {/* v1.115: recorrer la pared (o el piso, el techo…) de una pieza a la siguiente. */}
+          {recorrido.ids.length > 1 && (
+            <div className="recorrer-pared">
+              <button type="button" className="btn-mini" aria-label="Pieza anterior de esta pared" disabled={recorrido.indice <= 0}
+                onClick={() => setSeleccionada(recorrido.ids[recorrido.indice - 1])}>◀ anterior</button>
+              <small>{recorrido.indice + 1} de {recorrido.ids.length} en {recorrido.nombre}</small>
+              <button type="button" className="btn-mini" aria-label="Pieza siguiente de esta pared" disabled={recorrido.indice >= recorrido.ids.length - 1}
+                onClick={() => setSeleccionada(recorrido.ids[recorrido.indice + 1])}>siguiente ▶</button>
             </div>
           )}
           {/* v1.112 (Leandro: "no me dice antepecho, o medida del perfil anterior"): las medidas a la pieza de al lado. */}
@@ -2952,6 +2985,37 @@ export default function LoftCanvas({
               </div>
             );
           })()}
+          {/* v1.115: el avance va después de cómo se une (orden de la obra: medir, unir, marcar). v1.83: armado en obra: puesta, medida verificada y, si no coincide, la medida real (la pieza se ajusta). */}
+          {onMarcarAvance && (
+            <div className="avance-pieza">
+              <label className="casilla-opcional">
+                <input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.instalada)}
+                  onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'instalada', e.target.checked)} />
+                Instalada
+              </label>
+              {/* v1.115 (Leandro: "elegir el día que fueron instaladas"): al marcarla queda hoy; acá se cambia. */}
+              {avancePiezas[piezaSeleccionada.id]?.instalada && (
+                <label className="dia-instalada">el día{' '}
+                  <input type="date" value={avancePiezas[piezaSeleccionada.id]?.fecha ?? ''} max={fechaDeHoy()}
+                    onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'fecha', e.target.value || null)} />
+                </label>
+              )}
+              <label className="casilla-opcional">
+                <input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.verificada)}
+                  onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'verificada', e.target.checked)} />
+                Medida verificada
+              </label>
+              {onMedidaReal && (
+                <CampoNumero key={piezaSeleccionada.id} etiqueta="Medida real (si no coincide)" unidad={unidad}
+                  valor={avancePiezas[piezaSeleccionada.id]?.medidaReal ?? piezaSeleccionada.largo}
+                  onCambio={(v) => (Math.abs(v - piezaSeleccionada.largo) < 0.0005 ? null : onMedidaReal(piezaSeleccionada, v))} />
+              )}
+              {onMedidaReal && piezaSeleccionada.medidaReal && (
+                <button type="button" className="btn-mini" onClick={() => onMedidaReal(piezaSeleccionada, null)}>
+                  ↶ la del plano ({piezaSeleccionada.largoPlano.toFixed(2).replace('.', ',')} m)</button>
+              )}
+            </div>
+          )}
           {editandoId === piezaSeleccionada.id && (
             <EditorPieza pieza={piezaSeleccionada} edicion={params.piezasEditadas[piezaSeleccionada.id]}
               catalogo={catalogo} unidad={unidad} ladoFrente={params.ladoFrente} paredes={params.paredes}

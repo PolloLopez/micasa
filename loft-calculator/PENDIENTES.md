@@ -43,14 +43,14 @@ cargás empalmes, marcás puesta/verificada, y cada tanto cambiás medidas o uni
 contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - ✅ (v1.114) ~~**Cambiar una unión borra marcas de avance**~~. Queda: cambiar una abertura no lo dispara solo (se arregla
   en el próximo cambio o con "Buscar de nuevo" en Obra → Armado).
-- 🔴 **La página online va atrás de lo que probamos**: hoy GitHub está en v1.109 y hay 5 versiones esperando (1.110 a 1.114).
+- 🔴 **La página online va atrás de lo que probamos**: (4/12: ya subiste hasta la v1.113; mejoró).
   Varias cosas que me contaste ya estaban cambiadas. Propuesta: subir cada bundle apenas llega (son 3 comandos), o que
   te mande uno solo acumulado por día y lo subas a la noche.
-- 🟡 **El panel de la pieza es largo** y lo de obra queda abajo. Orden propuesto: medidas (largo de corte, altura, vecinas)
+- ✅ (v1.115) ~~El panel de la pieza es largo~~ — y lo de obra queda abajo. Orden propuesto: medidas (largo de corte, altura, vecinas)
   → cómo termina cada punta → avance (puesta / verificada / medida real) → cruces del medio y empalme plegados → editar.
-- 🟡 **Elegir piezas en el 3D cuesta** (las finitas no se agarran). Ya podés saltar a la vecina desde "Medidas". Falta:
+- ✅ (v1.115) ~~Elegir piezas en el 3D cuesta~~ — (las finitas no se agarran). Ya podés saltar a la vecina desde "Medidas". Falta:
   un buscador "ir a pieza" (por código de corte "5.13f" o id) y flechas ◀ ▶ para recorrer la pared.
-- 🟡 **Lo hecho a mano está en 4 lugares** (Uniones, Piezas a mano, cada pieza, "Congelar"). Propuesta: "Congelar el plano"
+- ✅ (v1.115) ~~Lo hecho a mano está en 4 lugares~~ — (Uniones, Piezas a mano, cada pieza, "Congelar"). Propuesta: "Congelar el plano"
   también en "Guardar como…", y en Uniones un contador "N piezas con cambios a mano · ver".
 - 🟡 **Editar un pedazo de una agregada cortada no se aplica** (anotado en v1.111).
 - 🟢 Tocar "corte 5.13f" del panel y que abra la hoja de corte en esa barra.

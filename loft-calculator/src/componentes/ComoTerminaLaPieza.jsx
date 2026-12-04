@@ -274,7 +274,7 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
       <Punta bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
 
       {medio.length > 0 && (
-        <details className="cruces-medio" open={Boolean(pieza.agregada) || medio.length <= 4 || undefined}>
+        <details className="cruces-medio" open={Boolean(pieza.agregada) || medio.length <= 2 || undefined}>
           <summary>{pieza.agregada ? 'La atraviesa' : 'En el medio cruza con'} {medio.length} pieza{medio.length > 1 ? 's' : ''}
             {' '}<small>({medio.filter((c) => c.resultado === 'entera').length} pasa entera · {medio.filter((c) => c.resultado === 'se corta').length} se corta)</small></summary>
           {/* v1.112: lo mismo en todos los cruces del medio, de un toque. */}

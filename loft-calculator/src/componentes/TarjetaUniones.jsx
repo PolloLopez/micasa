@@ -25,13 +25,18 @@ const PARES = [
   // correas en Estructura → Techo. Antes estaban también acá (repetido: Leandro lo veía redundante).
 ];
 
-export default function TarjetaUniones({ uniones, resultado, cambiar }) {
+export default function TarjetaUniones({ uniones, resultado, cambiar, cambiosAMano = 0, onVerCambiosAMano }) {
   const enRed = uniones.modo === 'red';
   return (
     <Tarjeta id="uniones" titulo="Uniones (cómo se cruzan los hierros)">
       {/* v1.110 (Leandro: "está en muchos lugares"): qué se elige acá y qué en cada pieza. */}
       <p className="nota">Esto es la <strong>regla para toda la obra</strong>. Para cambiar una pieza sola, tocala en el 3D:
         en "Cómo termina cada punta" elegís si llega al lado de afuera, a la mitad o se corta en el lado de adentro de la otra.</p>
+      {/* v1.115: cuántas cosas se cambiaron a mano (que mandan sobre esta regla) y dónde verlas. */}
+      {cambiosAMano > 0 && (
+        <p className="nota">✋ Hay <strong>{cambiosAMano} cambio{cambiosAMano > 1 ? 's' : ''} a mano</strong> (piezas y cruces) que mandan sobre esta regla.{' '}
+          {onVerCambiosAMano && <button type="button" className="btn-link" onClick={onVerCambiosAMano}>Verlos</button>}</p>
+      )}
       <div className="grid-params grid-uniones">
         <CampoSelect etiqueta="Las piezas que se cruzan" valor={uniones.modo} onCambio={cambiar('uniones.modo')}
           opciones={[['red', 'Se cortan y se sueldan (red)'], ['eje', 'Eje a eje (como antes)']]} />

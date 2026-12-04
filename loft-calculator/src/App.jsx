@@ -575,6 +575,14 @@ export default function App() {
     setFoco(null);
     window.scrollTo?.({ top: 0 });
   };
+  // v1.115: a Estructura → Piezas a mano (lo hecho a mano, desde Mis proyectos y desde Uniones).
+  const irAPiezasAMano = () => {
+    setVistaMovil('datos');
+    setPestanaGuardada('estructura');
+    setSubEstructura('piezas');
+    setFoco(null);
+    window.scrollTo?.({ top: 0 });
+  };
   // La pared elegida (sus hierros o una abertura) se trae a la vista.
   useEffect(() => {
     if (!foco?.item?.startsWith('pared:')) return;
@@ -1065,7 +1073,9 @@ export default function App() {
     return alDia === rubros ? cambiar('avancePiezas')(nuevo) : cambiarVarios([['avancePiezas', nuevo], ['seguimiento.rubros', alDia]]);
   };
   const avanceDeHierros = (parte) => porcentajeDeHierros(piezasDeLaEstructura, params.avancePiezas ?? {}, parte); // v1.98: por parte
-  const marcarAvance = (ids, campo, valor) => guardarAvancePiezas(marcarPiezas(params.avancePiezas ?? {}, ids, campo, valor));
+  // v1.115: "puesta" sin día elegido = hoy (el día se cambia en la pieza o en "Varias").
+  const marcarAvance = (ids, campo, valor) => guardarAvancePiezas(marcarPiezas(params.avancePiezas ?? {}, ids, campo,
+    campo === 'instalada' && valor === true ? hoy() : valor));
   // …y la medida real: la pieza queda de esa medida (el motor la aplica al final, ver aplicarMedidasReales) y queda
   // verificada. null = volver a la del cálculo.
   const ponerMedidaReal = (pieza, medida) => {
@@ -1541,6 +1551,8 @@ export default function App() {
           onNuevaGrada={nuevaGrada} onEjemploGrada={cargarEjemploGrada}
           onNuevoMontaje={nuevoMontaje} onEjemploMontaje={cargarEjemploMontaje}
           onAbrirArchivo={abrirArchivo} onDescargarArchivo={descargarProyecto}
+          cambiosAMano={esConstruccion ? cuentaAMano(params).nuevas : 0} onCongelar={esConstruccion ? () => limpiarLoHechoAMano('congelar') : undefined}
+          onVerCambiosAMano={esConstruccion ? irAPiezasAMano : undefined}
           onExportarRespaldo={exportarRespaldo} onImportarRespaldo={importarRespaldoDeArchivo}
           confirmar={confirmar} pedirTexto={pedirTexto}
         />
@@ -2103,7 +2115,8 @@ export default function App() {
             onActualizarProveedor={actualizarInsumo} onAgregarProveedor={agregarProveedor} onQuitarProveedor={quitarProveedor}
             onAgregarAccesorio={agregarAccesorio} onQuitarAccesorio={quitarAccesorio} />}
           {/* v1.33: cómo se cruzan los hierros (red soldada o eje a eje). */}
-          {esConstruccion && subMateriales === 'uniones' && <TarjetaUniones uniones={params.uniones} resultado={estructura.uniones} cambiar={cambiar} />}
+          {esConstruccion && subMateriales === 'uniones' && <TarjetaUniones uniones={params.uniones} resultado={estructura.uniones} cambiar={cambiar}
+            cambiosAMano={cantidadPiezasAMano} onVerCambiosAMano={irAPiezasAMano} />}
 
           </section>
           <section id="pestana-presupuesto" role="tabpanel" aria-labelledby="boton-presupuesto"

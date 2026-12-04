@@ -29,7 +29,7 @@ function resumen(entrada) {
 export default function MisProyectos({
   biblioteca, idActual, onCerrar, onAbrir, onDuplicar, onRenombrar, onBorrar,
   onNuevo, onEjemplo, onNuevaGrada, onEjemploGrada, onNuevoMontaje, onEjemploMontaje, onAbrirArchivo, onDescargarArchivo, onExportarRespaldo, onImportarRespaldo,
-  confirmar, pedirTexto,
+  confirmar, pedirTexto, cambiosAMano = 0, onCongelar, onVerCambiosAMano,
 }) {
   const ventanaRef = useRef(null);
   const archivoRef = useRef(null);
@@ -73,6 +73,17 @@ export default function MisProyectos({
           <button className="btn-ctrl" onClick={onCerrar} aria-label="Cerrar">✕</button>
         </div>
 
+        {/* v1.115 (revisión del flujo: "lo hecho a mano está en 4 lugares"): guardar una versión del plano, también acá. */}
+        {onCongelar && (
+          <div className="version-plano">
+            <strong>Versión del plano</strong>
+            <small>{cambiosAMano > 0 ? `${cambiosAMano} cambio${cambiosAMano > 1 ? 's' : ''} a mano desde la última vez.` : 'No hay cambios a mano nuevos.'}</small>
+            <div className="pie-acciones">
+              {cambiosAMano > 0 && <button type="button" className="btn-sec" onClick={() => { onCerrar(); onCongelar(); }}>📌 Guardar copia y congelar el plano</button>}
+              {onVerCambiosAMano && <button type="button" className="btn-mini" onClick={() => { onCerrar(); onVerCambiosAMano(); }}>Ver los cambios a mano</button>}
+            </div>
+          </div>
+        )}
         <div className="modal-acciones">
           <button className="btn-sec" onClick={onNuevo}>+ Proyecto nuevo</button>
           <button className="btn-sec" onClick={onEjemplo}>Cargar ejemplo (loft)</button>

@@ -1306,3 +1306,16 @@ option { background: var(--tarjeta); color: var(--texto); }
 .tarjeta-union.bloqueada { opacity: 0.55; cursor: not-allowed; border-style: dashed; }
 .tarjeta-bloqueo { color: #f59e0b; font-size: 0.7rem; }
 .aviso-huerfanas { border: 1px solid #f59e0b; border-radius: 8px; padding: 6px 10px; margin: 6px 0; background: rgba(245, 158, 11, 0.08); }
+/* v1.115: el día que se puso cada pieza */
+.dia-instalada { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; }
+.dia-instalada input, .dia-armado { padding: 2px 4px; min-height: 32px; }
+.por-dia { list-style: none; padding: 0; margin: 4px 0; }
+.por-dia li { padding: 3px 0; border-bottom: 1px solid var(--borde, #334155); }
+/* v1.115: ir a pieza y recorrer la pared */
+.ir-a-pieza { position: absolute; top: 120px; left: 12px; z-index: 30; width: min(340px, calc(100% - 24px)); padding: 8px;
+  background: var(--fondo-panel, #0f172a); border: 1px solid var(--borde, #334155); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.ir-a-pieza input { width: 100%; min-height: 40px; font-size: 1rem; }
+.ir-a-pieza ul { list-style: none; padding: 0; margin: 6px 0 0; max-height: 260px; overflow: auto; }
+.ir-a-pieza li { padding: 6px 2px; border-bottom: 1px solid var(--borde, #334155); }
+.recorrer-pared { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 4px 0; }
+.version-plano { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 4px; }

@@ -40,6 +40,8 @@ export function normalizarAvance(avance) {
     .filter(([id, v]) => typeof id === 'string' && id.length <= 80 && v && typeof v === 'object')
     .map(([id, v]) => [id, {
       ...(v.instalada === true ? { instalada: true } : {}),
+      // v1.115: el día que se puso (solo con "puesta").
+      ...(v.instalada === true && esFecha(v.fecha) ? { fecha: v.fecha } : {}),
       ...(v.verificada === true ? { verificada: true } : {}),
       ...(Number.isFinite(v.medidaReal) && v.medidaReal > 0 && v.medidaReal <= 30 ? { medidaReal: v.medidaReal } : {}),
       // v1.114: dónde estaba la pieza (para encontrarla si cambia su id). Ver reubicarAvance.js.
@@ -47,6 +49,9 @@ export function normalizarAvance(avance) {
     }])
     .filter(([, v]) => v.instalada || v.verificada || v.medidaReal));
 }
+
+/** v1.115: una fecha "aaaa-mm-dd". */
+export const esFecha = (f) => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && !Number.isNaN(Date.parse(f));
 
 /** v1.114: un `donde` guardado con una marca: { tipo, desde: [x,y,z], hasta: [x,y,z] }. */
 function dondeValido(d) {
@@ -56,13 +61,24 @@ function dondeValido(d) {
 
 /**
  * Marca (o desmarca) un campo en varias piezas a la vez: una sola, un tipo, una pared entera.
- * @param campo 'instalada' o 'verificada'
+ * @param campo 'instalada', 'verificada' o (v1.115) 'fecha'
+ * @param valor true/false; con 'instalada', una fecha "aaaa-mm-dd" = puesta ese día (a las que ya tenían su día no se
+ *              les cambia); con 'fecha', el día (y queda puesta) o null para sacarlo.
  */
 export function marcarPiezas(avance, ids, campo, valor) {
   const nuevo = { ...avance };
   ids.forEach((id) => {
-    const { [campo]: _anterior, ...resto } = nuevo[id] ?? {}; // eslint-disable-line no-unused-vars
-    const pieza = valor ? { ...resto, [campo]: true } : resto;
+    const antes = nuevo[id] ?? {};
+    if (campo === 'fecha') {
+      const { fecha: _f, ...sinFecha } = antes; // eslint-disable-line no-unused-vars
+      nuevo[id] = esFecha(valor) ? { ...sinFecha, instalada: true, fecha: valor } : sinFecha;
+      if (!(nuevo[id].instalada || nuevo[id].verificada || nuevo[id].medidaReal)) delete nuevo[id];
+      return;
+    }
+    const { [campo]: _anterior, ...resto } = antes; // eslint-disable-line no-unused-vars
+    if (campo === 'instalada' && !valor) delete resto.fecha; // sin "puesta", no hay día
+    const conFecha = campo === 'instalada' && esFecha(valor) && !(antes.instalada && antes.fecha) ? { fecha: valor } : {};
+    const pieza = valor ? { ...resto, [campo]: true, ...conFecha } : resto;
     // v1.114: una entrada con solo `donde` (sin nada marcado) se borra.
     if (pieza.instalada || pieza.verificada || pieza.medidaReal) nuevo[id] = pieza; else delete nuevo[id];
   });
@@ -181,4 +197,23 @@ export function unionesConMaterial(piezas, unionesPieza = {}, crucesElegidos = {
     } else if (dePieza && p.cortesEnCruces > 0) cuenta[dePieza] += p.cortesEnCruces;
   });
   return cuenta;
+}
+
+/**
+ * v1.115 (Leandro: "seleccionar las piezas y elegir el día que fueron instaladas"): cuánto se puso cada día.
+ * @returns [{ fecha | null, piezas, metros }] del día más nuevo al más viejo; null = puestas sin día cargado.
+ */
+export function instaladasPorDia(piezas, avance = {}) {
+  const porDia = new Map();
+  piezas.forEach((p) => {
+    const a = avance[p.id];
+    if (!a?.instalada) return;
+    const dia = a.fecha ?? null;
+    const d = porDia.get(dia) ?? { fecha: dia, piezas: 0, metros: 0 };
+    d.piezas += 1;
+    d.metros += p.largo;
+    porDia.set(dia, d);
+  });
+  return [...porDia.values()].map((d) => ({ ...d, metros: Math.round(d.metros * 100) / 100 }))
+    .sort((a, b) => (a.fecha === null ? 1 : b.fecha === null ? -1 : b.fecha.localeCompare(a.fecha)));
 }

@@ -45,6 +45,12 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**El día que se puso** (v1.115): al tildar "Instalada" queda hoy; cambialo al lado. Para varias: ☑ Varias, tocá las
+piezas, elegí el Día y "Marcar puestas". En Obra → Armado ves lo puesto por día.
+
+**Ir a una pieza** (v1.115): 🔎 Ir a pieza (en la barra del 3D) y escribí el código de corte, el tipo o la medida. Con una
+pieza elegida, ◀ ▶ pasan a la anterior y la siguiente de la misma pared.
+
 **El avance no se pierde** (v1.114): si cambiás una unión o una medida, las piezas que marcaste como puestas o verificadas
 siguen marcadas (pasan a sus tramos o a la pieza que quedó en su lugar). Si alguna no se encuentra, en Obra → Armado aparece
 el aviso con "Buscar de nuevo" o "Borrar esas marcas".
