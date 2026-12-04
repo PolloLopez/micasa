@@ -1322,3 +1322,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.116: un trabajo con varias partes de la obra */
 .partes-del-trabajo { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .partes-del-trabajo legend { font-size: 0.85rem; padding: 0 4px; }
+/* v1.117: sostenes verticales debajo de una faja */
+.sostenes-faja { flex-basis: 100%; font-size: 0.85rem; margin: 6px 0; display: flex; flex-direction: column; gap: 3px; }
+.fila-sostenes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fila-sostenes strong { min-width: 2.5em; text-align: center; }
+.que-pieza-es { flex-basis: 100%; font-size: 0.85rem; margin: 6px 0; }
+.iguales-agregadas { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }

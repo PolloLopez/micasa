@@ -45,6 +45,12 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Sostenes debajo de una faja** (v1.117): tocá la faja y en "Sostenes verticales debajo" usá + / − o "cada 60 cm". Van de la
+pieza de abajo a la faja, cortados cara a cara.
+
+**Qué es una pieza que agregaste** (v1.117): si duplicaste una solera para hacer la estructura del piso 2, tocala y en "Qué
+pieza es" elegí "Estructura de piso 2" y "Piso 2" (y pasá las demás copias de un toque). El perfil, en Editar → Perfil.
+
 **Un trabajo de varias partes** (v1.116): en Obra → Avance y contratistas, en la ficha del trabajo tildá todas sus partes
 (ej. José: Pilotines y Pilar de luz). O en Obra → Partes, en cada parte, "Unir un trabajo".
 

@@ -39,6 +39,7 @@ const TRAZO = {
   horizontal: { color: '#a16207', ancho: 0.04 },
   montante: { color: '#0f766e', ancho: 0.04 },
   'montante-dintel': { color: '#0f766e', ancho: 0.04 },
+  sosten: { color: '#0f766e', ancho: 0.04 }, // v1.117
   'montante-antepecho': { color: '#0f766e', ancho: 0.04 },
   riostra: { color: '#475569', ancho: 0.02 },
   solera: { color: '#1d4ed8', ancho: 0.06 },

@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.117.0] - 2026-12-04
+### Agregado
+- **Sostenes verticales debajo de las fajas** (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de
+  las fajas, y cortes entre las mismas"). Al tocar una faja (u otra horizontal de pared): "Sostenes verticales debajo"
+  con − / + (repartidos parejo) o "cada 60 cm". Van desde la pieza de abajo (otra faja, la solera o el borde del piso)
+  hasta la faja, **cortados contra las dos** (cara a cara, menos la luz). Donde ya hay una columna, un montante o una
+  jamba no se ponen (y se avisa). Se dibujan, se cotizan con el renglón y el perfil de los montantes, entran en los
+  cortes, en el avance y en "Piezas a mano" (y en "Volver a la de la app"). Tocar un sostén lleva a su faja; "Eliminar"
+  deja uno menos. `motor/sostenes.js`, tipo de pieza `sosten`.
+- **Qué pieza es una agregada** (Leandro: "los estructurales 80×80 figuran como Solera superior · Perfil C… deberían ser
+  Estructura de piso · Caño 80×80 · Piso"). Las copias heredan el tipo y la pared de la pieza que se duplicó. Ahora, en
+  una agregada: "Es" (Estructura de piso, Columna, Faja…: cambia el nombre y el renglón del presupuesto) y "Va en"
+  (Piso, Piso 2, una pared, el techo), y "Pasar otras agregadas a esto" para corregir todas las copias de un toque.
+  El perfil (caño 80×80) sigue en Editar → Perfil.
+### Arreglado
+- En "Piezas a mano", un cruce elegido "a la mitad" ahora dice qué es; el contador suma también puntas y sostenes.
+
 ## [1.116.0] - 2026-12-04
 ### Arreglado
 - **Un trabajo puede ser de varias partes de la obra** (Leandro: "no me permite darle más de un trabajo a un contratista,

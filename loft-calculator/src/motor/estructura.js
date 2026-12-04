@@ -38,6 +38,7 @@ import { generarTabiques } from './tabiques.js';
 import { aplicarUniones, completarUniones } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
+import { generarSostenes } from './sostenes.js';
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -67,6 +68,7 @@ export const NOMBRE_TIPO_PIEZA = {
   alfeizar: 'Travesaño de antepecho',
   travesano: 'Travesaño de abertura', // v1.28: de la abertura a la columna, arriba y abajo
   montante: 'Montante',
+  sosten: 'Sostén vertical', // v1.117: debajo de una faja
   'montante-dintel': 'Montante de dintel',
   'montante-antepecho': 'Montante de antepecho',
   zanca: 'Zanca de escalera',
@@ -796,6 +798,7 @@ export function listarPiezas(e) {
     ...(e.grada?.piezas ?? []),
     ...(e.montaje?.piezas ?? []),
     ...(e.agregadas ?? []), // v1.16: duplicadas a mano
+    ...(e.sostenes ?? []), // v1.117: verticales de sostén debajo de las fajas
     ...(e.mesadas ?? []).flatMap((m) => m.piezas), // v1.38: estructura de las mesadas
     ...(e.tabiques ?? []).flatMap((t) => t.piezas), // v1.41: estructura de los tabiques
   ];
@@ -827,6 +830,7 @@ function transformarPiezas(e, cambiar) {
     grada: e.grada ? { ...e.grada, piezas: t(e.grada.piezas) } : null,
     montaje: e.montaje ? { ...e.montaje, piezas: t(e.montaje.piezas) } : null,
     agregadas: t(e.agregadas ?? []),
+    sostenes: t(e.sostenes ?? []), // v1.117
     mesadas: (e.mesadas ?? []).map((m) => ({ ...m, piezas: t(m.piezas) })), // v1.38
     tabiques: (e.tabiques ?? []).map((x) => ({ ...x, piezas: t(x.piezas) })), // v1.41
   };
@@ -972,6 +976,12 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     ['uniones', 'eliminadasEncontradas', 'editadasEncontradas'].forEach((k) => { conAgregadas[k] = conCambios[k]; });
     conAgregadas.crucesDePiezas = anotar(conCambios.crucesDePiezas);
   }
+  // v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas, y cortes entre las
+  // mismas"): con la estructura ya unida (así miden cara a cara contra la faja y la de abajo).
+  if (Object.keys(params.sostenes ?? {}).length) {
+    const { piezas: sostenes, omitidos } = generarSostenes(listarPiezas(conAgregadas), params.sostenes, catalogo ?? [], completarUniones(params.uniones).luz);
+    conAgregadas = { ...conAgregadas, sostenes, sostenesOmitidos: omitidos };
+  }
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
   const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, params.avancePiezas), params.empalmesPieza), params);
@@ -1017,7 +1027,7 @@ function aplicarMedidasReales(e, avance = {}) {
 const CAMPO_DE_TIPO = {
   columna: 'perfilColumnas',
   horizontal: 'perfilHorizontales',
-  montante: 'perfilMontantes', 'montante-dintel': 'perfilMontantes', 'montante-antepecho': 'perfilMontantes',
+  montante: 'perfilMontantes', sosten: 'perfilMontantes', 'montante-dintel': 'perfilMontantes', 'montante-antepecho': 'perfilMontantes',
   solera: 'perfilMarcos', 'marco-piso': 'perfilMarcos',
 };
 function marcarPerfilesDePared(e, params) {

@@ -62,6 +62,9 @@ import { buscarPiezas, recorridoDeLaPared } from './motor/irAPieza.js'; // v1.11
 import { hoy as fechaDeHoy } from './motor/seguimiento.js'; // v1.115 ("hoy" ya es otra cosa en este archivo)
 import MedidasDeLaPieza from './componentes/MedidasDeLaPieza.jsx'; // v1.112
 import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
+import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
+import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
+import { aceptaSostenes } from './motor/sostenes.js';
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -73,6 +76,7 @@ const ESTILO_PIEZA = {
   travesano: { capa: 'columnas', seccion: 0.06 }, // v1.28
   montante: { capa: 'columnas', seccion: 0.05 },
   'montante-dintel': { capa: 'columnas', seccion: 0.05 },
+  sosten: { capa: 'columnas', seccion: 0.05 }, // v1.117: sostén vertical debajo de una faja
   'montante-antepecho': { capa: 'columnas', seccion: 0.05 },
   'marco-piso': { capa: 'marcos', seccion: 0.12 },
   solera: { capa: 'marcos', seccion: 0.12 },
@@ -1325,7 +1329,7 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, // v1.117 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
   pedidoVerTerreno = 0, // v1.32: cada vez que cambia, la cámara muestra todo el lote
@@ -2957,6 +2961,25 @@ export default function LoftCanvas({
           {/* v1.112 (Leandro: "no me dice antepecho, o medida del perfil anterior"): las medidas a la pieza de al lado. */}
           <MedidasDeLaPieza pieza={piezaSeleccionada} piezas={listarPiezas(estructura)} catalogo={catalogo} elevacion={params.elevacion ?? 0}
             onElegir={(id) => setSeleccionada(id)} />
+          {/* v1.117 (Leandro: "los estructurales 80×80 figuran como Solera superior… deberían ser Estructura de piso"). */}
+          {onAgregadas && piezaSeleccionada.agregada && (
+            <QuePiezaEs agregada={params.piezasAgregadas.find((a) => a.id === piezaSeleccionada.id.split('~')[0])} agregadas={params.piezasAgregadas}
+              catalogo={catalogo} params={params} onCambiar={onAgregadas} />
+          )}
+          {/* v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas"). */}
+          {onSostenes && aceptaSostenes(piezaSeleccionada) && (() => {
+            const faja = piezaSeleccionada.id.split('~')[0];
+            return (
+              <SostenesDeFaja valor={params.sostenes?.[faja]} generados={(estructura.sostenes ?? []).filter((p) => p.sostenDe === faja)}
+                omitidos={(estructura.sostenesOmitidos ?? []).filter((o) => o.faja === faja)}
+                onCambiar={(v) => onSostenes(faja, v)} onElegir={(id) => setSeleccionada(id)} />
+            );
+          })()}
+          {piezaSeleccionada.tipo === 'sosten' && (
+            <p className="nota">Sostén vertical de la faja {piezaSeleccionada.sostenDe}: se cambian desde la faja{' '}
+              <button type="button" className="btn-link" onClick={() => setSeleccionada(piezaSeleccionada.sostenDe)}>(ir a la faja)</button>.
+              "Eliminar pieza" deja uno menos.</p>
+          )}
           {/* v1.86: cruces y empalmes de esta pieza. */}
           {onCruces && (() => {
             const base = piezaSeleccionada.id.split('~')[0];

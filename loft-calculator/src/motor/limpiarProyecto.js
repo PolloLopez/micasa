@@ -16,7 +16,7 @@
 /** Lo hecho a mano sobre las piezas: campo → vacío. */
 export const CAMPOS_A_MANO = {
   piezasAgregadas: [], piezasEliminadas: [], piezasEditadas: {}, piezasEnteras: [], unionesPieza: {}, empalmesPieza: {},
-  crucesElegidos: {}, puntasAgregadas: {},
+  crucesElegidos: {}, puntasAgregadas: {}, sostenes: {}, // v1.117: + los sostenes debajo de las fajas
 };
 
 const clavesDe = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : x?.id)).filter(Boolean) : Object.keys(v ?? {}));

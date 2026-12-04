@@ -110,6 +110,7 @@ export const PARAMS_INICIALES = {
   piezasEliminadas: [],
   piezasAgregadas: [], // v1.16: [{ id: 'agr:1', tipo, grupos, desde, hasta, insumo }] (duplicadas a mano)
   puntasAgregadas: {}, // v1.109: { 'agr:3': { desde: 'cara' } } dónde llega cada punta de una agregada (ver puntasAgregadas.js)
+  sostenes: {}, // v1.117: { idFaja: { cantidad } | { cada } } verticales de sostén debajo de las fajas
   planoCongelado: null, // v1.109: { fecha, claves } lo hecho a mano hasta esa fecha, congelado (ver limpiarProyecto.js)
   piezasEditadas: {}, // { idPieza: { recorteInicio, recorteFin, moverX, moverY, moverZ, perfil } }
   avancePiezas: {}, // v1.83: { idPieza: { instalada, verificada, medidaReal } } (ver motor/armado.js)

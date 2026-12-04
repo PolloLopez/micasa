@@ -43,6 +43,7 @@
 
 import { normalizarTramosPanel } from './tramosPanel.js';
 import { normalizarCrucesElegidos } from './crucesElegidos.js';
+import { normalizarSostenes } from './sostenes.js';
 import { normalizarPuntasAgregadas } from './puntasAgregadas.js';
 import { normalizarPlanoCongelado } from './limpiarProyecto.js';
 import { LADOS, INSUMO, CAMPOS_PERFIL_PARED, ALTURA_PISO_2 } from './constantes.js';
@@ -153,6 +154,7 @@ export function migrarParams(params) {
   nuevos.empalmesPieza = normalizarEmpalmes(nuevos.empalmesPieza);
   nuevos.piezasAgregadas ??= []; // v1.16: piezas duplicadas a mano
   nuevos.puntasAgregadas = normalizarPuntasAgregadas(nuevos.puntasAgregadas); // v1.109
+  nuevos.sostenes = normalizarSostenes(nuevos.sostenes); // v1.117
   nuevos.planoCongelado = normalizarPlanoCongelado(nuevos.planoCongelado); // v1.109
   nuevos.escalera.riostras ??= false; // v1.9
   nuevos.viento ??= 1; // v1.103: kN/m² (orientativo)

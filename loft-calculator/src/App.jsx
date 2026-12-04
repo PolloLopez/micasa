@@ -646,7 +646,8 @@ export default function App() {
   const [verCongeladas, setVerCongeladas] = useState(false);
   const cantidadPiezasAMano = params.piezasAgregadas.length + params.piezasEliminadas.length + Object.keys(params.piezasEditadas).length
     + (params.piezasEnteras?.length ?? 0) + Object.keys(params.unionesPieza ?? {}).length + Object.keys(params.empalmesPieza ?? {}).length
-    + Object.keys(params.crucesElegidos ?? {}).length; // v1.86; v1.88: + los cruces elegidos uno por uno
+    + Object.keys(params.crucesElegidos ?? {}).length // v1.86; v1.88: + los cruces elegidos uno por uno
+    + Object.keys(params.puntasAgregadas ?? {}).length + Object.keys(params.sostenes ?? {}).length; // v1.109, v1.117
   const opcionesEstructura = [
     { clave: 'planta', icono: '📐', nombre: 'Planta', tarjetas: ['planta'] },
     { clave: 'pisos', icono: '🟫', nombre: 'Pisos y entrepiso', tarjetas: ['pisos'] },
@@ -944,9 +945,23 @@ export default function App() {
 
   // --- Piezas eliminadas a mano (se guardan en params.piezasEliminadas) ---
   // Una pieza agregada a mano (agr:…) se saca de su lista; las del motor van a "eliminadas".
-  const eliminarPieza = (id) => (id.startsWith(PREFIJO_AGREGADA)
+  const eliminarPieza = (id) => (id.startsWith('sost:') ? quitarUnSosten(id) : id.startsWith(PREFIJO_AGREGADA)
     ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: un tramo saca la agregada entera
     : cambiar('piezasEliminadas')([...params.piezasEliminadas, id]));
+  /** v1.117: los sostenes de una faja ({ cantidad } | { cada } | null = sin). */
+  const cambiarSostenes = (faja, valor) => {
+    const { [faja]: _x, ...resto } = params.sostenes ?? {}; // eslint-disable-line no-unused-vars
+    return cambiar('sostenes')(valor ? { ...resto, [faja]: valor } : resto);
+  };
+  /** v1.117: "Eliminar" un sostén vertical = uno menos en su faja (se generan, no se borran de a uno). */
+  const quitarUnSosten = (id) => {
+    const faja = id.slice('sost:'.length).replace(/:\d+$/, '');
+    const actual = params.sostenes?.[faja];
+    if (!actual) return null;
+    const ahora = actual.cantidad ?? (estructura.sostenes ?? []).filter((p) => p.sostenDe === faja).length;
+    const { [faja]: _x, ...resto } = params.sostenes; // eslint-disable-line no-unused-vars
+    return cambiar('sostenes')(ahora > 1 ? { ...resto, [faja]: { cantidad: ahora - 1 } } : resto);
+  };
   /** Duplicar / pegar una pieza (v1.16). Devuelve el id de la copia (o null si no se pudo). */
   const duplicarPiezaElegida = (pieza) => {
     const copia = duplicarPieza(pieza, params.piezasAgregadas);
@@ -1015,12 +1030,16 @@ export default function App() {
       // v1.109: dónde llega cada punta de las agregadas.
       ...Object.entries(params.puntasAgregadas ?? {}).map(([id, v]) => deCruce(id, `puntas: ${Object.entries(v).map(([k, m]) => `${k === 'desde' ? 'inicio' : 'fin'} hasta la cara ${m === 'cara' ? 'de adentro' : 'de afuera'}`).join(', ')}`,
         () => { const { [id]: _x, ...resto } = params.puntasAgregadas; cambiar('puntasAgregadas')(resto); })).map(con('puntasAgregadas')), // eslint-disable-line no-unused-vars
+      // v1.117: los sostenes verticales debajo de una faja.
+      ...Object.entries(params.sostenes ?? {}).map(([id, v]) => deCruce(id, v.cantidad ? `${v.cantidad} sostén${v.cantidad > 1 ? 'es' : ''} vertical${v.cantidad > 1 ? 'es' : ''} debajo` : `sostenes debajo cada ${String(v.cada).replace('.', ',')} m`,
+        () => { const { [id]: _x, ...resto } = params.sostenes; cambiar('sostenes')(resto); })).map(con('sostenes')), // eslint-disable-line no-unused-vars
       // v1.88: cada cruce elegido uno por uno ("Transversal de piso · con Tirante de piso: la transversal va debajo").
       ...Object.entries(params.crucesElegidos ?? {}).map(([clave, v]) => {
         const [a, b] = clave.split('|');
         const nombre = (id) => { const p = piezaDe(id); return p ? `${(NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo).toLowerCase()} (${id})` : id; };
         const que = v.forma === 'corta' ? `pasa entera ${nombre(v.entera)}`
-          : v.forma === 'debajo' ? `${nombre(v.abajo)} va debajo (se mueve ${v.mueve === v.abajo ? 'esa' : 'la otra'})` : '';
+          : v.forma === 'debajo' ? `${nombre(v.abajo)} va debajo (se mueve ${v.mueve === v.abajo ? 'esa' : 'la otra'})`
+            : v.forma === 'eje' ? 'las dos a la mitad (eje a eje)' : '';
         const union = v.union ? NOMBRE_UNION[v.union] : '';
         return { id: clave, deshacer: () => { const { [clave]: _x, ...resto } = params.crucesElegidos; cambiar('crucesElegidos')(resto); }, // eslint-disable-line no-unused-vars
           titulo: `Cruce de ${nombre(a)} con ${nombre(b)}: ${[que, union].filter(Boolean).join(' · ')}`, detalles: [], campo: 'crucesElegidos' };
@@ -1586,7 +1605,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}

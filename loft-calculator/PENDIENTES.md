@@ -115,6 +115,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.117: sostenes en una faja con una ventana abajo (¿apoyan en el alféizar/dintel o saltan?) y en una pared inclinada.
+- 🟡 [ ] v1.117: el id de un sostén es "sost:faja:n": si cambiás la cantidad, el avance de los sostenes se reubica por lugar
+  (reubicarAvance), pero conviene probarlo en obra.
 - 🟡 [ ] v1.111: editar (recortar/mover) un PEDAZO de una agregada cortada no se aplica (las ediciones van antes del corte);
   hoy hay que editar con la agregada sin cortar. La medida "a X m" del cruce en la pieza que la atraviesa se mide desde su
   tramo, no desde la pieza entera.
