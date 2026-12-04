@@ -1319,3 +1319,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .ir-a-pieza li { padding: 6px 2px; border-bottom: 1px solid var(--borde, #334155); }
 .recorrer-pared { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 4px 0; }
 .version-plano { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 4px; }
+/* v1.116: un trabajo con varias partes de la obra */
+.partes-del-trabajo { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.partes-del-trabajo legend { font-size: 0.85rem; padding: 0 4px; }

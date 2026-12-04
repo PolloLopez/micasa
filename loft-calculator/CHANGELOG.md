@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.116.0] - 2026-12-04
+### Arreglado
+- **Un trabajo puede ser de varias partes de la obra** (Leandro: "no me permite darle más de un trabajo a un contratista,
+  José hace pilotines y pilar de luz, Zopapa estructura y revestimiento"). Cada trabajo tenía UNA parte: una vez unido a
+  Pilotines, el de José ya no aparecía para unirlo al Pilar de luz. Ahora:
+  - en la ficha del trabajo, "Partes de la obra de este trabajo" con casillas (se tildan varias);
+  - en Obra → Partes, "Unir un trabajo" ofrece también los que ya están en otra parte ("ya en: Pilotines") y cada parte
+    dice "también: …"; "Separar de esta parte" lo saca solo de esa;
+  - el avance que sale del Armado junta las zonas de todas sus partes (Zopapa: paredes + techo, por ejemplo);
+  - elegir un presupuesto de mano de obra de otra parte la suma al trabajo, no le saca la anterior.
+  También se puede, como siempre, darle varios trabajos a un contratista ("+ Trabajo para José" o el pago rápido).
+  `partesObra` (lista) en cada trabajo; `parteObra` queda como la primera (los proyectos de antes siguen igual).
+
 ## [1.115.0] - 2026-12-04
 ### Agregado
 - **El día que se puso cada pieza** (Leandro: "quisiera seleccionar las piezas y elegir el día que fueron instaladas").

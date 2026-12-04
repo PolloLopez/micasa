@@ -60,6 +60,22 @@ export function conAvanceDelArmado(rubros = [], porcentaje = 0, fecha = hoy()) {
   return nuevos.some((r, i) => r !== rubros[i]) ? nuevos : rubros;
 }
 
+/**
+ * v1.116 (Leandro: "no me permite darle más de un trabajo a un contratista: José hace pilotines y pilar de luz, Zopapa
+ * estructura y revestimiento"): un trabajo puede ser de VARIAS partes de la obra. Los de antes tenían una sola
+ * (`parteObra`); los nuevos guardan la lista en `partesObra` (y `parteObra` = la primera, para lo que lee una sola).
+ */
+export function partesDelTrabajo(r) {
+  if (Array.isArray(r?.partesObra) && r.partesObra.length) return r.partesObra;
+  return r?.parteObra ? [r.parteObra] : [];
+}
+
+/** El trabajo con esta lista de partes (sin repetidas). */
+export function conPartes(r, partes) {
+  const lista = [...new Set(partes.filter(Boolean))];
+  return { ...r, partesObra: lista, parteObra: lista[0] ?? null };
+}
+
 /** Fecha de hoy como 'AAAA-MM-DD' (la del navegador, no la UTC). */
 export function hoy(fecha = new Date()) {
   const dos = (n) => String(n).padStart(2, '0');
@@ -77,6 +93,7 @@ export function rubroNuevo(rubros, { nombre, origen = '', quien = '' } = {}) {
     cuotas: null, // v1.54: plan de cuotas (ver finanzas.js) o null si se paga suelto
     contratista: null, // v1.69: id de la lista de contratistas (o null)
     parteObra: null, // v1.74: clave de la parte de la obra que es este trabajo (ej. 'pilotines'), o null
+    partesObra: [], // v1.116: TODAS las partes del trabajo (José: pilotines y pilar de luz); parteObra = la primera
     avanceDelArmado: false, // v1.93: el % hecho sale de Obra → Armado (los metros de hierro puestos), no a mano
   };
 }
@@ -220,6 +237,7 @@ function validarRubro(r) {
   if (!fechaValida(r.fechaContrato) || !fechaValida(r.fechaFin)) return 'Fecha inválida';
   if (!Array.isArray(r.pagos)) return 'Pagos inválidos';
   if (r.parteObra != null && !textoHasta(r.parteObra, 60)) return 'Parte de la obra inválida';
+  if (r.partesObra !== undefined && !(Array.isArray(r.partesObra) && r.partesObra.length <= 30 && r.partesObra.every((x) => textoHasta(x, 60)))) return 'Partes de la obra inválidas';
   if (r.avance !== undefined && !(Number.isFinite(r.avance) && r.avance >= 0 && r.avance <= 100)) return 'El avance va de 0 a 100 %';
   if (r.avanceDelArmado !== undefined && typeof r.avanceDelArmado !== 'boolean') return 'Avance del armado inválido';
   const plan = errorDelPlan(r.cuotas);

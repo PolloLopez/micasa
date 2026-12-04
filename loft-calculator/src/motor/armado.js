@@ -140,7 +140,9 @@ export function resumenDeArmado(piezas, avance = {}) {
 export function porcentajeDeHierros(piezas, avance = {}, parte = null) {
   // v1.98 (Leandro: "el herrero ya realizó tareas y no se le ve en el avance de su obra"): si el trabajo es de una parte
   // (ej. "Piso (planta baja)"), el % es el de los fierros de esa parte.
-  const zonas = ZONAS_DE_PARTE[parte] ?? null;
+  // v1.116: `parte` puede ser una lista (un trabajo de varias partes): se juntan sus zonas.
+  const lista = (Array.isArray(parte) ? parte : [parte]).filter((x) => ZONAS_DE_PARTE[x]);
+  const zonas = lista.length ? lista.flatMap((x) => ZONAS_DE_PARTE[x]) : null;
   const hierros = piezas.filter((p) => !p.madera && (zonas ? zonas.includes(zonaDePieza(p)) : !['mesada', 'tabique'].includes(zonaDePieza(p))));
   const total = hierros.reduce((a, p) => a + p.largo, 0);
   const puestos = hierros.filter((p) => avance[p.id]?.instalada).reduce((a, p) => a + p.largo, 0);

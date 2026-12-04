@@ -19,7 +19,7 @@ import BotonCopiar from './BotonCopiar.jsx';
 import { cotizacionNueva, cotizacionesDeLaParte, elegirCotizacion, nombreDeCotizacion } from '../motor/manoDeObraPartes.js';
 import { completarCierre } from '../motor/cierre.js';
 import PreciosProveedores from './PreciosProveedores.jsx';
-import { cuentasDelRubro, estadoSegunAvance, hoy } from '../motor/seguimiento.js';
+import { cuentasDelRubro, estadoSegunAvance, hoy, partesDelTrabajo, conPartes } from '../motor/seguimiento.js';
 import { esDeMateriales } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
@@ -30,13 +30,20 @@ const cantidad = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
  * v1.74: los trabajos (rubros del seguimiento) unidos a la parte: quién, cuánto está hecho y cuánto se pagó.
  * Si la parte está terminada y el trabajo no llegó al 100 %, se ofrece completarlo. También se une uno que no tenga parte.
  */
-function TrabajosDeLaParte({ parte, seguimiento, partesPresupuesto, cambiar }) {
+function TrabajosDeLaParte({ parte, seguimiento, partesPresupuesto, cambiar, partesConNombre = null }) {
   const rubros = seguimiento.rubros ?? [];
   const trabajos = trabajosDeLaParte(rubros, parte.clave);
-  const sueltos = rubros.filter((r) => !r.parteObra && !esDeMateriales(r));
+  // v1.116 (Leandro: "José hace pilotines y pilar de luz"): se puede unir cualquier trabajo que todavía no esté en ESTA
+  // parte, aunque ya sea de otra (antes solo los sueltos: el de José, unido a Pilotines, no aparecía en el Pilar de luz).
+  const sueltos = rubros.filter((r) => !partesDelTrabajo(r).includes(parte.clave) && !esDeMateriales(r));
+  const nombresDePartes = (r) => partesDelTrabajo(r).map((k) => partesConNombre?.[k] ?? k).join(', ');
   const nombreDe = (r) => (seguimiento.contratistas ?? []).find((x) => x.id === r.contratista)?.nombre || r.quien || 'sin contratista';
   const indice = (r) => rubros.findIndex((x) => x.id === r.id);
-  const unir = (id) => { const i = rubros.findIndex((x) => x.id === Number(id)); if (i >= 0) cambiar(`seguimiento.rubros.${i}.parteObra`)(parte.clave); };
+  const unir = (id) => {
+    const i = rubros.findIndex((x) => x.id === Number(id));
+    if (i >= 0) cambiar(`seguimiento.rubros.${i}`)(conPartes(rubros[i], [...partesDelTrabajo(rubros[i]), parte.clave]));
+  };
+  const separar = (r) => cambiar(`seguimiento.rubros.${indice(r)}`)(conPartes(r, partesDelTrabajo(r).filter((k) => k !== parte.clave)));
   const completar = (r) => cambiar(`seguimiento.rubros.${indice(r)}`)({ ...r, avance: 100, estado: estadoSegunAvance(100, r.estado), fechaFin: r.fechaFin || hoy() });
   return (<>
     <h4 className="subtitulo-pared">Mano de obra</h4>
@@ -53,7 +60,8 @@ function TrabajosDeLaParte({ parte, seguimiento, partesPresupuesto, cambiar }) {
               {parte.terminada && avance < 100 && (
                 <button type="button" className="btn-mini" onClick={() => completar(r)}>Marcar el trabajo terminado (100 %)</button>
               )}
-              <button type="button" className="btn-mini" onClick={() => cambiar(`seguimiento.rubros.${indice(r)}.parteObra`)(null)}>Separar</button>
+              {partesDelTrabajo(r).length > 1 && <small> · también: {nombresDePartes({ partesObra: partesDelTrabajo(r).filter((k) => k !== parte.clave) })}</small>}
+              <button type="button" className="btn-mini" onClick={() => separar(r)}>Separar de esta parte</button>
             </li>
           );
         })}
@@ -63,7 +71,7 @@ function TrabajosDeLaParte({ parte, seguimiento, partesPresupuesto, cambiar }) {
       <label className="unir-trabajo no-print">Unir un trabajo{' '}
         <select value="" onChange={(e) => e.target.value && unir(e.target.value)}>
           <option value="">elegir del seguimiento…</option>
-          {sueltos.map((r) => <option key={r.id} value={r.id}>{r.nombre} · {nombreDe(r)}</option>)}
+          {sueltos.map((r) => <option key={r.id} value={r.id}>{r.nombre} · {nombreDe(r)}{partesDelTrabajo(r).length ? ` (ya en: ${nombresDePartes(r)})` : ''}</option>)}
         </select>
       </label>
     )}
@@ -213,7 +221,8 @@ export default function PanelPartesObra({ params, partes, cambiar, cambiarVarios
               </div>
             )}
             {cambiarVarios && <PresupuestosManoDeObra parte={p} params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} />}
-            <TrabajosDeLaParte parte={p} seguimiento={seguimiento} partesPresupuesto={partesPresupuesto} cambiar={cambiar} />
+            <TrabajosDeLaParte parte={p} seguimiento={seguimiento} partesPresupuesto={partesPresupuesto} cambiar={cambiar}
+              partesConNombre={Object.fromEntries(partes.map((x) => [x.clave, x.nombre]))} />
             {/* Los extras de antes (v1.70, precio único): se siguen viendo y editando; los nuevos van arriba, por proveedor. */}
             {p.extras.length > 0 && <h4 className="subtitulo-pared">Extras con precio único (cargados antes)</h4>}
             {p.extras.map((x) => {

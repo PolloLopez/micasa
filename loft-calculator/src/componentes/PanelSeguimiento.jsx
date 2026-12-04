@@ -13,7 +13,7 @@ import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
 import { MEDIOS_PAGO, hoy, rubroNuevo, pagoNuevo, rubrosDesdePresupuesto, cuentasDelRubro, resumenSeguimiento,
-  etapaDelRubro, estadoSegunAvance } from '../motor/seguimiento.js';
+  etapaDelRubro, estadoSegunAvance, partesDelTrabajo, conPartes } from '../motor/seguimiento.js';
 import { PlanDeCuotas, EstadoDeCuotas, SelectorCuota, SelectorAcreedor } from './Cuotas.jsx';
 import { esDeMateriales, trabajosPorContratista, contratistaNuevo } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
@@ -120,17 +120,23 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
             </label>
           </div>
         )}
-        {/* v1.74: qué parte de la obra es este trabajo (Pilotines ↔ el trabajo de José): se ve en Obra → Partes. */}
+        {/* v1.74: qué parte de la obra es este trabajo (Pilotines ↔ el trabajo de José): se ve en Obra → Partes.
+            v1.116 (Leandro: "José hace pilotines y pilar de luz, Zopapa estructura y revestimiento"): puede ser de VARIAS. */}
         {!esDeMateriales(r) && partesObra.length > 0 && (
-          <div className="group">
-            <label>Parte de la obra
-              <select value={r.parteObra ?? ''} onChange={(e) => cambiar(`${ruta}.parteObra`)(e.target.value || null)}>
-                <option value="">Ninguna en particular</option>
-                {partesObra.map((p) => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}
-                {r.parteObra && !partesObra.some((p) => p.clave === r.parteObra) && <option value={r.parteObra}>{r.parteObra} (ya no está)</option>}
-              </select>
-            </label>
-          </div>
+          <fieldset className="group partes-del-trabajo">
+            <legend>Partes de la obra de este trabajo <small>(podés tildar varias)</small></legend>
+            {partesObra.map((p) => (
+              <label key={p.clave} className="casilla-opcional">
+                <input type="checkbox" checked={partesDelTrabajo(r).includes(p.clave)}
+                  onChange={(e) => cambiar(ruta)(conPartes(r, e.target.checked ? [...partesDelTrabajo(r), p.clave] : partesDelTrabajo(r).filter((k) => k !== p.clave)))} />
+                {p.nombre}
+              </label>
+            ))}
+            {partesDelTrabajo(r).filter((k) => !partesObra.some((p) => p.clave === k)).map((k) => (
+              <label key={k} className="casilla-opcional"><input type="checkbox" checked
+                onChange={() => cambiar(ruta)(conPartes(r, partesDelTrabajo(r).filter((x) => x !== k)))} /> {k} (ya no está)</label>
+            ))}
+          </fieldset>
         )}
         {r.avanceDelArmado
           ? <p className="nota">Avance: <strong>{Math.round(r.avance ?? 0)} % de la estructura de hierro</strong> puesta (los metros de fierro marcados en Obra → Armado; no cuenta paneles, OSB ni terminaciones)</p>
@@ -139,11 +145,11 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
             v1.98: de los fierros de SU parte de la obra (si tiene una elegida), y si hay fierros puestos y no lo usa, se
             ofrece arriba de todo (no hacía falta buscar la casilla). */}
         {!esDeMateriales(r) && avanceDeHierros && (() => {
-          const pct = avanceDeHierros(r.parteObra);
+          const pct = avanceDeHierros(partesDelTrabajo(r)); // v1.116: de todas sus partes
           const usar = (si) => cambiar(ruta)(si
             ? { ...r, avanceDelArmado: true, avance: pct, estado: estadoSegunAvance(pct, r.estado), fechaFin: pct >= 100 && !r.fechaFin ? hoy() : r.fechaFin }
             : { ...r, avanceDelArmado: false });
-          const deQue = r.parteObra ? partesObra.find((p) => p.clave === r.parteObra)?.nombre ?? r.parteObra : 'toda la estructura de hierro';
+          const deQue = partesDelTrabajo(r).length ? partesDelTrabajo(r).map((k) => partesObra.find((p) => p.clave === k)?.nombre ?? k).join(' y ') : 'toda la estructura de hierro';
           return (<>
             {!r.avanceDelArmado && pct > 0 && Math.round(r.avance ?? 0) !== pct && (
               <p className="aviso-armado" role="status">En Obra → Armado ya hay fierros puestos de {deQue.toLowerCase()} ({pct} %).

@@ -119,7 +119,9 @@ export function descuentoPorTerminadas(items, estructura, seguimiento = {}, obra
 // está terminada y el trabajo no llegó al 100 %, ofrece completarlo.
 
 /** Los trabajos (rubros del seguimiento) unidos a una parte. */
-export const trabajosDeLaParte = (rubros = [], clave) => rubros.filter((r) => r.parteObra === clave);
+// v1.116: un trabajo puede tener varias partes (partesObra); los de antes, una sola (parteObra). Igual que partesDelTrabajo
+// de seguimiento.js (no se importa de ahí: seguimiento.js ya importa este archivo).
+export const trabajosDeLaParte = (rubros = [], clave) => rubros.filter((r) => (r.partesObra?.length ? r.partesObra : r.parteObra ? [r.parteObra] : []).includes(clave));
 
 /** ¿La parte está terminada pero alguno de sus trabajos no llegó al 100 %? (para avisar y ofrecer completarlo) */
 export const trabajosSinTerminar = (rubros = [], clave) => trabajosDeLaParte(rubros, clave).filter((r) => (r.avance ?? 0) < 100);

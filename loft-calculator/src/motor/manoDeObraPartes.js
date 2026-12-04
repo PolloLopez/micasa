@@ -63,9 +63,15 @@ export function elegirCotizacion({ seguimiento = {}, cierre, cotizacion, parteNo
   const origen = `manoDeObra:${segmento.id}`;
   const rubros = [...(seguimiento.rubros ?? [])];
   const j = rubros.findIndex((r) => r.origen === origen);
-  const datos = { quien, contratista: cotizacion.contratista ?? null, parteObra: cotizacion.parte, contratado: null };
-  if (j >= 0) rubros[j] = { ...rubros[j], ...datos };
-  else rubros.push({ ...rubroNuevo(rubros, { nombre: `Mano de obra — ${segmento.nombre}`, origen, quien }), ...datos });
+  const datos = { quien, contratista: cotizacion.contratista ?? null, contratado: null };
+  // v1.116: la parte se suma a las que ya tenía el trabajo (puede ser de varias).
+  const conLaParte = (r) => {
+    const antes = r.partesObra?.length ? r.partesObra : r.parteObra ? [r.parteObra] : [];
+    const partes = [...new Set([...antes, cotizacion.parte])];
+    return { ...r, partesObra: partes, parteObra: partes[0] };
+  };
+  if (j >= 0) rubros[j] = conLaParte({ ...rubros[j], ...datos });
+  else rubros.push(conLaParte({ ...rubroNuevo(rubros, { nombre: `Mano de obra — ${segmento.nombre}`, origen, quien }), ...datos }));
   return { cotizaciones, segmentos, rubros };
 }
 

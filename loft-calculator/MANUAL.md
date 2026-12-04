@@ -45,6 +45,9 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Un trabajo de varias partes** (v1.116): en Obra → Avance y contratistas, en la ficha del trabajo tildá todas sus partes
+(ej. José: Pilotines y Pilar de luz). O en Obra → Partes, en cada parte, "Unir un trabajo".
+
 **El día que se puso** (v1.115): al tildar "Instalada" queda hoy; cambialo al lado. Para varias: ☑ Varias, tocá las
 piezas, elegí el Día y "Marcar puestas". En Obra → Armado ves lo puesto por día.
 
