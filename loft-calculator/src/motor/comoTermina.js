@@ -108,6 +108,9 @@ export function eleccionDeCruce(modo, pieza, otra) {
   if (modo === null) return {};
   if (modo === 'afuera') return { forma: 'corta', entera: idBase(pieza.id) };
   if (modo === 'cara') return { forma: 'corta', entera: idBase(otra.id) };
+  // v1.118 (Leandro: "también debería darme la posibilidad de 'pasa por arriba de…'"): sin cortar, apoyada encima de la
+  // otra (la otra queda abajo y esta sube hasta tocarla).
+  if (modo === 'arriba') return { forma: 'debajo', abajo: idBase(otra.id), mueve: idBase(pieza.id) };
   return { forma: 'eje' };
 }
 

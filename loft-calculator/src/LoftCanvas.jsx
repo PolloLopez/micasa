@@ -59,6 +59,7 @@ import PanelSol from './componentes/PanelSol.jsx';
 import CrucesDePieza from './componentes/CrucesDePieza.jsx'; // v1.88
 import ComoTerminaLaPieza from './componentes/ComoTerminaLaPieza.jsx'; // v1.110
 import { buscarPiezas, recorridoDeLaPared } from './motor/irAPieza.js'; // v1.115
+import { nombrePerfil } from './motor/perfiles.js'; // v1.118
 import { hoy as fechaDeHoy } from './motor/seguimiento.js'; // v1.115 ("hoy" ya es otra cosa en este archivo)
 import MedidasDeLaPieza from './componentes/MedidasDeLaPieza.jsx'; // v1.112
 import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
@@ -1329,7 +1330,7 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, // v1.117 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, // v1.117; v1.118 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
   pedidoVerTerreno = 0, // v1.32: cada vez que cambia, la cámara muestra todo el lote
@@ -2927,6 +2928,17 @@ export default function LoftCanvas({
                 onClick={() => onMarcarAvance(varias.filter((id) => avancePiezas[id]?.instalada), 'fecha', diaVarias)}>Poner este día a las ya puestas</button>
             )}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'verificada', true)}>Medida ✓</button>
+            {/* v1.118 (Leandro: la correa "Perfil C 80x40… · el perfil" está mal): el mismo perfil a todas las elegidas. */}
+            {onPerfilVarias && (
+              <label className="dia-instalada">Perfil{' '}
+                <select value="" onChange={(e) => { if (e.target.value) onPerfilVarias(varias, e.target.value === '-' ? null : e.target.value); }}>
+                  <option value="">cambiar a…</option>
+                  {catalogo.filter((i) => i.categoria === 'hierro').sort((a, b) => (perfilesDeTrabajo.includes(b.id) ? 1 : 0) - (perfilesDeTrabajo.includes(a.id) ? 1 : 0))
+                    .map((i) => <option key={i.id} value={i.id}>{nombrePerfil(i)}</option>)}
+                  <option value="-">el de su tipo (sacar lo elegido)</option>
+                </select>
+              </label>
+            )}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'instalada', false)}>Sacar "puesta"</button>
             <button type="button" className="btn-mini" onClick={() => setVarias([])}>Soltar</button>
           </>)}
@@ -2949,8 +2961,11 @@ export default function LoftCanvas({
               aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
           {/* v1.115: recorrer la pared (o el piso, el techo…) de una pieza a la siguiente. */}
+          {/* v1.118: el panel tapa la barra del 3D (donde está "🔎 Ir a pieza"): también se busca desde acá. */}
           {recorrido.ids.length > 1 && (
             <div className="recorrer-pared">
+              <button type="button" className="btn-mini" aria-label="Buscar otra pieza" title="Buscar otra pieza (código de corte, tipo, medida)"
+                onClick={() => setBuscandoPieza(true)}>🔎</button>
               <button type="button" className="btn-mini" aria-label="Pieza anterior de esta pared" disabled={recorrido.indice <= 0}
                 onClick={() => setSeleccionada(recorrido.ids[recorrido.indice - 1])}>◀ anterior</button>
               <small>{recorrido.indice + 1} de {recorrido.ids.length} en {recorrido.nombre}</small>

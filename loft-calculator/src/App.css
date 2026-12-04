@@ -1280,7 +1280,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .punta-cabecera .aviso { color: #f59e0b; }
 
 /* v1.112: elegir uniones tocando el dibujo; medidas a la pieza de al lado; empalme en cualquier pieza */
-.tarjetas-union { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0; }
+.tarjetas-union { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin: 4px 0; }
 .tarjetas-union.dos { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .tarjeta-union { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; min-height: 44px;
   border: 2px solid var(--borde, #334155); border-radius: 8px; background: transparent; color: inherit; cursor: pointer;

@@ -45,6 +45,14 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Correas encima del marco** (v1.118): en Estructura → Techo, "Las correas de las puntas" → "Todas apoyadas encima del
+marco" si en tu obra las C van arriba del borde de 80×80.
+
+**Pasa por arriba** (v1.118): en un cruce entre piezas del piso o del techo, la tarjeta "Pasa por arriba" la apoya encima
+de la otra sin cortar.
+
+**Perfil de varias piezas** (v1.118): ☑ Varias, elegí las piezas y "Perfil: cambiar a…".
+
 **Sostenes debajo de una faja** (v1.117): tocá la faja y en "Sostenes verticales debajo" usá + / − o "cada 60 cm". Van de la
 pieza de abajo a la faja, cortados cara a cara.
 

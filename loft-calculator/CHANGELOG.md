@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.118.0] - 2026-12-04
+### Agregado
+- **Correas encima del marco del techo** (Leandro: "me dice Correas (con las puntas) = 5 pero me resalta 3 perfiles C y el
+  Borde de techo… no veo los 5 C que debería ver sobre los bordes"). Con marco perimetral, las correas de las puntas se
+  convertían en el borde (caño 80×80): 5 = 3 C + 2 bordes. Ahora en Estructura → Techo, "Las correas de las puntas":
+  **Son el borde** (como antes) o **Todas las correas apoyadas ENCIMA del marco** (las 5 C arriba del borde y las vigas,
+  enteras; el borde queda abajo, aparte; el panel sube). `params.correasSobreMarco`.
+- **"Pasa por arriba"** (Leandro: "también debería darme la posibilidad de 'pasa por arriba de…'"): en cada punta y cada
+  cruce del medio entre dos horizontales (piso, techo), una tarjeta más: apoyada encima de la otra, sin cortar (sube hasta
+  tocarla). En "Otra forma", también "pasa por debajo".
+- **Perfil para varias piezas** (Leandro, de la correa C 80×40: "el perfil"): en ☑ Varias, "Perfil: cambiar a…" le pone el
+  mismo perfil de tu lista a todas las elegidas (o "el de su tipo"). Para todas las correas a la vez sigue estando
+  Estructura → Techo → Perfiles del techo → Correas.
+- 🔎 en el panel de la pieza (al lado de ◀ ▶): el panel tapa la barra del 3D donde está "Ir a pieza".
+
 ## [1.117.0] - 2026-12-04
 ### Agregado
 - **Sostenes verticales debajo de las fajas** (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de

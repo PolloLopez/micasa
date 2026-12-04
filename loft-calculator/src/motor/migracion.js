@@ -101,6 +101,7 @@ export function migrarParams(params) {
   nuevos.sentidoPanelTecho = nuevos.sentidoPanelTecho === 'derIzq' ? 'derIzq' : 'izqDer'; // v1.99
   // v1.28: marco perimetral del techo. Los proyectos de antes no lo tenían (no se agregan piezas solas).
   nuevos.techoConBorde = nuevos.techoConBorde === true;
+  nuevos.correasSobreMarco = nuevos.correasSobreMarco === true; // v1.118
   // v1.28: altura del piso 2 (antes fija) y columnas del entrepiso.
   nuevos.alturaPiso2 = Number.isFinite(nuevos.alturaPiso2) ? nuevos.alturaPiso2 : ALTURA_PISO_2;
   nuevos.filaColumnasEntrepiso = nuevos.filaColumnasEntrepiso === true;

@@ -161,6 +161,7 @@ export function validarParametros(params) {
     }
   }
   if (params.techoConBorde !== undefined && typeof params.techoConBorde !== 'boolean') anotar('techoConBorde', 'Valor inválido');
+  if (params.correasSobreMarco !== undefined && typeof params.correasSobreMarco !== 'boolean') anotar('correasSobreMarco', 'Valor inválido'); // v1.118
 
   // Lados elegidos (frente, entrepiso, caída del techo).
   ['ladoFrente', 'ladoEntrepiso', 'caidaTecho'].forEach((campo) => {

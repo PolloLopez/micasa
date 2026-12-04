@@ -44,7 +44,7 @@ import PanelMontaje from './componentes/PanelMontaje.jsx';
 import TablaPresupuesto from './componentes/TablaPresupuesto.jsx';
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARGO_MAXIMO_ETIQUETA } from './motor/validacion.js';
-import { esEdicionVacia, piezaEditadaEnLaEstructura } from './motor/edicionPiezas.js';
+import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './motor/edicionPiezas.js';
 import { duplicarPieza, PREFIJO_AGREGADA } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared } from './motor/estructura.js';
 import { largoLado } from './motor/geometria.js';
@@ -948,6 +948,15 @@ export default function App() {
   const eliminarPieza = (id) => (id.startsWith('sost:') ? quitarUnSosten(id) : id.startsWith(PREFIJO_AGREGADA)
     ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: un tramo saca la agregada entera
     : cambiar('piezasEliminadas')([...params.piezasEliminadas, id]));
+  /** v1.118: el mismo perfil (de la lista) a varias piezas elegidas; null = el de su tipo. Se guarda como edición de cada una. */
+  const perfilDeVarias = (ids, perfilId) => {
+    const nuevo = { ...params.piezasEditadas };
+    ids.forEach((id) => {
+      const conPerfil = { ...(nuevo[id] ?? EDICION_VACIA), perfil: null, perfilLista: perfilId };
+      if (esEdicionVacia(conPerfil)) delete nuevo[id]; else nuevo[id] = conPerfil;
+    });
+    return cambiar('piezasEditadas')(nuevo);
+  };
   /** v1.117: los sostenes de una faja ({ cantidad } | { cada } | null = sin). */
   const cambiarSostenes = (faja, valor) => {
     const { [faja]: _x, ...resto } = params.sostenes ?? {}; // eslint-disable-line no-unused-vars
@@ -1605,7 +1614,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
@@ -1835,6 +1844,12 @@ export default function App() {
                 onChange={(ev) => cambiar('techoConBorde')(ev.target.checked)} />
               Marco perimetral (borde del techo con su propio perfil)
             </label>
+            {/* v1.118 (Leandro: "no veo los 5 C que debería ver sobre los bordes de techo"). */}
+            {params.techoConBorde && (
+              <CampoSelect etiqueta="Las correas de las puntas" valor={params.correasSobreMarco ? 'encima' : 'borde'}
+                onCambio={(v) => cambiar('correasSobreMarco')(v === 'encima')}
+                opciones={[['borde', 'Son el borde (las del medio, entre los bordes)'], ['encima', 'Todas las correas apoyadas ENCIMA del marco']]} />
+            )}
             {/* v1.35.1: alero de cada lado y hasta dónde llegan vigas y correas. */}
             <h4 className="subtitulo-pared">Aleros</h4>
             <div className="grid-params">
@@ -1856,7 +1871,7 @@ export default function App() {
             <div className="grid-params grid-perfiles-pared">
               {params.techoConBorde && selectorPerfilDe(INSUMO.BORDE_TECHO, 'Borde')}
               {selectorPerfilDe(INSUMO.VIGA_TECHO, 'Vigas (interior)')}
-              {selectorPerfilDe(INSUMO.CORREA_TECHO, params.techoConBorde ? 'Correas (interior)' : 'Correas')}
+              {selectorPerfilDe(INSUMO.CORREA_TECHO, params.techoConBorde && !params.correasSobreMarco ? 'Correas (interior)' : 'Correas')}
             </div>
             <NotaPlegable>
               Lado bajo: {params.altura.toFixed(2)} m ({nombreDePared(params.caidaTecho, params).toLowerCase()}) ·

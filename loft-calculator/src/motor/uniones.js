@@ -123,6 +123,7 @@ function rangoEn(red, p, ctx) {
   // v1.60: techo en el mismo plano: lo entero gana; apoyadas, no se tocan (van una arriba de la otra).
   if (p.tipo === 'viga-techo' || p.tipo === 'correa-techo' || p.tipo === 'borde-techo') {
     if (enteras.vigasCorreas === 'apoyadas') return null;
+    if (p.sobreMarco) return null; // v1.118: correas apoyadas encima del marco: no se cruzan en el plano
     // v1.61: el marco perimetral queda entero y lo de adentro termina contra él; en sus esquinas, los bordes que van
     // como las correas (ids "correa-techo:…") quedan enteros y las puntas van entre ellos.
     if (p.tipo === 'borde-techo') return p.id.startsWith('correa-techo') ? -2 : -1;

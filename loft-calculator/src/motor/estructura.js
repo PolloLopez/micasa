@@ -681,7 +681,10 @@ function generarTecho(params, lados) {
   // cortan o cortan a las vigas, y las ponen al ras).
   const formaTecho = completarUniones(params.uniones).enteras.vigasCorreas;
   const ALTO_VIGA = formaTecho === 'apoyadas' ? 0.1 : 0;
-  const ALTO_PANEL = formaTecho === 'apoyadas' ? 0.13 : 0.09; // el panel, arriba de todo
+  const ALTO_PANEL0 = formaTecho === 'apoyadas' ? 0.13 : 0.09; // el panel, arriba de todo
+  // v1.118: con las correas encima del marco, van una medida de perfil más arriba (y el panel también).
+  const ALTO_SOBRE_MARCO = ALTO_VIGA + 0.08;
+  const ALTO_PANEL = params.techoConBorde === true && params.correasSobreMarco === true ? ALTO_PANEL0 + 0.08 : ALTO_PANEL0;
   const todasLasCorreas = posiciones.map((s) =>
     pieza(`correa-techo:${cm(s)}`, 'correa-techo', ['techo'], puntoTecho(dMin, s, ALTO_VIGA), puntoTecho(dMax, s, ALTO_VIGA))
   );
@@ -692,7 +695,16 @@ function generarTecho(params, lados) {
   // v1.35.1: con aleros, el marco va por el borde de afuera de lo que llega al alero.
   const conBorde = params.techoConBorde === true;
   const esBorde = (i) => conBorde && (i === 0 || i === todasLasCorreas.length - 1);
-  const correas = todasLasCorreas.filter((_, i) => !esBorde(i));
+  // v1.118 (Leandro: "no veo los 5 C que debería ver sobre los bordes de techo"): con "correas encima del marco", TODAS
+  // las correas (también las de las puntas) van apoyadas arriba del borde y de las vigas; el borde queda abajo, aparte.
+  const encimaDelMarco = conBorde && params.correasSobreMarco === true;
+  const correas = encimaDelMarco
+    ? todasLasCorreas.map((p, i) => ({
+      ...pieza(esBorde(i) ? `${p.id}:arriba` : p.id, 'correa-techo', ['techo'],
+        puntoTecho(dMin, posiciones[i], ALTO_SOBRE_MARCO), puntoTecho(dMax, posiciones[i], ALTO_SOBRE_MARCO)),
+      sobreMarco: true,
+    }))
+    : todasLasCorreas.filter((_, i) => !esBorde(i));
   const bordes = conBorde ? [
     ...todasLasCorreas.filter((_, i) => esBorde(i)).map((p) => ({ ...p, tipo: 'borde-techo' })),
     // Las de las puntas van a la altura de las correas (arriba de las soleras de las paredes de los
