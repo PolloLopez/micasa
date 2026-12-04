@@ -1332,3 +1332,5 @@ option { background: var(--tarjeta); color: var(--texto); }
 .dato-indicador.alerta-asoman { border-color: #f59e0b; color: #f59e0b; }
 .asoman ul { padding-left: 1rem; margin: 4px 0; }
 .asoman li { margin: 2px 0; }
+.donde-sostenes { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }
+.donde-sostenes input { min-height: 34px; }

@@ -1,0 +1,134 @@
+// ==========================================================
+// EL REVESTIMIENTO DE LAS PAREDES CUBRE TODA LA ESTRUCTURA (v1.120)
+// ----------------------------------------------------------
+// Pedido de Leandro (4/12): "los paneles van atornillados al exterior de los
+// perfiles. Los cubren por completo para abajo y para arriba, haciéndole la
+// mueca de donde sale el soporte para el alero en el frente, como así también
+// donde van las ventanas".
+//
+// Hasta la v1.119 el panel de cada pared iba del eje del borde de piso
+// (elevación) a la altura de la pared (el eje de la solera): la mitad de abajo
+// del borde de piso y la de arriba de la solera (y lo que sube hasta el techo)
+// quedaban a la vista. Ahora, con la estructura ya armada, cada pared:
+//   - baja hasta la cara de ABAJO de su pieza más baja (el borde de piso);
+//   - sube hasta la cara de ARRIBA de su pieza más alta, contando las del techo
+//     que pasan por la pared (vigas, correas, bordes): queda tapado hasta el
+//     panel del techo;
+//   - tiene una "mueca" (un hueco chico, con 5 mm de luz) donde una pieza
+//     atraviesa el panel y sigue afuera: las vigas o los soportes del alero.
+// Las ventanas y puertas ya eran huecos. La pared guarda sus alturas de
+// estructura en `alturasEstructura` (las usa la rigidez).
+// ==========================================================
+
+import { medidaVista, medidaAlto } from './uniones.js';
+import { MEDIA_SECCION_PARED } from './asomanDelRevestimiento.js';
+
+const LUZ_MUECA = 0.005; // m: de cada lado de la pieza que atraviesa
+const CERCA = 0.12; // m: una pieza a menos de esto del plano de la pared es "de la pared"
+
+const horizontal = (p) => Math.abs(p.hasta[1] - p.desde[1]) < 0.02;
+
+/**
+ * @param e        la estructura (paredes, techo) ya con las piezas finales
+ * @param piezas   listarPiezas(e)
+ * @returns la estructura con las paredes agrandadas (esquinas, alturas, huecos, superficies) y sus muecas
+ */
+export function revestirParedes(e, piezas, catalogo = []) {
+  if (!catalogo.length || !e.paredes?.length) return e;
+  const paredes = e.paredes.map((pared) => {
+    if (!pared.esquinas || pared.esquinas.length < 4 || !(pared.largo > 0)) return pared;
+    const [a, b] = pared.esquinas;
+    const y0 = a[1];
+    const [h1, h2] = pared.alturas;
+    const dir = [(b[0] - a[0]) / pared.largo, (b[2] - a[2]) / pared.largo];
+    const centro = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+    const n = Math.hypot(...centro) || 1;
+    const afuera = [centro[0] / n, centro[1] / n];
+    const enPared = (q) => {
+      const r = [q[0] - a[0], q[2] - a[2]];
+      return { x: r[0] * dir[0] + r[1] * dir[1], d: r[0] * afuera[0] + r[1] * afuera[1] };
+    };
+    const altoEn = (x) => h1 + ((h2 - h1) * x) / pared.largo; // la altura de la pared (estructura) en x
+
+    // 1) Abajo y arriba: las caras de las piezas que están EN la pared (y las del techo que pasan por ella).
+    let bajar = 0;
+    let subir = 0;
+    const muecas = [];
+    piezas.forEach((p) => {
+      if (!p.desde || !p.hasta) return;
+      const A = enPared(p.desde);
+      const B = enPared(p.hasta);
+      const dentro = (x) => x > -0.01 && x < pared.largo + 0.01;
+      // a) la pieza vive en el plano de la pared (sus dos puntas cerca del plano)
+      if (Math.abs(A.d) < CERCA && Math.abs(B.d) < CERCA) {
+        // Lo que de la pieza cae a lo largo de la pared (un borde de piso que llega a la cara de afuera de la columna de la
+        // esquina es más largo que la pared: cuenta igual, recortado a la pared).
+        const x0 = Math.max(Math.min(A.x, B.x), 0);
+        const x1 = Math.min(Math.max(A.x, B.x), pared.largo);
+        if (x1 < x0 - 0.01) return;
+        const media = horizontal(p) ? medidaVista(p, catalogo) / 2 : 0;
+        const yEn = (x) => (Math.abs(B.x - A.x) < 1e-6 ? null : p.desde[1] + ((p.hasta[1] - p.desde[1]) * (x - A.x)) / (B.x - A.x));
+        const puntos = Math.abs(B.x - A.x) < 1e-6 ? [[A.x, p.desde[1]], [A.x, p.hasta[1]]] : [[x0, yEn(x0)], [x1, yEn(x1)]];
+        puntos.forEach(([x, y]) => {
+          bajar = Math.max(bajar, y0 - (y - media));
+          subir = Math.max(subir, y + media - (y0 + altoEn(Math.min(Math.max(x, 0), pared.largo))));
+        });
+        return;
+      }
+      // b) la pieza atraviesa el plano del panel (de adentro hacia afuera): sube el panel hasta taparla y le hace la mueca
+      // si sigue afuera (el alero).
+      const plano = MEDIA_SECCION_PARED;
+      if ((A.d - plano) * (B.d - plano) >= 0) return; // no cruza el plano del panel
+      const t = (plano - A.d) / (B.d - A.d);
+      const q = p.desde.map((v, i) => v + (p.hasta[i] - v) * t);
+      const x = A.x + (B.x - A.x) * t;
+      if (!dentro(x)) return;
+      const yRel = q[1] - y0;
+      const techoDeLaPared = altoEn(Math.min(Math.max(x, 0), pared.largo));
+      if (yRel < -0.3 || yRel > techoDeLaPared + 0.6) return; // lejos de la pared en altura
+      const mitadAlto = medidaAlto(p, catalogo) / 2;
+      const mitadAncho = medidaVista(p, catalogo) / 2;
+      // Solo las que llegan hasta el panel: las del techo sobre la pared (suben el panel) y las que salen (mueca).
+      subir = Math.max(subir, q[1] + mitadAlto - (y0 + techoDeLaPared));
+      const saleAfuera = Math.max(A.d, B.d) > plano + 0.02;
+      if (saleAfuera) {
+        muecas.push({ desde: x - mitadAncho - LUZ_MUECA, hasta: x + mitadAncho + LUZ_MUECA, abajo: yRel - mitadAlto - LUZ_MUECA,
+          arriba: yRel + mitadAlto + LUZ_MUECA, mueca: true, pieza: p.id });
+      }
+    });
+    bajar = Number(Math.max(0, bajar).toFixed(4));
+    subir = Number(Math.max(0, subir).toFixed(4));
+    if (bajar === 0 && subir === 0 && muecas.length === 0) return pared;
+
+    // 2) La pared revestida: las alturas, las esquinas y los huecos (medidos desde la base nueva).
+    const nuevas = [h1 + bajar + subir, h2 + bajar + subir];
+    const base = y0 - bajar;
+    const correr = (h) => ({ ...h, abajo: h.abajo + bajar, arriba: h.arriba + bajar });
+    const recortar = (h) => ({ ...h, desde: Math.max(0, h.desde), hasta: Math.min(pared.largo, h.hasta), abajo: Math.max(0, h.abajo) });
+    const huecos = (pared.huecos ?? []).map(correr).map(recortar);
+    // Las muecas van aparte de los huecos: se dibujan recortadas en el panel, pero NO parten las tiras ni descuentan
+    // material (en la obra se le hace el corte a la chapa).
+    const conMueca = muecas.map(correr).map(recortar);
+    const bruta = (pared.largo * (nuevas[0] + nuevas[1])) / 2;
+    const agujeros = pared.superficieAberturas ?? 0;
+    const [p1, p2] = [pared.esquinas[0], pared.esquinas[1]];
+    return {
+      ...pared,
+      alturasEstructura: pared.alturas, // la altura de la estructura (rigidez)
+      alturas: nuevas,
+      huecos,
+      muecas: conMueca, // v1.120: donde sale una pieza (el alero): { desde, hasta, abajo, arriba, mueca, pieza }
+      revestido: { bajar, subir, muecas: muecas.length },
+      superficieBruta: bruta,
+      superficieAberturas: agujeros,
+      superficieNeta: Math.max(0, bruta - agujeros),
+      esquinas: [
+        [p1[0], base, p1[2]],
+        [p2[0], base, p2[2]],
+        [p2[0], base + nuevas[1], p2[2]],
+        [p1[0], base + nuevas[0], p1[2]],
+      ],
+    };
+  });
+  return { ...e, paredes };
+}

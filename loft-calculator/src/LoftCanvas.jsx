@@ -66,6 +66,7 @@ import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
 import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
 import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
+import { medidaVista } from './motor/uniones.js'; // v1.120
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -188,8 +189,8 @@ function crearMateriales(colores) {
   // Juntas de los paneles (v1.24: con opacidad regulable desde la leyenda).
   materiales.juntas = new THREE.LineBasicMaterial({ color: COLOR_JUNTAS, transparent: true, opacity: 1 });
   // v1.82: las franjas donde un panel monta sobre otro (naranja: el tramo de arriba por fuera; verde: el encastre).
-  materiales.encimado = new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
-  materiales.encastre = new THREE.MeshBasicMaterial({ color: '#16a34a', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  materiales.encimado = new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+  materiales.encastre = new THREE.MeshBasicMaterial({ color: '#16a34a', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
   // Pieza seleccionada: amarillo que brilla.
   materiales.seleccion = new THREE.MeshStandardMaterial({ color: COLOR_SELECCION, emissive: COLOR_SELECCION, emissiveIntensity: 0.6 });
   // v1.83: "Avance" del armado: lo puesto en verde, lo que falta gris claro y transparente.
@@ -714,13 +715,16 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       let desde = grupo.children.length;
       // v1.96: un paño por tramo de panel; solo las puntas de la pared se estiran (para cerrar las esquinas).
       const tramos = panosDeLaPared(pared);
-      if (tramos.length <= 1) dibujar(estirar(pared.esquinas, afuera), pared.panel, centro, afuera, pared.huecos, afuera);
+      // v1.120: + las muecas (donde sale el soporte del alero), en coordenadas de cada tramo.
+      const muecasEn = (x0, x1) => (pared.muecas ?? []).filter((h) => h.hasta > x0 && h.desde < x1)
+        .map((h) => ({ ...h, desde: Math.max(h.desde, x0) - x0, hasta: Math.min(h.hasta, x1) - x0 }));
+      if (tramos.length <= 1) dibujar(estirar(pared.esquinas, afuera), pared.panel, centro, afuera, [...pared.huecos, ...muecasEn(0, pared.largo)], afuera);
       else {
         tramos.forEach((seg) => {
           const corrimiento = corrimientoDe(seg.panel);
           const ini = seg.x0 <= 1e-6 ? corrimiento : 0;
           const fin = seg.x1 >= pared.largo - 1e-6 ? corrimiento : 0;
-          dibujar(esquinasDeTramo(pared.esquinas, pared.largo, seg.x0 - ini, seg.x1 + fin), seg.panel, centro, corrimiento, seg.huecos, ini);
+          dibujar(esquinasDeTramo(pared.esquinas, pared.largo, seg.x0 - ini, seg.x1 + fin), seg.panel, centro, corrimiento, [...seg.huecos, ...muecasEn(seg.x0, seg.x1)], ini);
         });
       }
       marcarPanel(desde, 'exterior');
@@ -1014,7 +1018,9 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
         });
       }
       // v1.82: cuál queda arriba de cuál: el tramo de arriba por fuera (naranja) y el costado que monta (verde).
-      const encimados = tipo ? encimadosDePano({ largo: L, h1, h2, sentido: seg.sentido }, tipo) : null;
+      // v1.120 (Leandro: "lo que monta entre las chapas es muy visible"): las franjas de encimado y encastre solo con
+      // "Solo paneles" (donde está la leyenda que las explica); en la vista normal quedan solo las juntas finas.
+      const encimados = tipo && capas.numerosTiras ? encimadosDePano({ largo: L, h1, h2, sentido: seg.sentido }, tipo) : null;
       const afuera = afuera0;
       (encimados?.verticales ?? []).forEach((f) => {
         let desde = 0;
@@ -2575,6 +2581,7 @@ export default function LoftCanvas({
   }, [seleccionada, estructura]);
   // v1.115: las piezas para buscar y recorrer, y lo que se busca de cada una (tipo, pared, largo, código de corte).
   const piezasDeLaVista = useMemo(() => listarPiezas(estructura), [estructura]);
+  const medidaVistaSosten = useMemo(() => medidaVista({ tipo: 'sosten' }, catalogo) / 2, [catalogo]); // v1.120
   const textoDePieza = (p) => `${describirPieza(p, params)}${codigosCorte?.get(p.id) ? ` corte ${textoDeCodigo(codigosCorte.get(p.id))}` : ''}`;
   const recorrido = useMemo(() => {
     const r = recorridoDeLaPared(piezaSeleccionada, piezasDeLaVista);
@@ -2984,9 +2991,18 @@ export default function LoftCanvas({
           {/* v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas"). */}
           {onSostenes && aceptaSostenes(piezaSeleccionada) && (() => {
             const faja = piezaSeleccionada.id.split('~')[0];
+            // v1.120: para las distancias libres: el largo de eje a eje y cuánto ocupa lo de las puntas.
+            const tramos = [...piezasPorId.values()].filter((p) => p.id.split('~')[0] === faja);
+            const largoEje = piezaSeleccionada.largoEje ?? piezaSeleccionada.largo;
+            const dir = piezaSeleccionada.hasta.map((v, i) => v - piezaSeleccionada.desde[i]);
+            const k = Math.abs(dir[0]) >= Math.abs(dir[2]) ? 0 : 2;
+            const extremos = tramos.flatMap((t) => [t.desde[k], t.hasta[k]]);
+            const real = extremos.length ? Math.max(...extremos) - Math.min(...extremos) : largoEje;
             return (
               <SostenesDeFaja valor={params.sostenes?.[faja]} generados={(estructura.sostenes ?? []).filter((p) => p.sostenDe === faja)}
                 omitidos={(estructura.sostenesOmitidos ?? []).filter((o) => o.faja === faja)}
+                punta={nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes }).inicio}
+                largoEje={largoEje} mitadPunta={Math.max(0, (largoEje - real) / 2)} mitadSosten={medidaVistaSosten}
                 onCambiar={(v) => onSostenes(faja, v)} onElegir={(id) => setSeleccionada(id)} />
             );
           })()}

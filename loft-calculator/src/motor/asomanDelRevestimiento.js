@@ -78,8 +78,9 @@ export function asomanDelRevestimiento(e, piezas, catalogo = []) {
     const largoC = Math.hypot(...centro) || 1;
     const afuera = [centro[0] / largoC, centro[1] / largoC];
     const arriba = Math.max(c[1], d[1]);
+    const conMueca = new Set((pared.muecas ?? []).map((h) => h.pieza)); // v1.120: salen por su mueca
     piezas.forEach((p) => {
-      if (!p.desde || !p.hasta) return;
+      if (!p.desde || !p.hasta || conMueca.has(p.id)) return;
       const mitad = medidaAlto(p, catalogo) / 2;
       [p.desde, medio(p), p.hasta].forEach((q) => {
         const r = resta([q[0], q[2]], [a[0], a[2]]);

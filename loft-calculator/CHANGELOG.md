@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.120.0] - 2026-12-04
+### Cambiado
+- **El revestimiento de las paredes tapa toda la estructura** (Leandro: "los paneles van atornillados al exterior de los
+  perfiles. Los cubren por completo para abajo y para arriba, haciéndole la mueca de donde sale el soporte para el alero en
+  el frente, como así también donde van las ventanas"). Antes cada pared iba del eje del borde de piso al eje de la solera
+  y se veía media pieza abajo y arriba. Ahora baja hasta la cara de abajo de su pieza más baja y sube hasta tapar lo más
+  alto (con el techo), y tiene una **mueca** (5 mm de luz) donde sale cada viga o soporte del alero. Las ventanas y puertas
+  siguen recortadas en su lugar. Cambia la superficie (y el material) del revestimiento; la rigidez sigue con la altura de
+  la estructura. Las muecas no parten las tiras ni descuentan material. `motor/revestimientoParedes.js`
+  (`params.revestirTodo: false` = como antes).
+- **Lo que monta entre las chapas casi no se ve** (Leandro: "lo que monta entre las chapas es muy visible"): las franjas
+  naranja y verde del encimado y el encastre solo aparecen con "Solo paneles" (donde está su leyenda) y más suaves; en la
+  vista normal quedan las juntas finas.
+### Agregado
+- **Sostenes donde quieras** (Leandro: "Sostenes verticales debajo, no me deja ingresar la ubicación y distancia entre
+  laterales"): "Dónde (m desde la punta …, al eje)" con varias medidas ("0,60 1,20") y debajo las distancias **libres**
+  (cara a cara): de la punta al primero, entre ellos y hasta la otra punta. Avisa si una medida queda fuera de la faja.
+
 ## [1.119.0] - 2026-12-04
 ### Arreglado
 - **El panel del techo apoya en la estructura** (Leandro: "veo que hay perfiles que se ven arriba del revestimiento"). El

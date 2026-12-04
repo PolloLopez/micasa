@@ -175,7 +175,8 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
   const paredes = Object.fromEntries((estructura.paredes ?? []).map((p) => [p.lado, p]));
   if (!LADOS.every((l) => paredes[l])) return null;
   const usadas = avance ? piezas.filter((p) => estaPuesta(avance, p)) : piezas;
-  const alto = (l) => (paredes[l].alturas[0] + paredes[l].alturas[1]) / 2;
+  // v1.120: la altura de la ESTRUCTURA (el revestimiento puede bajar y subir más: ver revestimientoParedes.js).
+  const alto = (l) => { const h = paredes[l].alturasEstructura ?? paredes[l].alturas; return (h[0] + h[1]) / 2; };
   const pa = viento / 1000; // N/mm² (1 kN/m² = 0,001 N/mm²)
   // Viento contra una cara (A o B): la mitad de la fuerza llega arriba y la toman las dos paredes perpendiculares.
   const fuerzaArriba = (cara) => (pa * paredes[cara].largo * 1000 * alto(cara) * 1000) / 2; // N

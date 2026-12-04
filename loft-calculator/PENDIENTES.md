@@ -115,6 +115,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.120: comparar el m² de revestimiento con lo que compraste (ahora es más: tapa toda la estructura). Si una pared no
+  debe bajar o subir (ej. la base va con zócalo), hay que poder elegirlo por pared (hoy es para toda la obra).
+- 🟡 [ ] v1.120: el revestimiento interior no lleva muecas (las vigas también lo atraviesan si va hasta arriba).
 - [ ] v1.119: abrir tu proyecto y mirar "⚠ asoman": si marca piezas que en la obra están bien, el plano del panel de
   pared (6 cm del eje) no coincide con tu obra → hacerlo según el perfil más grueso de cada pared (como el techo).
 - [ ] v1.117: sostenes en una faja con una ventana abajo (¿apoyan en el alféizar/dintel o saltan?) y en una pared inclinada.

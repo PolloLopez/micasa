@@ -10,6 +10,8 @@
 // (cara a cara, menos la luz para soldar). Se guarda en params.sostenes:
 //   { idDeLaFaja: { cantidad: n } }   n sostenes repartidos parejo
 //   { idDeLaFaja: { cada: m } }       uno cada m metros (los que entren)
+//   { idDeLaFaja: { en: [m, …] } }    v1.120: donde los pongas (metros desde la punta "desde"
+//                                     de la faja, la primera que nombra el panel)
 // Si en un lugar ya hay un vertical (columna, montante, jamba), ese sostén
 // no se pone. Son piezas tipo 'sosten' (van con el perfil de los montantes).
 // ==========================================================
@@ -38,14 +40,19 @@ export function normalizarSostenes(s) {
     if (typeof id !== 'string' || id.length > 80 || !v || typeof v !== 'object') return null;
     if (Number.isInteger(v.cantidad) && v.cantidad >= 1 && v.cantidad <= MAXIMO_SOSTENES) return [id, { cantidad: v.cantidad }];
     if (Number.isFinite(v.cada) && v.cada >= 0.2 && v.cada <= 10) return [id, { cada: v.cada }];
+    if (Array.isArray(v.en) && v.en.length >= 1 && v.en.length <= MAXIMO_SOSTENES && v.en.every((x) => Number.isFinite(x) && x > 0 && x < 30)) {
+      return [id, { en: [...v.en].sort((x, y) => x - y).map((x) => Number(x.toFixed(3))) }];
+    }
     return null;
   }).filter(Boolean));
 }
 
 /** Dónde van (metros sobre el eje de la faja, desde `a`) según lo elegido. */
-export function posicionesDeSostenes(eleccion, a, b) {
+export function posicionesDeSostenes(eleccion, a, b, desdeEsA = true) {
   const L = b - a;
   if (!(L > 0.1)) return [];
+  // v1.120: donde los puso Leandro (desde la punta "desde"); los que caen fuera de la faja no van.
+  if (Array.isArray(eleccion?.en)) return eleccion.en.filter((x) => x > 0.02 && x < L - 0.02).map((x) => (desdeEsA ? a + x : b - x));
   let n = eleccion?.cantidad ?? 0;
   if (eleccion?.cada) n = Math.max(0, Math.round(L / eleccion.cada) - 1); // los espacios ≈ "cada"; las puntas ya apoyan
   n = Math.min(n, MAXIMO_SOSTENES);
@@ -75,8 +82,10 @@ export function generarSostenes(piezas, sostenes = {}, catalogo = [], luz = 0) {
     const mitadFaja = medidaVista(f, catalogo) / 2;
     const mitadSosten = medidaVista({ tipo: 'sosten' }, catalogo) / 2;
     const enLaPared = (p) => Math.abs(p.desde[otro] - plano) < MISMA_PARED;
-    posicionesDeSostenes(eleccion, a, b).forEach((x, k) => {
-      const en = Number((x - a).toFixed(3));
+    // La punta "desde" de la faja entera: la de su primer tramo (los tramos siguen la dirección de la pieza).
+    const desdeEsA = f.desde[eje] <= f.hasta[eje];
+    posicionesDeSostenes(eleccion, a, b, desdeEsA).forEach((x, k) => {
+      const en = Number((desdeEsA ? x - a : b - x).toFixed(3));
       const contiene = (p) => Math.min(p.desde[eje], p.hasta[eje]) - 0.01 <= x && x <= Math.max(p.desde[eje], p.hasta[eje]) + 0.01;
       // Ya hay un vertical ahí (columna, montante, jamba…): no hace falta.
       const choca = piezas.some((p) => VERTICALES.includes(p.tipo) && enLaPared(p)
@@ -93,9 +102,24 @@ export function generarSostenes(piezas, sostenes = {}, catalogo = [], luz = 0) {
       const punto = (yy) => { const q = [...f.desde]; q[eje] = x; q[1] = yy; return q.map((v) => Number(v.toFixed(4))); };
       nuevos.push({
         id: `sost:${fajaId}:${k + 1}`, tipo: 'sosten', grupos: f.grupos.filter((g) => LADOS.includes(g)).slice(0, 1),
-        desde: punto(y0), hasta: punto(y1), largo: Number((y1 - y0).toFixed(4)), sostenDe: fajaId, sobre: abajo.id,
+        desde: punto(y0), hasta: punto(y1), largo: Number((y1 - y0).toFixed(4)), sostenDe: fajaId, sobre: abajo.id, enFaja: en, // v1.120
       });
     });
   });
   return { piezas: nuevos, omitidos };
+}
+
+/**
+ * v1.120 (Leandro: "no me deja ingresar la ubicación y distancia entre laterales"): las distancias LIBRES (cara a cara)
+ * de la punta a cada sostén, entre ellos y hasta la otra punta. `ubicaciones` en metros desde la punta "desde" (al eje
+ * del sostén); `largo` = el largo de eje a eje de la faja; `mitad` = media medida del sostén; `mitadPunta` = media
+ * medida de lo que hay en cada punta (la columna). Devuelve [libre desde la punta, entre 1 y 2, …, hasta la otra punta].
+ */
+export function libresEntreSostenes(ubicaciones, largo, mitad = 0.025, mitadPunta = 0) {
+  const ejes = [0, ...[...ubicaciones].sort((x, y) => x - y), largo];
+  return ejes.slice(1).map((x, i) => {
+    const desde = ejes[i] + (i === 0 ? mitadPunta : mitad);
+    const hasta = x - (i === ejes.length - 2 ? mitadPunta : mitad);
+    return Number(Math.max(0, hasta - desde).toFixed(3));
+  });
 }
