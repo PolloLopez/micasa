@@ -960,6 +960,14 @@ export default function App() {
     });
     return cambiar('piezasEditadas')(nuevo);
   };
+  /**
+   * v1.122: correr una pieza [dx, dy, dz] (m): una agregada, en su lugar guardado; una de la app, con su edición (se suma).
+   * Lo usan "Altura (antepecho)" y "Mover adentro de la estructura" del panel de la pieza.
+   */
+  const moverPieza = (pieza, mover) => {
+    const r = colocarEntrePerfiles([{ pieza, mover }], params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+    return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]);
+  };
   /** v1.117: los sostenes de una faja ({ cantidad } | { cada } | null = sin). */
   const cambiarSostenes = (faja, valor) => {
     const { [faja]: _x, ...resto } = params.sostenes ?? {}; // eslint-disable-line no-unused-vars
@@ -1617,7 +1625,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}

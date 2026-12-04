@@ -105,3 +105,24 @@ export function vecinosDePieza(p, piezas, catalogo = [], elevacion = 0) {
     despues: despues ? vecino(p, despues, despues.desde[eje] - x, catalogo) : null,
   };
 }
+
+/**
+ * v1.122 (Leandro: "con los paneles en vista, al seleccionar Horizontal (faja) no tengo la opción de mover adentro de la
+ * estructura y sigue sobresaliendo del panel"): cuánto está corrida una pieza de pared del plano de su pared (el eje).
+ * @param paredes estructura.paredes (con esquinas o esquinasEstructura)
+ * @returns null (no es de una pared o está en su plano) o { lado, d (m, + = hacia afuera), mover: [x, 0, z] para volver }
+ */
+export function fueraDeSuPared(p, paredes = []) {
+  if (!p?.desde || !p?.hasta) return null;
+  const pared = paredes.find((w) => (p.grupos ?? []).includes(w.lado));
+  if (!pared) return null;
+  const [a, b] = pared.esquinasEstructura ?? pared.esquinas ?? [];
+  if (!a || !b) return null;
+  const centro = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+  const n = Math.hypot(...centro) || 1;
+  const afuera = [centro[0] / n, centro[1] / n];
+  const m = p.desde.map((v, i) => (v + p.hasta[i]) / 2);
+  const d = (m[0] - a[0]) * afuera[0] + (m[2] - a[2]) * afuera[1];
+  if (Math.abs(d) < 0.005 || Math.abs(d) > 0.6) return null; // en su plano, o lejos (es de otra cosa)
+  return { lado: pared.lado, d: Number(d.toFixed(4)), mover: [Number((-afuera[0] * d).toFixed(4)), 0, Number((-afuera[1] * d).toFixed(4))] };
+}

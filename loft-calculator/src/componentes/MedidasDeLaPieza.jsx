@@ -14,7 +14,10 @@
 
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { idBase } from '../motor/crucesElegidos.js';
-import { vecinosDePieza } from '../motor/vecinosDePieza.js';
+import { useState } from 'react';
+import { vecinosDePieza, fueraDeSuPared } from '../motor/vecinosDePieza.js';
+import { medidaVista } from '../motor/uniones.js';
+import CampoNumero from './CampoNumero.jsx';
 
 const metros = (n) => `${n.toFixed(2).replace('.', ',')} m`;
 const nombre = (p) => NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo;
@@ -33,28 +36,60 @@ function FilaVecina({ etiqueta, v, onElegir }) {
   );
 }
 
-export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 0, onElegir }) {
+/**
+ * @param alturaPiso2 la altura del piso 2 (estructura.entrepiso.y) o null
+ * @param paredes     estructura.paredes (para "llevar al plano de la pared")
+ * @param onMover     (pieza, [dx, dy, dz]) => error | null   v1.122: correr la pieza (agregada: su lugar; de la app: edición)
+ */
+export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 0, onElegir, alturaPiso2 = null, paredes = [], onMover = null, unidad }) {
   const v = vecinosDePieza(pieza, piezas, catalogo, elevacion);
-  if (!v) return null;
+  // v1.122 (Leandro: "manejo con movimientos de pieza, no con medidas de antepecho; también debe ser antepecho de segunda
+  // planta"): desde qué piso se mide, y la medida se escribe (la pieza sube o baja).
+  const enPiso2 = alturaPiso2 !== null && pieza.desde[1] > alturaPiso2 + 0.05;
+  const [desde, setDesde] = useState(enPiso2 ? 'piso2' : 'piso');
+  const corrida = fueraDeSuPared(pieza, paredes);
+  if (!v && !corrida) return null;
+  const base = desde === 'piso2' && alturaPiso2 !== null ? alturaPiso2 : elevacion;
+  const mitad = medidaVista(pieza, catalogo) / 2;
+  const caraArriba = v?.tipo === 'horizontal' ? pieza.desde[1] + mitad - base : null;
   return (
     <div className="medidas-pieza">
       <h4 className="subtitulo-pared">Medidas para la obra</h4>
-      {v.tipo === 'horizontal' ? (<>
-        <p className="altura-pieza">
-          {pieza.tipo === 'alfeizar' ? 'Antepecho' : 'Altura desde el piso'}: <strong>{metros(pieza.tipo === 'alfeizar' ? v.caraArriba : v.altura)}</strong>
-          <small> {pieza.tipo === 'alfeizar' ? `(cara de arriba del alféizar; eje a ${metros(v.altura)})` : `al eje · cara de arriba a ${metros(v.caraArriba)}`}</small>
-        </p>
+      {/* v1.122: corrida del plano de su pared (una copia que quedó afuera): volver al plano. */}
+      {corrida && (
+        <p className="aviso">Está corrida {Math.abs(Math.round(corrida.d * 1000) / 10).toLocaleString('es-AR')} cm hacia {corrida.d > 0 ? 'afuera' : 'adentro'} de
+          su pared{corrida.d > 0 ? ' (asoma del revestimiento)' : ''}.{' '}
+          {onMover && <button type="button" className="btn-mini" onClick={() => onMover(pieza, corrida.mover)}>Mover adentro de la estructura (al plano de la pared)</button>}</p>
+      )}
+      {v?.tipo === 'horizontal' && (<>
+        <div className="altura-editable">
+          {alturaPiso2 !== null && (
+            <select aria-label="Desde qué piso" value={desde} onChange={(e) => setDesde(e.target.value)}>
+              <option value="piso">Desde el piso (planta baja)</option>
+              <option value="piso2">Desde el piso 2 (planta alta)</option>
+            </select>
+          )}
+          {onMover ? (
+            <CampoNumero key={`${pieza.id}-${desde}`} etiqueta={pieza.tipo === 'alfeizar' ? 'Antepecho (cara de arriba)' : 'Altura de la cara de arriba (antepecho)'}
+              unidad={unidad} valor={Number(caraArriba.toFixed(4))}
+              onCambio={(nueva) => (nueva < -0.5 || nueva > 15 ? 'Fuera de la obra' : onMover(pieza, [0, Number((nueva - caraArriba).toFixed(4)), 0]))} />
+          ) : (
+            <p className="altura-pieza">Cara de arriba: <strong>{metros(caraArriba)}</strong></p>
+          )}
+          <small className="detalle">al eje: {metros(pieza.desde[1] - base)} · {desde === 'piso2' ? 'desde el piso 2' : 'desde el piso'}</small>
+        </div>
         <ul className="vecinas">
           <FilaVecina etiqueta="Arriba:" v={v.arriba} onElegir={onElegir} />
           <FilaVecina etiqueta="Abajo:" v={v.abajo} onElegir={onElegir} />
         </ul>
-      </>) : (
+      </>)}
+      {v?.tipo === 'vertical' && (
         <ul className="vecinas">
           <FilaVecina etiqueta="A un costado:" v={v.antes} onElegir={onElegir} />
           <FilaVecina etiqueta="Al otro costado:" v={v.despues} onElegir={onElegir} />
         </ul>
       )}
-      <small className="nota">Libre = cara a cara, lo que medís con el metro entre los dos perfiles.</small>
+      {v && <small className="nota">Libre = cara a cara, lo que medís con el metro entre los dos perfiles.</small>}
     </div>
   );
 }

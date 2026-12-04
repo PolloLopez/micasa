@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.122.0] - 2026-12-05
+### Agregado
+- **La altura (antepecho) se escribe** (Leandro: "al duplicar una pieza la mueve y manejo con movimientos de pieza, no con
+  medidas de antepecho; también debe ser antepecho de segunda planta"). En "Medidas para la obra" de una horizontal:
+  "Desde el piso (planta baja)" o "Desde el piso 2 (planta alta)" y **"Altura de la cara de arriba (antepecho)"**: escribís
+  la medida y la pieza sube o baja a esa altura (una agregada, en su lugar; una de la app, con su edición). Abajo dice la
+  altura al eje.
+- **"Mover adentro de la estructura"** (Leandro: "con los paneles en vista, al seleccionar Horizontal (faja) no tengo la
+  opción de mover adentro de la estructura y sigue sobresaliendo del panel"): si una pieza de pared quedó corrida de su
+  plano (una copia, un movimiento a mano), el panel dice "Está corrida X cm hacia afuera de su pared (asoma del
+  revestimiento)" y el botón la vuelve al plano de la pared.
+### Arreglado
+- En "Pasar otras agregadas a…", pasar el mouse por cada botón pinta esas piezas en el 3D (Leandro: "no me las sombrea,
+  estoy decidiendo sin mirar").
+
 ## [1.121.0] - 2026-12-05
 ### Agregado
 - **"Va apoyada sobre"** (Leandro: "al seleccionar Correa de techo debería darme la opción: Va apoyada sobre: Viga de

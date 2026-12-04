@@ -45,6 +45,9 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Antepecho y plano de la pared** (v1.122): en una horizontal, elegí "desde el piso" o "desde el piso 2" y escribí la
+altura de su cara de arriba: la pieza va a esa altura. Si quedó corrida de su pared, "Mover adentro de la estructura".
+
 **Va apoyada sobre** (v1.121): tocá una correa (o un tirante): si cruza vigas, "Apoyarla sobre las N vigas de techo".
 
 **Colocar entre perfiles** (v1.121): en "⚠ asoman", por pieza o todas: la app la corre o le recorta la punta lo justo para

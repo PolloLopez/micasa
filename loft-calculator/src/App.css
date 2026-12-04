@@ -1337,3 +1337,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.121: va apoyada sobre */
 .apoyada-sobre { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
 .fila-apoyo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* v1.122: altura editable desde el piso o el piso 2 */
+.altura-editable { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 4px; }
+.altura-editable select { min-height: 32px; }

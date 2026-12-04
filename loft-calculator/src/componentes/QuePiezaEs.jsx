@@ -17,6 +17,7 @@ import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js';
 import { LADOS } from '../motor/constantes.js';
 import { nombreDePared } from '../motor/geometria.js';
+import { useResaltar } from './contextoResaltado.js';
 
 // Los tipos que tiene sentido elegir para una pieza agregada (los de la obra, no grada ni montaje).
 const TIPOS = ['piso', 'piso2', 'transv-piso', 'transv-piso2', 'marco-piso', 'marco-piso2', 'viga-cierre', 'viga-apoyo',
@@ -30,6 +31,9 @@ const TIPOS = ['piso', 'piso2', 'transv-piso', 'transv-piso2', 'marco-piso', 'ma
  * @param onCambiar (lista nueva de agregadas) => error | null
  */
 export default function QuePiezaEs({ agregada, agregadas, catalogo, params, onCambiar }) {
+  // v1.122 (Leandro: "al poner el mouse arriba no me las sombrea, estoy decidiendo sin mirar"): pasar el mouse por un grupo
+  // las pinta en el 3D.
+  const pasar = useResaltar();
   if (!agregada) return null;
   const renglones = new Set(catalogo.map((i) => i.id));
   const tipos = TIPOS.filter((t) => renglones.has(INSUMO_DE_TIPO[t]));
@@ -69,6 +73,7 @@ export default function QuePiezaEs({ agregada, agregadas, catalogo, params, onCa
           <small>Pasar otras agregadas a "{NOMBRE_TIPO_PIEZA[agregada.tipo] ?? agregada.tipo} · {nombreDonde(donde)}":</small>
           {grupos.map((g) => (
             <button key={clave(g[0])} type="button" className="btn-mini"
+              {...pasar({ tipo: 'pieza', id: g.map((a) => a.id), nombre: `${g.length} agregada${g.length > 1 ? 's' : ''}: ${NOMBRE_TIPO_PIEZA[g[0].tipo] ?? g[0].tipo}` })}
               onClick={() => cambiarEn(g.map((a) => a.id), { tipo: agregada.tipo, insumo: agregada.insumo, grupos: [...agregada.grupos] })}>
               {g.length > 1 ? `las ${g.length}` : 'la'} "{NOMBRE_TIPO_PIEZA[g[0].tipo] ?? g[0].tipo} · {nombreDonde(g[0].grupos[0] ?? '')}"</button>
           ))}
