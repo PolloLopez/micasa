@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.113.0] - 2026-12-03
+### Arreglado
+- **Las estructurales ya no se cortan para que pase un perfil** (Leandro: "me corta algunos estructurales al cruzar un
+  perfil y queda cortado, genera que se rompa la estructura"). Una columna o un caño (cuadrado, rectangular, redondo) que
+  **pasa de largo** por un cruce no se corta por una pieza que no es caño (perfil C, U, ángulo…): se corta la otra. Manda
+  sobre la regla de Uniones, sobre "entera" y sobre lo elegido en el cruce (y en los cruces de las agregadas). Donde la
+  estructural TERMINA (una columna contra la solera) sí se corta, como siempre. En el panel, la opción que la cortaría
+  aparece con 🔒 y el motivo. Se puede apagar en Estructura → Uniones ("Cuidar las estructurales", de fábrica prendido).
+### Agregado
+- PENDIENTES: revisión del flujo de trabajo (🔴 cambiar una unión borra marcas de avance; 🔴 la página online va atrás).
+
 ## [1.112.0] - 2026-12-03
 ### Agregado
 - **Medidas para la obra** (Leandro: "las medidas de los horizontales no me dice antepecho, o medida del perfil anterior").

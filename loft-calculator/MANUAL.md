@@ -45,6 +45,9 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Las estructurales no se cortan** (v1.113): una columna o un caño que pasa de largo por un cruce no se corta para que pase
+un perfil; se corta el perfil. Las opciones que la cortarían aparecen con 🔒. Se apaga en Estructura → Uniones.
+
 **Medidas para la obra** (v1.112): tocá una pieza. Si es horizontal, ves su altura desde el piso (en un alféizar, el
 antepecho) y a qué distancia están la de arriba y la de abajo; si es vertical, la de cada costado. "Libre" es cara a cara,
 lo que medís con el metro.

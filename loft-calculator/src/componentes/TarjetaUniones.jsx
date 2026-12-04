@@ -40,6 +40,14 @@ export default function TarjetaUniones({ uniones, resultado, cambiar }) {
             onCambio={(mm) => cambiar('uniones.luz')(Math.round(mm * 10) / 10000)} />
         )}
       </div>
+      {enRed && (
+        // v1.112 (Leandro: "me corta algunos estructurales al cruzar un perfil… se rompe la estructura").
+        <label className="casilla-opcional" title="Una columna o un caño que pasa de largo por un cruce no se corta para que pase un perfil C u otro que no sea caño">
+          <input type="checkbox" checked={uniones.cuidarEstructurales !== false}
+            onChange={(e) => cambiar('uniones.cuidarEstructurales')(e.target.checked)} />
+          Cuidar las estructurales: las columnas y los caños que pasan de largo no se cortan para que pase un perfil
+        </label>
+      )}
       {enRed ? (<>
         <NotaPlegable>
           En cada cruce, una pieza queda <strong>entera</strong> y la otra se corta contra sus caras: se le descuenta la

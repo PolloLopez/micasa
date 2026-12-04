@@ -61,7 +61,7 @@ export const OPCIONES_ENTERAS = {
 export const ALTURAS_NIVEL = [['ras', 'Arriba al ras del borde'], ['eje', 'Eje con eje (centrados)']];
 export const RAS_INICIAL = { piso: 'ras', piso2: 'ras', techo: 'ras' };
 export const ENTERAS_INICIALES = Object.fromEntries(Object.entries(OPCIONES_ENTERAS).map(([k, v]) => [k, v[0]]));
-export const UNIONES_INICIALES = { modo: 'red', luz: 0, enteras: { ...ENTERAS_INICIALES }, ras: { ...RAS_INICIAL } }; // 'eje' = eje a eje (como antes)
+export const UNIONES_INICIALES = { modo: 'red', luz: 0, cuidarEstructurales: true, enteras: { ...ENTERAS_INICIALES }, ras: { ...RAS_INICIAL } }; // 'eje' = eje a eje (como antes)
 export const MARCOS_ABERTURA = ['jambas', 'dintel'];
 
 /** v1.35: textos de las 3 formas de armar tirantes y transversales (tarjetas Pisos y Uniones). */
@@ -202,6 +202,30 @@ export function medidaVista(p, catalogo) {
   return seccionDesdePerfil(texto) ?? 0.05; // sin datos: 5 cm (un perfil chico)
 }
 
+/**
+ * v1.112 (Leandro: "me corta algunos estructurales al cruzar un perfil y queda cortado, genera que se rompa la
+ * estructura"): una pieza es ESTRUCTURAL si es una columna o va en caño (cuadrado, rectangular o redondo).
+ * Una estructural que PASA por un cruce no se corta para que pase una que no lo es (ver ajustarPieza).
+ */
+export function esEstructural(p, catalogo = []) {
+  if (!p) return false;
+  if (p.tipo === 'columna') return true;
+  const deLista = (id) => catalogo.find((i) => i.categoria === 'hierro' && i.id === id);
+  let perfil = p.perfilPared ? deLista(p.perfilPared) : null;
+  if (!perfil) {
+    const idUso = p.insumo ?? (p.esquina ? INSUMO.COLUMNA_ESQUINA : INSUMO_DE_TIPO[p.tipo]);
+    const uso = catalogo.find((i) => i.id === idUso);
+    perfil = uso?.perfilId ? deLista(uso.perfilId) : null;
+    if (!perfil) return /caño/i.test(uso?.perfil ?? uso?.nombre ?? '');
+  }
+  return ['cuadrado', 'rectangular', 'redondo'].includes(perfil.tipo);
+}
+
+/** ¿Se cuidaría `p` frente a `q`? (p estructural, q no, y p pasa de largo por el cruce: no termina ahí). */
+export function protegidaFrente(p, q, pTermina, catalogo) {
+  return !pTermina && esEstructural(p, catalogo) && !esEstructural(q, catalogo);
+}
+
 /** Alto (m) del perfil de una pieza: la "a" (alto del C, del caño rectangular, lado del cuadrado). */
 export function medidaAlto(p, catalogo) {
   if (p.madera) return ALTO_TIRANTE_MADERA; // v1.43.1: tirante de madera (no es un perfil de la lista)
@@ -295,6 +319,10 @@ function ajustarPieza(p, otras, catalogo, ctx) {
     const pEnFin = x.t >= lp - hq - TOLERANCIA;
     const pTermina = pEnInicio || pEnFin;
     const qTermina = x.s <= hp + TOLERANCIA || x.s >= x.lq - hp - TOLERANCIA;
+    // v1.112: una estructural que pasa de largo no se corta por una que no lo es (manda sobre la regla y lo elegido):
+    // si p es la estructural, queda entera; si es q, p se corta contra ella.
+    if (ctx.cuidarEstructurales && protegidaFrente(p, q, pTermina, catalogo)) { anotar('entera'); return; }
+    const qProtegida = ctx.cuidarEstructurales && protegidaFrente(q, p, qTermina, catalogo);
     const quitar = () => { sacar.push([x.t - hq - ctx.luz, x.t + hq + ctx.luz]); cortesCon.push(clave); anotar('se corta'); };
     const alargar = () => {
       // Hasta la cara de afuera de q: desde donde está el cruce, la mitad de q.
@@ -302,6 +330,7 @@ function ajustarPieza(p, otras, catalogo, ctx) {
       else alargarFin = Math.max(alargarFin, x.t + hq - lp);
       anotar('entera');
     };
+    if (qProtegida) { quitar(); return; }
     if (pTermina && qTermina) { // L: esquina
       if (rel === 'gana') alargar(); else quitar();
     } else if (pTermina) { // T: p termina contra q
@@ -447,6 +476,7 @@ export function aplicarUniones(e, params, catalogo, aberturas = []) {
     ejeLargo: params.largo >= params.ancho ? 'x' : 'z',
     enteras: config.enteras,
     luz: config.luz,
+    cuidarEstructurales: config.cuidarEstructurales, // v1.112
     marcos: new Map(aberturas.map((op) => [op.id, op.marcoEntero === 'dintel' ? 'dintel' : 'jambas'])),
     piezasEnteras: new Set(params.piezasEnteras ?? []), // v1.86: las marcadas "Entera" a mano
     cruces: params.crucesElegidos ?? {}, // v1.88: lo elegido en cada cruce
@@ -491,6 +521,8 @@ export function completarUniones(u) {
   return {
     modo: base.modo === 'eje' ? 'eje' : 'red',
     luz: Number.isFinite(base.luz) && base.luz >= 0 ? base.luz : 0,
+    // v1.112: las estructurales (columnas y caños) que pasan de largo no se cortan por un perfil (de fábrica, sí).
+    cuidarEstructurales: base.cuidarEstructurales !== false,
     enteras: Object.fromEntries(Object.entries(OPCIONES_ENTERAS)
       .map(([par, opciones]) => [par, opciones.includes(enteras[par]) ? enteras[par]
         // v1.43.1: los proyectos de antes arman el piso 2 igual que la planta baja (como era).
@@ -508,6 +540,7 @@ export function validarUniones(u) {
   if (!u || typeof u !== 'object') return { uniones: 'Faltan los datos de las uniones' };
   if (!['red', 'eje'].includes(u.modo)) errores['uniones.modo'] = 'Elegí con descuentos o eje a eje';
   if (!Number.isFinite(u.luz) || u.luz < 0 || u.luz > 0.02) errores['uniones.luz'] = 'Entre 0 y 20 mm';
+  if (u.cuidarEstructurales !== undefined && typeof u.cuidarEstructurales !== 'boolean') errores['uniones.cuidarEstructurales'] = 'Sí o no';
   if (u.ras !== undefined && Object.keys(RAS_INICIAL).some((n) => !['ras', 'eje'].includes(u.ras?.[n]))) errores['uniones.ras'] = 'Elegí al ras o eje con eje';
   if (u.enteras !== undefined) {
     Object.entries(OPCIONES_ENTERAS).forEach(([par, opciones]) => {

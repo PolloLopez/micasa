@@ -20,7 +20,7 @@
 // lado) más la luz para soldar, igual que en las uniones.
 // ==========================================================
 
-import { cruce, medidaVista } from './uniones.js';
+import { cruce, medidaVista, protegidaFrente } from './uniones.js';
 import { claveCruce, idBase } from './crucesElegidos.js';
 
 const LARGO_MINIMO = 0.05; // tramos de menos de 5 cm no se fabrican
@@ -90,14 +90,18 @@ function partir(p, sacar) {
  * @returns { cortes: Map(id -> [[inicio, fin], ...]) qué sacarle a cada pieza,
  *            anotar: (crucesDePiezas) => nuevo, con los cruces de las agregadas agregados }
  */
-export function cortesDeAgregadas(piezas, crucesElegidos = {}, catalogo = [], luz = 0) {
+export function cortesDeAgregadas(piezas, crucesElegidos = {}, catalogo = [], luz = 0, cuidarEstructurales = true) {
   const cruces = buscarCrucesDeAgregadas(piezas, catalogo);
   const cortes = new Map();
   const sumar = (id, intervalo) => cortes.set(id, [...(cortes.get(id) ?? []), intervalo]);
   const registros = [];
   cruces.forEach(({ a, q, t, s, ha, hq, clave }) => {
     const elegido = crucesElegidos[clave];
-    const cortada = elegido?.forma === 'corta' ? (elegido.entera === idBase(a.id) ? q : a) : null;
+    let cortada = elegido?.forma === 'corta' ? (elegido.entera === idBase(a.id) ? q : a) : null;
+    // v1.112: una estructural que pasa de largo no se corta por una que no lo es: se corta la otra.
+    const qTermina = s <= ha + 0.02 || s >= largoDe(resta(q.hasta, q.desde)) - ha - 0.02;
+    if (cuidarEstructurales && cortada === q && protegidaFrente(q, a, qTermina, catalogo)) cortada = a;
+    if (cuidarEstructurales && cortada === a && protegidaFrente(a, q, false, catalogo)) cortada = q;
     if (cortada === a) sumar(a.id, [t - hq - luz, t + hq + luz]);
     if (cortada === q) sumar(q.id, [s - ha - luz, s + ha + luz]);
     const resultadoDe = (p) => (!cortada ? 'encimada' : cortada === p ? 'se corta' : 'entera');

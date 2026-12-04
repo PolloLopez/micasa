@@ -965,8 +965,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // (cortada y soldada contra la otra, o entera y la otra cortada; sin elegir, se cruzan sin cortar como antes).
   let conAgregadas = conCambios;
   if (conCambios.agregadas?.length) {
+    const configUniones = completarUniones(params.uniones);
     const { cortes, anotar } = cortesDeAgregadas(listarPiezas(conCambios), params.crucesElegidos ?? {}, catalogo ?? [],
-      completarUniones(params.uniones).luz);
+      configUniones.luz, configUniones.cuidarEstructurales);
     conAgregadas = cortes.size ? transformarPiezas(conCambios, partirSiHace(cortes)) : { ...conCambios };
     ['uniones', 'eliminadasEncontradas', 'editadasEncontradas'].forEach((k) => { conAgregadas[k] = conCambios[k]; });
     conAgregadas.crucesDePiezas = anotar(conCambios.crucesDePiezas);

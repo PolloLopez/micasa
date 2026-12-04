@@ -37,6 +37,28 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
 - 🟢 [ ] Borrar una compra o un tramo no pide confirmación (se puede deshacer con ↶, pero no lo dice).
 - 🟢 [ ] Código: App.jsx (≈2.000 líneas) y LoftCanvas.jsx (≈2.900) — partir por tema; 6 avisos del lint.
 
+## 🧭 Revisión del flujo de trabajo (3/12, v1.113) — sin arreglar, para decidir
+Cómo trabajás (visto en estas semanas): en la obra tocás una pieza en el 3D, mirás medidas, decidís cómo se une,
+cargás empalmes, marcás puesta/verificada, y cada tanto cambiás medidas o uniones; probás en la página online y me
+contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
+- 🔴 **Cambiar una unión borra marcas de avance**. El id de una pieza cambia cuando queda en tramos ("col:…" ↔ "col:…~2"):
+  probado, al marcar una faja "entera" (sin cuidar estructurales) 13 piezas cambian de id y sus marcas de "puesta" o
+  "verificada" quedan huérfanas. Es el mismo problema que el 🔴 de medidas (arriba). Propuesta: guardar el avance por la
+  pieza entera + desde/hasta en metros, y al cambiar, pasar las marcas al tramo que cae en el mismo lugar.
+- 🔴 **La página online va atrás de lo que probamos**: hoy GitHub está en v1.109 y hay 4 versiones esperando (1.110 a 1.113).
+  Varias cosas que me contaste ya estaban cambiadas. Propuesta: subir cada bundle apenas llega (son 3 comandos), o que
+  te mande uno solo acumulado por día y lo subas a la noche.
+- 🟡 **El panel de la pieza es largo** y lo de obra queda abajo. Orden propuesto: medidas (largo de corte, altura, vecinas)
+  → cómo termina cada punta → avance (puesta / verificada / medida real) → cruces del medio y empalme plegados → editar.
+- 🟡 **Elegir piezas en el 3D cuesta** (las finitas no se agarran). Ya podés saltar a la vecina desde "Medidas". Falta:
+  un buscador "ir a pieza" (por código de corte "5.13f" o id) y flechas ◀ ▶ para recorrer la pared.
+- 🟡 **Lo hecho a mano está en 4 lugares** (Uniones, Piezas a mano, cada pieza, "Congelar"). Propuesta: "Congelar el plano"
+  también en "Guardar como…", y en Uniones un contador "N piezas con cambios a mano · ver".
+- 🟡 **Editar un pedazo de una agregada cortada no se aplica** (anotado en v1.111).
+- 🟢 Tocar "corte 5.13f" del panel y que abra la hoja de corte en esa barra.
+- 🟢 Una "ficha de la pieza" para imprimir o mandar por WhatsApp al herrero (dibujo de cada punta + medidas + empalme).
+- 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
+
 ## 📌 Lo que sigue (orden sugerido)
 0. 🔴 El avance (piezas puestas) se guarda por id, y el id depende de la posición: con el archivo del 25/11 (ancho 4,80)
    las 4 columnas marcadas (en 4,50) no matchean. Pasar las marcas al cambiar medidas o avisar las huérfanas.

@@ -16,7 +16,7 @@
 // ==========================================================
 
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
-import { medidaVista } from '../motor/uniones.js';
+import { medidaVista, esEstructural, completarUniones } from '../motor/uniones.js';
 import { orientacion } from '../motor/vecinosDePieza.js';
 import { FORMAS_DE_UNION } from '../motor/armado.js';
 import { aOpcion, deOpcion, idBase } from '../motor/crucesElegidos.js';
@@ -72,12 +72,15 @@ function DibujoDelEncuentro({ modo, medidaOtra, espejo, vertical = false }) {
 const CORTO_PUNTA = { afuera: 'Pasa hasta afuera (la otra se corta)', eje: 'A la mitad (eje a eje)', cara: 'Se corta contra la otra' };
 
 /** v1.112: una opción que se elige tocando su dibujo. */
-function TarjetaUnion({ activa, onElegir, dibujo, texto, detalle, titulo }) {
+function TarjetaUnion({ activa, onElegir, dibujo, texto, detalle, titulo, bloqueada = null }) {
   return (
-    <button type="button" role="radio" aria-checked={activa} className={`tarjeta-union${activa ? ' activa' : ''}`} onClick={(e) => { e.stopPropagation(); onElegir(); }} title={titulo}>
+    <button type="button" role="radio" aria-checked={activa} disabled={Boolean(bloqueada) && !activa}
+      className={`tarjeta-union${activa ? ' activa' : ''}${bloqueada ? ' bloqueada' : ''}`} onClick={(e) => { e.stopPropagation(); onElegir(); }}
+      title={bloqueada ?? titulo}>
       {dibujo}
       <span className="tarjeta-texto">{texto}</span>
       {detalle && <small>{detalle}</small>}
+      {bloqueada && <small className="tarjeta-bloqueo">🔒 {bloqueada}</small>}
       {activa && <span className="tarjeta-marca">✓ así está</span>}
     </button>
   );
@@ -111,7 +114,7 @@ function DibujoDelCruce({ modo, medidaOtra, vertical = false }) {
 }
 
 /** Una punta: con qué choca, el dibujo y las tres opciones. */
-function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, marcadaEntera = false }) {
+function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, marcadaEntera = false, bloqueos = {} }) {
   if (!info) {
     return (
       <div className="punta-pieza">
@@ -136,7 +139,7 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vert
         {OPCIONES_PUNTA.map(([modo, texto]) => (
           <TarjetaUnion key={modo} activa={info.modo === modo} onElegir={() => onElegir(modo)}
             dibujo={<DibujoDelEncuentro modo={modo} medidaOtra={info.medidaOtra} vertical={vertical} espejo={vertical ? punta === 'hasta' : punta === 'desde'} />}
-            texto={CORTO_PUNTA[modo]} detalle={centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))} titulo={texto} />
+            texto={CORTO_PUNTA[modo]} detalle={centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))} titulo={texto} bloqueada={bloqueos[modo]} />
         ))}
       </div>
       <small className="origen-punta">
@@ -162,7 +165,7 @@ const OTRAS_DEL_MEDIO = [
  * v1.112: un cruce del medio con dos (o tres, con una agregada) dibujos para tocar:
  * "esta pasa entera" o "esta se corta y se suelda" (y "sin cortar", si es con una agregada).
  */
-function CruceDelMedio({ c, otra, base, elegido, activo, onActivar, onCambiar, medidaOtra, vertical = false, marcadaEntera = false }) {
+function CruceDelMedio({ c, otra, base, elegido, activo, onActivar, onCambiar, medidaOtra, vertical = false, marcadaEntera = false, bloqueos = {} }) {
   const opcion = aOpcion(elegido, base);
   const actual = DIBUJO_DE_RESULTADO[c.resultado] ?? 'encima';
   const elegir = (valor) => onCambiar({ [c.clave]: deOpcion(valor, base, c.otra) });
@@ -181,7 +184,8 @@ function CruceDelMedio({ c, otra, base, elegido, activo, onActivar, onCambiar, m
       <div className="tarjetas-union dos" role="radiogroup" aria-label={`Qué pasa a ${metros(c.en)} m con la ${nombreOtra}`}>
         {tarjetas.map(([valor, dibujo, texto, detalle]) => (
           <TarjetaUnion key={dibujo} activa={actual === dibujo} onElegir={() => elegir(valor)}
-            dibujo={<DibujoDelCruce modo={dibujo} medidaOtra={medidaOtra} vertical={vertical} />} texto={texto} detalle={detalle} titulo={`${texto}: ${detalle}`} />
+            dibujo={<DibujoDelCruce modo={dibujo} medidaOtra={medidaOtra} vertical={vertical} />} texto={texto} detalle={detalle} titulo={`${texto}: ${detalle}`}
+            bloqueada={bloqueos[valor]} />
         ))}
       </div>
       {!c.conAgregada && (
@@ -223,6 +227,30 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
   const pedazos = piezas.filter((p) => idBase(p.id) === base); // v1.111: si quedó en tramos, cuáles
   const parada = orientacion(pieza) === 'vertical'; // v1.112: los dibujos de una columna, parados
   const marcadaEntera = (params.piezasEnteras ?? []).includes(base);
+  // v1.112 (Leandro: "me corta algunos estructurales… se rompe la estructura"): lo que cortaría una estructural que pasa
+  // de largo (columna o caño) para que pase un perfil queda bloqueado (se apaga en Estructura → Uniones).
+  const cuidar = completarUniones(params.uniones).cuidarEstructurales;
+  const estaEstructural = esEstructural(pieza, catalogo);
+  const pasaDeLargo = (otra, clave) => {
+    const c = (cruces[idBase(otra.id)] ?? []).find((x) => x.clave === clave);
+    if (!c) return true;
+    const L = otra.largoEje ?? otra.largo;
+    const margen = medidaVista(pieza, catalogo) / 2 + 0.02;
+    return c.en > margen && c.en < L - margen;
+  };
+  const motivo = (p) => `la ${nombreDe(p)} es estructural: no se corta`;
+  const bloqueosPunta = (info) => {
+    if (!cuidar || !info || pieza.agregada || estaEstructural) return {};
+    const otra = (info.otras ?? [info.otra]).find((o, i) => esEstructural(o, catalogo) && pasaDeLargo(o, (info.claves ?? [info.clave])[i]));
+    return otra ? { afuera: motivo(otra) } : {};
+  };
+  const bloqueosCruce = (c, otra) => {
+    if (!cuidar || !otra) return {};
+    const otraEstructural = esEstructural(otra, catalogo);
+    if (estaEstructural && !otraEstructural) return { 'corta:otra': `esta pieza es estructural: no se corta` };
+    if (otraEstructural && !estaEstructural && pasaDeLargo(otra, c.clave)) return { 'corta:esta': motivo(otra) };
+    return {};
+  };
 
   const elegir = (punta) => (modo) => {
     const info = puntas[punta];
@@ -242,8 +270,8 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
         {pedazos.length > 1 && <> en {pedazos.length} pedazos <small>({pedazos.map((p) => metros(p.largo)).join(' + ')})</small></>}
         {Math.abs((largoBase || pieza.largo) - largoEje) > 0.0005 && <small> (de eje a eje {metros(largoEje)} m)</small>}
       </p>
-      <Punta marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
-      <Punta marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
+      <Punta bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
+      <Punta bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
 
       {medio.length > 0 && (
         <details className="cruces-medio" open={Boolean(pieza.agregada) || medio.length <= 4 || undefined}>
@@ -264,7 +292,7 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
             {medio.map((c) => {
               const otra = porId.get(c.otra);
               return (
-                <CruceDelMedio key={c.clave} marcadaEntera={marcadaEntera} vertical={parada} c={c} otra={otra} base={base} elegido={params.crucesElegidos?.[c.clave]}
+                <CruceDelMedio key={c.clave} bloqueos={bloqueosCruce(c, otra)} marcadaEntera={marcadaEntera} vertical={parada} c={c} otra={otra} base={base} elegido={params.crucesElegidos?.[c.clave]}
                   activo={c.clave === cruceActivo} onActivar={onActivar} medidaOtra={otra ? medidaVista(otra, catalogo) : 0.08}
                   onCambiar={(cambios) => onCruces?.('cruce', null, cambios)} />
               );

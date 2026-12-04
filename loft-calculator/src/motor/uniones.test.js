@@ -4,7 +4,7 @@ import { generarEstructura, listarPiezas } from './estructura.js';
 import { calcularPresupuesto, CATALOGO_INICIAL } from './presupuesto.js';
 import { normalizarCatalogo, migrarParams } from './migracion.js';
 import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
-import { medidaVista, medidaAlto, completarUniones, validarUniones } from './uniones.js';
+import { medidaVista, medidaAlto, completarUniones, validarUniones, esEstructural } from './uniones.js';
 import { validarAbertura, validarParametros } from './validacion.js';
 
 const CATALOGO = normalizarCatalogo(CATALOGO_INICIAL);
@@ -113,9 +113,9 @@ describe('datos de las uniones', () => {
     const { uniones, ...viejo } = P;
     const deFabrica = { solerasColumnas: 'soleras', columnasFajas: 'columnas', montantesFajas: 'montantes', bordesTirantes: 'bordes', bordesTirantes2: 'bordes', tirantesTransversales: 'tirantes', tirantesTransversales2: 'tirantes', vigasCorreas: 'apoyadas' };
     const ras = { piso: 'ras', piso2: 'ras', techo: 'ras' }; // v1.60
-    expect(migrarParams(viejo).uniones).toEqual({ modo: 'red', luz: 0, enteras: deFabrica, ras });
+    expect(migrarParams(viejo).uniones).toEqual({ modo: 'red', luz: 0, cuidarEstructurales: true, enteras: deFabrica, ras });
     expect(completarUniones({ modo: 'eje', luz: 0.002, enteras: { columnasFajas: 'fajas', otra: 'x' }, ras: { piso2: 'eje' } }))
-      .toEqual({ modo: 'eje', luz: 0.002, enteras: { ...deFabrica, columnasFajas: 'fajas' }, ras: { ...ras, piso2: 'eje' } });
+      .toEqual({ modo: 'eje', luz: 0.002, cuidarEstructurales: true, enteras: { ...deFabrica, columnasFajas: 'fajas' }, ras: { ...ras, piso2: 'eje' } });
     expect(validarUniones({ modo: 'red', luz: 0, ras: { ...ras, techo: 'abajo' } })).toEqual({ 'uniones.ras': 'Elegí al ras o eje con eje' });
     expect(validarUniones({ modo: 'red', luz: 0, enteras: { ...deFabrica, bordesTirantes: 'vigas' } }))
       .toEqual({ 'uniones.enteras.bordesTirantes': 'Elegí bordes o tirantes' });
@@ -127,7 +127,7 @@ describe('datos de las uniones', () => {
 
 // v1.34: qué queda entero se elige por obra (4 pares) y por abertura (su marco).
 describe('jerarquía elegible', () => {
-  const conEnteras = (enteras, extra = {}) => conRed({ ...extra, uniones: { enteras: { solerasColumnas: 'soleras', columnasFajas: 'columnas', montantesFajas: 'montantes', bordesTirantes: 'bordes', ...enteras } } });
+  const conEnteras = (enteras, extra = {}) => conRed({ ...extra, uniones: { cuidarEstructurales: false, enteras: { solerasColumnas: 'soleras', columnasFajas: 'columnas', montantesFajas: 'montantes', bordesTirantes: 'bordes', ...enteras } } }); // v1.112: la jerarquía pura, sin cuidar las estructurales
   const idColumnaC = deTipo(eje(), 'columna').find((p) => !p.esquina && p.grupos.includes('C')).id;
 
   it('columnas enteras: van de la cara de abajo del marco a la de arriba de la solera; los marcos se cortan', () => {
@@ -298,5 +298,21 @@ describe('v1.68: borde y tirantes por piso', () => {
     const [antes, despues] = [conBorde2('bordes'), conBorde2('tirantes')];
     expect(cuantos(despues, 'marco-piso')).toBe(cuantos(antes, 'marco-piso')); // planta baja igual
     expect(cuantos(despues, 'marco-piso2')).toBeGreaterThan(cuantos(antes, 'marco-piso2')); // piso 2: borde en tramos
+  });
+});
+
+describe('v1.112: las estructurales no se cortan para que pase un perfil (Leandro: "se rompe la estructura")', () => {
+  it('con fajas enteras y cuidando las estructurales (de fábrica), las columnas siguen enteras y la faja se corta', () => {
+    const e = red({ ...P, uniones: { ...P.uniones, enteras: { ...P.uniones.enteras, columnasFajas: 'fajas' } } });
+    const columnasPartidasPorFajas = e.columnas.filter((p) => p.id.includes('~')).length;
+    const sinCuidar = red({ ...P, uniones: { ...P.uniones, cuidarEstructurales: false, enteras: { ...P.uniones.enteras, columnasFajas: 'fajas' } } });
+    expect(sinCuidar.columnas.filter((p) => p.id.includes('~')).length).toBeGreaterThan(columnasPartidasPorFajas);
+    expect(esEstructural({ tipo: 'columna' }, CATALOGO)).toBe(true);
+    expect(esEstructural({ tipo: 'horizontal' }, CATALOGO)).toBe(false);
+  });
+  it('completarUniones: cuidar las estructurales viene activado (y se puede apagar)', () => {
+    expect(completarUniones({}).cuidarEstructurales).toBe(true);
+    expect(completarUniones({ cuidarEstructurales: false }).cuidarEstructurales).toBe(false);
+    expect(validarUniones({ modo: 'red', luz: 0, cuidarEstructurales: 'x' })['uniones.cuidarEstructurales']).toBeTruthy();
   });
 });

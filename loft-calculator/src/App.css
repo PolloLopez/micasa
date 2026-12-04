@@ -1303,3 +1303,5 @@ option { background: var(--tarjeta); color: var(--texto); }
 .empalme-pieza { flex-basis: 100%; font-size: 0.85rem; margin: 6px 0; }
 .tramos-empalme { margin: 2px 0; }
 .dibujo-encuentro.parado { max-height: 96px; width: auto; }
+.tarjeta-union.bloqueada { opacity: 0.55; cursor: not-allowed; border-style: dashed; }
+.tarjeta-bloqueo { color: #f59e0b; font-size: 0.7rem; }

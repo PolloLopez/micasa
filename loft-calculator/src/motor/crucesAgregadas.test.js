@@ -41,10 +41,16 @@ describe('v1.111: cruces de las agregadas', () => {
     expect(tramos[0].agregadaEntera.largo).toBeCloseTo(sin.largo, 4);
   });
 
-  it('entera: la columna se corta contra la agregada', () => {
-    const { piezas } = armar({ [clave]: { forma: 'corta', entera: 'agr:1' } });
+  it('entera: la columna se corta contra la agregada (solo sin cuidar las estructurales)', () => {
+    const params = { ...P, piezasAgregadas: [agregada], crucesElegidos: { [clave]: { forma: 'corta', entera: 'agr:1' } }, uniones: { ...P.uniones, cuidarEstructurales: false } };
+    const piezas = listarPiezas(generarEstructura(params, ABERTURAS_INICIALES, CATALOGO_INICIAL));
     expect(piezas.filter((p) => p.id.startsWith('agr:1'))).toHaveLength(1);
     expect(piezas.filter((p) => p.id.split('~')[0] === base).length).toBeGreaterThanOrEqual(2);
+  });
+  it('v1.112: cuidando las estructurales (de fábrica), la columna no se corta: se corta la agregada', () => {
+    const { piezas } = armar({ [clave]: { forma: 'corta', entera: 'agr:1' } });
+    expect(piezas.filter((p) => p.id.split('~')[0] === base)).toHaveLength(1);
+    expect(piezas.filter((p) => p.id.startsWith('agr:1~'))).toHaveLength(2);
   });
 
   it('en el panel: el cruce aparece en "la atraviesa" y las puntas siguen siendo las de la pieza entera', () => {

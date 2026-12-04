@@ -47,11 +47,11 @@ describe('cómo termina cada punta (v1.110)', () => {
     expect(despues.largo - antes.largo).toBeCloseTo(-r.desde.cambio, 3);
   });
 
-  it('elegir "llega al lado de afuera" alarga la faja hasta la cara de afuera de la columna', () => {
+  it('elegir "llega al lado de afuera" alarga la faja hasta la cara de afuera de la columna (sin cuidar las estructurales)', () => {
     const antes = armar();
     const r = puntas(antes);
     const crucesElegidos = cambiarCrucesElegidos({}, { [r.desde.clave]: eleccionDeCruce('afuera', antes.faja, r.desde.otra) });
-    const params = { ...PARAMS_INICIALES, crucesElegidos };
+    const params = { ...PARAMS_INICIALES, crucesElegidos, uniones: { ...PARAMS_INICIALES.uniones, cuidarEstructurales: false } };
     const despues = armar(params);
     expect(puntas(despues, params).desde.modo).toBe('afuera');
     expect(despues.largo - antes.largo).toBeCloseTo(0.05 - r.desde.cambio, 3);
@@ -97,5 +97,17 @@ describe('cómo termina cada punta: esquinas (v1.110)', () => {
     const cambios = cambiosDeLaPunta('eje', col, r.desde);
     expect(Object.values(cambios)).toEqual([{ forma: 'eje' }, { forma: 'eje' }]);
     expect(crucesDelMedio(col, e.crucesDePiezas, r).some((c) => c.otra.startsWith('marco-piso'))).toBe(false);
+  });
+});
+
+describe('v1.112: cuidar las estructurales', () => {
+  it('con la columna pasando de largo, "llega al lado de afuera" no la corta: la faja sigue cortada contra ella', () => {
+    const antes = armar();
+    const r = puntas(antes);
+    const crucesElegidos = cambiarCrucesElegidos({}, { [r.desde.clave]: eleccionDeCruce('afuera', antes.faja, r.desde.otra) });
+    const params = { ...PARAMS_INICIALES, crucesElegidos };
+    const despues = armar(params);
+    expect(despues.largo).toBeCloseTo(antes.largo, 4);
+    expect(listarPiezas(despues.e).filter((p) => p.id.split('~')[0] === COLUMNA)).toHaveLength(1);
   });
 });

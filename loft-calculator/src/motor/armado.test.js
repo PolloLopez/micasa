@@ -73,7 +73,8 @@ describe('v1.86: cruces y empalmes elegidos a mano', async () => {
   it('una faja marcada "Entera" pasa de largo y las columnas que cruza se cortan', () => {
     const faja = 'horiz:A:1:2';
     expect(base.filter((p) => p.id.startsWith(`${faja}~`)).length).toBeGreaterThan(1); // de fábrica, cortada por las columnas
-    const conEntera = piezasCon({ ...P, piezasEnteras: [faja] });
+    // v1.112: sin cuidar las estructurales (de fábrica, las columnas no se cortan por una faja).
+    const conEntera = piezasCon({ ...P, piezasEnteras: [faja], uniones: { ...P.uniones, cuidarEstructurales: false } });
     expect(conEntera.filter((p) => p.id === faja)).toHaveLength(1); // ahora entera
     const columnasCortadas = (lista) => lista.filter((p) => p.tipo === 'columna' && p.id.includes('~')).length;
     expect(columnasCortadas(conEntera)).toBeGreaterThan(columnasCortadas(base));
