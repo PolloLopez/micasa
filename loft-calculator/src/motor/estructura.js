@@ -39,6 +39,7 @@ import { aplicarUniones, completarUniones } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
+import { apoyarPanelDelTecho } from './asomanDelRevestimiento.js';
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -997,6 +998,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
   const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, params.avancePiezas), params.empalmesPieza), params);
+  // v1.119 (Leandro: "veo perfiles que se ven arriba del revestimiento"): el panel del techo apoya en lo más alto de
+  // la estructura del techo (antes iba a una altura fija y algunos perfiles lo atravesaban en el 3D).
+  if (catalogo) Object.assign(final, apoyarPanelDelTecho(final, catalogo));
   final.unionesPieza = params.unionesPieza ?? {}; // v1.86: cómo se une cada pieza donde se corta (para el presupuesto)
   final.crucesElegidos = params.crucesElegidos ?? {}; // v1.88: y lo elegido en cada cruce (la unión de ese cruce manda)
   return final;

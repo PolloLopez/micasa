@@ -67,6 +67,7 @@ import { medidasJabalcon } from './motor/jabalcones.js';
 import JabalconesDePared from './componentes/JabalconesDePared.jsx';
 import PanelRigidez from './componentes/PanelRigidez.jsx';
 import IndicadorObra from './componentes/IndicadorObra.jsx';
+import { asomanDelRevestimiento } from './motor/asomanDelRevestimiento.js'; // v1.119
 import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
 import { partesAFuturo, cambiosParteAFuturo, asignacionesConFuturo, subtotalAFuturo, materialesSinPrecio, resumenDelTotal, montoDeObraCivilAFuturo } from './motor/totalDeLaObra.js';
@@ -293,6 +294,8 @@ export default function App() {
     const r = resumenDeArmado(piezasDeLaEstructura, params.avancePiezas ?? {});
     return { porcentaje: porcentajeDeHierros(piezasDeLaEstructura, params.avancePiezas ?? {}), instaladas: r.instaladas, total: r.total };
   }, [piezasDeLaEstructura, params.avancePiezas]);
+  // v1.119: los perfiles que atraviesan el revestimiento (techo o paredes): se avisan en el rincón.
+  const asomanRevestimiento = useMemo(() => asomanDelRevestimiento(estructura, piezasDeLaEstructura, catalogo), [estructura, piezasDeLaEstructura, catalogo]);
   // v1.114: las marcas de avance cuya pieza ya no existe (y no se encontró dónde quedó).
   const marcasHuerfanas = useMemo(() => {
     const ids = new Set(piezasDeLaEstructura.map((p) => p.id));
@@ -1637,7 +1640,9 @@ export default function App() {
             <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles}
               calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => cambiarVarios(cambios)} nombreDe={(l) => nombreDePared(l, params)}
               onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
-              onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }} />
+              onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }}
+              asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)}
+              onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }} />
           )}
 
           <section id="pestana-estructura" role="tabpanel" aria-labelledby="boton-estructura"

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.119.0] - 2026-12-04
+### Arreglado
+- **El panel del techo apoya en la estructura** (Leandro: "veo que hay perfiles que se ven arriba del revestimiento"). El
+  panel del techo iba a una altura fija (9 cm sobre el eje de las vigas, o 13 con las correas apoyadas), sin mirar el
+  perfil: los bordes de 80×80 lo atravesaban 3 cm y las correas 1 cm. Ahora se apoya en lo más alto de vigas, correas y
+  bordes (`techo.panelSubido` dice cuánto se corrió). `apoyarPanelDelTecho`.
+### Agregado
+- **Aviso de perfiles que asoman del revestimiento** (Leandro: "eso debería verificarse y alertarme cuáles están mal
+  instalados"). Se revisa cada pieza contra la cara de adentro del panel del techo y del exterior de cada pared (6 cm del
+  eje, como en el 3D; tolerancia 5 mm). Si alguna asoma, en el rincón aparece **⚠ N asoman**; al tocarlo, la lista con
+  cuánto asoma cada una, "ver" (la resalta en el 3D) y "Ver todas en el 3D". `motor/asomanDelRevestimiento.js`.
+
 ## [1.118.0] - 2026-12-04
 ### Agregado
 - **Correas encima del marco del techo** (Leandro: "me dice Correas (con las puntas) = 5 pero me resalta 3 perfiles C y el

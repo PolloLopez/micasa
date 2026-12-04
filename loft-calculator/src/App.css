@@ -1328,3 +1328,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .fila-sostenes strong { min-width: 2.5em; text-align: center; }
 .que-pieza-es { flex-basis: 100%; font-size: 0.85rem; margin: 6px 0; }
 .iguales-agregadas { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+/* v1.119: perfiles que asoman del revestimiento */
+.dato-indicador.alerta-asoman { border-color: #f59e0b; color: #f59e0b; }
+.asoman ul { padding-left: 1rem; margin: 4px 0; }
+.asoman li { margin: 2px 0; }

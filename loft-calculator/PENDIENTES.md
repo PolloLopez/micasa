@@ -115,6 +115,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.119: abrir tu proyecto y mirar "⚠ asoman": si marca piezas que en la obra están bien, el plano del panel de
+  pared (6 cm del eje) no coincide con tu obra → hacerlo según el perfil más grueso de cada pared (como el techo).
 - [ ] v1.117: sostenes en una faja con una ventana abajo (¿apoyan en el alféizar/dintel o saltan?) y en una pared inclinada.
 - 🟡 [ ] v1.117: el id de un sostén es "sost:faja:n": si cambiás la cantidad, el avance de los sostenes se reubica por lugar
   (reubicarAvance), pero conviene probarlo en obra.

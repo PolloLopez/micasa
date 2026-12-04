@@ -45,6 +45,9 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Perfiles que asoman** (v1.119): si una pieza queda más afuera o más arriba que el revestimiento, en el rincón aparece
+"⚠ N asoman". Tocalo para ver cuáles y cuánto, y "ver" para encontrarlas en el 3D.
+
 **Correas encima del marco** (v1.118): en Estructura → Techo, "Las correas de las puntas" → "Todas apoyadas encima del
 marco" si en tu obra las C van arriba del borde de 80×80.
 

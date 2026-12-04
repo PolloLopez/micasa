@@ -41,11 +41,11 @@ function Escenario({ titulo, detalle, r }) {
  * @param onAplicar     (cambios) => void
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
-  nombreDe = (l) => l, onIrAvance, onIrFirmeza }) {
+  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
-  if (!avance && !rigidez) return null;
+  if (!avance && !rigidez && asoman.length === 0) return null;
   const peor = rigidez?.peor;
   return (
     <aside className={`indicador-obra no-print${chico ? ' chico' : ''}`} aria-label="Avance y firmeza de la obra">
@@ -56,6 +56,22 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
           {avance && (
             <p>🔩 Estructura de hierro: <strong>{avance.porcentaje} %</strong> puesta ({avance.instaladas} de {avance.total} piezas).
               {' '}<button type="button" className="btn-mini" onClick={() => { setAbierto(false); onIrAvance(); }}>Ir al Armado</button></p>
+          )}
+          {/* v1.119 (Leandro: "perfiles que se ven arriba del revestimiento… alertarme cuáles están mal instalados"). */}
+          {asoman.length > 0 && (
+            <div className="asoman">
+              <h4 className="subtitulo-pared">⚠ {asoman.length} perfil{asoman.length > 1 ? 'es asoman' : ' asoma'} del revestimiento</h4>
+              <ul>
+                {asoman.slice(0, 15).map((a) => (
+                  <li key={`${a.pieza.id}-${a.donde}`}>{describir(a.pieza)}: <strong>{a.texto}</strong>
+                    {onVerPiezas && <> <button type="button" className="btn-mini" onClick={() => onVerPiezas([a.pieza.id], describir(a.pieza))}>ver</button></>}</li>
+                ))}
+              </ul>
+              {asoman.length > 15 && <small>… y {asoman.length - 15} más.</small>}
+              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(asoman.map((a) => a.pieza.id), 'Asoman del revestimiento')}>Ver todas en el 3D</button>}
+              <small className="nota">Están más afuera (o más arriba) que la cara de adentro del panel: o la pieza está corrida/editada, o en
+                la obra va de otra forma. Revisalas.</small>
+            </div>
           )}
           {rigidez && (<>
             <table className="tabla-plano tabla-escenarios">
@@ -99,6 +115,12 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
         <button type="button" className="dato-indicador" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
           title={`Terminada, con viento fuerte se movería ${mm(peor.desplazamiento)} arriba (${pct(peor.firmeza)} de lo necesario). Tocá para ver qué mejorar`}>
           {SEMAFORO[peor.estado]}{!chico && <> <strong>{TEXTO[peor.estado]}</strong> <small>{pct(peor.firmeza)}</small></>}
+        </button>
+      )}
+      {asoman.length > 0 && (
+        <button type="button" className="dato-indicador alerta-asoman" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
+          title={`${asoman.length} perfiles asoman del revestimiento. Tocá para ver cuáles`}>
+          ⚠{!chico && <> <strong>{asoman.length}</strong> asoman</>}
         </button>
       )}
       <button type="button" className="btn-plegar-indicador" onClick={() => setChico(!chico)}
