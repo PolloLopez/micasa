@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.114.0] - 2026-12-03
+### Arreglado
+- **Las marcas de avance ya no se pierden al cambiar una unión o una medida** (el 🔴 de la revisión del flujo; Leandro:
+  "sí, arrancá"). El avance se guarda por el id de la pieza, y el id cambia cuando una pieza queda en tramos o se corre.
+  Ahora cada marca guarda también **dónde estaba la pieza** y, en el mismo cambio (así Ctrl+Z deshace las dos cosas):
+  - si la pieza quedó en tramos, la marca pasa a todos sus tramos (y si los tramos vuelven a ser una pieza, a la pieza);
+  - si cambió una medida y la pieza se corrió unos cm, pasa a la del mismo tipo más cercana y parecida (hasta 35 cm);
+  - las marcas viejas (sin "dónde") se buscan por el id de la pieza entera.
+  La medida real no se copia a varios tramos. Lo que no se encuentra aparece en **Obra → Armado** ("N marcas de avance sin
+  pieza") con "Buscar de nuevo" y "Borrar esas marcas". `motor/reubicarAvance.js`.
+
 ## [1.113.0] - 2026-12-03
 ### Arreglado
 - **Las estructurales ya no se cortan para que pase un perfil** (Leandro: "me corta algunos estructurales al cruzar un

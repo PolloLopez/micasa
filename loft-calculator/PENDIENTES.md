@@ -41,11 +41,9 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
 Cómo trabajás (visto en estas semanas): en la obra tocás una pieza en el 3D, mirás medidas, decidís cómo se une,
 cargás empalmes, marcás puesta/verificada, y cada tanto cambiás medidas o uniones; probás en la página online y me
 contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
-- 🔴 **Cambiar una unión borra marcas de avance**. El id de una pieza cambia cuando queda en tramos ("col:…" ↔ "col:…~2"):
-  probado, al marcar una faja "entera" (sin cuidar estructurales) 13 piezas cambian de id y sus marcas de "puesta" o
-  "verificada" quedan huérfanas. Es el mismo problema que el 🔴 de medidas (arriba). Propuesta: guardar el avance por la
-  pieza entera + desde/hasta en metros, y al cambiar, pasar las marcas al tramo que cae en el mismo lugar.
-- 🔴 **La página online va atrás de lo que probamos**: hoy GitHub está en v1.109 y hay 4 versiones esperando (1.110 a 1.113).
+- ✅ (v1.114) ~~**Cambiar una unión borra marcas de avance**~~. Queda: cambiar una abertura no lo dispara solo (se arregla
+  en el próximo cambio o con "Buscar de nuevo" en Obra → Armado).
+- 🔴 **La página online va atrás de lo que probamos**: hoy GitHub está en v1.109 y hay 5 versiones esperando (1.110 a 1.114).
   Varias cosas que me contaste ya estaban cambiadas. Propuesta: subir cada bundle apenas llega (son 3 comandos), o que
   te mande uno solo acumulado por día y lo subas a la noche.
 - 🟡 **El panel de la pieza es largo** y lo de obra queda abajo. Orden propuesto: medidas (largo de corte, altura, vecinas)
@@ -60,8 +58,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
-0. 🔴 El avance (piezas puestas) se guarda por id, y el id depende de la posición: con el archivo del 25/11 (ancho 4,80)
-   las 4 columnas marcadas (en 4,50) no matchean. Pasar las marcas al cambiar medidas o avisar las huérfanas.
+0. ✅ (v1.114) El avance se pasa solo al cambiar medidas o uniones y las huérfanas se avisan. Para el archivo del 25/11
+   (marcas viejas sin "dónde", en 4,50 vs 4,80): abrirlo y tocar "Buscar de nuevo"; si no las encuentra, marcarlas otra vez.
 0. 🟡 Rigidez: los 300 N/mm por metro de los paneles, editable (y distinto por tipo de revestimiento).
 0. 🟡 Test: todo tipo de pieza que genera la estructura tiene estilo en el 3D (así se coló que los jabalcones no se
    dibujaban, v1.103 → v1.105).

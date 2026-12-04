@@ -81,7 +81,7 @@ function UsoDePerfiles({ lista }) {
   );
 }
 
-export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCorte = null, unidad, onMarcar, onMedidaReal, usoPerfiles = [] }) {
+export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCorte = null, unidad, onMarcar, onMedidaReal, usoPerfiles = [], huerfanas = [], onBuscarHuerfanas, onBorrarHuerfanas }) {
   const [soloFaltan, setSoloFaltan] = useState(false);
   // v1.84: buscador (por pared, tipo, medida, código de corte o estado: "frente columna 4,33", "1.15", "falta").
   const [buscar, setBuscar] = useState('');
@@ -102,6 +102,17 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
       <p className="nota" role="status">{m(r.metrosInstalados)} de {m(r.metros)} m de fierro puestos · {r.verificadas} piezas con la medida verificada.
         {' '}Es el avance de la <strong>estructura de hierro</strong> (columnas, vigas, piso, techo, jabalcones…): los paneles, el OSB y las
         terminaciones se marcan en Obra → Partes.</p>
+      {/* v1.114: marcas que quedaron sin pieza (cambió una medida o una unión y no se encontró dónde quedó). */}
+      {huerfanas.length > 0 && (
+        <div className="aviso-huerfanas" role="status">
+          <p>⚠ <strong>{huerfanas.length} marca{huerfanas.length > 1 ? 's' : ''} de avance sin pieza</strong>: la pieza cambió de lugar o se
+            eliminó y no se encontró dónde quedó ({huerfanas.slice(0, 4).join(', ')}{huerfanas.length > 4 ? '…' : ''}).</p>
+          <div className="pie-acciones">
+            {onBuscarHuerfanas && <button type="button" className="btn-sec" onClick={onBuscarHuerfanas}>Buscar de nuevo</button>}
+            {onBorrarHuerfanas && <button type="button" className="btn-sec" onClick={onBorrarHuerfanas}>Borrar esas marcas</button>}
+          </div>
+        </div>
+      )}
       <UsoDePerfiles lista={usoPerfiles} />
       <NotaPlegable>
         Tildá <strong>Puesta</strong> cuando la pieza ya está soldada y <strong>Medida ✓</strong> cuando la mediste en obra. Si no

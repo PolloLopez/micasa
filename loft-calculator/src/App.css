@@ -1305,3 +1305,4 @@ option { background: var(--tarjeta); color: var(--texto); }
 .dibujo-encuentro.parado { max-height: 96px; width: auto; }
 .tarjeta-union.bloqueada { opacity: 0.55; cursor: not-allowed; border-style: dashed; }
 .tarjeta-bloqueo { color: #f59e0b; font-size: 0.7rem; }
+.aviso-huerfanas { border: 1px solid #f59e0b; border-radius: 8px; padding: 6px 10px; margin: 6px 0; background: rgba(245, 158, 11, 0.08); }

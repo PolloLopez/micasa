@@ -42,8 +42,16 @@ export function normalizarAvance(avance) {
       ...(v.instalada === true ? { instalada: true } : {}),
       ...(v.verificada === true ? { verificada: true } : {}),
       ...(Number.isFinite(v.medidaReal) && v.medidaReal > 0 && v.medidaReal <= 30 ? { medidaReal: v.medidaReal } : {}),
+      // v1.114: dónde estaba la pieza (para encontrarla si cambia su id). Ver reubicarAvance.js.
+      ...(dondeValido(v.donde) ? { donde: { tipo: v.donde.tipo, desde: v.donde.desde, hasta: v.donde.hasta } } : {}),
     }])
-    .filter(([, v]) => Object.keys(v).length > 0));
+    .filter(([, v]) => v.instalada || v.verificada || v.medidaReal));
+}
+
+/** v1.114: un `donde` guardado con una marca: { tipo, desde: [x,y,z], hasta: [x,y,z] }. */
+function dondeValido(d) {
+  const punto = (q) => Array.isArray(q) && q.length === 3 && q.every((x) => Number.isFinite(x) && Math.abs(x) < 1000);
+  return Boolean(d && typeof d === 'object' && typeof d.tipo === 'string' && d.tipo.length <= 40 && punto(d.desde) && punto(d.hasta));
 }
 
 /**
@@ -55,7 +63,8 @@ export function marcarPiezas(avance, ids, campo, valor) {
   ids.forEach((id) => {
     const { [campo]: _anterior, ...resto } = nuevo[id] ?? {}; // eslint-disable-line no-unused-vars
     const pieza = valor ? { ...resto, [campo]: true } : resto;
-    if (Object.keys(pieza).length) nuevo[id] = pieza; else delete nuevo[id];
+    // v1.114: una entrada con solo `donde` (sin nada marcado) se borra.
+    if (pieza.instalada || pieza.verificada || pieza.medidaReal) nuevo[id] = pieza; else delete nuevo[id];
   });
   return nuevo;
 }

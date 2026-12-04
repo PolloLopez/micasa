@@ -110,6 +110,7 @@ import {
 } from './proyecto/biblioteca.js';
 import MisProyectos from './componentes/MisProyectos.jsx';
 import { historialVacio, registrarCambio, deshacer, rehacer } from './proyecto/historial.js';
+import { reubicarAvance, tieneMarca, sinHuerfanas } from './motor/reubicarAvance.js'; // v1.114
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
 import { codigosDeCorte } from './motor/hojaDeCorte.js';
@@ -291,6 +292,11 @@ export default function App() {
   const avanceDeLaEstructura = useMemo(() => {
     const r = resumenDeArmado(piezasDeLaEstructura, params.avancePiezas ?? {});
     return { porcentaje: porcentajeDeHierros(piezasDeLaEstructura, params.avancePiezas ?? {}), instaladas: r.instaladas, total: r.total };
+  }, [piezasDeLaEstructura, params.avancePiezas]);
+  // v1.114: las marcas de avance cuya pieza ya no existe (y no se encontró dónde quedó).
+  const marcasHuerfanas = useMemo(() => {
+    const ids = new Set(piezasDeLaEstructura.map((p) => p.id));
+    return Object.keys(params.avancePiezas ?? {}).filter((id) => !ids.has(id));
   }, [piezasDeLaEstructura, params.avancePiezas]);
   // v1.63: para cada abertura, cuánto correrla para que caiga en las juntas de los paneles (y cuánto se ahorra).
   const sugerenciasPaneles = useMemo(() => sugerenciasDeAberturas(estructura, aberturasValidas, catalogo), [estructura, aberturasValidas, catalogo]);
@@ -754,8 +760,22 @@ export default function App() {
     if (aberturaQueNoEntra) {
       return `Una ${aberturaQueNoEntra.tipo} (${nombreDePared(aberturaQueNoEntra.lado, nuevos)}) dejaría de entrar. Movela o quitala primero.`;
     }
-    setParams(nuevos);
+    setParams(conAvanceAlDia(nuevos, ruta));
     return null;
+  };
+  /**
+   * v1.114 (el 🔴 de la revisión del flujo): si el cambio hace que piezas cambien de id (una unión que las parte en
+   * tramos, una medida que las corre), las marcas de avance pasan a la pieza nueva en el MISMO cambio (así Ctrl+Z
+   * deshace las dos cosas juntas). Ver motor/reubicarAvance.js.
+   */
+  const conAvanceAlDia = (nuevos, ruta) => {
+    const avance = nuevos.avancePiezas ?? {};
+    if (Object.keys(avance).length === 0 || /^(seguimiento|finanzas)/.test(String(ruta))) return nuevos;
+    const soloAvance = ruta === 'avancePiezas';
+    const piezas = soloAvance ? piezasDeLaEstructura
+      : listarPiezas(generarEstructura(nuevos, aberturas.filter((op) => validarAbertura(op, nuevos) === null), catalogo));
+    const r = reubicarAvance(avance, piezas, nuevos.piezasEliminadas ?? []);
+    return r.cambio ? { ...nuevos, avancePiezas: r.avance } : nuevos;
   };
 
   // --- Separaciones por medida o por cantidad (v1.27) ---
@@ -1052,7 +1072,7 @@ export default function App() {
     const avance = params.avancePiezas ?? {};
     const { medidaReal: _antes, ...resto } = avance[pieza.id] ?? {}; // eslint-disable-line no-unused-vars
     if (medida === null || Math.abs(medida - (pieza.largoPlano ?? -1)) < 0.0005) {
-      return guardarAvancePiezas(Object.keys(resto).length ? { ...avance, [pieza.id]: resto } : marcarPiezas(avance, [pieza.id], 'verificada', false));
+      return guardarAvancePiezas(tieneMarca(resto) ? { ...avance, [pieza.id]: resto } : marcarPiezas(avance, [pieza.id], 'verificada', false));
     }
     const error = errorDeMedidaReal(medida);
     if (error) return error;
@@ -2129,7 +2149,9 @@ export default function App() {
             <PanelSub grupo="obra" activa={subObra} clave="armado"><PanelArmado piezas={piezasDeLaEstructura} avance={params.avancePiezas ?? {}}
               nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
               codigosCorte={codigosCorte} unidad={unidad} onMarcar={marcarAvance} onMedidaReal={ponerMedidaReal}
-              usoPerfiles={usoDePerfiles(gruposCortes, params.avancePiezas ?? {}, filasCompra, params.seguimiento?.compras ?? [])} /></PanelSub>
+              usoPerfiles={usoDePerfiles(gruposCortes, params.avancePiezas ?? {}, filasCompra, params.seguimiento?.compras ?? [])}
+              huerfanas={marcasHuerfanas} onBorrarHuerfanas={() => cambiar('avancePiezas')(sinHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas))}
+              onBuscarHuerfanas={() => cambiar('avancePiezas')(reubicarAvance(params.avancePiezas ?? {}, piezasDeLaEstructura, params.piezasEliminadas ?? []).avance)} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="seguimiento"><PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} partesObra={partesObra} avanceDeHierros={avanceDeHierros} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="finanzas"><PanelFinanzas params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} /></PanelSub>
           </section>
