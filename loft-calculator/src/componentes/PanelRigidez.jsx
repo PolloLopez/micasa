@@ -20,6 +20,8 @@ const NOMBRE_DIRECCION = { frente: 'Viento contra el frente (lo toman los costad
 function queLaTraba(p) {
   const partes = [`${p.columnas} columna${p.columnas === 1 ? '' : 's'}${p.conJabalcon ? ` (${p.conJabalcon} con jabalcón)` : ''}`];
   if (p.riostras) partes.push(`${p.riostras} diagonales (cruces o largas)`);
+  // v1.121: las que cruzan una ventana o puerta quedan cortadas por el marco: no traban.
+  if (p.cortadas?.length) partes.push(`⚠ ${p.cortadas.length} diagonal${p.cortadas.length > 1 ? 'es cortadas' : ' cortada'} por una abertura (no cuenta${p.cortadas.length > 1 ? 'n' : ''})`);
   return partes.join(' · ');
 }
 
@@ -69,6 +71,12 @@ export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
           </tbody>
         </table>
       </div>
+      {/* v1.121 (Leandro: "revisá la resistencia de las diagonales largas, cuando ya se instalen las ventanas y sus marcos"). */}
+      {rigidez.paredes.some((p) => p.cortadas?.length) && (
+        <p className="aviso-rigidez">⚠ Hay diagonales que pasan por el vano de una ventana o puerta (también las de a futuro): cuando se
+          ponga el marco quedan cortadas en dos y ya no traban, así que no se cuentan. Movelas a un vano sin aberturas (Jabalcones y
+          diagonales de cada pared) o cambialas por jabalcones a los costados del marco.</p>
+      )}
       {rigidez.paredes.some((p) => p.estadoConJabalcones === 'floja') && (
         <p className="aviso-rigidez">Donde ni con jabalcones alcanza, lo que más traba es una <strong>cruz</strong> (Riostras en cruz de la pared, o un caño
           en diagonal de piso a solera) en un vano sin aberturas, o contar con los paneles bien atornillados.</p>

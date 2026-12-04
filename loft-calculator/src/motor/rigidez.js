@@ -90,7 +90,7 @@ const cerca = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]) < 0.06;
  * @param piezas  las de la estructura (listarPiezas, ya con las uniones y lo hecho a mano)
  * @param opciones { jabalconesEnTodas: m } para la cuenta "¿y si pongo jabalcones abajo y arriba en todas?"
  */
-export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0 } = {}) {
+export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, pared = null, conFuturas = true } = {}) {
   const deLaPared = piezas.filter((p) => p.grupos?.includes(lado));
   const sinDatos = new Set();
   // Las verticales enteras (sus tramos cortados en los cruces, juntos).
@@ -128,7 +128,13 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0 }
   let kRiostras = 0;
   let riostras = 0;
   // v1.105: + las diagonales largas (de lo alto de la columna al piso): trabajan igual que una riostra.
+  // v1.121 (Leandro: "revisá la resistencia de las diagonales largas cuando ya se instalen las ventanas y sus marcos"): una
+  // diagonal que pasa por el vano de una ventana o puerta queda CORTADA por el marco: dos pedazos soldados al marco no
+  // trabajan como diagonal (no se cuenta). Con `conFuturas`, también las ventanas que todavía no se abrieron.
+  const cortadas = [];
   deLaPared.filter((p) => p.tipo === 'riostra' || p.tipo === 'diagonal').forEach((p) => {
+    const hueco = pared ? huecoQueCruza(p, pared, conFuturas) : null;
+    if (hueco) { cortadas.push({ id: p.id, tipo: p.tipo, hueco }); return; }
     const perfil = perfilDe(p, catalogo);
     const s = seccionDelPerfil(perfil);
     if (!s) { sinDatos.add('riostra'); return; }
@@ -139,7 +145,39 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0 }
     kRiostras += ((E_ACERO * s.area * (horizontal / L) ** 2) / L) * (soloTraccion ? 0.5 : 1);
     riostras += 1;
   });
-  return { lado, k: kColumnas + kRiostras, kColumnas, kRiostras, columnas, conJabalcon, jabalcones: jabalcones.length, riostras, sinDatos: [...sinDatos] };
+  return { lado, k: kColumnas + kRiostras, kColumnas, kRiostras, columnas, conJabalcon, jabalcones: jabalcones.length, riostras, sinDatos: [...sinDatos], cortadas };
+}
+
+/**
+ * v1.121: el vano (de la pared) que atraviesa una pieza, o null. El vano se achica 2 cm de cada lado: una diagonal que
+ * llega a la esquina del marco (lo toca) no cuenta como cortada.
+ */
+export function huecoQueCruza(p, pared, conFuturas = true) {
+  const [a, b] = pared.esquinasEstructura ?? pared.esquinas ?? [];
+  if (!a || !b || !(pared.largo > 0)) return null;
+  const dir = [(b[0] - a[0]) / pared.largo, (b[2] - a[2]) / pared.largo];
+  const enPared = (q) => [(q[0] - a[0]) * dir[0] + (q[2] - a[2]) * dir[1], q[1] - a[1]];
+  const [x0, y0] = enPared(p.desde);
+  const [x1, y1] = enPared(p.hasta);
+  const huecos = [...(pared.huecosEstructura ?? pared.huecos ?? []), ...(conFuturas ? pared.huecosFuturos ?? [] : [])];
+  const MARGEN = 0.02;
+  return huecos.find((h) => {
+    // Liang–Barsky: ¿el segmento entra en el rectángulo del vano?
+    const [xmin, xmax, ymin, ymax] = [h.desde + MARGEN, h.hasta - MARGEN, h.abajo + MARGEN, h.arriba - MARGEN];
+    if (xmin >= xmax || ymin >= ymax) return false;
+    let t0 = 0;
+    let t1 = 1;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const pruebas = [[-dx, x0 - xmin], [dx, xmax - x0], [-dy, y0 - ymin], [dy, ymax - y0]];
+    for (const [pp, q] of pruebas) {
+      if (Math.abs(pp) < 1e-12) { if (q < 0) return false; continue; }
+      const t = q / pp;
+      if (pp < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }) ?? null;
 }
 
 /** 🟢 / 🟡 / 🔴 según cuánto se mueve contra el alto. */
@@ -181,7 +219,7 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
   // Viento contra una cara (A o B): la mitad de la fuerza llega arriba y la toman las dos paredes perpendiculares.
   const fuerzaArriba = (cara) => (pa * paredes[cara].largo * 1000 * alto(cara) * 1000) / 2; // N
   const r = Object.fromEntries(LADOS.map((l) => {
-    const x = rigidezDePared(l, usadas, catalogo);
+    const x = rigidezDePared(l, usadas, catalogo, { pared: paredes[l], conFuturas: !avance }); // v1.121: hoy, solo las ventanas que ya están
     const kPaneles = rigidezDePaneles(paredes[l], panelesPorMetro);
     return [l, { ...x, kPaneles, k: x.k + kPaneles }];
   }));
@@ -202,7 +240,7 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
     const h = alto(l);
     const desplazamiento = r[l].k > 0 ? F / r[l].k : Infinity;
     // ¿Y con jabalcones abajo y arriba en todas sus columnas? (para saber qué se gana)
-    const conJabalcones = rigidezDePared(l, usadas, catalogo, { jabalconesEnTodas: 0.9 });
+    const conJabalcones = rigidezDePared(l, usadas, catalogo, { jabalconesEnTodas: 0.9, pared: paredes[l], conFuturas: !avance });
     const kCon = conJabalcones.k + r[l].kPaneles;
     const desplazamientoConJabalcones = kCon > 0 ? F / kCon : Infinity;
     return { ...r[l], fuerza: F, alto: h, desplazamiento, limite: (h * 1000) / LIMITE_ACEPTABLE, estado: estadoDelMovimiento(desplazamiento, h),

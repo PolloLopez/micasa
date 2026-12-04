@@ -41,7 +41,7 @@ function Escenario({ titulo, detalle, r }) {
  * @param onAplicar     (cambios) => void
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
-  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id }) {
+  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
@@ -64,13 +64,17 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
               <ul>
                 {asoman.slice(0, 15).map((a) => (
                   <li key={`${a.pieza.id}-${a.donde}`}>{describir(a.pieza)}: <strong>{a.texto}</strong>
-                    {onVerPiezas && <> <button type="button" className="btn-mini" onClick={() => onVerPiezas([a.pieza.id], describir(a.pieza))}>ver</button></>}</li>
+                    {onVerPiezas && <> <button type="button" className="btn-mini" onClick={() => onVerPiezas([a.pieza.id], describir(a.pieza))}>ver</button></>}
+                    {onColocar && <> <button type="button" className="btn-mini" onClick={() => onColocar([a])} title="La corre hacia adentro lo que asoma">Colocar entre perfiles</button></>}</li>
                 ))}
               </ul>
               {asoman.length > 15 && <small>… y {asoman.length - 15} más.</small>}
               {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(asoman.map((a) => a.pieza.id), 'Asoman del revestimiento')}>Ver todas en el 3D</button>}
-              <small className="nota">Están más afuera (o más arriba) que la cara de adentro del panel: o la pieza está corrida/editada, o en
-                la obra va de otra forma. Revisalas.</small>
+              {/* v1.121 (Leandro: "quiero poder seleccionar 'Colocar entre perfiles' y que las medidas se adapten"). */}
+              {onColocar && <button type="button" className="btn-mini" onClick={() => onColocar(asoman)}>Colocar todas entre perfiles</button>}
+              <small className="nota">Están más afuera (o más arriba) que la cara de adentro del panel. "Colocar entre perfiles" las corre
+                hacia adentro lo justo (queda como pieza editada: se deshace en Piezas a mano o con Ctrl+Z) y los largos se adaptan
+                solos a lo que crucen. Si alguna en la obra va así, dejala y corregí lo demás.</small>
             </div>
           )}
           {rigidez && (<>
@@ -82,6 +86,12 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                 <Escenario titulo="Terminada con paneles" detalle="además, los paneles atornillados (aproximado)" r={rigidezPaneles} />
               </tbody>
             </table>
+            {/* v1.121: diagonales que van a quedar cortadas por una ventana o puerta (no se cuentan). */}
+            {(rigidez.paredes ?? []).some((p) => p.cortadas?.length) && (
+              <p className="aviso">⚠ {(rigidez.paredes ?? []).reduce((a, p) => a + (p.cortadas?.length ?? 0), 0)} diagonal(es) pasan por una ventana o
+                puerta ({(rigidez.paredes ?? []).filter((p) => p.cortadas?.length).map((p) => nombreDe(p.lado)).join(', ')}): con el marco quedan
+                cortadas y no traban, así que no se cuentan. Movelas a un vano sin aberturas.</p>
+            )}
             <small className="nota">100 % = justo en el límite usual (se mueve alto/300 arriba). Orientativo: no reemplaza el cálculo de un ingeniero.</small>
             <h4 className="subtitulo-pared">Para mejorar</h4>
             {sugerencias.length === 0 && <p>Terminada, todas las paredes quedan 🟢 firmes. Nada que sumar.</p>}

@@ -67,7 +67,7 @@ import { medidasJabalcon } from './motor/jabalcones.js';
 import JabalconesDePared from './componentes/JabalconesDePared.jsx';
 import PanelRigidez from './componentes/PanelRigidez.jsx';
 import IndicadorObra from './componentes/IndicadorObra.jsx';
-import { asomanDelRevestimiento } from './motor/asomanDelRevestimiento.js'; // v1.119
+import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
 import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
 import { partesAFuturo, cambiosParteAFuturo, asignacionesConFuturo, subtotalAFuturo, materialesSinPrecio, resumenDelTotal, montoDeObraCivilAFuturo } from './motor/totalDeLaObra.js';
@@ -1642,6 +1642,8 @@ export default function App() {
               onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
               onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }}
               asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)}
+              onColocar={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+                return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
               onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }} />
           )}
 
@@ -2087,6 +2089,11 @@ export default function App() {
                       onCambiar={cambiar(`paredes.${lado}.jabalcones`)} />
                     {selectorPanel(`paredes.${lado}.panel`, 'Revestimiento exterior', params.paredes[lado].panel)}
                     {selectorPanel(`paredes.${lado}.panelInterior`, 'Revestimiento interior', params.paredes[lado].panelInterior, true)}
+                    {/* v1.121: hasta dónde llega el revestimiento exterior de esta pared (ej. con zócalo, no baja). */}
+                    <CampoSelect etiqueta="El revestimiento exterior" valor={`${params.paredes[lado].revestimientoBaja === false ? 'no' : 'si'}-${params.paredes[lado].revestimientoSube === false ? 'no' : 'si'}`}
+                      opciones={[['si-si', 'Tapa todo: baja hasta el borde de piso y sube hasta el techo'], ['no-si', 'No baja (zócalo): de piso a techo'],
+                        ['si-no', 'Baja, pero llega hasta la solera'], ['no-no', 'De eje a eje (piso a solera, como antes)']]}
+                      onCambio={(v) => { const [b, su] = v.split('-'); cambiarVarios([[`paredes.${lado}.revestimientoBaja`, b === 'si'], [`paredes.${lado}.revestimientoSube`, su === 'si']]); }} />
                     {/* v1.99 (Leandro: "en el frente monto de izquierda a derecha, y la pared de atrás en sentido inverso"). */}
                     <CampoSelect etiqueta="Se monta (vista desde afuera)" valor={params.paredes[lado].sentidoPanel ?? 'izqDer'} opciones={SENTIDOS}
                       onCambio={cambiar(`paredes.${lado}.sentidoPanel`)} />

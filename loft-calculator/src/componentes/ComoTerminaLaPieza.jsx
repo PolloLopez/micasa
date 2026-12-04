@@ -17,10 +17,10 @@
 
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { medidaVista, esEstructural, completarUniones } from '../motor/uniones.js';
-import { orientacion } from '../motor/vecinosDePieza.js';
+import { orientacion, acostada } from '../motor/vecinosDePieza.js';
 import { FORMAS_DE_UNION } from '../motor/armado.js';
 import { aOpcion, deOpcion, idBase } from '../motor/crucesElegidos.js';
-import { comoTerminaCadaPunta, crucesDelMedio, cambiosDeLaPunta, cambioDeLaPunta, OPCIONES_PUNTA } from '../motor/comoTermina.js';
+import { comoTerminaCadaPunta, crucesDelMedio, cambiosDeLaPunta, cambioDeLaPunta, OPCIONES_PUNTA, apoyosPosibles, eleccionDeCruce } from '../motor/comoTermina.js';
 
 const metros = (n) => n.toFixed(2).replace('.', ',');
 /** "+5 cm", "−4,2 cm", "sin cambio". */
@@ -126,7 +126,7 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vert
   }
   const noSeTocan = info.modo === 'debajo';
   // v1.118: "pasa por arriba" sube la pieza: solo entre dos horizontales (piso, techo), no contra una columna.
-  const puedeArriba = !agregada && horizontal && orientacion(info.otra) === 'horizontal';
+  const puedeArriba = !agregada && horizontal && acostada(info.otra);
   return (
     <div className="punta-pieza">
       <div className="punta-cabecera">
@@ -232,6 +232,8 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
   const pedazos = piezas.filter((p) => idBase(p.id) === base); // v1.111: si quedó en tramos, cuáles
   const parada = orientacion(pieza) === 'vertical'; // v1.112: los dibujos de una columna, parados
   const marcadaEntera = (params.piezasEnteras ?? []).includes(base);
+  // v1.121: sobre qué horizontales puede ir apoyada (una correa sobre las vigas).
+  const apoyos = pieza.agregada ? [] : apoyosPosibles(pieza, cruces, piezas, params.crucesElegidos ?? {}, acostada);
   // v1.112 (Leandro: "me corta algunos estructurales… se rompe la estructura"): lo que cortaría una estructural que pasa
   // de largo (columna o caño) para que pase un perfil queda bloqueado (se apaga en Estructura → Uniones).
   const cuidar = completarUniones(params.uniones).cuidarEstructurales;
@@ -275,8 +277,34 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
         {pedazos.length > 1 && <> en {pedazos.length} pedazos <small>({pedazos.map((p) => metros(p.largo)).join(' + ')})</small></>}
         {Math.abs((largoBase || pieza.largo) - largoEje) > 0.0005 && <small> (de eje a eje {metros(largoEje)} m)</small>}
       </p>
-      <Punta horizontal={orientacion(pieza) === 'horizontal'} bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
-      <Punta horizontal={orientacion(pieza) === 'horizontal'} bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
+      {/* v1.121 (Leandro: "Correa de techo… debería darme la opción: Va apoyada sobre: Viga de techo"). */}
+      {apoyos.length > 0 && (
+        <div className="apoyada-sobre">
+          <strong>Va apoyada sobre</strong>
+          {apoyos.map((g) => {
+            const nombre = (NOMBRE_TIPO_PIEZA[g.tipo] ?? g.tipo).toLowerCase();
+            // "viga de techo" → "vigas de techo" (el plural va en la primera palabra).
+            const plural = nombre.replace(/^(\S+)/, (w) => (/[aeiou]$/.test(w) ? `${w}s` : `${w}es`));
+            const todas = g.apoyada === g.cruces.length;
+            return (
+              <div key={g.tipo} className="fila-apoyo">
+                <span>{todas ? '✓ ' : ''}{g.cruces.length > 1 ? plural : nombre} <small>({g.apoyada} de {g.cruces.length} cruce{g.cruces.length > 1 ? 's' : ''})</small></span>
+                {!todas && <button type="button" className="btn-mini" onClick={() => onCruces?.('cruce', null, Object.fromEntries(g.cruces.map((c) => [c.clave, eleccionDeCruce('arriba', pieza, c.otra)])))}>
+                  Apoyarla sobre {g.cruces.length > 1 ? `las ${g.cruces.length} ${plural}` : `la ${nombre}`}</button>}
+                {g.apoyada > 0 && <button type="button" className="btn-mini" onClick={() => onCruces?.('cruce', null, Object.fromEntries(g.cruces.map((c) => [c.clave, {}])))}>
+                  Como la regla general</button>}
+              </div>
+            );
+          })}
+          <small className="nota">Apoyada = encima de la otra, sin cortar ninguna (sube hasta tocarla).</small>
+        </div>
+      )}
+      {apoyos.length === 0 && pieza.tipo === 'correa-techo' && (
+        <p className="nota apoyada-sobre">{pieza.sobreMarco ? 'Va apoyada encima del marco y de las vigas (Estructura → Techo).'
+          : 'Va apoyada sobre las vigas: es la regla del techo (Estructura → Techo, "correas apoyadas").'}</p>
+      )}
+      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
+      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
 
       {medio.length > 0 && (
         <details className="cruces-medio" open={Boolean(pieza.agregada) || medio.length <= 2 || undefined}>
@@ -297,7 +325,7 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
             {medio.map((c) => {
               const otra = porId.get(c.otra);
               return (
-                <CruceDelMedio key={c.clave} entreHorizontales={orientacion(pieza) === 'horizontal' && orientacion(otra) === 'horizontal'} bloqueos={bloqueosCruce(c, otra)} marcadaEntera={marcadaEntera} vertical={parada} c={c} otra={otra} base={base} elegido={params.crucesElegidos?.[c.clave]}
+                <CruceDelMedio key={c.clave} entreHorizontales={acostada(pieza) && acostada(otra)} bloqueos={bloqueosCruce(c, otra)} marcadaEntera={marcadaEntera} vertical={parada} c={c} otra={otra} base={base} elegido={params.crucesElegidos?.[c.clave]}
                   activo={c.clave === cruceActivo} onActivar={onActivar} medidaOtra={otra ? medidaVista(otra, catalogo) : 0.08}
                   onCambiar={(cambios) => onCruces?.('cruce', null, cambios)} />
               );

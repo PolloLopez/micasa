@@ -1334,3 +1334,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .asoman li { margin: 2px 0; }
 .donde-sostenes { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }
 .donde-sostenes input { min-height: 34px; }
+/* v1.121: va apoyada sobre */
+.apoyada-sobre { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.fila-apoyo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

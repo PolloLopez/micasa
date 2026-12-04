@@ -176,6 +176,8 @@ export function validarParametros(params) {
     );
     if (!esIdValido(pared?.panel)) anotar(`paredes.${lado}.panel`, 'Elegí un tipo de panel');
     if (typeof pared?.panelInterior !== 'string') anotar(`paredes.${lado}.panelInterior`, 'Valor inválido');
+    // v1.121: hasta dónde llega el revestimiento exterior (opcionales, de fábrica: tapa todo).
+    ['revestimientoBaja', 'revestimientoSube'].forEach((c) => { if (pared?.[c] !== undefined && typeof pared[c] !== 'boolean') anotar(`paredes.${lado}.${c}`, 'Valor inválido'); });
     if (typeof pared?.etiqueta !== 'string' || pared.etiqueta.length > LARGO_MAXIMO_ETIQUETA) {
       anotar(`paredes.${lado}.etiqueta`, `La etiqueta puede tener hasta ${LARGO_MAXIMO_ETIQUETA} letras`);
     }

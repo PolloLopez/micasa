@@ -45,6 +45,14 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Va apoyada sobre** (v1.121): tocá una correa (o un tirante): si cruza vigas, "Apoyarla sobre las N vigas de techo".
+
+**Colocar entre perfiles** (v1.121): en "⚠ asoman", por pieza o todas: la app la corre o le recorta la punta lo justo para
+que quede adentro del revestimiento. Después corregí a mano lo que haga falta.
+
+**Diagonales y ventanas** (v1.121): una diagonal que pasa por una ventana o puerta (también a futuro) no cuenta en la
+firmeza: con el marco queda cortada. Movela a un vano sin aberturas.
+
 **Revestimiento que tapa todo** (v1.120): las chapas de las paredes van por fuera de los perfiles, de la cara de abajo del borde
 de piso hasta tapar el techo, con el corte donde salen las vigas del alero y donde van las ventanas.
 

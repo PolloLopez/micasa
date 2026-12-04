@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.121.0] - 2026-12-05
+### Agregado
+- **"Va apoyada sobre"** (Leandro: "al seleccionar Correa de techo debería darme la opción: Va apoyada sobre: Viga de
+  techo"). Al tocar una pieza acostada (correa, tirante, transversal…), si cruza otras acostadas se agrupan por tipo:
+  "vigas de techo (0 de 7 cruces) · Apoyarla sobre las 7 vigas de techo" (y "Como la regla general" para volver). Apoyada
+  = encima, sin cortar ninguna. Con las correas apoyadas por regla del techo, lo dice. "Pasa por arriba" ahora también
+  vale contra piezas con pendiente (las vigas del techo).
+- **"Colocar entre perfiles"** (Leandro: "en ⚠ 34 perfiles asoman quiero poder seleccionar 'Colocar entre perfiles' y
+  que las medidas se adapten, y cualquier cosa corrijo lo que la app no entienda"). En la lista de "⚠ asoman": por pieza o
+  "Colocar todas". Si asoma de costado (una faja corrida) se corre hacia adentro lo justo; si asoma solo por una punta
+  (una viga que llega a la pared, una columna que sube al techo) se le recorta esa punta. Queda como pieza editada (se
+  deshace en Piezas a mano o con Ctrl+Z) y los largos se adaptan con las uniones.
+- **Revestimiento por pared** (pendiente de la v1.120): en cada pared, "El revestimiento exterior": tapa todo, no baja
+  (zócalo), no sube (hasta la solera) o de eje a eje como antes.
+- **Muecas en el revestimiento interior** (pendiente de la v1.120): el de adentro va de piso a techo de la estructura y
+  lleva su mueca donde lo atraviesa una viga o el borde del entrepiso.
+### Arreglado
+- **Diagonales que cruzan una ventana o puerta** (Leandro: "revisá la resistencia de las diagonales largas, cuando ya se
+  instalen las ventanas y sus marcos"). Se contaban enteras aunque pasaran por el vano: con el marco quedan cortadas en dos
+  y no traban. Ahora no se cuentan (en "Terminada" también las aberturas a futuro; en "Hoy", las que ya están) y se avisa
+  en la firmeza y en el rincón. En el ejemplo, una diagonal larga en el frente pasaba por la puerta: de +999 % a 38 %.
+
 ## [1.120.0] - 2026-12-04
 ### Cambiado
 - **El revestimiento de las paredes tapa toda la estructura** (Leandro: "los paneles van atornillados al exterior de los

@@ -732,7 +732,9 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       if (pared.panelInterior) {
         const adentro = corrimientoDe(pared.panelInterior) || 0.01;
         desde = grupo.children.length;
-        dibujar(estirar(pared.esquinas, -adentro), pared.panelInterior, centro.map((c) => -c), adentro, pared.huecos, -adentro);
+        // v1.121: el de adentro va de piso a techo de la ESTRUCTURA (no baja a tapar el borde de piso) y con sus muecas.
+        dibujar(estirar(pared.esquinasEstructura ?? pared.esquinas, -adentro), pared.panelInterior, centro.map((c) => -c), adentro,
+          [...(pared.huecosEstructura ?? pared.huecos), ...(pared.muecasInterior ?? [])], -adentro);
         marcarPanel(desde, 'interior');
       }
       marcar(antes, [pared.lado]);

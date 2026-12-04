@@ -32,6 +32,17 @@ export function orientacion(p) {
   return null;
 }
 
+/**
+ * v1.121: ¿la pieza va acostada (horizontal o con poca pendiente, como una viga de techo)? Para "va apoyada sobre" y
+ * "pasa por arriba": entre dos acostadas, una puede ir encima de la otra.
+ */
+export function acostada(p) {
+  if (!p?.desde || !p?.hasta) return false;
+  const d = resta(p.hasta, p.desde);
+  const L = largoDe(d);
+  return L > 1e-6 && Math.abs(d[1]) / L < 0.5;
+}
+
 /** ¿Se superponen los rangos [a1,a2] y [b1,b2] (en m) en al menos 2 cm? */
 const seSuperponen = (a1, a2, b1, b2) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2)) > 0.02;
 

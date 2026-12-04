@@ -780,6 +780,12 @@ function generarParedes(params, lados, aberturas) {
         const v = vano(op, params);
         return { desde: v.inicio, hasta: v.fin, abajo: v.abajo, arriba: v.arriba };
       }),
+      // v1.121: las aberturas "a futuro" (el revestimiento va entero, pero la estructura ya las espera): para saber si una
+      // diagonal va a quedar cortada cuando se pongan las ventanas (rigidez.js).
+      huecosFuturos: aberturas.filter((op) => op.lado === lado && op.futura).map((op) => {
+        const v = vano(op, params);
+        return { desde: v.inicio, hasta: v.fin, abajo: v.abajo, arriba: v.arriba, futura: true };
+      }),
       panel: params.paredes[lado].panel, // revestimiento exterior
       tramosPanel: params.paredes[lado].tramosPanel ?? [], // v1.96: otro panel en una parte (ver tramosPanel.js)
       sentidoPanel: params.paredes[lado].sentidoPanel ?? 'izqDer', // v1.99: de qué lado se empieza a montar el revestimiento
@@ -1005,7 +1011,10 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // v1.120 (Leandro: "los paneles van atornillados al exterior de los perfiles, los cubren por completo para abajo y para
   // arriba, haciéndole la mueca de donde sale el soporte para el alero"): cada pared se reviste de la cara de abajo de
   // su pieza más baja a la de arriba de la más alta (con el techo), con una mueca donde algo sale al alero.
-  if (catalogo && params.revestirTodo !== false) Object.assign(final, revestirParedes(final, listarPiezas(final), catalogo));
+  // v1.121: cada pared elige si baja y si sube (ej. con zócalo, no baja).
+  const opcionesRevestimiento = Object.fromEntries(LADOS.map((l) => [l, {
+    baja: params.paredes?.[l]?.revestimientoBaja !== false, sube: params.paredes?.[l]?.revestimientoSube !== false }]));
+  if (catalogo && params.revestirTodo !== false) Object.assign(final, revestirParedes(final, listarPiezas(final), catalogo, opcionesRevestimiento));
   final.unionesPieza = params.unionesPieza ?? {}; // v1.86: cómo se une cada pieza donde se corta (para el presupuesto)
   final.crucesElegidos = params.crucesElegidos ?? {}; // v1.88: y lo elegido en cada cruce (la unión de ese cruce manda)
   return final;

@@ -120,3 +120,25 @@ export function cambiosDeLaPunta(modo, pieza, info) {
   const otras = info.otras ?? [info.otra];
   return Object.fromEntries(claves.map((clave, i) => [clave, eleccionDeCruce(modo, pieza, otras[i])]));
 }
+
+/**
+ * v1.121 (Leandro: "al seleccionar Correa de techo debería darme la opción: Va apoyada sobre: Viga de techo"): las piezas
+ * horizontales que cruza una horizontal, agrupadas por tipo, y en cuántos de esos cruces va apoyada encima.
+ * @returns [{ tipo, cruces: [{ clave, otra }], apoyada: n }] (solo entre dos horizontales que se cruzan)
+ */
+export function apoyosPosibles(pieza, cruces = {}, piezas = [], elegidos = {}, horizontal = () => true) {
+  if (!horizontal(pieza)) return [];
+  const base = idBase(pieza.id);
+  const porId = new Map(piezas.map((p) => [idBase(p.id), p]));
+  const grupos = new Map();
+  (cruces[base] ?? []).forEach((c) => {
+    const otra = porId.get(c.otra);
+    if (!otra || !horizontal(otra)) return;
+    const g = grupos.get(otra.tipo) ?? { tipo: otra.tipo, cruces: [], apoyada: 0 };
+    g.cruces.push({ clave: c.clave, otra });
+    const e = elegidos[c.clave];
+    if (c.resultado === 'arriba' || (e?.forma === 'debajo' && e.abajo === c.otra)) g.apoyada += 1;
+    grupos.set(otra.tipo, g);
+  });
+  return [...grupos.values()];
+}

@@ -31,9 +31,11 @@ const horizontal = (p) => Math.abs(p.hasta[1] - p.desde[1]) < 0.02;
 /**
  * @param e        la estructura (paredes, techo) ya con las piezas finales
  * @param piezas   listarPiezas(e)
+ * @param opciones v1.121: { [lado]: { baja, sube } } si el revestimiento de esa pared baja hasta tapar el borde de piso y
+ *                 sube hasta tapar el techo (de fábrica, las dos; ej. una pared con zócalo: baja = false)
  * @returns la estructura con las paredes agrandadas (esquinas, alturas, huecos, superficies) y sus muecas
  */
-export function revestirParedes(e, piezas, catalogo = []) {
+export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
   if (!catalogo.length || !e.paredes?.length) return e;
   const paredes = e.paredes.map((pared) => {
     if (!pared.esquinas || pared.esquinas.length < 4 || !(pared.largo > 0)) return pared;
@@ -54,6 +56,8 @@ export function revestirParedes(e, piezas, catalogo = []) {
     let bajar = 0;
     let subir = 0;
     const muecas = [];
+    const muecasInterior = []; // v1.121: donde una pieza atraviesa el revestimiento de ADENTRO (y sigue hacia adentro)
+    const { baja = true, sube = true } = opciones[pared.lado] ?? {};
     piezas.forEach((p) => {
       if (!p.desde || !p.hasta) return;
       const A = enPared(p.desde);
@@ -74,6 +78,19 @@ export function revestirParedes(e, piezas, catalogo = []) {
           subir = Math.max(subir, y + media - (y0 + altoEn(Math.min(Math.max(x, 0), pared.largo))));
         });
         return;
+      }
+      // v1.121: el revestimiento interior (a 6 cm del eje, hacia adentro): mueca donde una pieza lo atraviesa y sigue hacia
+      // adentro (una viga del techo, el borde del entrepiso), dentro de la altura de la pared y arriba del piso.
+      if (pared.panelInterior && (A.d + MEDIA_SECCION_PARED) * (B.d + MEDIA_SECCION_PARED) < 0) {
+        const ti = (-MEDIA_SECCION_PARED - A.d) / (B.d - A.d);
+        const qi = p.desde.map((v, i) => v + (p.hasta[i] - v) * ti);
+        const xi = A.x + (B.x - A.x) * ti;
+        const yi = qi[1] - y0;
+        if (dentro(xi) && yi > 0.1 && yi < altoEn(Math.min(Math.max(xi, 0), pared.largo)) + 0.01 && Math.min(A.d, B.d) < -MEDIA_SECCION_PARED - 0.02) {
+          const ma = medidaAlto(p, catalogo) / 2 + LUZ_MUECA;
+          const mv = medidaVista(p, catalogo) / 2 + LUZ_MUECA;
+          muecasInterior.push({ desde: Math.max(0, xi - mv), hasta: Math.min(pared.largo, xi + mv), abajo: yi - ma, arriba: yi + ma, mueca: true, pieza: p.id });
+        }
       }
       // b) la pieza atraviesa el plano del panel (de adentro hacia afuera): sube el panel hasta taparla y le hace la mueca
       // si sigue afuera (el alero).
@@ -96,9 +113,13 @@ export function revestirParedes(e, piezas, catalogo = []) {
           arriba: yRel + mitadAlto + LUZ_MUECA, mueca: true, pieza: p.id });
       }
     });
-    bajar = Number(Math.max(0, bajar).toFixed(4));
-    subir = Number(Math.max(0, subir).toFixed(4));
-    if (bajar === 0 && subir === 0 && muecas.length === 0) return pared;
+    bajar = baja ? Number(Math.max(0, bajar).toFixed(4)) : 0;
+    subir = sube ? Number(Math.max(0, subir).toFixed(4)) : 0;
+    // Solo las muecas que caen en el panel (si no sube hasta el techo, las vigas de arriba no lo tocan).
+    const enElPanel = muecas.filter((m) => m.arriba > -bajar && m.abajo < Math.max(h1, h2) + subir);
+    muecas.length = 0;
+    muecas.push(...enElPanel);
+    if (bajar === 0 && subir === 0 && muecas.length === 0 && muecasInterior.length === 0) return pared;
 
     // 2) La pared revestida: las alturas, las esquinas y los huecos (medidos desde la base nueva).
     const nuevas = [h1 + bajar + subir, h2 + bajar + subir];
@@ -115,10 +136,13 @@ export function revestirParedes(e, piezas, catalogo = []) {
     return {
       ...pared,
       alturasEstructura: pared.alturas, // la altura de la estructura (rigidez)
+      esquinasEstructura: pared.esquinas, // v1.121: el revestimiento interior va de piso a techo de la estructura
+      huecosEstructura: pared.huecos ?? [],
+      muecasInterior, // v1.121: en coordenadas de la estructura (como huecosEstructura)
       alturas: nuevas,
       huecos,
       muecas: conMueca, // v1.120: donde sale una pieza (el alero): { desde, hasta, abajo, arriba, mueca, pieza }
-      revestido: { bajar, subir, muecas: muecas.length },
+      revestido: { bajar, subir, muecas: muecas.length, muecasInterior: muecasInterior.length },
       superficieBruta: bruta,
       superficieAberturas: agujeros,
       superficieNeta: Math.max(0, bruta - agujeros),
