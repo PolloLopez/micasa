@@ -96,9 +96,10 @@ export function empalmeElegido(p, largoBarra) {
 function optimizarSinMemoria(conOrigen, largoBarra, merma, retazoUtil) {
   // v1.68: cada pieza más larga que la barra con sus formas posibles de empalmar (uniones sobre apoyos, o como antes).
   // v1.86: si Leandro eligió dónde va el empalme (o ya lo hizo en obra), esa es la única forma (si los tramos entran).
+  // v1.112: una pieza más corta que la barra también se empalma si Leandro cargó dónde (la armó con retazos).
   const formas = conOrigen.map((p) => (p.largo > largoBarra + TOLERANCIA
     ? (empalmeElegido(p, largoBarra) ?? (p.apoyos?.length ? opcionesDeEmpalme(p.largo, largoBarra, p.apoyos) : []))
-    : null));
+    : empalmeElegido(p, largoBarra)));
   const conFormas = formas.map((f, i) => (f && f.length > 1 ? i : -1)).filter((i) => i >= 0);
   const eleccion = formas.map((f) => (f && f.length ? f[0] : null)); // de arranque: tramo largo primero
   const mejor = (a, b) => (b.totalBarras < a.totalBarras || (b.totalBarras === a.totalBarras && b.metrosTirados < a.metrosTirados - 1e-6) ? b : a);
@@ -125,7 +126,7 @@ function resolver(conOrigen, largoBarra, merma, retazoUtil, eleccion) {
   conOrigen
     .forEach((p, indice) => {
       if (!(p.largo > 0)) return;
-      if (p.largo > largoBarra + TOLERANCIA) {
+      if (p.largo > largoBarra + TOLERANCIA || eleccion[indice]?.elegido) {
         piezasEmpalmadas++;
         const { tramos, sobreApoyo, elegido = false } = eleccion[indice] ?? { tramos: dividirPiezaLarga(p.largo, largoBarra), sobreApoyo: false };
         empalmes.push({ id: p.id ?? null, origen: p.origen, largo: p.largo, tramos, sobreApoyo, elegido, // v1.86: elegido a mano

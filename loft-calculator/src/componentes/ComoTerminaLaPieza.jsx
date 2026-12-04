@@ -16,6 +16,8 @@
 // ==========================================================
 
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
+import { medidaVista } from '../motor/uniones.js';
+import { orientacion } from '../motor/vecinosDePieza.js';
 import { FORMAS_DE_UNION } from '../motor/armado.js';
 import { aOpcion, deOpcion, idBase } from '../motor/crucesElegidos.js';
 import { comoTerminaCadaPunta, crucesDelMedio, cambiosDeLaPunta, cambioDeLaPunta, OPCIONES_PUNTA } from '../motor/comoTermina.js';
@@ -29,12 +31,16 @@ const centimetros = (m) => {
 };
 const nombreDe = (p) => (NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo).toLowerCase();
 
+// v1.112: una pieza parada (columna, montante) se dibuja parada: el dibujo se gira 90° (la punta "desde" abajo).
+const GIRO = 'rotate(90 60 32)';
+const VISTA_PARADA = '28 -28 64 120';
+
 /**
  * El encuentro visto de frente: la otra pieza parada (gris) y esta acostada (azul) llegando hasta donde se eligió.
  * Si esta llega al lado de afuera, la otra queda cortada (dos pedazos). La raya naranja es la soldadura.
  * Se dibuja siempre con la punta a la derecha; la punta "desde" se da vuelta.
  */
-function DibujoDelEncuentro({ modo, medidaOtra, espejo }) {
+function DibujoDelEncuentro({ modo, medidaOtra, espejo, vertical = false }) {
   const ancho = Math.min(30, Math.max(12, medidaOtra * 240)); // la otra pieza, en px del dibujo
   const centro = 80;
   const izq = centro - ancho / 2;
@@ -43,8 +49,9 @@ function DibujoDelEncuentro({ modo, medidaOtra, espejo }) {
   const otraCortada = modo === 'afuera';
   const soldadura = modo === 'afuera' ? null : modo === 'eje' ? centro : izq - 1;
   return (
-    <svg className="dibujo-encuentro" viewBox="0 0 120 64" role="img"
+    <svg className={`dibujo-encuentro${vertical ? ' parado' : ''}`} viewBox={vertical ? VISTA_PARADA : '0 0 120 64'} role="img"
       aria-label={modo === 'afuera' ? 'Esta pasa y la otra se corta contra ella' : modo === 'eje' ? 'Las dos se juntan en la mitad' : 'Esta se corta contra la otra'}>
+      <g transform={vertical ? GIRO : undefined}>
       <g transform={espejo ? 'translate(120,0) scale(-1,1)' : undefined}>
         {otraCortada ? (<>
           <rect className="encuentro-otra" x={izq} y="2" width={ancho} height="22" />
@@ -56,12 +63,55 @@ function DibujoDelEncuentro({ modo, medidaOtra, espejo }) {
         {soldadura !== null && <line className="encuentro-soldadura" x1={soldadura} y1="25" x2={soldadura} y2="39" />}
         <line className="encuentro-eje" x1={centro} y1="0" x2={centro} y2="64" />
       </g>
+      </g>
+    </svg>
+  );
+}
+
+/** v1.112: textos cortos de cada opción de punta (el largo va en el title). */
+const CORTO_PUNTA = { afuera: 'Pasa hasta afuera (la otra se corta)', eje: 'A la mitad (eje a eje)', cara: 'Se corta contra la otra' };
+
+/** v1.112: una opción que se elige tocando su dibujo. */
+function TarjetaUnion({ activa, onElegir, dibujo, texto, detalle, titulo }) {
+  return (
+    <button type="button" role="radio" aria-checked={activa} className={`tarjeta-union${activa ? ' activa' : ''}`} onClick={(e) => { e.stopPropagation(); onElegir(); }} title={titulo}>
+      {dibujo}
+      <span className="tarjeta-texto">{texto}</span>
+      {detalle && <small>{detalle}</small>}
+      {activa && <span className="tarjeta-marca">✓ así está</span>}
+    </button>
+  );
+}
+
+/**
+ * v1.112: un cruce en el medio, visto de frente: esta acostada (celeste) y la otra parada (gris).
+ *   entera   esta sigue y la otra queda en dos, soldada arriba y abajo
+ *   corta    esta queda en dos, soldada a los costados de la otra
+ *   encima / debajo / arriba / mitad  sin cortar (una pasa por delante o por detrás)
+ */
+function DibujoDelCruce({ modo, medidaOtra, vertical = false }) {
+  const ancho = Math.min(30, Math.max(12, medidaOtra * 240));
+  const izq = 60 - ancho / 2;
+  const der = 60 + ancho / 2;
+  const otra = modo === 'entera'
+    ? <><rect className="encuentro-otra" x={izq} y="2" width={ancho} height="22" /><rect className="encuentro-otra" x={izq} y="40" width={ancho} height="22" /></>
+    : <rect className={`encuentro-otra${modo === 'arriba' ? ' atras' : ''}`} x={izq} y="2" width={ancho} height="60" />;
+  const esta = modo === 'corta'
+    ? <><rect className="encuentro-esta" x="4" y="25" width={izq - 5} height="14" /><rect className="encuentro-esta" x={der + 1} y="25" width={115 - der} height="14" /></>
+    : <rect className={`encuentro-esta${modo === 'debajo' ? ' atras' : modo === 'encima' || modo === 'mitad' ? ' encimada' : ''}`} x="4" y="25" width="112" height="14" />;
+  return (
+    <svg className={`dibujo-encuentro${vertical ? ' parado' : ''}`} viewBox={vertical ? VISTA_PARADA : '0 0 120 64'} role="img" aria-hidden="true">
+      <g transform={vertical ? GIRO : undefined}>
+      {modo === 'debajo' ? <>{esta}{otra}</> : <>{otra}{esta}</>}
+      {modo === 'entera' && <><line className="encuentro-soldadura" x1={izq} y1="24" x2={der} y2="24" /><line className="encuentro-soldadura" x1={izq} y1="40" x2={der} y2="40" /></>}
+      {modo === 'corta' && <><line className="encuentro-soldadura" x1={izq - 1} y1="25" x2={izq - 1} y2="39" /><line className="encuentro-soldadura" x1={der + 1} y1="25" x2={der + 1} y2="39" /></>}
+      </g>
     </svg>
   );
 }
 
 /** Una punta: con qué choca, el dibujo y las tres opciones. */
-function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false }) {
+function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, marcadaEntera = false }) {
   if (!info) {
     return (
       <div className="punta-pieza">
@@ -80,46 +130,78 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false }) {
         ))} <small>· {Math.round(info.medidaOtra * 1000)} mm de ancho</small></span>
         {info.distintas && <small className="aviso">En esta esquina no termina igual contra las dos: elegí una opción para dejarlas iguales.</small>}
       </div>
-      {noSeTocan ? (
-        <p className="nota">Va por {info.modo === 'debajo' ? 'debajo' : 'encima'} de la otra pieza: no se tocan. Elegí una opción para unirlas.</p>
-      ) : <DibujoDelEncuentro modo={info.modo} medidaOtra={info.medidaOtra} espejo={punta === 'desde'} />}
-      <div className="opciones-punta" role="radiogroup" aria-label={`Cómo termina la punta ${nombre}`}>
-        {OPCIONES_PUNTA.map(([modo, texto]) => {
-          const activa = info.modo === modo;
-          return (
-            <label key={modo} className={`opcion-punta${activa ? ' activa' : ''}`}>
-              <input type="radio" name={`punta-${punta}`} checked={activa} onChange={() => onElegir(modo)} />
-              <span>{texto}{modo === 'afuera' ? ' (la otra se corta)' : modo === 'eje' ? ' (eje a eje)' : ''}</span>
-              <small>{centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))}</small>
-            </label>
-          );
-        })}
+      {noSeTocan && <p className="nota">Va por {info.modo === 'debajo' ? 'debajo' : 'encima'} de la otra pieza: no se tocan. Elegí un dibujo para unirlas.</p>}
+      {/* v1.112 (Leandro: "no es tan intuitivo, mejorala"): se elige tocando el DIBUJO que se parece a la obra. */}
+      <div className="tarjetas-union" role="radiogroup" aria-label={`Cómo termina la punta ${nombre}`}>
+        {OPCIONES_PUNTA.map(([modo, texto]) => (
+          <TarjetaUnion key={modo} activa={info.modo === modo} onElegir={() => onElegir(modo)}
+            dibujo={<DibujoDelEncuentro modo={modo} medidaOtra={info.medidaOtra} vertical={vertical} espejo={vertical ? punta === 'hasta' : punta === 'desde'} />}
+            texto={CORTO_PUNTA[modo]} detalle={centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))} titulo={texto} />
+        ))}
       </div>
       <small className="origen-punta">
         {info.aMano
           ? <>Elegido para esta pieza · <button type="button" className="btn-link" onClick={onVolver}>{agregada ? 'volver a como estaba' : 'volver a la regla general'}</button></>
-          : agregada ? 'Como se agregó (hasta la mitad de la otra).' : 'Así lo dice la regla general (Estructura → Uniones).'}
+          : agregada ? 'Como se agregó (hasta la mitad de la otra).'
+            : marcadaEntera ? 'Porque está marcada "entera en todos sus cruces" (Más opciones).' : 'Así lo dice la regla general (Estructura → Uniones).'}
       </small>
     </div>
   );
 }
 
-/** Un cruce del medio: con qué cruza y una sola lista. */
-const OPCIONES_DEL_MEDIO = [
-  ['', 'Como la regla general'],
-  ['corta:esta', 'Esta pasa entera (la otra se corta)'],
-  ['corta:otra', 'Esta se corta (queda en dos pedazos)'],
+/** Lo que pasó en un cruce (crucesDePiezas) → el dibujo. */
+const DIBUJO_DE_RESULTADO = { 'se corta': 'corta', entera: 'entera', mitad: 'mitad', debajo: 'debajo', arriba: 'arriba', encimada: 'encima' };
+// Lo menos común (eje a eje, una por debajo de la otra) en una lista aparte.
+const OTRAS_DEL_MEDIO = [
   ['eje', 'Las dos a la mitad (eje a eje)'],
-  ['debajo:esta:esta', 'Esta va por debajo (no se tocan)'],
-  ['debajo:otra:otra', 'La otra va por debajo (no se tocan)'],
+  ['debajo:esta:esta', 'Esta va por detrás (no se tocan)'],
+  ['debajo:otra:otra', 'La otra va por detrás (no se tocan)'],
 ];
-// v1.111: con una pieza agregada a mano, solo estas (la agregada no entra en las reglas de uniones).
-const OPCIONES_CON_AGREGADA = [
-  ['', 'Se cruzan sin cortar (como estaba)'],
-  ['corta:otra', 'Esta se corta contra la otra y se suelda (queda en dos)'],
-  ['corta:esta', 'Esta pasa entera (la otra se corta contra ella)'],
-];
-const QUE_PASA = { encimada: 'se cruzan sin cortar', 'se corta': 'esta se corta', entera: 'esta pasa entera', mitad: 'a la mitad', debajo: 'esta va por debajo', arriba: 'esta va por encima' };
+
+/**
+ * v1.112: un cruce del medio con dos (o tres, con una agregada) dibujos para tocar:
+ * "esta pasa entera" o "esta se corta y se suelda" (y "sin cortar", si es con una agregada).
+ */
+function CruceDelMedio({ c, otra, base, elegido, activo, onActivar, onCambiar, medidaOtra, vertical = false, marcadaEntera = false }) {
+  const opcion = aOpcion(elegido, base);
+  const actual = DIBUJO_DE_RESULTADO[c.resultado] ?? 'encima';
+  const elegir = (valor) => onCambiar({ [c.clave]: deOpcion(valor, base, c.otra) });
+  const tarjetas = [
+    ['corta:esta', 'entera', 'Esta pasa entera', 'la otra se corta y se suelda a ella'],
+    ['corta:otra', 'corta', 'Esta se corta', 'queda en dos, soldada a la otra'],
+    ...(c.conAgregada ? [['', 'encima', 'Sin cortar', 'se cruzan, como estaba']] : []),
+  ];
+  const nombreOtra = otra ? nombreDe(otra) : c.otra;
+  return (
+    <li className={`cruce-medio${activo ? ' activo' : ''}`} onClick={() => onActivar?.(c.clave)}>
+      <div className="punta-cabecera">
+        <strong>A {metros(c.en)} m: cruza con la {nombreOtra}</strong>
+        <small>({c.otra})</small>
+      </div>
+      <div className="tarjetas-union dos" role="radiogroup" aria-label={`Qué pasa a ${metros(c.en)} m con la ${nombreOtra}`}>
+        {tarjetas.map(([valor, dibujo, texto, detalle]) => (
+          <TarjetaUnion key={dibujo} activa={actual === dibujo} onElegir={() => elegir(valor)}
+            dibujo={<DibujoDelCruce modo={dibujo} medidaOtra={medidaOtra} vertical={vertical} />} texto={texto} detalle={detalle} titulo={`${texto}: ${detalle}`} />
+        ))}
+      </div>
+      {!c.conAgregada && (
+        <label className="otras-opciones-cruce" onClick={(e) => e.stopPropagation()}>Otra forma:{' '}
+          <select value={OTRAS_DEL_MEDIO.some(([v]) => v === opcion) ? opcion : ''} onChange={(e) => elegir(e.target.value)}>
+            <option value="">—</option>
+            {OTRAS_DEL_MEDIO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </label>
+      )}
+      <small className="origen-punta">
+        {elegido?.forma
+          ? <>Elegido para este cruce · <button type="button" className="btn-link" onClick={(e) => { e.stopPropagation(); elegir(''); }}>
+              {c.conAgregada ? 'volver a sin cortar' : 'volver a la regla general'}</button></>
+          : c.conAgregada ? 'Sin elegir: se cruzan sin cortar.'
+            : marcadaEntera ? 'Porque está marcada "entera en todos sus cruces" (Más opciones).' : 'Así lo dice la regla general (Estructura → Uniones).'}
+      </small>
+    </li>
+  );
+}
 
 /**
  * @param pieza       la pieza tocada (o un tramo)
@@ -131,7 +213,7 @@ const QUE_PASA = { encimada: 'se cruzan sin cortar', 'se corta': 'esta se corta'
  * @param onPuntas    (id, punta, modo) (solo agregadas)
  * @param detalle     lo avanzado (la lista vieja de cruces), para meter en "Más opciones"
  */
-export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, catalogo, nombres, largoBase, onCruces, onPuntas, detalle = null }) {
+export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, catalogo, nombres, largoBase, onCruces, onPuntas, detalle = null, cruceActivo = null, onActivar }) {
   const cruces = estructura.crucesDePiezas ?? {};
   const puntas = comoTerminaCadaPunta(pieza, { cruces, piezas }, params, catalogo);
   const base = idBase(pieza.id);
@@ -139,6 +221,8 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
   const porId = new Map(piezas.map((p) => [idBase(p.id), p]));
   const largoEje = pieza.largoEje ?? pieza.largo;
   const pedazos = piezas.filter((p) => idBase(p.id) === base); // v1.111: si quedó en tramos, cuáles
+  const parada = orientacion(pieza) === 'vertical'; // v1.112: los dibujos de una columna, parados
+  const marcadaEntera = (params.piezasEnteras ?? []).includes(base);
 
   const elegir = (punta) => (modo) => {
     const info = puntas[punta];
@@ -158,25 +242,31 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
         {pedazos.length > 1 && <> en {pedazos.length} pedazos <small>({pedazos.map((p) => metros(p.largo)).join(' + ')})</small></>}
         {Math.abs((largoBase || pieza.largo) - largoEje) > 0.0005 && <small> (de eje a eje {metros(largoEje)} m)</small>}
       </p>
-      <Punta agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
-      <Punta agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
+      <Punta marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
+      <Punta marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
 
       {medio.length > 0 && (
-        <details className="cruces-medio" open={Boolean(pieza.agregada) || undefined}>
-          <summary>{pieza.agregada ? 'La atraviesa' : 'En el medio cruza con'} {medio.length} pieza{medio.length > 1 ? 's' : ''}</summary>
+        <details className="cruces-medio" open={Boolean(pieza.agregada) || medio.length <= 4 || undefined}>
+          <summary>{pieza.agregada ? 'La atraviesa' : 'En el medio cruza con'} {medio.length} pieza{medio.length > 1 ? 's' : ''}
+            {' '}<small>({medio.filter((c) => c.resultado === 'entera').length} pasa entera · {medio.filter((c) => c.resultado === 'se corta').length} se corta)</small></summary>
+          {/* v1.112: lo mismo en todos los cruces del medio, de un toque. */}
+          {medio.length > 1 && (
+            <div className="todos-los-cruces">
+              <button type="button" className="btn-mini" onClick={() => onCruces?.('cruce', null, Object.fromEntries(medio.map((c) => [c.clave, deOpcion('corta:esta', base, c.otra)])))}>
+                Que pase entera en todos</button>
+              <button type="button" className="btn-mini" onClick={() => onCruces?.('cruce', null, Object.fromEntries(medio.map((c) => [c.clave, deOpcion('corta:otra', base, c.otra)])))}>
+                Que se corte en todos</button>
+              <button type="button" className="btn-mini" onClick={() => onCruces?.('cruce', null, Object.fromEntries(medio.map((c) => [c.clave, {}])))}>
+                Todos como la regla</button>
+            </div>
+          )}
           <ul>
             {medio.map((c) => {
               const otra = porId.get(c.otra);
-              const opcion = aOpcion(params.crucesElegidos?.[c.clave], base);
-              const opciones = c.conAgregada ? OPCIONES_CON_AGREGADA : OPCIONES_DEL_MEDIO;
               return (
-                <li key={c.clave}>
-                  <span>a {metros(c.en)} m, {otra ? nombreDe(otra) : c.otra}: <strong>{QUE_PASA[c.resultado] ?? c.resultado}</strong></span>
-                  <select aria-label={`Qué pasa a ${metros(c.en)} m`} value={opciones.some(([v]) => v === opcion) ? opcion : ''}
-                    onChange={(e) => onCruces?.('cruce', null, { [c.clave]: deOpcion(e.target.value, base, c.otra) })}>
-                    {opciones.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                  </select>
-                </li>
+                <CruceDelMedio key={c.clave} marcadaEntera={marcadaEntera} vertical={parada} c={c} otra={otra} base={base} elegido={params.crucesElegidos?.[c.clave]}
+                  activo={c.clave === cruceActivo} onActivar={onActivar} medidaOtra={otra ? medidaVista(otra, catalogo) : 0.08}
+                  onCambiar={(cambios) => onCruces?.('cruce', null, cambios)} />
               );
             })}
           </ul>
@@ -188,7 +278,7 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
           <summary>Más opciones (soldadura, entera en todo, cada cruce)</summary>
           <label className="casilla-opcional" title="En todos sus cruces pasa de largo y las otras se cortan contra ella">
             <input type="checkbox" checked={(params.piezasEnteras ?? []).includes(base)} onChange={(e) => onCruces('entera', base, e.target.checked)} />
-            Que pase entera en todos sus cruces
+            Que pase entera en todos sus cruces <small>(borra lo elegido cruce por cruce)</small>
           </label>
           <label className="union-pieza">Donde se corta, se une
             <select value={params.unionesPieza?.[base] ?? 'soldada'} onChange={(e) => onCruces('union', base, e.target.value)}>

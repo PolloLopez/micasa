@@ -1010,7 +1010,13 @@ export default function App() {
     if (que === 'cruce') return cambiar('crucesElegidos')(cambiarCrucesElegidos(params.crucesElegidos ?? {}, valor));
     if (que === 'entera') {
       const lista = params.piezasEnteras ?? [];
-      return cambiar('piezasEnteras')(valor ? [...new Set([...lista, id])] : lista.filter((x) => x !== id));
+      const enteras = valor ? [...new Set([...lista, id])] : lista.filter((x) => x !== id);
+      // v1.112 (Leandro: "si pongo que es entera en sus cruces me conserva las uniones"): lo elegido cruce por cruce
+      // mandaba sobre "Entera". Al marcarla, se borra lo elegido en sus cruces (se conserva el tipo de soldadura).
+      const deEsta = Object.keys(params.crucesElegidos ?? {}).filter((clave) => clave.split('|').includes(id));
+      if (!valor || deEsta.length === 0) return cambiar('piezasEnteras')(enteras);
+      const cruces = cambiarCrucesElegidos(params.crucesElegidos, Object.fromEntries(deEsta.map((clave) => [clave, {}])));
+      return cambiarVarios([['piezasEnteras', enteras], ['crucesElegidos', cruces]]);
     }
     if (que === 'union') {
       const { [id]: _antes, ...resto } = params.unionesPieza ?? {}; // eslint-disable-line no-unused-vars

@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.112.0] - 2026-12-03
+### Agregado
+- **Medidas para la obra** (Leandro: "las medidas de los horizontales no me dice antepecho, o medida del perfil anterior").
+  Al tocar una pieza horizontal: la altura desde el piso (en un alféizar, el **antepecho**: su cara de arriba) y la pieza
+  de **arriba** y la de **abajo**; en una vertical, la de **cada costado** en la misma pared. De cada una, la medida
+  **libre** (cara a cara, la que se mide con el metro) y entre ejes. Tocar el nombre elige esa pieza (para recorrer la
+  pared). `motor/vecinosDePieza.js`, `MedidasDeLaPieza.jsx`.
+- **Empalme en cualquier pieza** (Leandro: "debo poder ingresar qué medida es hasta la unión de los empalmes"). Antes solo
+  en las piezas más largas que la barra. Ahora "⛓ Tiene un empalme" → "Desde la punta … hasta la unión" y muestra los dos
+  tramos; la hoja de corte los corta así aunque la pieza entre en una barra (armada con retazos). `EmpalmeDePieza.jsx`.
+### Cambiado
+- **Uniones: se elige tocando el dibujo** (Leandro: "la forma de seleccionar cómo está unido o entera en los cruces no es
+  tan intuitiva, mejorala"). Cada punta y cada cruce del medio muestra tarjetas con el dibujo de cada forma (la elegida
+  con "✓ así está"): en las puntas, pasa hasta afuera / a la mitad / se corta contra la otra (con los cm); en el medio,
+  **esta pasa entera** / **esta se corta** (y "sin cortar" con una agregada); lo raro en "Otra forma". Las columnas y
+  montantes se dibujan parados. Botones "Que pase entera en todos", "Que se corte en todos", "Todos como la regla".
+### Arreglado
+- **"Entera en sus cruces" no hacía nada si había cruces elegidos uno por uno** (Leandro: "si pongo que es entera en sus
+  cruces me conserva las uniones"): lo elegido en cada cruce mandaba. Ahora, al marcarla, se borra lo elegido en sus
+  cruces (queda el tipo de soldadura) y el panel dice que está así por esa marca.
+
 ## [1.111.0] - 2026-12-03
 ### Arreglado
 - **Las piezas agregadas a mano ahora ven lo que las atraviesa** (Leandro, con foto: "me dice que no cruza y realmente

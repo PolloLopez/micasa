@@ -1278,3 +1278,28 @@ option { background: var(--tarjeta); color: var(--texto); }
 .cruces-medio ul { list-style: none; padding: 0; margin: 4px 0; }
 .cruces-medio li { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-bottom: 1px solid var(--borde, #334155); }
 .punta-cabecera .aviso { color: #f59e0b; }
+
+/* v1.112: elegir uniones tocando el dibujo; medidas a la pieza de al lado; empalme en cualquier pieza */
+.tarjetas-union { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0; }
+.tarjetas-union.dos { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.tarjeta-union { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; min-height: 44px;
+  border: 2px solid var(--borde, #334155); border-radius: 8px; background: transparent; color: inherit; cursor: pointer;
+  font: inherit; font-size: 0.78rem; text-align: center; line-height: 1.2; }
+.tarjeta-union:hover { border-color: #38bdf8; }
+.tarjeta-union.activa { border-color: #0ea5e9; background: rgba(14, 165, 233, 0.15); }
+.tarjeta-union .dibujo-encuentro { max-width: 100%; margin: 0; }
+.tarjeta-union small { opacity: 0.85; }
+.tarjeta-marca { color: #0ea5e9; font-weight: 700; font-size: 0.72rem; }
+.encuentro-esta.atras, .encuentro-otra.atras { fill-opacity: 0.35; stroke-dasharray: 3 2; }
+.cruce-medio { border: 1px solid var(--borde, #334155); border-radius: 8px; padding: 6px 8px; margin: 6px 0; list-style: none; }
+.cruce-medio.activo { border-color: #f59e0b; }
+.todos-los-cruces { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.otras-opciones-cruce { font-size: 0.78rem; display: block; margin-top: 2px; }
+.medidas-pieza { flex-basis: 100%; font-size: 0.85rem; min-width: 0; }
+.medidas-pieza .vecinas { list-style: none; padding: 0; margin: 2px 0; }
+.medidas-pieza .vecinas li { padding: 2px 0; }
+.vecina-etiqueta { font-weight: 600; }
+.vecina-medidas { display: block; padding-left: 0.6rem; }
+.empalme-pieza { flex-basis: 100%; font-size: 0.85rem; margin: 6px 0; }
+.tramos-empalme { margin: 2px 0; }
+.dibujo-encuentro.parado { max-height: 96px; width: auto; }

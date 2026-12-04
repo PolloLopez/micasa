@@ -228,7 +228,8 @@ function itemPerfil(producto, piezasObra, excedente, corte = {}, todas = []) {
   const piezasCorte = piezasObra.map((p) => ({
     largo: p.largo, id: p.id ?? null,
     apoyos: corte.sobreApoyo !== false && p.largo > largoReal && p.desde && p.hasta ? apoyosDePieza(p, todas) : null,
-    ...(p.empalmeFijo?.length && p.largo > largoReal ? { empalmeFijo: p.empalmeFijo } : {}), // v1.86: dónde lo empalma Leandro
+    // v1.86: dónde lo empalma Leandro; v1.112: también en piezas más cortas que la barra (empalmadas con retazos).
+    ...(p.empalmeFijo?.length ? { empalmeFijo: p.empalmeFijo } : {}),
   }));
   const piezas = piezasCorte.map((p) => p.largo);
   const cortes = optimizarCortes(piezasCorte, largoReal, corte);

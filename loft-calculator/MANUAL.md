@@ -45,6 +45,15 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Medidas para la obra** (v1.112): tocá una pieza. Si es horizontal, ves su altura desde el piso (en un alféizar, el
+antepecho) y a qué distancia están la de arriba y la de abajo; si es vertical, la de cada costado. "Libre" es cara a cara,
+lo que medís con el metro.
+
+**Uniones tocando el dibujo** (v1.112): en cada punta y en cada cruce tocá el dibujo que se parece a tu obra (pasa entera,
+se corta y se suelda, a la mitad). La elegida dice "✓ así está".
+
+**Empalmes** (v1.112): en cualquier pieza, "⛓ Tiene un empalme" y cargás la medida desde una punta hasta la unión.
+
 **Lo que atraviesa una pieza agregada** (v1.111): tocá la pieza que agregaste. En "La atraviesa…" ves cada perfil que la
 cruza y elegís si se cruzan sin cortar, si tu pieza se corta contra ese perfil y se suelda (queda en dos pedazos) o si tu
 pieza pasa entera y se corta el otro. Arriba dice el largo total y en cuántos pedazos quedó.

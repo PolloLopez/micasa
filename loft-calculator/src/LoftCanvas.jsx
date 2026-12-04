@@ -58,6 +58,8 @@ import { posicionDelSol, salidaYPuesta, diaDelAnio, direccionDelSol, aberturasCo
 import PanelSol from './componentes/PanelSol.jsx';
 import CrucesDePieza from './componentes/CrucesDePieza.jsx'; // v1.88
 import ComoTerminaLaPieza from './componentes/ComoTerminaLaPieza.jsx'; // v1.110
+import MedidasDeLaPieza from './componentes/MedidasDeLaPieza.jsx'; // v1.112
+import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -2919,13 +2921,15 @@ export default function LoftCanvas({
               )}
             </div>
           )}
+          {/* v1.112 (Leandro: "no me dice antepecho, o medida del perfil anterior"): las medidas a la pieza de al lado. */}
+          <MedidasDeLaPieza pieza={piezaSeleccionada} piezas={listarPiezas(estructura)} catalogo={catalogo} elevacion={params.elevacion ?? 0}
+            onElegir={(id) => setSeleccionada(id)} />
           {/* v1.86: cruces y empalmes de esta pieza. */}
           {onCruces && (() => {
             const base = piezaSeleccionada.id.split('~')[0];
             const empalme = empalmes?.get(piezaSeleccionada.id);
             const elegido = params.empalmesPieza?.[piezaSeleccionada.id];
             const punta = nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes }).inicio;
-            const m = (n) => n.toFixed(2).replace('.', ',');
             return (
               <div className="cruces-pieza">
                 {/* v1.110 (Leandro: "no es tan intuitivo los cortes y uniones… muchos símbolos"): por punta, en palabras,
@@ -2933,7 +2937,7 @@ export default function LoftCanvas({
                 <ComoTerminaLaPieza pieza={piezaSeleccionada} estructura={estructura} piezas={listarPiezas(estructura)} params={params}
                   catalogo={catalogo} nombres={nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes })}
                   largoBase={[...piezasPorId.values()].filter((p) => p.id.split('~')[0] === base).reduce((a, p) => a + p.largo, 0)}
-                  onCruces={onCruces} onPuntas={onPuntas}
+                  onCruces={onCruces} onPuntas={onPuntas} cruceActivo={cruceActivo} onActivar={setCruceActivo}
                   detalle={(
                     <details className="detalle-cruces">
                       <summary>Cada cruce, con todas sus opciones</summary>
@@ -2942,22 +2946,9 @@ export default function LoftCanvas({
                         activo={cruceActivo} onActivar={setCruceActivo} punta={punta} onCambiar={(cambios) => onCruces('cruce', null, cambios)} />
                     </details>
                   )} />
-                {empalme && (
-                  <div className="empalme-pieza">
-                    <small>⛓ Empalmada {empalme.elegido ? '(elegido a mano)' : '(la app eligió)'}: tramos de {empalme.tramos.map(m).join(' + ')} m
-                      {empalme.sobreApoyo ? ' · la unión cae sobre un apoyo' : ' · ⚠ la unión no cae sobre un apoyo'}</small>
-                    {empalme.noEntra && <small className="error"> · el empalme elegido deja un tramo más largo que la barra: va el automático</small>}
-                    <CampoNumero key={`emp-${piezaSeleccionada.id}`} etiqueta={`Empalme a (desde la punta ${punta})`} unidad={unidad}
-                      valor={elegido?.en?.[0] ?? empalme.tramos[0]}
-                      onCambio={(v) => (v <= 0.05 || v >= piezaSeleccionada.largo - 0.05 ? 'Tiene que caer dentro de la pieza'
-                        : onCruces('empalme', piezaSeleccionada.id, { en: [v], ...(elegido?.hecho ? { hecho: true } : {}) }))} />
-                    {elegido && (<>
-                      <label className="casilla-opcional"><input type="checkbox" checked={Boolean(elegido.hecho)}
-                        onChange={(e) => onCruces('empalme', piezaSeleccionada.id, { en: elegido.en, ...(e.target.checked ? { hecho: true } : {}) })} /> Ya está hecho así</label>
-                      <button type="button" className="btn-mini" onClick={() => onCruces('empalme', piezaSeleccionada.id, null)}>↶ automático</button>
-                    </>)}
-                  </div>
-                )}
+                {/* v1.112 (Leandro: "debo poder ingresar qué medida es hasta la unión de los empalmes"): en cualquier pieza. */}
+                <EmpalmeDePieza pieza={piezaSeleccionada} empalme={empalme} elegido={elegido} punta={punta} unidad={unidad}
+                  onCambiar={(v) => onCruces('empalme', piezaSeleccionada.id, v)} />
               </div>
             );
           })()}
