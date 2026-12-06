@@ -193,7 +193,7 @@ export default function PanelPartesObra({ params, partes, cambiar, cambiarVarios
                 {p.terminada ? 'Terminada ✓' : aFuturo ? '⏳ A futuro' : 'Falta'}</span>
               <strong>{p.nombre}</strong>
               {/* Los montos de los materiales están en el Presupuesto (con el proveedor que conviene); acá, los de los extras. */}
-              <small>{p.renglones.length + (p.obraCivil ? 1 : 0)} materiales{p.extras.length ? ` + ${p.extras.length} extra${p.extras.length > 1 ? 's' : ''} (${pesos(totalExtras)})` : ''}</small>
+              <small>{p.renglones.length + (p.materialesObraCivil?.length ?? 0)} materiales{(p.materialesObraCivil ?? []).reduce((a, r) => a + r.subtotal, 0) > 0 ? ` (obra civil ${pesos(p.materialesObraCivil.reduce((a, r) => a + r.subtotal, 0))})` : ''}{p.extras.length ? ` + ${p.extras.length} extra${p.extras.length > 1 ? 's' : ''} (${pesos(totalExtras)})` : ''}</small>
             </>}>
             <label className="casilla-opcional">
               <input type="checkbox" checked={p.terminada} onChange={(e) => alternar(p.clave, e.target.checked)} />
@@ -210,7 +210,11 @@ export default function PanelPartesObra({ params, partes, cambiar, cambiarVarios
               <ul className="materiales-parte">
                 {p.renglones.filter((r) => !materiales.some((m) => m.id === r.id && m.parte === p.clave)) // los agregados van abajo, editables
                   .map((r) => <li key={r.id}>{cantidad(r.cantidad)} {r.unidad} · {r.nombre}</li>)}
-                {p.obraCivil && <li>{p.obraCivil.nombre}: {p.obraCivil.detalle} (cemento, arena, piedra y hierro de obra civil)</li>}
+                {/* v1.125: la obra civil de ESTA parte (cada etapa con lo suyo: se compra y se paga por separado). */}
+                {p.obraCivil && <li className="detalle">{p.obraCivil.nombre}: {p.obraCivil.detalle}</li>}
+                {(p.materialesObraCivil ?? []).map((r) => (
+                  <li key={`oc-${r.id}`}>{cantidad(r.cantidad)} {r.unidad} · {r.nombre}{r.subtotal > 0 ? <small> · {pesos(r.subtotal)}</small> : null}</li>
+                ))}
               </ul>
             )}
             {onAgregarMaterial && (

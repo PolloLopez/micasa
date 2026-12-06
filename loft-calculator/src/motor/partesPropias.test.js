@@ -45,3 +45,20 @@ describe('una pieza cortada en 3 partes (v1.123)', () => {
     expect(normalizarEmpalmes({ 'solera:A': { en: [0.97, 1.94] } })['solera:A'].en).toEqual([0.97, 1.94]);
   });
 });
+
+describe('v1.125: cada etapa de obra civil con lo suyo', () => {
+  it('pilotines y zapatas son una sola parte; cada parte de obra civil trae su cemento, arena, hierro…', async () => {
+    const { generarEstructura } = await import('./estructura.js');
+    const { calcularPresupuesto, CATALOGO_INICIAL } = await import('./presupuesto.js');
+    const { PARAMS_INICIALES: P0, ABERTURAS_INICIALES } = await import('./parametrosIniciales.js');
+    const { completarObraCivil } = await import('./obraCivil.js');
+    const P = { ...P0, zapata: { activa: true, lado: 0.5, alto: 0.1, profundidad: 0.5 }, obraCivil: { ...completarObraCivil(P0.obraCivil), hormigonEnObra: true } };
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const { items } = calcularPresupuesto(e, CATALOGO_INICIAL);
+    const partes = partesDeLaObra(items, e, {}, P.obraCivil);
+    expect(partes.some((p) => p.clave === 'oc:zapatas')).toBe(false);
+    const pil = partes.find((p) => p.clave === 'pilotines');
+    expect(pil.obraCivil.nombre).toMatch(/zapatas/i);
+    expect(pil.materialesObraCivil.find((r) => r.id === 'cemento').cantidad).toBeGreaterThan(0);
+  });
+});

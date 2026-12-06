@@ -65,6 +65,8 @@ import { rigidezDeLaObra, PANELES_POR_METRO_INICIAL } from './motor/rigidez.js';
 import { sugerenciasDeFirmeza } from './motor/sugerenciasFirmeza.js';
 import { medidasJabalcon } from './motor/jabalcones.js';
 import JabalconesDePared from './componentes/JabalconesDePared.jsx';
+import PanelCargasPiso from './componentes/PanelCargasPiso.jsx'; // v1.125
+import { cargasDelPiso } from './motor/cargasDelPiso.js'; // v1.125
 import PanelRigidez from './componentes/PanelRigidez.jsx';
 import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
@@ -306,6 +308,9 @@ export default function App() {
   const esGrada = params.tipoProyecto === 'grada'; // proyecto de grada: otra pantalla de datos
   const esMontaje = params.tipoProyecto === 'montaje'; // montaje industrial: mesas, tanques...
   const esConstruccion = !esGrada && !esMontaje;
+  // v1.125: lo pesado sobre los pisos (heladera, copero, lavarropas, cama) y qué refuerzo necesita.
+  const cargasPiso = useMemo(() => (esConstruccion ? cargasDelPiso(params, estructura, resolverCatalogo(catalogo)) : null),
+    [esConstruccion, params, estructura, catalogo]);
   // v1.25: con qué proveedor y forma de pago se calcula ('' o uno que ya no existe = el primero).
   const proveedores = useMemo(() => proveedoresDe(catalogo), [catalogo]);
   const proveedorElegido = params.proveedorElegido === MAS_BARATO || proveedores.some((p) => p.id === params.proveedorElegido)
@@ -388,8 +393,8 @@ export default function App() {
   const itemsConInstalaciones = useMemo(() => [...itemsEstructura, ...itemsExtras, ...instalaciones.map((s) => ({
     id: `inst:${s.sistema}`, categoria: 'instalacion', nombre: s.sistema === 'equipos' ? 'Equipos (aires, salamandra, solar)' : `Instalación ${s.nombre.toLowerCase()}`,
     unidad: 'global', cantidad: 1, subtotal: s.total }))], [itemsEstructura, itemsExtras, instalaciones]);
-  const partesObra = useMemo(() => partesDeLaObra(itemsConInstalaciones, estructura, params.seguimiento ?? {}),
-    [itemsConInstalaciones, estructura, params.seguimiento]);
+  const partesObra = useMemo(() => partesDeLaObra(itemsConInstalaciones, estructura, params.seguimiento ?? {}, params.obraCivil),
+    [itemsConInstalaciones, estructura, params.seguimiento, params.obraCivil]);
   const terminado = useMemo(() => {
     const d = descuentoPorTerminadas(itemsConInstalaciones, estructura, params.seguimiento ?? {}, params.obraCivil);
     // Una instalación terminada: todos sus materiales (cada caño y caja) ya no faltan.
@@ -1809,6 +1814,9 @@ export default function App() {
               La estructura de cada piso cruza la luz más corta. Las transversales unen la estructura para que
               no arquee; su separación la define el herrero según el panel.
             </NotaPlegable>
+                      {/* v1.125 (Leandro: "los refuerzos donde va a haber más peso: heladera, copero, lavarropas; segundo piso, cama"). */}
+            <PanelCargasPiso cargas={cargasPiso} onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre });
+              if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }} />
           </Tarjeta>
           </PanelSub>
 

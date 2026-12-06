@@ -18,6 +18,7 @@ import { nombreDePared } from '../motor/geometria.js';
 import SelectorColor from './SelectorColor.jsx';
 import { TIPOS_MUEBLE, GRUPOS_MUEBLE, MATERIALES_MUEBLE, muebleNuevo, colorDelMueble, distanciasDelMueble, libreArribaDelMueble, cajonesQueChocan, PUERTAS_MUEBLE, margenDePuerta, puertaQueChoca, puertaChocaCon, cajonesChocanCon, choquesDelMueble, avisoDeChoques, alturaDeApoyo, seApoya } from '../motor/interiores.js';
 import NotaPlegable from './NotaPlegable.jsx';
+import { PESOS_MUEBLE } from '../motor/cargasDelPiso.js';
 
 const f2 = (n) => n.toFixed(2).replace('.', ',');
 const GIROS = [[0, 'Sin girar'], [90, '90°'], [180, '180° (de espaldas)'], [270, '270°']];
@@ -89,6 +90,9 @@ function Mueble({ m, i, params, unidad, cambiar, onQuitar, abiertaAlInicio }) {
         {apoyado
           ? <NotaPlegable>Apoyado a <strong>{f2(m.elevacion ?? 0)} m</strong> (sobre lo que tiene abajo)</NotaPlegable>
           : medida('elevacion', 'Altura desde el piso')}
+        {/* v1.125 (Leandro: "los refuerzos donde va a haber más peso"): cuánto pesa cargado (para Estructura → Pisos). */}
+        <CampoNumero etiqueta={`Peso cargado (kg)${!(m.peso > 0) && PESOS_MUEBLE[m.tipo] ? ` · de fábrica ${PESOS_MUEBLE[m.tipo]}` : ''}`}
+          valor={m.peso > 0 ? m.peso : PESOS_MUEBLE[m.tipo] ?? 0} decimales={0} onCambio={cambiar(`${ruta}.peso`)} />
         <CampoSelect etiqueta="Giro" valor={String(m.giro)} opciones={GIROS.map(([g, t]) => [String(g), t])}
           onCambio={(v) => cambiarLugar('giro')(Number(v))} />
         {params.anchoEntrepiso > 0 && (

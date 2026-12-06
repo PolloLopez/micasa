@@ -21,7 +21,7 @@ import { INSUMO } from './constantes.js';
 
 /** Las partes fijas y los renglones del presupuesto de cada una (por id; los "por pared" van por su base). */
 export const PARTES_FIJAS = [
-  { clave: 'pilotines', nombre: 'Pilotines y zapatas', items: ['pilotin', 'hormigonZapata', 'excavacion'], obraCivil: ['pilotines'] },
+  { clave: 'pilotines', nombre: 'Pilotines y zapatas', items: ['pilotin', 'hormigonZapata', 'excavacion'], obraCivil: ['pilotines', 'zapatas'] }, // v1.125: las zapatas, con sus pilotines
   { clave: 'piso', nombre: 'Piso (planta baja)', items: ['bordePiso', 'piso', 'transversalPiso', 'tiranteMadera'] },
   { clave: 'paredes', nombre: 'Estructura de paredes', items: ['columna', 'columnaEsquina', 'montante', 'marcoAbertura', 'marco', 'correa', 'riostra', 'jabalcon', 'diagonal'] },
   { clave: 'entrepiso', nombre: 'Entrepiso', items: ['columnaEntrepiso', 'vigaCierre', 'piso2', 'transversalPiso2', 'bordePiso2', 'tiranteMadera2'] },
@@ -60,7 +60,7 @@ export function parteDeItem(item, estructura) {
  * @param items  los renglones del presupuesto (con las instalaciones como "inst:…")
  * @returns {{ clave, nombre, renglones: { id, nombre, cantidad, unidad, subtotal }[], obraCivil: object|null, extras: object[], terminada }[]}
  */
-export function partesDeLaObra(items, estructura, seguimiento = {}) {
+export function partesDeLaObra(items, estructura, seguimiento = {}, obraCivilParams = undefined) {
   const terminadas = new Set(seguimiento.terminadas ?? []);
   const extras = seguimiento.extras ?? [];
   const partes = PARTES_FIJAS.map((p) => ({ clave: p.clave, nombre: p.nombre, renglones: [], obraCivil: null }));
@@ -68,7 +68,7 @@ export function partesDeLaObra(items, estructura, seguimiento = {}) {
   // Obra civil (v1.79: antes que los renglones, así un material agregado al tapial cae en SU parte): los pilotines van con su parte; tapial, pilar, cámara y pozo son partes propias.
   (estructura?.obraCivil?.partes ?? []).forEach((oc) => {
     const fija = PARTES_FIJAS.find((p) => p.obraCivil?.includes(oc.clave));
-    if (fija) de(fija.clave).obraCivil = oc;
+    if (fija) de(fija.clave).obraCivil = unirObraCivil(de(fija.clave).obraCivil, oc); // v1.125: pilotines + zapatas, una sola parte
     else partes.push({ clave: `oc:${oc.clave}`, nombre: oc.nombre, renglones: [], obraCivil: oc });
   });
   items.filter((i) => i.cantidad > 0 && i.categoria !== 'flete' && !String(i.id).startsWith('extra:')).forEach((i) => { // los extras van aparte
@@ -83,9 +83,21 @@ export function partesDeLaObra(items, estructura, seguimiento = {}) {
   (seguimiento.partesPropias ?? []).forEach((pp) => {
     if (!de(pp.clave)) partes.push({ clave: pp.clave, nombre: pp.nombre, renglones: [], obraCivil: null, propia: true });
   });
+  // v1.125 (Leandro: "el pozo séptico, tapial, pilar de la luz y pilotines los hacemos en distintas etapas y tal vez
+  // distintos contratistas. Separalo"): cada parte de obra civil con SU cemento, arena, piedra, hierro y ladrillos (y lo que
+  // salen, con el precio por unidad del presupuesto), no un renglón común de "obra civil".
+  const precioUnidad = new Map(items.filter((i) => OBRA_CIVIL[i.id] && i.cantidad > 0).map((i) => [i.id, (i.subtotal ?? 0) / i.cantidad]));
   return partes
-    .map((p) => ({ ...p, extras: extras.filter((x) => x.parte === p.clave), terminada: terminadas.has(p.clave) }))
+    .map((p) => ({ ...p, extras: extras.filter((x) => x.parte === p.clave), terminada: terminadas.has(p.clave),
+      materialesObraCivil: renglonesDeObraCivil(p.obraCivil, obraCivilParams).map((r) => ({ ...r, subtotal: (precioUnidad.get(r.id) ?? 0) * r.cantidad })) }))
     .filter((p) => p.propia || p.renglones.length > 0 || p.obraCivil || p.extras.length > 0);
+}
+
+/** v1.125: dos partes de obra civil en una (pilotines + zapatas): suma lo que lleva cada una y junta los detalles. */
+export function unirObraCivil(a, b) {
+  if (!a) return b;
+  return { ...a, ...Object.fromEntries(CAMPOS_OBRA_CIVIL.map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)])),
+    nombre: `${a.nombre} y ${b.nombre.toLowerCase()}`, detalle: `${a.detalle} · ${b.nombre}: ${b.detalle}` };
 }
 
 /** v1.123: una parte nueva tuya ({ clave: 'propia:n', nombre }). */
@@ -194,26 +206,26 @@ const NO_SE_COMPRAN = new Set([INSUMO.EXCAVACION, INSUMO.EXCAVACION_OBRA]);
  * Lo que se compra de la obra civil de una parte (cemento en bolsas, arena, piedra, varillas, ladrillos), como
  * renglones { nombre, cantidad, unidad }. Usa las mismas cuentas que la tarjeta de Obra civil.
  */
-function renglonesDeObraCivil(oc, obraCivilParams) {
+export function renglonesDeObraCivil(oc, obraCivilParams) {
   if (!oc) return [];
   const dosis = completarObraCivil(obraCivilParams);
   const m = oc.materialesFinal ?? materialesDeObraCivil(oc, dosis); // v1.80: con lo que dijo el albañil, si lo cargó
   const varilla = (diametro) => `Hierro ø${diametro} (varillas de ${dosis.largoVarilla} m)`;
   return [
-    ['Cemento', m.bolsas, `bolsas de ${dosis.bolsaKg} kg`],
-    ['Arena', m.arena, 'm³'],
-    ['Piedra', m.piedra, 'm³'],
-    [varilla(8), m.varillas8, 'u'],
-    [varilla(6), m.varillas6, 'u'],
-    [varilla('4,2'), m.varillas42, 'u'],
-    ['Ladrillo hueco 12', m.ladrilloHueco, 'u'],
-    ['Ladrillo hueco 8', m.ladrilloHueco8, 'u'],
-    ['Ladrillo hueco 18', m.ladrilloHueco18, 'u'],
-    ['Bloque de hormigón 19x19x39', m.bloqueHormigon, 'u'],
-    ['Ladrillo común', m.ladrilloComun, 'u'],
-    ['Placa fenólica 18 mm 1,22 x 2,44 m', m.fenolicos, 'u'],
-    ['Tirante de pino 2" x 3"', m.tirantesEncofrado, 'm'],
-  ].filter(([, cantidad]) => cantidad > 0).map(([nombre, cantidad, unidad]) => ({ nombre, cantidad, unidad }));
+    ['cemento', 'Cemento', m.bolsas, `bolsas de ${dosis.bolsaKg} kg`],
+    ['arena', 'Arena', m.arena, 'm³'],
+    ['piedra', 'Piedra', m.piedra, 'm³'],
+    ['hierro8', varilla(8), m.varillas8, 'u'],
+    ['hierro6', varilla(6), m.varillas6, 'u'],
+    ['hierro42', varilla('4,2'), m.varillas42, 'u'],
+    ['ladrilloHueco', 'Ladrillo hueco 12', m.ladrilloHueco, 'u'],
+    ['ladrilloHueco8', 'Ladrillo hueco 8', m.ladrilloHueco8, 'u'],
+    ['ladrilloHueco18', 'Ladrillo hueco 18', m.ladrilloHueco18, 'u'],
+    ['bloqueHormigon', 'Bloque de hormigón 19x19x39', m.bloqueHormigon, 'u'],
+    ['ladrilloComun', 'Ladrillo común', m.ladrilloComun, 'u'],
+    ['fenolico', 'Placa fenólica 18 mm 1,22 x 2,44 m', m.fenolicos, 'u'],
+    ['tiranteEncofrado', 'Tirante de pino 2" x 3"', m.tirantesEncofrado, 'm'],
+  ].filter(([, , cantidad]) => cantidad > 0).map(([id, nombre, cantidad, unidad]) => ({ id, nombre, cantidad, unidad }));
 }
 
 /**

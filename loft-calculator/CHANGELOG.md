@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.125.0] - 2026-12-06
+### Agregado
+- **Peso sobre los pisos y refuerzos** (Leandro: "necesito saber los refuerzos a poner donde va a haber más peso:
+  heladera, copero, lavarropas; segundo piso, cama"). En Estructura → Pisos y entrepiso: cómo queda cada piso vacío con el
+  uso normal de una casa (200 kg/m²) y, para cada cosa pesada (muebles y electrodomésticos de los huecos de la mesada),
+  cuántos kg, qué tirantes la llevan ("ver" los pinta), cuánto se usan y qué refuerzo la deja bien (un apoyo en el medio
+  de los tirantes o doblarlos en cajón), con su %. Los pilotines que hay debajo de un tirante cuentan como apoyo.
+- **Peso cargado** en la ficha de cada mueble (de fábrica: heladera 120 kg, copero 150, lavarropas 150, cama 2 plazas
+  260 con dos personas…).
+### Cambiado
+- **Cada etapa de obra civil con lo suyo** (Leandro: "el pozo séptico, tapial, pilar de la luz y pilotines los hacemos en
+  distintas etapas y tal vez distintos contratistas. Separalo"). En Obra → Partes y extras, cada parte de obra civil
+  (pilotines y zapatas, tapial, pilar de luz, pozo) muestra SU cemento, arena, piedra, hierro y ladrillos con lo que
+  salen (antes, una línea común de "obra civil"). Las zapatas van con los pilotines (antes salían dos veces).
+
 ## [1.124.0] - 2026-12-06
 ### Agregado
 - **Jabalcones en todas las uniones de 80×80** (Leandro: "sí, y calculando jabalcones cortos en todas las uniones de

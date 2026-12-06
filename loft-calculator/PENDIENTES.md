@@ -115,6 +115,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] 🔴 v1.125: piso de planta baja: los tirantes C 80x40x1,6 de 4,31 m (cada 0,60) dan 692 % con el uso normal de una
+  casa (bajarían ~10 cm). ¿Tienen algo debajo en el medio que la app no tiene? Si no: una viga de 80×80 de lado a lado
+  sobre la fila del medio de pilotines (z = 0) los deja al 87 % y resuelve también heladera, copero y lavarropas.
+- [ ] v1.125: el pozo se llama "Pozo absorbente" porque en Terreno su nombre está vacío: ponerle "Pozo séptico" ahí.
 - [x] v1.123.1: "⚠ asoman" de más: eran 18 tirantes del piso 2 mal medidos por la app (arreglado; queda 1 real).
 - [ ] v1.123.1: piso2:20, piso2:60 y piso2:140 quedaron recortados 2,45 cm a mano por ese aviso falso: deshacerlo en
   Piezas a mano si en obra están enteros.

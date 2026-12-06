@@ -842,6 +842,7 @@ export function validarMueble(m, params) {
   if (m.aperturaCajones !== undefined && !num(m.aperturaCajones, 0.05, 1.5)) return 'Los cajones abren de 5 cm a 1,50 m';
   if (m.puerta !== undefined && !PUERTAS_MUEBLE.some(([v]) => v === m.puerta)) return 'Elegí cómo abre la puerta';
   if (m.elevacion !== undefined && !num(m.elevacion, 0, 3)) return 'La altura desde el piso va de 0 a 3 m';
+  if (m.peso !== undefined && m.peso !== null && !num(m.peso, 0, 3000)) return 'El peso va de 0 a 3000 kg'; // v1.125
   if (![0, 90, 180, 270].includes(m.giro)) return 'Giro de 0, 90, 180 o 270°';
   if (!['piso', 'piso2'].includes(m.nivel)) return 'Elegí planta baja o piso 2';
   if (m.nivel === 'piso2' && !(params.anchoEntrepiso > 0)) return 'No hay entrepiso';
