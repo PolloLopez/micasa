@@ -115,6 +115,12 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] 🔴 Planta alta (6/12, Leandro: "arriba no hay tirantes de madera, el piso es exactamente igual al de abajo"): en tu
+  proyecto está cargada como madera cada 0,20 → cambiar en Estructura → Pisos y entrepiso → Planta alta: tirantes de hierro,
+  cada 0,60, transversales cada 1,20. Así (C 80x40x1,6 de 3,04 m) da 243 % vacía con uso normal (baja 25 mm, tolera 10) y
+  la cama 132 %. Opciones calculadas: doblar en cajón 121 % (no alcanza); C 120x50x15x2 67 %; viga de apoyo en el medio
+  37 %, pero esa viga de 4,40 m en 80×80 sola no aguanta (534 MPa): necesita un poste en el medio (y ese poste, un apoyo
+  abajo). Validar con un ingeniero antes de cargar el piso.
 - [ ] v1.126: tu jabalcón real "mide 1,20": la app da 1,19 al eje y 1,27 de lado largo. Si tus 91 y 77 cm eran al lado
   largo (no al eje), ajustá "alto" y "horizontal" del jabalcón en Paredes. Las diagonales largas siguen de eje a eje.
 - [ ] 🔴 v1.125: piso de planta baja: los tirantes C 80x40x1,6 de 4,31 m (cada 0,60) dan 692 % con el uso normal de una
