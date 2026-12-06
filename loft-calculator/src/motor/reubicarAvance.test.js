@@ -84,3 +84,19 @@ describe('v1.114: reubicar el avance', () => {
     expect(tieneMarca({ donde })).toBe(false);
   });
 });
+
+describe('v1.129: por qué quedó cada marca sin pieza', () => {
+  it('eliminada, repetida, vieja (sin lugar) o perdida', async () => {
+    const { motivosDeHuerfanas } = await import('./reubicarAvance.js');
+    const piezas = [{ id: 'col:370,220', tipo: 'columna', desde: [3.7, 0.5, 2.2], hasta: [3.7, 4.8, 2.2], largo: 4.3 }];
+    const avance = {
+      'col:370,220': { instalada: true },
+      'col:375,225': { instalada: true }, // de antes de la v1.114: sin `donde`
+      'horiz:D:1~2': { instalada: true, donde: { tipo: 'horizontal', desde: [0, 1, 0], hasta: [1, 1, 0] } }, // eliminada
+      'col:370,220~2': { verificada: true, donde: { tipo: 'columna', desde: [3.7, 0.5, 2.2], hasta: [3.7, 4.8, 2.2] } }, // repetida
+      'piso:999': { instalada: true, donde: { tipo: 'piso', desde: [9, 0, 0], hasta: [9, 0, 4] } }, // perdida
+    };
+    const r = motivosDeHuerfanas(avance, ['col:375,225', 'horiz:D:1~2', 'col:370,220~2', 'piso:999'], piezas, ['horiz:D:1~2']);
+    expect(r).toEqual({ eliminadas: ['horiz:D:1~2'], repetidas: ['col:370,220~2'], viejas: ['col:375,225'], perdidas: ['piso:999'] });
+  });
+});

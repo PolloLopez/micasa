@@ -50,6 +50,9 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
+**Lo que falta de lo puesto** (v1.129): Obra → Armado → "Puestas a las que les falta algo": sin medida ✓ y sin día.
+En las sugerencias de firmeza, "Ver" muestra el refuerzo antes de aplicarlo.
+
 **En la obra sin internet** (v1.128): abrí la app una vez con internet en esa compu y en ese navegador. Después abre sin
 señal, con tus datos. Guardá como siempre; el link compartido se actualiza solo cuando vuelva internet.
 

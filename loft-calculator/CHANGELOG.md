@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.129.0] - 2026-12-06
+### Agregado
+- **"Ver" antes de "Aplicar"** en las sugerencias de firmeza (Leandro: "me da la opción Aplicar, no Ver cómo quedaría
+  puesta"): el refuerzo aparece en el 3D en rosa transparente, con un cartel "Vista previa… · Aplicar · Salir".
+- **Puestas a las que les falta algo** (Leandro: "un listado de las que ya fueron instaladas y no tienen medida
+  verificada, como así también las piezas instaladas sin fecha"). En Obra → Armado: la lista de las puestas sin medida ✓
+  (con su casilla y "ver") y la de las puestas sin día, con "Ponerles a todas el día… Aplicar a las N" o una por una.
+### Cambiado
+- **Las marcas de avance sin pieza, explicadas** (Leandro: "no entiendo qué es"). Agrupadas por qué quedaron solas: de
+  antes de la v1.114 (de otras medidas de la obra), de piezas eliminadas, repetidas, y 🔴 las que no se encontraron.
+  "Borrar las que sobran" borra las tres primeras; las no encontradas, aparte.
+
 ## [1.128.0] - 2026-12-06
 ### Agregado
 - **La app abre sin internet** (Leandro: "quiero llevar la compu a la obra para verificar medidas, y no tengo internet").

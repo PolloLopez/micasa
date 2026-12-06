@@ -128,3 +128,25 @@ export function sinHuerfanas(avance, huerfanas) {
   const fuera = new Set(huerfanas);
   return Object.fromEntries(Object.entries(avance).filter(([id]) => !fuera.has(id)));
 }
+
+/**
+ * v1.129 (Leandro: "no entiendo qué es: ⚠ 93 marcas de avance sin pieza"): por qué quedó cada marca sin pieza.
+ *   - eliminada: es de una pieza que eliminaste a propósito;
+ *   - repetida:  en ese lugar hay una pieza de hoy que YA tiene su marca (la vieja sobra);
+ *   - vieja:     es de antes de la v1.114 (no guardaba dónde estaba) y su id es de otra medida de la obra;
+ *   - perdida:   guardaba dónde estaba, pero ahí no hay ninguna pieza de ese tipo: conviene mirarla.
+ * Las tres primeras sobran (lo puesto no se pierde al borrarlas); la última hay que mirarla.
+ * @returns { eliminadas, repetidas, viejas, perdidas } listas de ids
+ */
+export function motivosDeHuerfanas(avance = {}, huerfanas = [], piezas = [], eliminadas = []) {
+  const sacadas = new Set(eliminadas);
+  const r = { eliminadas: [], repetidas: [], viejas: [], perdidas: [] };
+  huerfanas.forEach((id) => {
+    const v = avance[id] ?? {};
+    if (sacadas.has(id) || sacadas.has(idBase(id))) r.eliminadas.push(id);
+    else if (!v.donde) r.viejas.push(id);
+    else if (piezas.some((p) => p.tipo === v.donde.tipo && tieneMarca(avance[p.id]) && cobertura(v.donde, p) >= 0.5)) r.repetidas.push(id);
+    else r.perdidas.push(id);
+  });
+  return r;
+}

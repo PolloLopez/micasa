@@ -46,7 +46,7 @@ function Escenario({ titulo, detalle, r }) {
  * @param onAplicar     (cambios) => void
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
-  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null }) {
+  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
@@ -114,6 +114,8 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                       {s.opciones.slice(0, 3).map((o) => (
                         <li key={o.clave}>{o.corta ? '' : '↕ '}{o.texto} → quedaría {SEMAFORO[o.estado]} <strong>{TEXTO[o.estado]}</strong>:
                           se correría {mm(o.desplazamiento)}, {aguante(o.firmeza)}
+                          {/* v1.129: "Ver" muestra cómo quedaría en el 3D antes de aplicarlo. */}
+                          {onVer && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVer(o.cambios, `${o.texto} (${nombreDe(s.lado)})`); }}>Ver</button></>}
                           {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button></li>
                       ))}
                     </ul>

@@ -81,8 +81,16 @@ function UsoDePerfiles({ lista }) {
   );
 }
 
-export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCorte = null, unidad, onMarcar, onMedidaReal, usoPerfiles = [], huerfanas = [], onBuscarHuerfanas, onBorrarHuerfanas }) {
+export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCorte = null, unidad, onMarcar, onMedidaReal, usoPerfiles = [], huerfanas = [], onBuscarHuerfanas, onBorrarHuerfanas,
+  motivos = null, onVerPiezas = null }) {
   const [soloFaltan, setSoloFaltan] = useState(false);
+  const [diaParaTodas, setDiaParaTodas] = useState('');
+  // v1.129: lo puesto a lo que le falta la medida verificada o el día (por zona y tipo, como la lista de abajo).
+  const nombreDe = (p) => `${nombreZona(zonaDePieza(p))} · ${NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo} · ${m(p.largo)} m${codigosCorte?.get(p.id) ? ` · corte ${textoDeCodigo(codigosCorte.get(p.id))}` : ''}`;
+  const puestas = piezas.filter((p) => avance[p.id]?.instalada);
+  const ordenadas = (lista) => [...lista].sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es'));
+  const sinVerificar = ordenadas(puestas.filter((p) => !avance[p.id]?.verificada));
+  const sinDia = ordenadas(puestas.filter((p) => !avance[p.id]?.fecha));
   // v1.84: buscador (por pared, tipo, medida, código de corte o estado: "frente columna 4,33", "1.15", "falta").
   const [buscar, setBuscar] = useState('');
   const textoDe = (p) => {
@@ -107,15 +115,67 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
         {' '}Es el avance de la <strong>estructura de hierro</strong> (columnas, vigas, piso, techo, jabalcones…): los paneles, el OSB y las
         terminaciones se marcan en Obra → Partes.</p>
       {/* v1.114: marcas que quedaron sin pieza (cambió una medida o una unión y no se encontró dónde quedó). */}
-      {huerfanas.length > 0 && (
-        <div className="aviso-huerfanas" role="status">
-          <p>⚠ <strong>{huerfanas.length} marca{huerfanas.length > 1 ? 's' : ''} de avance sin pieza</strong>: la pieza cambió de lugar o se
-            eliminó y no se encontró dónde quedó ({huerfanas.slice(0, 4).join(', ')}{huerfanas.length > 4 ? '…' : ''}).</p>
-          <div className="pie-acciones">
-            {onBuscarHuerfanas && <button type="button" className="btn-sec" onClick={onBuscarHuerfanas}>Buscar de nuevo</button>}
-            {onBorrarHuerfanas && <button type="button" className="btn-sec" onClick={onBorrarHuerfanas}>Borrar esas marcas</button>}
+      {huerfanas.length > 0 && (() => {
+        // v1.129 (Leandro: "no entiendo qué es"): agrupadas por qué quedaron sin pieza, en palabras.
+        const porMotivo = motivos ?? { eliminadas: [], repetidas: [], viejas: huerfanas, perdidas: [] };
+        const sobran = [...porMotivo.eliminadas, ...porMotivo.repetidas, ...porMotivo.viejas];
+        return (
+          <div className="aviso-huerfanas" role="status">
+            <p>⚠ <strong>{huerfanas.length} marca{huerfanas.length > 1 ? 's' : ''} de avance que no corresponde{huerfanas.length > 1 ? 'n' : ''} a
+              ninguna pieza de hoy.</strong> Una "marca" es lo que tildaste de una pieza (puesta, medida ✓, medida real) y se guarda con el
+              nombre de la pieza; si la pieza cambió de nombre o se eliminó, la marca queda sola. <strong>Lo puesto de las piezas de hoy no
+              se pierde.</strong></p>
+            <ul>
+              {porMotivo.viejas.length > 0 && <li><strong>{porMotivo.viejas.length}</strong> de antes de la v1.114: no guardaban dónde estaba la pieza y son de
+                cuando la obra tenía otras medidas (ej. {porMotivo.viejas.slice(0, 2).join(', ')}). Hoy esas piezas tienen otro nombre y su propia marca.</li>}
+              {porMotivo.eliminadas.length > 0 && <li><strong>{porMotivo.eliminadas.length}</strong> de piezas que eliminaste ({porMotivo.eliminadas.slice(0, 2).join(', ')}{porMotivo.eliminadas.length > 2 ? '…' : ''}).</li>}
+              {porMotivo.repetidas.length > 0 && <li><strong>{porMotivo.repetidas.length}</strong> repetida{porMotivo.repetidas.length > 1 ? 's' : ''}: la pieza que está en ese lugar ya tiene su marca ({porMotivo.repetidas.slice(0, 2).join(', ')}).</li>}
+              {porMotivo.perdidas.length > 0 && <li>🔴 <strong>{porMotivo.perdidas.length}</strong> {porMotivo.perdidas.length === 1 ? 'que no se encontró dónde quedó: mirala' : 'que no se encontró dónde quedaron: miralas'} antes de borrar ({porMotivo.perdidas.slice(0, 4).join(', ')}).</li>}
+            </ul>
+            <div className="pie-acciones">
+              {onBorrarHuerfanas && sobran.length > 0 && <button type="button" className="btn-sec" onClick={() => onBorrarHuerfanas(sobran)}>
+                {sobran.length === 1 ? 'Borrar la que sobra' : `Borrar las ${sobran.length} que sobran`}</button>}
+              {onBuscarHuerfanas && porMotivo.perdidas.length > 0 && <button type="button" className="btn-sec" onClick={onBuscarHuerfanas}>Buscar de nuevo</button>}
+              {onBorrarHuerfanas && porMotivo.perdidas.length > 0 && <button type="button" className="btn-sec" onClick={() => onBorrarHuerfanas(porMotivo.perdidas)}>
+                {porMotivo.perdidas.length === 1 ? 'Borrar también la no encontrada' : `Borrar también las ${porMotivo.perdidas.length} no encontradas`}</button>}
+            </div>
           </div>
-        </div>
+        );
+      })()}
+      {/* v1.129 (Leandro: "un listado de las que ya fueron instaladas y no tienen medida verificada, como así también las
+          piezas instaladas sin fecha"). */}
+      {(sinVerificar.length > 0 || sinDia.length > 0) && (
+        <FichaPlegable clave="armado:pendientes" className="rubro" encabezado={<><strong>Puestas a las que les falta algo</strong>
+          <small>{sinVerificar.length} sin medida ✓ · {sinDia.length} sin día</small></>}>
+          {sinVerificar.length > 0 && (<>
+            <h4 className="subtitulo-pared">Puestas sin medida verificada ({sinVerificar.length})
+              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(sinVerificar.map((p) => p.id), 'Puestas sin medida ✓')}>ver todas</button>}</h4>
+            <ul className="lista-armado">
+              {sinVerificar.map((p) => (
+                <li key={p.id}><span className="pieza-armado">{nombreDe(p)}</span>
+                  <label><input type="checkbox" checked={false} onChange={() => onMarcar([p.id], 'verificada', true)} aria-label={`Medida verificada: ${nombreDe(p)}`} /> Medida ✓</label>
+                  {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas([p.id], nombreDe(p))}>ver</button>}</li>
+              ))}
+            </ul>
+          </>)}
+          {sinDia.length > 0 && (<>
+            <h4 className="subtitulo-pared">Puestas sin día ({sinDia.length})
+              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(sinDia.map((p) => p.id), 'Puestas sin día')}>ver todas</button>}</h4>
+            <div className="fila-sostenes">
+              <label>Ponerles a todas el día <input type="date" value={diaParaTodas} onChange={(e) => setDiaParaTodas(e.target.value)} /></label>
+              <button type="button" className="btn-mini" disabled={!diaParaTodas} onClick={() => onMarcar(sinDia.map((p) => p.id), 'fecha', diaParaTodas)}>
+                Aplicar a las {sinDia.length}</button>
+            </div>
+            <ul className="lista-armado">
+              {sinDia.map((p) => (
+                <li key={p.id}><span className="pieza-armado">{nombreDe(p)}</span>
+                  <input type="date" className="dia-armado" value="" aria-label={`Día que se puso: ${nombreDe(p)}`}
+                    onChange={(e) => e.target.value && onMarcar([p.id], 'fecha', e.target.value)} />
+                  {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas([p.id], nombreDe(p))}>ver</button>}</li>
+              ))}
+            </ul>
+          </>)}
+        </FichaPlegable>
       )}
       {/* v1.115 (Leandro: "elegir el día que fueron instaladas"): lo puesto cada día. */}
       {porDia.length > 0 && (

@@ -113,7 +113,7 @@ import {
 } from './proyecto/biblioteca.js';
 import MisProyectos from './componentes/MisProyectos.jsx';
 import { historialVacio, registrarCambio, deshacer, rehacer } from './proyecto/historial.js';
-import { reubicarAvance, tieneMarca, sinHuerfanas } from './motor/reubicarAvance.js'; // v1.114
+import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas } from './motor/reubicarAvance.js'; // v1.114
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
 import { codigosDeCorte } from './motor/hojaDeCorte.js';
@@ -314,6 +314,9 @@ export default function App() {
     const ids = new Set(piezasDeLaEstructura.map((p) => p.id));
     return Object.keys(params.avancePiezas ?? {}).filter((id) => !ids.has(id));
   }, [piezasDeLaEstructura, params.avancePiezas]);
+  // v1.129: por qué quedó cada una (eliminada, repetida, vieja o perdida), para explicarlo en Armado.
+  const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
+    [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);
   // v1.63: para cada abertura, cuánto correrla para que caiga en las juntas de los paneles (y cuánto se ahorra).
   const sugerenciasPaneles = useMemo(() => sugerenciasDeAberturas(estructura, aberturasValidas, catalogo), [estructura, aberturasValidas, catalogo]);
   const esGrada = params.tipoProyecto === 'grada'; // proyecto de grada: otra pantalla de datos
@@ -726,7 +729,10 @@ export default function App() {
   // El 👁 lo deja fijo (en el celular además pasa a la vista 3D). Manda el del mouse; si no hay, el fijo.
   const [resaltadoMouse, setResaltadoMouse] = useState(null);
   const [resaltadoFijo, setResaltadoFijo] = useState(null);
-  const [piezaPedida, setPiezaPedida] = useState(null); // v1.123: { id, vez } la pieza que el 3D tiene que elegir y centrar
+  const [piezaPedida, setPiezaPedida] = useState(null);
+  // v1.129 (Leandro: "me da la opción Aplicar, no Ver cómo quedaría puesta"): un refuerzo mirado ANTES de aplicarlo.
+  // { texto, cambios, piezas: las piezas nuevas que sumaría (se dibujan como fantasma) }
+  const [vistaPrevia, setVistaPrevia] = useState(null); // v1.123: { id, vez } la pieza que el 3D tiene que elegir y centrar
   const resaltado = resaltadoMouse ?? resaltadoFijo;
   const contextoResaltado = useMemo(() => ({
     fijo: resaltadoFijo,
@@ -1654,7 +1660,15 @@ export default function App() {
 
       <main className={`layout${ver3D ? '' : ' sin-visor'} movil-${vistaMovil}`} style={{ '--ancho-panel': `${anchoPanel}px` }}>
         <div className="columna-visor">
-          <LoftCanvas params={paramsObra} estructura={estructura} codigosCorte={codigosCorte} aberturas={aberturasValidas} paneles={paneles}
+          {/* v1.129: la vista previa de un refuerzo (sus piezas nuevas, en fantasma), con Aplicar o Salir. */}
+          {vistaPrevia && (
+            <div className="cartel-vista-previa no-print" role="status">
+              <span>👁 Vista previa: <strong>{vistaPrevia.texto}</strong> · {vistaPrevia.piezas.length} pieza{vistaPrevia.piezas.length === 1 ? '' : 's'} nueva{vistaPrevia.piezas.length === 1 ? '' : 's'} (en rosa transparente)</span>
+              <button type="button" className="btn-mini" onClick={() => { cambiarVarios(vistaPrevia.cambios); setVistaPrevia(null); }}>Aplicar</button>
+              <button type="button" className="btn-mini" onClick={() => setVistaPrevia(null)}>Salir</button>
+            </div>
+          )}
+          <LoftCanvas params={paramsObra} estructura={vistaPrevia ? { ...estructura, vistaPrevia: vistaPrevia.piezas } : estructura} codigosCorte={codigosCorte} aberturas={aberturasValidas} paneles={paneles}
             colores={colores} catalogo={catalogoResuelto} unidad={unidad}
             opacidades={opacidades} onCambiarOpacidad={cambiarOpacidad} capturaRef={capturaRef} onMedidasFijas={setMedidasFijas}
             onCambiarColor={cambiarColor} onEliminarPieza={eliminarPieza} onEditarPieza={editarPieza} onElegir={elegirDesde3D}
@@ -1682,7 +1696,15 @@ export default function App() {
           {/* v1.106 (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en un rincón"). */}
           {esConstruccion && (
             <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles}
-              calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => cambiarVarios(cambios)} nombreDe={(l) => nombreDePared(l, params)}
+              calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => { setVistaPrevia(null); cambiarVarios(cambios); }} nombreDe={(l) => nombreDePared(l, params)}
+              onVer={(cambios, texto) => {
+                // Las piezas que sumaría ese refuerzo: la obra con el cambio, menos las que ya están.
+                const variante = cambios.reduce((acc, [ruta, valor]) => conValor(acc, ruta, valor), paramsObra);
+                const ya = new Set(piezasDeLaEstructura.map((p) => p.id));
+                const conCambio = listarPiezas(generarEstructura(variante, aberturasValidas, catalogo));
+                setVistaPrevia({ texto, cambios, piezas: conCambio.filter((p) => !ya.has(p.id)) });
+                if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d');
+              }}
               onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
               onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }}
               asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)}
@@ -2275,7 +2297,8 @@ export default function App() {
               nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
               codigosCorte={codigosCorte} unidad={unidad} onMarcar={marcarAvance} onMedidaReal={ponerMedidaReal}
               usoPerfiles={usoDePerfiles(gruposCortes, params.avancePiezas ?? {}, filasCompra, params.seguimiento?.compras ?? [])}
-              huerfanas={marcasHuerfanas} onBorrarHuerfanas={() => cambiar('avancePiezas')(sinHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas))}
+              huerfanas={marcasHuerfanas} onBorrarHuerfanas={(ids = marcasHuerfanas) => cambiar('avancePiezas')(sinHuerfanas(params.avancePiezas ?? {}, ids))}
+              motivos={motivosHuerfanas} onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }}
               onBuscarHuerfanas={() => cambiar('avancePiezas')(reubicarAvance(params.avancePiezas ?? {}, piezasDeLaEstructura, params.piezasEliminadas ?? []).avance)} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="seguimiento"><PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} partesObra={partesObra} avanceDeHierros={avanceDeHierros} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="finanzas"><PanelFinanzas params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} /></PanelSub>

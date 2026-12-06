@@ -630,6 +630,13 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       }
     });
   }
+  // v1.129: la vista previa de un refuerzo: sus piezas nuevas, en fantasma (no se pueden elegir).
+  (e.vistaPrevia ?? []).forEach((p) => {
+    if (!p.desde || !p.hasta) return;
+    const malla = barra(p, seccionDe(p, catalogo, ESTILO_PIEZA[p.tipo] ?? { seccion: 0.08 }) * 1.3, materiales.fantasma);
+    malla.renderOrder = 997;
+    grupo.add(malla);
+  });
   // v1.64: las eliminadas que se miran desde la lista se dibujan como fantasma en su lugar (no se pueden elegir).
   if (resaltado?.tipo === 'pieza') {
     (e.eliminadasEncontradas ?? []).filter((p) => piezaResaltada(p, resaltado, catalogo)).forEach((p) => {
