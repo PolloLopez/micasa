@@ -14,12 +14,12 @@
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
-import { extraNuevo, trabajosDeLaParte, textoParaCotizar } from '../motor/partesObra.js';
+import { extraNuevo, trabajosDeLaParte, textoParaCotizar, parteNueva, comprasDeLaParte } from '../motor/partesObra.js';
 import BotonCopiar from './BotonCopiar.jsx';
 import { cotizacionNueva, cotizacionesDeLaParte, elegirCotizacion, nombreDeCotizacion } from '../motor/manoDeObraPartes.js';
 import { completarCierre } from '../motor/cierre.js';
 import PreciosProveedores from './PreciosProveedores.jsx';
-import { cuentasDelRubro, estadoSegunAvance, hoy, partesDelTrabajo, conPartes } from '../motor/seguimiento.js';
+import { cuentasDelRubro, estadoSegunAvance, hoy, partesDelTrabajo, conPartes, rubroNuevo } from '../motor/seguimiento.js';
 import { esDeMateriales } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
@@ -67,6 +67,10 @@ function TrabajosDeLaParte({ parte, seguimiento, partesPresupuesto, cambiar, par
         })}
       </ul>
     )}
+    {/* v1.123: crear el trabajo (mano de obra) de esta parte de un toque; después se le cargan los pagos. */}
+    <button type="button" className="btn-mini no-print" onClick={() => cambiar('seguimiento.rubros')([...rubros,
+      conPartes({ ...rubroNuevo(rubros, { nombre: `Mano de obra — ${parte.nombre}` }), estado: 'enCurso' }, [parte.clave])])}>
+      + Trabajo (mano de obra) para {parte.nombre}</button>
     {sueltos.length > 0 && (
       <label className="unir-trabajo no-print">Unir un trabajo{' '}
         <select value="" onChange={(e) => e.target.value && unir(e.target.value)}>
@@ -183,7 +187,7 @@ export default function PanelPartesObra({ params, partes, cambiar, cambiarVarios
         const totalExtras = p.extras.reduce((a, x) => a + x.cantidad * x.precio, 0);
         const aFuturo = futuras.has(p.clave);
         return (
-          <FichaPlegable key={p.clave} clave={`parte:${p.clave}`} className={`rubro${p.terminada ? ' parte-terminada' : aFuturo ? ' parte-a-futuro' : ''}`}
+          <FichaPlegable key={p.clave} clave={`parte:${p.clave}`} abiertaAlInicio={Boolean(p.propia)} /* v1.123: la tuya, abierta */ className={`rubro${p.terminada ? ' parte-terminada' : aFuturo ? ' parte-a-futuro' : ''}`}
             encabezado={<>
               <span className={`chip-estado ${p.terminada ? 'etapa-finalizadoPagado' : aFuturo ? 'etapa-aFuturo' : 'etapa-presupuestado'}`}>
                 {p.terminada ? 'Terminada ✓' : aFuturo ? '⏳ A futuro' : 'Falta'}</span>
@@ -220,6 +224,18 @@ export default function PanelPartesObra({ params, partes, cambiar, cambiarVarios
                   texto={() => textoParaCotizar(p, params.obraCivil, nombreProyecto)} />
               </div>
             )}
+            {/* v1.123: lo que ya compraste PARA esta parte (en Compras hechas, "Para qué" = el nombre de la parte). */}
+            {(() => {
+              const c = comprasDeLaParte(seguimiento.compras ?? [], p.nombre);
+              return (
+                <div className="compras-parte">
+                  <h4 className="subtitulo-pared">Compras para {p.nombre} <small>{pesos(c.total)}</small></h4>
+                  {c.renglones.length === 0
+                    ? <p className="vacio">Ninguna todavía. En Obra → Compras hechas, poné en "Para qué": <strong>{p.nombre}</strong>.</p>
+                    : <ul>{c.renglones.map((r, i) => <li key={i}>{r.fecha.split('-').reverse().join('/')} · {r.nombre || 'ticket'}{r.cantidad ? ` · ${cantidad(r.cantidad)} ${r.unidad}` : ''}{r.proveedor ? ` · ${r.proveedor}` : ''}: <strong>{pesos(r.monto)}</strong></li>)}</ul>}
+                </div>
+              );
+            })()}
             {cambiarVarios && <PresupuestosManoDeObra parte={p} params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} />}
             <TrabajosDeLaParte parte={p} seguimiento={seguimiento} partesPresupuesto={partesPresupuesto} cambiar={cambiar}
               partesConNombre={Object.fromEntries(partes.map((x) => [x.clave, x.nombre]))} />
@@ -246,9 +262,23 @@ export default function PanelPartesObra({ params, partes, cambiar, cambiarVarios
             })}
             {!onAgregarMaterial && <button type="button" className="btn-sec" onClick={() => agregarExtra(p.clave)}>+ Agregar a {p.nombre}</button>}
             <NotaPlegable>Si ya lo compraste, cargalo también en Compras hechas (elegilo de la lista de materiales).</NotaPlegable>
+            {p.propia && (
+              <div className="pie-acciones no-print">
+                <label>Nombre <input type="text" maxLength={60} value={p.nombre}
+                  onChange={(e) => cambiar('seguimiento.partesPropias')((seguimiento.partesPropias ?? []).map((x) => (x.clave === p.clave ? { ...x, nombre: e.target.value } : x)))} /></label>
+                <button type="button" className="btn-del eliminar-aparte" title="Sus materiales y trabajos quedan sin parte"
+                  onClick={() => cambiar('seguimiento.partesPropias')((seguimiento.partesPropias ?? []).filter((x) => x.clave !== p.clave))}>Quitar esta parte</button>
+              </div>
+            )}
           </FichaPlegable>
         );
       })}
+      {/* v1.123 (Leandro: "no puedo agregar los materiales y cuánto voy pagando por el pozo séptico"). */}
+      <div className="pie-acciones no-print">
+        <button type="button" className="btn-sec" onClick={() => cambiar('seguimiento.partesPropias')([...(seguimiento.partesPropias ?? []),
+          parteNueva(seguimiento.partesPropias ?? [], partes.some((x) => /pozo/i.test(x.nombre)) ? '' : 'Pozo séptico')])}>
+          + Agregar una parte {partes.some((x) => /pozo/i.test(x.nombre)) ? '' : '(ej. Pozo séptico)'}</button>
+      </div>
     </Tarjeta>
   );
 }

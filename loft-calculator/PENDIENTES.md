@@ -115,6 +115,11 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.123: "⚠ asoman" sigue dando muchos en tu proyecto. Con la obra de ejemplo da 0, así que es algo de tus datos:
+  mandame el proyecto (Mis proyectos → exportar, o el link de Compartir) y miro qué tipo de pieza es y por qué.
+- [ ] v1.123: en el celular, mirar el 3D con una pieza elegida: la tarjeta tapa la mitad de arriba del 3D (la cámara centra
+  la pieza, pero puede quedar debajo de la tarjeta). 🟡 Si molesta: tarjeta plegable o abajo.
+- [ ] v1.123: aplicar "Diagonales cortas en todas las columnas" en Frente y ver en el 3D que ninguna choque con un marco.
 - [ ] v1.120: comparar el m² de revestimiento con lo que compraste (ahora es más: tapa toda la estructura). ✅ v1.121: se
   elige por pared (zócalo / hasta la solera). ✅ v1.121: el interior lleva sus muecas.
 - [ ] v1.121: en tu proyecto, "⚠ asoman" daba 34: probar "Colocar todas entre perfiles" con Ctrl+Z a mano; si la mayoría

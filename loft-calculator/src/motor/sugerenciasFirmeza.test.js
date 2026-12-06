@@ -47,6 +47,20 @@ describe('v1.107: sugerencias (Leandro: "mostrar las sugerencias para mejorar")'
     const b = s.find((x) => x.lado === 'B');
     expect(b.opciones.find((o) => o.clave === 'largas')?.estado).toBe('firme');
   });
+  it('v1.123: propone diagonales cortas en todas las columnas, sin las que pasan por ventanas, y las cortas van antes que las largas', () => {
+    const r = rig(P);
+    const s = sugerenciasDeFirmeza(P, r, (p) => rig(p), (lado) => columnasDePared(P, lado).length);
+    s.forEach((x) => {
+      const cortas = x.opciones.find((o) => o.clave === 'cortas');
+      if (cortas) {
+        // aplicadas, ninguna pasa por una abertura
+        const conCortas = rig({ ...P, paredes: { ...P.paredes, [x.lado]: { ...P.paredes[x.lado], jabalcones: cortas.cambios[0][1] } } });
+        expect(conCortas.paredes.find((p) => p.lado === x.lado).cortadas).toHaveLength(0);
+      }
+      // a igual estado, ninguna larga antes que una corta
+      x.opciones.forEach((o, i) => { if (i > 0 && o.corta && o.estado === x.opciones[i - 1].estado) expect(x.opciones[i - 1].corta).toBe(true); });
+    });
+  });
   it('sin paredes flojas, nada que sugerir', () => {
     expect(sugerenciasDeFirmeza(P, null, () => null, () => 2)).toEqual([]);
   });

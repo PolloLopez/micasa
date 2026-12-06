@@ -1346,6 +1346,7 @@ export default function LoftCanvas({
   onCambiarInsumo = null, // v1.90: (id, campo, valor) para elegir de qué tira sale un pedazo tocándolo
   onTiraElegida = null, // v1.103: avisa la tira tocada (para marcarla también en Planos)
   onPuntas = null, // v1.109: (id, 'desde' | 'hasta', 'cara' | 'eje' | 'afuera') dónde llega cada punta de una agregada
+  piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
   const visorRef = useRef(null); // { grupo, controles, camara, materiales, ... }
@@ -2595,6 +2596,20 @@ export default function LoftCanvas({
   useEffect(() => {
     if (piezaSeleccionada && piezaSeleccionada.id !== seleccionada) setSeleccionada(piezaSeleccionada.id);
   }, [piezaSeleccionada, seleccionada]);
+  // v1.123 (Leandro: "al clickear en VER no me los muestra"): la pieza pedida se elige (amarilla, con su tarjeta)
+  // y la cámara se corre hasta su centro, sin cambiar la distancia (así no se pierde de vista).
+  useEffect(() => {
+    if (!piezaPedida?.id) return;
+    setSeleccionada(piezaPedida.id);
+    const visor = visorRef.current;
+    const p = listarPiezas(estructura).find((x) => x.id === piezaPedida.id);
+    if (!visor?.controles || !p?.desde || !p?.hasta) return;
+    const centro = new THREE.Vector3((p.desde[0] + p.hasta[0]) / 2, (p.desde[1] + p.hasta[1]) / 2, (p.desde[2] + p.hasta[2]) / 2);
+    visor.camara.position.add(centro.clone().sub(visor.controles.target));
+    visor.controles.target.copy(centro);
+    visor.controles.update();
+    visor.pedirCuadro?.();
+  }, [piezaPedida]); // eslint-disable-line react-hooks/exhaustive-deps -- solo cuando llega un pedido nuevo
   const muebleDelPanel = muebleElegido !== null ? (params.muebles ?? []).find((m) => m.id === muebleElegido) ?? null : null;
   const aberturaElegida = aberturaSeleccionada ? aberturas.find((op) => op.id === aberturaSeleccionada) : null;
   // v1.42.1: le avisa a App qué se eligió, para abrir su tarjeta (y cerrarla al soltarlo).

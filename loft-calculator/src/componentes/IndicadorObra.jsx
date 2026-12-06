@@ -20,6 +20,11 @@ const SEMAFORO = { firme: '🟢', aceptable: '🟡', floja: '🔴' };
 const TEXTO = { firme: 'firme', aceptable: 'aceptable', floja: 'floja' };
 const mm = (n) => (Number.isFinite(n) ? `${n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n)} mm` : '—');
 const pct = (n) => `${n > 999 ? '+999' : n} %`;
+// v1.123 (Leandro: "no entiendo el 999 % y qué es lo que se mueve, si está quedando floja o firme"): en palabras.
+const veces = (f) => (f / 100).toFixed(1).replace('.', ',').replace(',0', '');
+const aguante = (f) => (f < 100 ? `aguanta el ${f} % de lo necesario` : f >= 1000 ? 'aguanta más de 10 veces lo necesario (sobrada)' : `aguanta ${veces(f)} veces lo necesario`);
+/** Lo que se tolera que se corra lo alto de la pared (alto/300), sacado de su movimiento y su firmeza. */
+const tolerable = (desplazamiento, firmeza) => (firmeza > 0 ? (desplazamiento * firmeza) / 100 : null);
 
 /** Una fila de escenario: cómo queda la peor dirección. */
 function Escenario({ titulo, detalle, r }) {
@@ -64,12 +69,12 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
               <ul>
                 {asoman.slice(0, 15).map((a) => (
                   <li key={`${a.pieza.id}-${a.donde}`}>{describir(a.pieza)}: <strong>{a.texto}</strong>
-                    {onVerPiezas && <> <button type="button" className="btn-mini" onClick={() => onVerPiezas([a.pieza.id], describir(a.pieza))}>ver</button></>}
+                    {onVerPiezas && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVerPiezas([a.pieza.id], describir(a.pieza)); }}>ver</button></>}
                     {onColocar && <> <button type="button" className="btn-mini" onClick={() => onColocar([a])} title="La corre hacia adentro lo que asoma">Colocar entre perfiles</button></>}</li>
                 ))}
               </ul>
               {asoman.length > 15 && <small>… y {asoman.length - 15} más.</small>}
-              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(asoman.map((a) => a.pieza.id), 'Asoman del revestimiento')}>Ver todas en el 3D</button>}
+              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVerPiezas(asoman.map((a) => a.pieza.id), 'Asoman del revestimiento'); }}>Ver todas en el 3D</button>}
               {/* v1.121 (Leandro: "quiero poder seleccionar 'Colocar entre perfiles' y que las medidas se adapten"). */}
               {onColocar && <button type="button" className="btn-mini" onClick={() => onColocar(asoman)}>Colocar todas entre perfiles</button>}
               <small className="nota">Están más afuera (o más arriba) que la cara de adentro del panel. "Colocar entre perfiles" las corre
@@ -92,17 +97,23 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                 puerta ({(rigidez.paredes ?? []).filter((p) => p.cortadas?.length).map((p) => nombreDe(p.lado)).join(', ')}): con el marco quedan
                 cortadas y no traban, así que no se cuentan. Movelas a un vano sin aberturas.</p>
             )}
-            <small className="nota">100 % = justo en el límite usual (se mueve alto/300 arriba). Orientativo: no reemplaza el cálculo de un ingeniero.</small>
+            <small className="nota">Lo que se mide: cuánto se correría de costado lo alto de cada pared con viento fuerte. 🟢 firme = poco (hasta alto/500);
+              🟡 aceptable = hasta alto/300; 🔴 floja = más. 100 % = justo en el límite tolerable; 200 % = aguanta el doble. Las diagonales cortas
+              van primero (↕ = diagonal larga). Orientativo: no reemplaza el cálculo de un ingeniero.</small>
             <h4 className="subtitulo-pared">Para mejorar</h4>
             {sugerencias.length === 0 && <p>Terminada, todas las paredes quedan 🟢 firmes. Nada que sumar.</p>}
             <ul className="sugerencias-firmeza">
               {sugerencias.map((s) => (
                 <li key={s.lado}>
-                  <strong>{nombreDe(s.lado)}</strong> {SEMAFORO[s.estado]} {pct(s.firmeza)} ({mm(s.desplazamiento)})
-                  {s.opciones.length === 0 ? <small> · no encontré un refuerzo que la mejore: revisá sus columnas o una cruz en otro vano</small> : (
+                  <strong>{nombreDe(s.lado)}</strong> {SEMAFORO[s.estado]} <strong>{TEXTO[s.estado]}</strong>: con viento fuerte, lo alto de la pared
+                  se correría <strong>{mm(s.desplazamiento)}</strong>
+                  {tolerable(s.desplazamiento, s.firmeza) !== null && <> (lo tolerable es {mm(tolerable(s.desplazamiento, s.firmeza))})</>}.
+                  {' '}<small>Hoy {aguante(s.firmeza)}.</small>
+                  {s.opciones.length === 0 ? <small> No encontré un refuerzo que la mejore: revisá sus columnas o poné una cruz en un vano sin ventanas.</small> : (
                     <ul>
-                      {s.opciones.slice(0, 2).map((o) => (
-                        <li key={o.clave}>{o.texto} → {SEMAFORO[o.estado]} <strong>{pct(o.firmeza)}</strong> ({mm(o.desplazamiento)})
+                      {s.opciones.slice(0, 3).map((o) => (
+                        <li key={o.clave}>{o.corta ? '' : '↕ '}{o.texto} → quedaría {SEMAFORO[o.estado]} <strong>{TEXTO[o.estado]}</strong>:
+                          se correría {mm(o.desplazamiento)}, {aguante(o.firmeza)}
                           {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button></li>
                       ))}
                     </ul>

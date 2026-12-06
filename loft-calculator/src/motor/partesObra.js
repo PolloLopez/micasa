@@ -78,9 +78,44 @@ export function partesDeLaObra(items, estructura, seguimiento = {}) {
     if (!de(clave)) partes.push({ clave, nombre: i.categoria === 'accesorio' ? 'Otra parte' : i.nombre, renglones: [], obraCivil: null });
     de(clave).renglones.push({ id: i.id, nombre: i.nombre, cantidad: i.cantidad, unidad: i.unidad, subtotal: i.subtotal ?? 0 });
   });
+  // v1.123 (Leandro: "no puedo agregar los materiales y cuánto voy pagando por el pozo séptico"): las partes que agregás vos
+  // (el pozo si no está dibujado en el terreno, una pileta, un quincho…). Están siempre, aunque todavía no tengan nada.
+  (seguimiento.partesPropias ?? []).forEach((pp) => {
+    if (!de(pp.clave)) partes.push({ clave: pp.clave, nombre: pp.nombre, renglones: [], obraCivil: null, propia: true });
+  });
   return partes
     .map((p) => ({ ...p, extras: extras.filter((x) => x.parte === p.clave), terminada: terminadas.has(p.clave) }))
-    .filter((p) => p.renglones.length > 0 || p.obraCivil || p.extras.length > 0);
+    .filter((p) => p.propia || p.renglones.length > 0 || p.obraCivil || p.extras.length > 0);
+}
+
+/** v1.123: una parte nueva tuya ({ clave: 'propia:n', nombre }). */
+export function parteNueva(propias = [], nombre = '') {
+  const n = propias.reduce((m, p) => Math.max(m, Number(String(p.clave).split(':')[1]) || 0), 0) + 1;
+  return { clave: `propia:${n}`, nombre: (nombre || `Parte ${n}`).slice(0, 60) };
+}
+
+/** v1.123: que las partes propias sean válidas. */
+export function errorDePartesPropias(lista) {
+  if (lista === undefined) return null;
+  if (!Array.isArray(lista) || lista.length > 50) return 'Partes inválidas';
+  const malo = lista.find((p) => !p || typeof p.clave !== 'string' || !/^propia:\d+$/.test(p.clave) || typeof p.nombre !== 'string' || p.nombre.length > 60);
+  return malo ? 'Parte inválida' : null;
+}
+
+/**
+ * v1.123: lo gastado en compras PARA una parte (el "Para qué" de cada renglón de Compras hechas, con el nombre de la parte,
+ * sin importar mayúsculas ni tildes).
+ * @returns { total, renglones: [{ fecha, proveedor, nombre, cantidad, unidad, monto }] }
+ */
+export function comprasDeLaParte(compras = [], nombreParte = '') {
+  const comparable = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const objetivo = comparable(nombreParte);
+  const renglones = [];
+  if (!objetivo) return { total: 0, renglones };
+  compras.forEach((c) => (c.renglones ?? []).forEach((r) => {
+    if (comparable(r.para) === objetivo) renglones.push({ fecha: c.fecha, proveedor: c.proveedor, nombre: r.nombre, cantidad: r.cantidad, unidad: r.unidad, monto: r.monto });
+  }));
+  return { total: renglones.reduce((a, r) => a + (r.monto ?? 0), 0), renglones };
 }
 
 /**

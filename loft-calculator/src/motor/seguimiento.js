@@ -19,7 +19,7 @@
 import { errorDeCotizacion } from './manoDeObraPartes.js';
 import { estadoDeCuotas, errorDelPlan, textoDeCuotas, mesDe, informeDeFinanzas } from './finanzas.js';
 import { errorDeCompra, errorDeContratista, contratistasDesdeQuien, cuentasDeCompra, esDeMateriales } from './compras.js';
-import { errorDeExtra } from './partesObra.js';
+import { errorDeExtra, errorDePartesPropias } from './partesObra.js';
 
 export const ESTADOS_RUBRO = [
   ['pendiente', 'Pendiente'], ['contratado', 'Contratado'], ['enCurso', 'En curso'], ['terminado', 'Terminado'],
@@ -265,6 +265,8 @@ export function validarSeguimiento(s) {
   // v1.70: partes terminadas y extras.
   if (s.terminadas !== undefined && !(Array.isArray(s.terminadas) && s.terminadas.every((t) => typeof t === 'string' && t.length <= 60))) errores['seguimiento.terminadas'] = 'Partes terminadas inválidas';
   if (s.extras !== undefined && !Array.isArray(s.extras)) errores['seguimiento.extras'] = 'Extras inválidos';
+  const partesMal = errorDePartesPropias(s.partesPropias); // v1.123
+  if (partesMal) errores['seguimiento.partesPropias'] = partesMal;
   (s.extras ?? []).forEach((x, i) => { const e = errorDeExtra(x); if (e) errores[`seguimiento.extras.${i}`] = e; });
   // v1.79: los presupuestos de mano de obra de cada parte (cotizaciones de cada albañil).
   if (s.cotizaciones !== undefined && !Array.isArray(s.cotizaciones)) errores['seguimiento.cotizaciones'] = 'Presupuestos de mano de obra inválidos';

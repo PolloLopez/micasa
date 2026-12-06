@@ -45,6 +45,14 @@ cotiza con su panel.
 **Los altos** (v1.95): en Planta cargás la **altura del lado bajo** y la **del lado alto** (lo que mediste en obra);
 la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en Techo.
 
+**Cortar en partes** (v1.123): tocá la pieza → "⛓ Empalmes" → "En partes iguales: 3" o escribí las uniones ("0,97 1,94").
+
+**Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
+"Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
+
+**Firmeza** (v1.123): "se correría X mm" es cuánto se movería de costado lo alto de la pared con viento fuerte; "lo
+tolerable" es alto/300. Las sugerencias con diagonales cortas van primero.
+
 **Antepecho y plano de la pared** (v1.122): en una horizontal, elegí "desde el piso" o "desde el piso 2" y escribí la
 altura de su cara de arriba: la pieza va a esa altura. Si quedó corrida de su pared, "Mover adentro de la estructura".
 

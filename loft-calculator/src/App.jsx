@@ -710,6 +710,7 @@ export default function App() {
   // El 👁 lo deja fijo (en el celular además pasa a la vista 3D). Manda el del mouse; si no hay, el fijo.
   const [resaltadoMouse, setResaltadoMouse] = useState(null);
   const [resaltadoFijo, setResaltadoFijo] = useState(null);
+  const [piezaPedida, setPiezaPedida] = useState(null); // v1.123: { id, vez } la pieza que el 3D tiene que elegir y centrar
   const resaltado = resaltadoMouse ?? resaltadoFijo;
   const contextoResaltado = useMemo(() => ({
     fijo: resaltadoFijo,
@@ -1626,7 +1627,7 @@ export default function App() {
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
-            resaltado={resaltado} cartelResaltado={cartelResaltado}
+            resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
             onTiraElegida={setTiraElegida} onPuntas={cambiarPuntaAgregada} />
@@ -1652,7 +1653,8 @@ export default function App() {
               asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)}
               onColocar={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
                 return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
-              onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }} />
+              onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (ids.length === 1) setPiezaPedida({ id: ids[0], vez: Date.now() });
+                if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }} />
           )}
 
           <section id="pestana-estructura" role="tabpanel" aria-labelledby="boton-estructura"
@@ -2209,7 +2211,7 @@ export default function App() {
             {/* v1.73: en sub-pestañas, la lista de compras primero (lo de todos los días en la obra). */}
             <BarraSubPestanas grupo="obra" opciones={opcionesObra} activa={subObra} onElegir={setSubObra} />
             <PanelSub grupo="obra" activa={subObra} clave="lista"><Tarjeta id="lista-compras" titulo="Lista de compras (tildar lo comprado)">{listaDeCompras}</Tarjeta></PanelSub>
-            <PanelSub grupo="obra" activa={subObra} clave="compras"><PanelCompras params={params} materiales={listaConPrecioReal} proveedores={proveedores} totalMateriales={totalObra} terminado={terminado} cambiar={cambiar} /></PanelSub>
+            <PanelSub grupo="obra" activa={subObra} clave="compras"><PanelCompras params={params} materiales={listaConPrecioReal} proveedores={proveedores} totalMateriales={totalObra} terminado={terminado} cambiar={cambiar} partesNombres={partesObra.map((p) => p.nombre)} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="partes"><PanelPartesObra params={params} partes={partesObra} partesPresupuesto={partesSeguimiento} cambiar={cambiar} cambiarVarios={cambiarVarios} futuras={futuras} onParteAFuturo={cambiarParteAFuturo}
               materiales={catalogo.filter((i) => i.categoria === 'accesorio')} proveedores={proveedores} onCambiarPrecio={cambiarPrecio}
               onActualizarMaterial={actualizarInsumo} onAgregarMaterial={agregarMaterialAParte} onQuitarMaterial={quitarAccesorio} nombreProyecto={nombreProyecto} /></PanelSub>

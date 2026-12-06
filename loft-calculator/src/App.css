@@ -420,7 +420,8 @@ button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   .app { padding-bottom: 72px; }
   /* Una cosa a la vez: el 3D o los datos. */
   .layout.movil-datos .columna-visor { display: none; }
-  .layout.movil-3d .columna-panel > :not(.pestanas) { display: none; }
+  /* v1.123 (Leandro: "hay cosas en mobile que no las veo"): el indicador (firmeza, ⚠ asoman) también en el 3D. */
+  .layout.movil-3d .columna-panel > :not(.pestanas):not(.indicador-obra) { display: none; }
   .layout.movil-3d .columna-visor { height: calc(100vh - 150px); }
 }
 
@@ -1232,6 +1233,13 @@ option { background: var(--tarjeta); color: var(--texto); }
 .sugerencias-firmeza { padding-left: 1rem; margin: 0.3rem 0; }
 .sugerencias-firmeza li { margin: 0.25rem 0; }
 @media (max-width: 1000px) { .panel-indicador { right: auto; left: 0; } }
+/* v1.123: en el 3D del celular, el indicador a la derecha ("Capas" queda a la izquierda) y la leyenda de perfiles más arriba,
+   así ni "Capas" ni el indicador la tapan. */
+@media (max-width: 1000px) {
+  .layout.movil-3d .indicador-obra { left: auto; right: 6px; }
+  .layout.movil-3d .panel-indicador { left: auto; right: 0; }
+  .leyenda-perfiles { bottom: 64px; max-height: 32%; }
+}
 /* v1.108: dónde se une cada pieza (esquema de la barra, botones claros e íconos). */
 .esquema-barra { width: 100%; max-height: 70px; margin: 0.2rem 0; }
 .esquema-barra .barra-esquema { stroke: #94a3b8; stroke-width: 0.22; stroke-linecap: round; }
@@ -1340,3 +1348,5 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.122: altura editable desde el piso o el piso 2 */
 .altura-editable { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 4px; }
 .altura-editable select { min-height: 32px; }
+/* v1.123: compras de cada parte */
+.compras-parte ul { padding-left: 1rem; margin: 4px 0; font-size: 0.85rem; }

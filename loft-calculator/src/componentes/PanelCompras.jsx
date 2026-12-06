@@ -79,7 +79,7 @@ function Renglon({ r, ruta, materiales, cambiar, onQuitar }) {
  * @param proveedores los de Materiales (para sugerir el nombre)
  * @param totalMateriales total de materiales del presupuesto
  */
-export default function PanelCompras({ params, materiales, proveedores, totalMateriales, terminado = new Map(), cambiar }) {
+export default function PanelCompras({ params, materiales, proveedores, totalMateriales, terminado = new Map(), cambiar, partesNombres = [] }) {
   const compras = params.seguimiento?.compras ?? [];
   const [recien, setRecien] = useState(null);
   const resumen = resumenDeCompras(materiales, compras, totalMateriales, terminado);
@@ -103,7 +103,8 @@ export default function PanelCompras({ params, materiales, proveedores, totalMat
         <div><small>Falta comprar</small><strong>{pesos(resumen.falta)}</strong></div>
         {resumen.deuda > 0 && <div><small>Debés de compras</small><strong className="falta">{pesos(resumen.deuda)}</strong></div>}
       </div>
-      <datalist id="lista-para-compras">{PARA.map((p) => <option key={p} value={p} />)}</datalist>
+      {/* v1.123: + las partes de la obra (las tuyas también), así lo comprado aparece en su parte. */}
+      <datalist id="lista-para-compras">{[...new Set([...partesNombres, ...PARA])].map((p) => <option key={p} value={p} />)}</datalist>
       <datalist id="lista-proveedores-compras">{proveedores.map((p) => <option key={p.id} value={p.nombre} />)}</datalist>
       <button type="button" className="btn-sec" onClick={agregar}>+ Compra</button>
       {ordenadas.map(({ c, i }) => {

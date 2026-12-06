@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.123.0] - 2026-12-06
+### Agregado
+- **Cortar una pieza en 3 o más partes** (Leandro: "sigo sin poder cortar en 3 partes la Solera superior"). En "⛓ Empalmes"
+  de cualquier pieza: botones **"En partes iguales: 2 · 3 · 4"** o escribís varias uniones separadas por espacio (m desde
+  la punta, ej. "0,97 1,94"). Muestra los tramos ("3 partes: 0,97 m + 0,97 m + 0,97 m") y la hoja de corte usa esos.
+- **Partes propias: el pozo séptico** (Leandro: "no puedo agregar los materiales y cuánto voy pagando por el pozo
+  séptico"). En Obra → Partes y extras, "+ Agregar una parte (ej. Pozo séptico)": aparece abierta, con nombre editable,
+  "+ Material para…", "+ Trabajo (mano de obra) para…" y **"Compras para Pozo séptico $…"**: suma lo de Compras hechas
+  con "Para qué" = el nombre de la parte (sin importar tildes ni mayúsculas). En "Para qué" ya figuran las partes.
+- **Diagonales cortas** (Leandro: "quiero evitar diagonales largas, podría poner más diagonales cortas"). Las sugerencias
+  de firmeza prueban también jabalcones abajo y arriba en todas las columnas (sacando los que pasarían por una ventana o
+  puerta) y cruces en todos los vanos sin ventanas. A igual resultado, las cortas van antes que las largas (↕ = larga).
+### Cambiado
+- **La firmeza en palabras** (Leandro: "no entiendo el 999 % y qué es lo que se mueve, si está quedando floja o firme"):
+  "Frente 🔴 floja: con viento fuerte, lo alto de la pared se correría 44 mm (lo tolerable es 17 mm). Hoy aguanta el 38 %
+  de lo necesario" y cada sugerencia "→ quedaría 🟢 firme: se correría 7,6 mm, aguanta 2,2 veces lo necesario". Nada de
+  "+999 %": "aguanta más de 10 veces lo necesario (sobrada)".
+### Arreglado
+- **"ver" en ⚠ asoman** (Leandro: "al clickear en VER no me los muestra"): cierra el panel, elige la pieza (amarilla, con
+  su tarjeta) y corre la cámara hasta ella; en el celular pasa al 3D.
+- **Celular** (Leandro: "hay cosas en mobile que no las veo"): el cartel de hierro / firmeza / ⚠ asoman no se veía en la
+  vista 3D (solo en Datos): ahora está, abajo a la derecha. La leyenda de perfiles quedaba tapada por "Capas": sube un poco.
+
 ## [1.122.0] - 2026-12-05
 ### Agregado
 - **La altura (antepecho) se escribe** (Leandro: "al duplicar una pieza la mueve y manejo con movimientos de pieza, no con
