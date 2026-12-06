@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.128.0] - 2026-12-06
+### Agregado
+- **La app abre sin internet** (Leandro: "quiero llevar la compu a la obra para verificar medidas, y no tengo internet").
+  Un service worker (public/sw.js) guarda una copia de la app la primera vez que se abre con internet; en la obra abre
+  igual, con todo lo tuyo (los datos siempre estuvieron en el navegador). Arriba dice "📴 Sin internet".
+- **El link ☁ se pone al día solo**: si guardás sin internet, queda en Mis proyectos y el link queda marcado; cuando
+  vuelve internet se guarda de nuevo y sube ("☁ subiendo al link…"). Si falla al subir, también se reintenta.
+
 ## [1.127.0] - 2026-12-06
 ### Agregado
 - **Placas fenólicas en el piso** (Leandro: "las placas van a ser de fenólico, el mm lo elijo desde la app"). En

@@ -50,6 +50,9 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
+**En la obra sin internet** (v1.128): abrí la app una vez con internet en esa compu y en ese navegador. Después abre sin
+señal, con tus datos. Guardá como siempre; el link compartido se actualiza solo cuando vuelva internet.
+
 **Fenólico en el piso** (v1.127): Estructura → Pisos y entrepiso → Cubierta: "Placas fenólicas" y su espesor en mm.
 
 **Peso sobre los pisos** (v1.125): Estructura → Pisos y entrepiso, abajo. Cambiá el peso de cada mueble en su ficha.

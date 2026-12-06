@@ -219,6 +219,14 @@ export default function App() {
   const [nube, setNube] = useEstadoGuardado('nube', null, (v) => v === null
     || (typeof v === 'object' && typeof v.id === 'string' && (v.clave === null || typeof v.clave === 'string') && Number.isInteger(v.rev)));
   const [dialogoCompartir, setDialogoCompartir] = useState(false);
+  // v1.128: con o sin internet (en la obra no hay): todo se guarda igual en esta compu; el link ☁ espera a que vuelva.
+  const [enLinea, setEnLinea] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+  useEffect(() => {
+    const cambio = () => setEnLinea(navigator.onLine !== false);
+    window.addEventListener('online', cambio);
+    window.addEventListener('offline', cambio);
+    return () => { window.removeEventListener('online', cambio); window.removeEventListener('offline', cambio); };
+  }, []);
   // Ver u ocultar el 3D: oculto, el panel de datos usa todo el ancho (cómodo para cargar en el celular).
   const [ver3D, setVer3D] = useEstadoGuardado('ver3D', true, (v) => typeof v === 'boolean');
   const [mostrarProyectos, setMostrarProyectos] = useState(false);
@@ -1211,21 +1219,37 @@ export default function App() {
     let extra = '';
     let errorNube = null;
     if (nube?.clave && nubeDisponible()) {
-      try {
-        // v1.76: si el link se creó "sin la parte de plata", cada guardado sube también sin ella.
-        const rev = await guardarEnNube(nube.id, nube.clave, nube.sinPlata ? sinLaPlata(proyectoActual) : proyectoActual, nube.rev);
-        nubeNueva = { ...nube, rev };
+      if (!navigator.onLine) {
+        // v1.128: sin internet (en la obra): queda marcado y se sube solo cuando vuelva (ver el efecto de abajo).
+        nubeNueva = { ...nube, pendiente: true };
         setNube(nubeNueva);
-        extra = ' y en el link ☁';
-      } catch (e) {
-        errorNube = e.message;
+        extra = ' (sin internet: el link ☁ se actualiza solo cuando vuelva)';
+      } else {
+        try {
+          // v1.76: si el link se creó "sin la parte de plata", cada guardado sube también sin ella.
+          const rev = await guardarEnNube(nube.id, nube.clave, nube.sinPlata ? sinLaPlata(proyectoActual) : proyectoActual, nube.rev);
+          nubeNueva = { ...nube, rev, pendiente: false };
+          setNube(nubeNueva);
+          extra = ' y en el link ☁';
+        } catch (e) {
+          errorNube = e.message;
+          nubeNueva = { ...nube, pendiente: true }; // v1.128: se reintenta cuando haya internet
+          setNube(nubeNueva);
+        }
       }
     }
     if (entradaActual) guardarEnBiblioteca(entradaActual.id, nombreProyecto, nubeNueva, extra);
     else await guardarComo(nubeNueva, extra);
     // El aviso del error va al final (si no, lo taparía el de "Guardado en Mis proyectos").
-    if (errorNube) setAviso({ tipo: 'error', texto: `Se guardó en este navegador, pero NO en el link: ${errorNube}` });
+    if (errorNube) setAviso({ tipo: 'error', texto: `Se guardó en este navegador, pero NO en el link: ${errorNube}. Se vuelve a probar cuando haya internet.` });
   };
+
+  // v1.128: al volver internet, si quedó un guardado sin subir al link, se guarda de nuevo (en Mis proyectos y en el link).
+  const guardarRef = useRef(guardar);
+  guardarRef.current = guardar;
+  useEffect(() => {
+    if (enLinea && nube?.pendiente && nube?.clave) guardarRef.current();
+  }, [enLinea]); // eslint-disable-line react-hooks/exhaustive-deps -- solo cuando cambia la conexión
 
   // --- Links cortos en la nube (v1.30) ---
   const urlBase = () => `${window.location.origin}${window.location.pathname}`;
@@ -1558,6 +1582,9 @@ export default function App() {
           <span className={`estado-guardado${cambiosSinGuardar ? ' sin-guardar' : ''}`} role="status">
             {!entradaActual ? 'Sin guardar' : cambiosSinGuardar ? '● Cambios sin guardar' : '✓ Guardado'}
           </span>
+            {/* v1.128: sin internet se trabaja igual (todo queda en esta compu); el link ☁ espera. */}
+            {!enLinea && <span className="sin-internet" role="status" title="Todo se guarda en esta compu. El link compartido se actualiza cuando vuelva internet.">📴 Sin internet</span>}
+            {enLinea && nube?.pendiente && <span className="sin-internet" role="status">☁ subiendo al link…</span>}
         </div>
         <div className="header-actions no-print">
           {/* Deshacer / rehacer (v1.18): también Ctrl+Z y Ctrl+Y. */}

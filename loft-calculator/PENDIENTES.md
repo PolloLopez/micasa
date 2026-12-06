@@ -115,6 +115,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.128: la subida automática al link ☁ al volver internet no se probó contra Firebase de verdad (sí el modo sin
+  internet). Probalo: guardá sin wifi, prendelo y fijate que diga "Guardado… y en el link ☁".
 - [ ] 🔴 Planta alta (6/12, Leandro: "arriba no hay tirantes de madera, el piso es exactamente igual al de abajo"): en tu
   proyecto está cargada como madera cada 0,20 → cambiar en Estructura → Pisos y entrepiso → Planta alta: tirantes de hierro,
   cada 0,60, transversales cada 1,20. Así (C 80x40x1,6 de 3,04 m) da 243 % vacía con uso normal (baja 25 mm, tolera 10) y

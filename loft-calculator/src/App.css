@@ -1349,4 +1349,5 @@ option { background: var(--tarjeta); color: var(--texto); }
 .altura-editable { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 4px; }
 .altura-editable select { min-height: 32px; }
 /* v1.123: compras de cada parte */
+.sin-internet { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #78350f; color: #fde68a; font-size: 0.8rem; white-space: nowrap; } /* v1.128 */
 .compras-parte ul { padding-left: 1rem; margin: 4px 0; font-size: 0.85rem; }
