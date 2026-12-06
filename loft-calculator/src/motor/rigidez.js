@@ -34,6 +34,7 @@
 
 import { LADOS } from './constantes.js';
 import { compraDePieza } from './resaltado.js';
+import { nivelesDePared, piezasEnLaPared } from './refuerzosPorPlanta.js'; // v1.124
 
 export const E_ACERO = 200000; // N/mm²
 export const FACTOR_UNION = 6; // 6·E·I/h³: entre articulada arriba (3) y empotrada en las dos puntas (12)
@@ -90,8 +91,11 @@ const cerca = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]) < 0.06;
  * @param piezas  las de la estructura (listarPiezas, ya con las uniones y lo hecho a mano)
  * @param opciones { jabalconesEnTodas: m } para la cuenta "¿y si pongo jabalcones abajo y arriba en todas?"
  */
-export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, pared = null, conFuturas = true } = {}) {
+export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, pared = null, conFuturas = true, niveles = [] } = {}) {
   const deLaPared = piezas.filter((p) => p.grupos?.includes(lado));
+  // v1.124: con un nivel intermedio (viga del entrepiso de 80×80), cada planta se calcula aparte (ver rigidezPorPlantas).
+  // Con plantas, las piezas de la pared van por dónde están (no por su grupo): ver piezasEnLaPared.
+  if (niveles.length > 0 && pared) return rigidezPorPlantas(lado, piezasEnLaPared(piezas, pared), catalogo, { jabalconesEnTodas, pared, conFuturas, niveles });
   const sinDatos = new Set();
   // Las verticales enteras (sus tramos cortados en los cruces, juntos).
   const verticales = new Map();
@@ -146,6 +150,92 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, 
     riostras += 1;
   });
   return { lado, k: kColumnas + kRiostras, kColumnas, kRiostras, columnas, conJabalcon, jabalcones: jabalcones.length, riostras, sinDatos: [...sinDatos], cortadas };
+}
+
+/**
+ * v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"): una pared de dos plantas.
+ * Cada planta (entre el pie, la viga del entrepiso y lo alto) es un piso de resortes:
+ *   - las columnas que la cubren (los tramos en la misma posición se juntan: una columna cortada en la viga sigue siendo
+ *     columna en las dos plantas), con k = 6·E·I / libre³ y "libre" = la planta menos lo que traban los jabalcones
+ *     que tocan la columna en su pie o en su punta de esa planta;
+ *   - las diagonales que la cubren: una diagonal larga (de piso a techo) trabaja en las dos; repartida entre plantas su
+ *     resorte vale k·(lo que sube)/(alto de la planta), así la suma da lo mismo que la diagonal sola.
+ * El viento que llega arriba pasa por las dos plantas (una arriba de la otra): los movimientos se SUMAN
+ * (δ = F/k₁ + F/k₂), es decir k = 1 / (1/k₁ + 1/k₂). La planta más floja manda.
+ */
+function rigidezPorPlantas(lado, deLaPared, catalogo, { jabalconesEnTodas, pared, conFuturas, niveles }) {
+  const sinDatos = new Set();
+  const cortadas = [];
+  // Columnas por posición (tramos que se tocan, juntos).
+  const columnas = [];
+  deLaPared.filter((p) => !NO_VERTICALES.has(p.tipo) && esVertical(p)).forEach((p) => {
+    const s = seccionDelPerfil(perfilDe(p, catalogo));
+    if (!s) { sinDatos.add(p.tipo); return; }
+    const abajo = Math.min(p.desde[1], p.hasta[1]);
+    const arriba = Math.max(p.desde[1], p.hasta[1]);
+    const c = columnas.find((k) => cerca(k.punto, p.desde) && abajo <= k.arriba + 0.15 && arriba >= k.abajo - 0.15);
+    if (c) { c.abajo = Math.min(c.abajo, abajo); c.arriba = Math.max(c.arriba, arriba); c.inercia = Math.min(c.inercia, s.inercia); }
+    else columnas.push({ punto: p.desde, abajo, arriba, inercia: s.inercia });
+  });
+  if (columnas.length === 0) return { lado, k: 0, kColumnas: 0, kRiostras: 0, columnas: 0, conJabalcon: 0, jabalcones: 0, riostras: 0, sinDatos: [...sinDatos], cortadas, plantas: [] };
+  const pie = Math.min(...columnas.map((c) => c.abajo));
+  const tope = Math.max(...columnas.map((c) => c.arriba));
+  const limites = [pie, ...niveles.filter((y) => y > pie + 0.5 && y < tope - 0.5), tope];
+  const jabalcones = deLaPared.filter((p) => p.tipo === 'jabalcon');
+  // Diagonales (cruces, largas y por planta) que no pasan por una abertura.
+  const diagonales = [];
+  deLaPared.filter((p) => p.tipo === 'riostra' || p.tipo === 'diagonal').forEach((p) => {
+    const hueco = pared ? huecoQueCruza(p, pared, conFuturas) : null;
+    if (hueco) { cortadas.push({ id: p.id, tipo: p.tipo, hueco }); return; }
+    const perfil = perfilDe(p, catalogo);
+    const s = seccionDelPerfil(perfil);
+    if (!s) { sinDatos.add('riostra'); return; }
+    const L = p.largo * 1000;
+    const horizontal = Math.hypot(p.hasta[0] - p.desde[0], p.hasta[2] - p.desde[2]) * 1000;
+    if (!(L > 0)) return;
+    const soloTraccion = !['cuadrado', 'rectangular'].includes(perfil.tipo);
+    diagonales.push({ abajo: Math.min(p.desde[1], p.hasta[1]), arriba: Math.max(p.desde[1], p.hasta[1]),
+      k: ((E_ACERO * s.area * (horizontal / L) ** 2) / L) * (soloTraccion ? 0.5 : 1) });
+  });
+  let conJabalcon = 0;
+  const plantas = limites.slice(0, -1).map((ya, i) => {
+    const yb = limites[i + 1];
+    const h = yb - ya;
+    let kColumnas = 0;
+    let cuantas = 0;
+    columnas.forEach((c) => {
+      const cubre = Math.min(c.arriba, yb) - Math.max(c.abajo, ya);
+      if (cubre < h * 0.8) return; // un tramo corto (ej. una jamba) no sostiene la planta
+      // Lo que traban los jabalcones que tocan esta columna dentro de la planta: en su pie y en su punta.
+      let pieTrabado = jabalconesEnTodas;
+      let puntaTrabada = jabalconesEnTodas;
+      jabalcones.filter((j) => cerca(j.desde, c.punto) || cerca(j.hasta, c.punto)).forEach((j) => {
+        const jl = Math.min(j.desde[1], j.hasta[1]);
+        const jh = Math.max(j.desde[1], j.hasta[1]);
+        if (jl < ya - 0.05 || jh > yb + 0.05) return;
+        if (jl - ya < 0.2) pieTrabado = Math.max(pieTrabado, jh - ya);
+        else if (yb - jh < 0.2) puntaTrabada = Math.max(puntaTrabada, yb - jl);
+      });
+      if (pieTrabado > 0 || puntaTrabada > 0) conJabalcon += 1;
+      const libre = Math.max(h * 0.15, h - pieTrabado - puntaTrabada) * 1000;
+      kColumnas += (FACTOR_UNION * E_ACERO * c.inercia) / libre ** 3;
+      cuantas += 1;
+    });
+    let kRiostras = 0;
+    let riostras = 0;
+    diagonales.forEach((d) => {
+      const sube = Math.min(d.arriba, yb) - Math.max(d.abajo, ya);
+      if (sube < h * 0.8) return;
+      kRiostras += d.k * Math.max(1, (d.arriba - d.abajo) / h);
+      riostras += 1;
+    });
+    return { desde: ya, hasta: yb, alto: h, k: kColumnas + kRiostras, kColumnas, kRiostras, columnas: cuantas, riostras };
+  });
+  const k = plantas.some((x) => !(x.k > 0)) ? 0 : 1 / plantas.reduce((a, x) => a + 1 / x.k, 0);
+  // Para mostrar: los totales de la pared como antes (lo de cada planta va en `plantas`).
+  const suma = (campo) => plantas.reduce((a, x) => a + x[campo], 0);
+  return { lado, k, kColumnas: suma('kColumnas'), kRiostras: suma('kRiostras'), columnas: Math.max(...plantas.map((x) => x.columnas)),
+    conJabalcon, jabalcones: jabalcones.length, riostras: diagonales.length, sinDatos: [...sinDatos], cortadas, plantas };
 }
 
 /**
@@ -218,8 +308,12 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
   const pa = viento / 1000; // N/mm² (1 kN/m² = 0,001 N/mm²)
   // Viento contra una cara (A o B): la mitad de la fuerza llega arriba y la toman las dos paredes perpendiculares.
   const fuerzaArriba = (cara) => (pa * paredes[cara].largo * 1000 * alto(cara) * 1000) / 2; // N
+  const nivelesDe = {};
   const r = Object.fromEntries(LADOS.map((l) => {
-    const x = rigidezDePared(l, usadas, catalogo, { pared: paredes[l], conFuturas: !avance }); // v1.121: hoy, solo las ventanas que ya están
+    // v1.124: los niveles intermedios con la obra TERMINADA (la viga del entrepiso), así "hoy" y "terminada" se comparan igual.
+    const niveles = nivelesDePared(l, piezas, paredes[l], catalogo);
+    nivelesDe[l] = niveles;
+    const x = rigidezDePared(l, usadas, catalogo, { pared: paredes[l], conFuturas: !avance, niveles }); // v1.121: hoy, solo las ventanas que ya están
     const kPaneles = rigidezDePaneles(paredes[l], panelesPorMetro);
     return [l, { ...x, kPaneles, k: x.k + kPaneles }];
   }));
@@ -240,7 +334,7 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
     const h = alto(l);
     const desplazamiento = r[l].k > 0 ? F / r[l].k : Infinity;
     // ¿Y con jabalcones abajo y arriba en todas sus columnas? (para saber qué se gana)
-    const conJabalcones = rigidezDePared(l, usadas, catalogo, { jabalconesEnTodas: 0.9, pared: paredes[l], conFuturas: !avance });
+    const conJabalcones = rigidezDePared(l, usadas, catalogo, { jabalconesEnTodas: 0.9, pared: paredes[l], conFuturas: !avance, niveles: nivelesDe[l] });
     const kCon = conJabalcones.k + r[l].kPaneles;
     const desplazamientoConJabalcones = kCon > 0 ? F / kCon : Infinity;
     return { ...r[l], fuerza: F, alto: h, desplazamiento, limite: (h * 1000) / LIMITE_ACEPTABLE, estado: estadoDelMovimiento(desplazamiento, h),

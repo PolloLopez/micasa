@@ -41,6 +41,7 @@ import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
 import { apoyarPanelDelTecho } from './asomanDelRevestimiento.js';
 import { revestirParedes } from './revestimientoParedes.js';
+import { refuerzosAutomaticos } from './refuerzosPorPlanta.js'; // v1.124
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -1005,6 +1006,14 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
   const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, params.avancePiezas), params.empalmesPieza), params);
+  // v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"): con las piezas reales de
+  // cada pared (después de todo lo hecho a mano), los jabalcones en sus uniones y las diagonales por planta que pidió.
+  const pideRefuerzos = LADOS.some((l) => params.paredes?.[l]?.jabalconesUniones || ['extremos', 'todos'].includes(params.paredes?.[l]?.diagonalesPorPlanta));
+  if (catalogo && pideRefuerzos) {
+    const sacadas = new Set(params.piezasEliminadas ?? []);
+    const extra = refuerzosAutomaticos(final, listarPiezas(final), catalogo, params).filter((p) => !sacadas.has(p.id));
+    if (extra.length) final.jabalcones = [...(final.jabalcones ?? []), ...extra];
+  }
   // v1.119 (Leandro: "veo perfiles que se ven arriba del revestimiento"): el panel del techo apoya en lo más alto de
   // la estructura del techo (antes iba a una altura fija y algunos perfiles lo atravesaban en el 3D).
   if (catalogo) Object.assign(final, apoyarPanelDelTecho(final, catalogo));

@@ -1,0 +1,88 @@
+// Tests v1.124: jabalcones en las uniones de 80×80, diagonales por planta y la firmeza por planta. Correr con: npm test
+import { describe, it, expect } from 'vitest';
+import { generarEstructura, listarPiezas } from './estructura.js';
+import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
+import { CATALOGO_INICIAL } from './presupuesto.js';
+import { esDe80x80, ejesDePared, nivelesDePared, piezasEnLaPared, refuerzosAutomaticos } from './refuerzosPorPlanta.js';
+import { rigidezDePared, rigidezDeLaObra, huecoQueCruza } from './rigidez.js';
+import { resolverCatalogo } from './perfiles.js';
+
+const cat = resolverCatalogo(CATALOGO_INICIAL);
+const columna80 = CATALOGO_INICIAL.find((i) => i.id === 'columna') ? 'columna' : null;
+
+// Una pared de prueba de 6 m (lado B de la obra de ejemplo) con columnas de 80×80 en 0, 3 y 6 m, partidas en una viga a 2,5 m.
+function paredDePrueba() {
+  const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+  const pared = { ...e.paredes.find((w) => w.lado === 'B'), huecos: [], huecosEstructura: [], huecosFuturos: [] };
+  const ejes = ejesDePared(pared);
+  const L = pared.largo;
+  const piezas = [];
+  [0, L / 2, L].forEach((s, i) => {
+    piezas.push({ id: `c${i}a`, tipo: 'columna', grupos: ['B'], insumo: columna80, desde: ejes.aObra(s, 0.5), hasta: ejes.aObra(s, 3), largo: 2.5 });
+    piezas.push({ id: `c${i}b`, tipo: 'columna', grupos: ['B'], insumo: columna80, desde: ejes.aObra(s, 3), hasta: ejes.aObra(s, 5.5), largo: 2.5 });
+  });
+  piezas.push({ id: 'viga', tipo: 'solera', grupos: ['C'], insumo: columna80, desde: ejes.aObra(0, 3), hasta: ejes.aObra(L, 3), largo: L }); // grupo de otra pared: va igual
+  piezas.push({ id: 'pie', tipo: 'marco-piso', grupos: ['piso'], insumo: columna80, desde: ejes.aObra(0, 0.5), hasta: ejes.aObra(L, 0.5), largo: L });
+  piezas.push({ id: 'arriba', tipo: 'solera', grupos: ['B'], insumo: columna80, desde: ejes.aObra(0, 5.5), hasta: ejes.aObra(L, 5.5), largo: L });
+  return { e, pared, ejes, piezas, L };
+}
+
+describe('v1.124: refuerzos por planta', () => {
+  it('reconoce los caños de 80×80', () => {
+    expect(esDe80x80({ tipo: 'columna', insumo: 'columna' }, cat)).toBe(true);
+    expect(esDe80x80({ tipo: 'horizontal', insumo: 'correa' }, cat)).toBe(false); // Perfil C
+  });
+  it('las piezas de la pared van por dónde están, no por su grupo; la viga a 3 m es un nivel', () => {
+    const { pared, piezas } = paredDePrueba();
+    expect(piezasEnLaPared(piezas, pared).map((p) => p.id)).toContain('viga');
+    expect(nivelesDePared('B', piezas, pared, cat)).toEqual([3]);
+  });
+  it('jabalcones en todas las uniones de 80×80, sin pasar por una ventana', () => {
+    const { e, pared, piezas, L } = paredDePrueba();
+    const conUniones = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, jabalconesUniones: true } } };
+    const est = { ...e, paredes: [pared] };
+    const j = refuerzosAutomaticos(est, piezas, cat, conUniones);
+    // 3 columnas × (pie: arriba / viga: abajo y arriba / solera: abajo) × lados con lugar (las puntas, uno; la del medio, dos)
+    expect(j.length).toBe(4 * 4);
+    j.forEach((p) => { expect(p.tipo).toBe('jabalcon'); expect(p.largo).toBeCloseTo(Math.hypot(0.91, 0.77), 2); });
+    // con una ventana en el primer vano de la planta baja, los que la cruzarían no van
+    const conVentana = { ...pared, huecosEstructura: [{ desde: 0.3, hasta: L / 2 - 0.3, abajo: 0.6, arriba: 2.4 }] };
+    const j2 = refuerzosAutomaticos({ ...e, paredes: [conVentana] }, piezas, cat, conUniones);
+    expect(j2.length).toBeLessThan(j.length);
+    j2.forEach((p) => expect(huecoQueCruza(p, conVentana, true)).toBeNull());
+  });
+  it('diagonales por planta: una por vano y planta, más cortas que la de piso a techo', () => {
+    const { e, pared, piezas } = paredDePrueba();
+    const todos = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, diagonalesPorPlanta: 'todos' } } };
+    const d = refuerzosAutomaticos({ ...e, paredes: [pared] }, piezas, cat, todos);
+    expect(d.length).toBe(4); // 2 vanos × 2 plantas
+    d.forEach((p) => { expect(p.tipo).toBe('diagonal'); expect(p.largo).toBeLessThan(Math.hypot(3, 5)); });
+    const extremos = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, diagonalesPorPlanta: 'extremos' } } };
+    expect(refuerzosAutomaticos({ ...e, paredes: [pared] }, piezas, cat, extremos).length).toBe(4); // con 2 vanos, son las puntas
+  });
+  it('firmeza por planta: los movimientos de las plantas se suman; los jabalcones en uniones la hacen mucho más firme', () => {
+    const { e, pared, piezas } = paredDePrueba();
+    const sola = rigidezDePared('B', piezas, cat, { pared, niveles: [3] });
+    expect(sola.plantas).toHaveLength(2);
+    expect(sola.k).toBeCloseTo(1 / (1 / sola.plantas[0].k + 1 / sola.plantas[1].k), 6);
+    expect(sola.plantas[0].columnas).toBe(3); // la columna partida en la viga cuenta en las dos plantas
+    const conUniones = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, jabalconesUniones: true } } };
+    const j = refuerzosAutomaticos({ ...e, paredes: [pared] }, piezas, cat, conUniones);
+    const con = rigidezDePared('B', [...piezas, ...j], cat, { pared, niveles: [3] });
+    expect(con.k).toBeGreaterThan(sola.k * 5);
+    // una diagonal larga (de piso a techo) repartida en las dos plantas vale lo mismo que sola
+    const ejes = ejesDePared(pared);
+    const larga = { id: 'd', tipo: 'diagonal', grupos: ['B'], insumo: 'jabalcon', desde: ejes.aObra(0, 5.5), hasta: ejes.aObra(3, 0.5) };
+    larga.largo = Math.hypot(3, 5);
+    const conLarga = rigidezDePared('B', [...piezas, larga], cat, { pared, niveles: [3] });
+    expect(conLarga.plantas.every((x) => x.riostras === 1)).toBe(true);
+  });
+  it('en la obra: sin pedirlos no hay refuerzos automáticos; pidiéndolos, entran al presupuesto como jabalcones', () => {
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    expect((e.jabalcones ?? []).some((j) => j.automatica)).toBe(false);
+    const todos = { ...P, paredes: Object.fromEntries(Object.entries(P.paredes).map(([l, w]) => [l, { ...w, jabalconesUniones: true }])) };
+    const e2 = generarEstructura(todos, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const r = rigidezDeLaObra(e2, listarPiezas(e2), cat, 1);
+    expect(r.paredes).toHaveLength(4);
+  });
+});

@@ -183,6 +183,8 @@ export function migrarParams(params) {
           separacionMontantes: pared.separacionMontantes ?? 0, // v1.17: sin montantes (como antes)
           riostras: pared.riostras ?? 'no', // v1.17: sin riostras en cruz (como antes)
           jabalcones: normalizarJabalcones(pared.jabalcones), // v1.103: ninguno (como antes)
+          jabalconesUniones: pared.jabalconesUniones === true, // v1.124: sin jabalcones en las uniones de 80×80 (como antes)
+          diagonalesPorPlanta: ['extremos', 'todos'].includes(pared.diagonalesPorPlanta) ? pared.diagonalesPorPlanta : 'no', // v1.124
           etiqueta: pared.etiqueta ?? '', // v1.8: '' = nombre automático (Frente, Lateral…)
           mostrarEtiqueta: pared.mostrarEtiqueta ?? true,
           // v1.22: perfiles por pared; '' = el general (como antes).

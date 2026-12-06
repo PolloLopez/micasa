@@ -8,9 +8,10 @@
 //   2. jabalcones abajo y arriba en sus 2 esquinas;
 //   3. riostras en cruz en los vanos de las puntas (si no tienen aberturas).
 // v1.123 (Leandro: "quiero tratar de evitar diagonales largas, podría poner más diagonales cortas"):
-//   4. diagonales cortas (jabalcones abajo y arriba) en TODAS las columnas, hacia los dos lados, sacando las
-//      que pasarían por una ventana o puerta;
-//   5. cruces en todos los vanos sin aberturas.
+//   4. cruces en todos los vanos sin aberturas.
+// v1.124 ("…y calculando jabalcones cortos en todas las uniones de 80×80"), con las piezas reales de la pared:
+//   5. jabalcones en todas las uniones de 80×80 (refuerzosPorPlanta.js);
+//   6. diagonales por planta en los vanos sin ventanas.
 //   Las cortas van primero: una larga solo aparece arriba si es la única que deja la pared firme.
 // Cada sugerencia trae los cambios para aplicarla con un toque.
 // Se calcula con la obra entera regenerada (es lo mismo que hacer el cambio a mano).
@@ -33,16 +34,6 @@ function refuerzos(params, lado, columnas) {
   const cambio = (campo, valor) => ({ ...params, paredes: { ...params.paredes, [lado]: { ...pared, [campo]: valor } } });
   const opciones = [];
   if (columnas > 1) {
-    // Cortas en todas las columnas: abajo y arriba, hacia cada lado donde haya vano (la primera solo hacia adentro, etc.).
-    const cortas = [];
-    for (let c = 0; c <= ultima; c++) {
-      ['abajo', 'arriba'].forEach((donde) => {
-        if (c < ultima) cortas.push({ columna: c, donde, hacia: 'p2' });
-        if (c > 0) cortas.push({ columna: c, donde, hacia: 'p1' });
-      });
-    }
-    opciones.push({ clave: 'cortas', corta: true, sacarCortadas: true, texto: 'Diagonales cortas (jabalcones) abajo y arriba en todas las columnas, salvo donde hay ventanas o puertas',
-      campo: 'jabalcones', valor: conJabalcones(cortas) });
     opciones.push({ clave: 'largas', texto: 'Diagonales largas en las 2 esquinas', campo: 'jabalcones',
       valor: conJabalcones([{ columna: 0, donde: 'larga', hacia: 'p2' }, { columna: ultima, donde: 'larga', hacia: 'p1' }]) });
     opciones.push({ clave: 'jabalcones', corta: true, texto: 'Diagonales cortas (jabalcones) abajo y arriba en las 2 esquinas', campo: 'jabalcones',
@@ -50,12 +41,11 @@ function refuerzos(params, lado, columnas) {
         { columna: ultima, donde: 'abajo', hacia: 'p1' }, { columna: ultima, donde: 'arriba', hacia: 'p1' }]) });
   }
   if ((pared.riostras ?? 'no') === 'no') opciones.push({ clave: 'cruces', corta: true, texto: 'Cruces en los vanos de las puntas (de columna a columna)', campo: 'riostras', valor: 'extremos' });
+  // v1.124 (Leandro: "jabalcones cortos en todas las uniones de 80×80" y diagonales por planta): con las piezas reales.
+  if (!pared.jabalconesUniones) opciones.push({ clave: 'uniones', corta: true, texto: 'Jabalcones cortos en todas las uniones de 80×80 (columna con viga, solera o borde de piso)', campo: 'jabalconesUniones', valor: true });
+  if ((pared.diagonalesPorPlanta ?? 'no') === 'no') opciones.push({ clave: 'porPlanta', corta: true, texto: 'Diagonales por planta en los vanos sin ventanas (piso → entrepiso y entrepiso → solera)', campo: 'diagonalesPorPlanta', valor: 'todos' });
   if ((pared.riostras ?? 'no') !== 'todos') opciones.push({ clave: 'crucesTodos', corta: true, texto: 'Cruces en todos los vanos sin ventanas (de columna a columna)', campo: 'riostras', valor: 'todos' });
-  // Cada opción con sus params y cambios; conValor arma lo mismo con otro valor (para sacar las que pasan por ventanas).
-  return opciones.map((o) => {
-    const conValor = (v) => ({ params: cambio(o.campo, v), cambios: [[`paredes.${lado}.${o.campo}`, v]] });
-    return { ...o, ...conValor(o.valor), conValor };
-  });
+  return opciones.map((o) => ({ ...o, params: cambio(o.campo, o.valor), cambios: [[`paredes.${lado}.${o.campo}`, o.valor]] }));
 }
 
 /**
@@ -70,17 +60,9 @@ export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe) {
   if (!rigidez) return [];
   return LADOS.map((lado) => rigidez.paredes.find((p) => p.lado === lado)).filter((p) => p && p.estado !== 'firme').map((p) => {
     const opciones = refuerzos(params, p.lado, columnasDe(p.lado)).map((o) => {
-      let { cambios } = o;
-      let r = rigidezCon(o.params)?.paredes.find((x) => x.lado === p.lado);
-      // v1.123: las cortas que pasarían por una ventana o puerta se sacan (no traban y taparían la abertura) y se recalcula.
-      if (o.sacarCortadas && r?.cortadas?.length) {
-        const malas = new Set(r.cortadas.map((c) => c.id));
-        const valor = o.valor.filter((j) => !malas.has(`jab:${p.lado}:${j.columna}:${j.donde}:${j.hacia}`));
-        const otra = o.conValor(valor);
-        cambios = otra.cambios;
-        r = rigidezCon(otra.params)?.paredes.find((x) => x.lado === p.lado);
-      }
-      return r ? { clave: o.clave, texto: o.texto, corta: Boolean(o.corta), cambios, estado: r.estado, firmeza: r.firmeza, desplazamiento: r.desplazamiento } : null;
+      const r = rigidezCon(o.params)?.paredes.find((x) => x.lado === p.lado);
+      // (los jabalcones en uniones y las diagonales por planta ya saltan las ventanas y puertas: refuerzosPorPlanta.js)
+      return r ? { clave: o.clave, texto: o.texto, corta: Boolean(o.corta), cambios: o.cambios, estado: r.estado, firmeza: r.firmeza, desplazamiento: r.desplazamiento } : null;
     }).filter((o) => o && o.firmeza > p.firmeza)
       // Primero las que dejan la pared mejor (🟢 antes que 🟡); a igual estado, las cortas antes que las largas.
       .sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Number(b.corta) - Number(a.corta) || b.firmeza - a.firmeza);

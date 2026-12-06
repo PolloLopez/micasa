@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.124.0] - 2026-12-06
+### Agregado
+- **Jabalcones en todas las uniones de 80×80** (Leandro: "sí, y calculando jabalcones cortos en todas las uniones de
+  80×80"). En cada pared, la casilla "Jabalcones en todas las uniones de 80×80": donde una columna de 80×80 se encuentra
+  con una viga, solera o borde de piso de 80×80, un jabalcón abajo y/o arriba hacia cada lado, si entra y no pasa por una
+  ventana o puerta. Se calculan con las piezas reales de la pared (las agregadas y movidas también).
+- **Diagonales por planta** ("Diagonales por planta": en las puntas / en todos los vanos sin ventanas): de lo alto de una
+  columna al pie de la de al lado, en cada planta (≈ 3,4 m en vez de 5,5 m). Vanos de más de 4 m, no.
+- **Firmeza por planta**: con una viga de 80×80 a media altura que cubre al menos la mitad de la pared (el entrepiso), cada
+  planta se calcula aparte y los movimientos se suman. Una columna cortada en la viga sigue contando en las dos plantas.
+- Las sugerencias de firmeza ofrecen las dos cosas nuevas (reemplazan a "jabalcones en todas las columnas" de la v1.123).
+### Cambiado
+- Para la firmeza, las piezas de una pared se reconocen por DÓNDE están (no por su grupo): en tu obra, piezas de Vecino
+  movidas a Frente y los bordes de piso (grupo "piso") ahora cuentan en su pared. Con eso tus paredes dan más firmes que
+  antes (Frente 19 % → 102 %).
+
 ## [1.123.1] - 2026-12-06
 ### Arreglado
 - **"⚠ asoman" de más** (con el proyecto de Leandro: 20 avisos, 18 eran tirantes del piso 2 en Patio "asomando 2 cm").

@@ -185,6 +185,9 @@ export function validarParametros(params) {
     if (!['no', 'extremos', 'todos'].includes(pared?.riostras)) anotar(`paredes.${lado}.riostras`, 'Elegí sin, en las puntas o en todos');
     // v1.103: jabalcones (los inválidos se descartan al cargar; acá, que sea una lista).
     if (pared?.jabalcones !== undefined && !Array.isArray(pared.jabalcones)) anotar(`paredes.${lado}.jabalcones`, 'Jabalcones inválidos');
+    // v1.124: jabalcones en las uniones de 80×80 y diagonales por planta (opcionales).
+    if (pared?.jabalconesUniones !== undefined && typeof pared.jabalconesUniones !== 'boolean') anotar(`paredes.${lado}.jabalconesUniones`, 'Valor inválido');
+    if (pared?.diagonalesPorPlanta !== undefined && !['no', 'extremos', 'todos'].includes(pared.diagonalesPorPlanta)) anotar(`paredes.${lado}.diagonalesPorPlanta`, 'Elegí sin, en las puntas o en todos');
     // v1.22: id de un perfil de la lista ('' = el general). Si el perfil ya no existe, se usa el general.
     CAMPOS_PERFIL_PARED.forEach((campo) => {
       if (typeof pared?.[campo] !== 'string' || pared[campo].length > 40) anotar(`paredes.${lado}.${campo}`, 'Perfil inválido');

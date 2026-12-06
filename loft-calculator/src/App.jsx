@@ -2093,6 +2093,15 @@ export default function App() {
                     <CampoSelect etiqueta="Riostras en cruz" valor={params.paredes[lado].riostras}
                       opciones={[['no', 'Sin riostras'], ['extremos', 'En las puntas'], ['todos', 'En todos los vanos']]}
                       onCambio={cambiar(`paredes.${lado}.riostras`)} />
+                    {/* v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"). */}
+                    <label className="casilla-opcional">
+                      <input type="checkbox" checked={Boolean(params.paredes[lado].jabalconesUniones)}
+                        onChange={(e) => cambiar(`paredes.${lado}.jabalconesUniones`)(e.target.checked)} />
+                      {' '}Jabalcones en todas las uniones de 80×80 <small>(columna con viga, solera o borde de piso; salta ventanas y puertas)</small>
+                    </label>
+                    <CampoSelect etiqueta="Diagonales por planta" valor={params.paredes[lado].diagonalesPorPlanta ?? 'no'}
+                      opciones={[['no', 'Sin diagonales por planta'], ['extremos', 'En los vanos de las puntas'], ['todos', 'En todos los vanos sin ventanas']]}
+                      onCambio={cambiar(`paredes.${lado}.diagonalesPorPlanta`)} />
                     {/* v1.103: jabalcones en las columnas elegidas (abajo y/o arriba). */}
                     <JabalconesDePared nombre={nombreDePared(lado, params)} columnas={columnasDePared(params, lado)}
                       lista={params.paredes[lado].jabalcones ?? []} largo={largoLado(lado, params)} medidas={medidasJabalcon(params.jabalcon)}

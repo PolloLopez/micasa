@@ -22,7 +22,7 @@ const mm = (n) => (Number.isFinite(n) ? `${n < 10 ? n.toFixed(1).replace('.', ',
 const pct = (n) => `${n > 999 ? '+999' : n} %`;
 // v1.123 (Leandro: "no entiendo el 999 % y qué es lo que se mueve, si está quedando floja o firme"): en palabras.
 const veces = (f) => (f / 100).toFixed(1).replace('.', ',').replace(',0', '');
-const aguante = (f) => (f < 100 ? `aguanta el ${f} % de lo necesario` : f >= 1000 ? 'aguanta más de 10 veces lo necesario (sobrada)' : `aguanta ${veces(f)} veces lo necesario`);
+const aguante = (f) => (f < 100 ? `aguanta el ${f} % de lo necesario` : f < 115 ? 'aguanta justo lo necesario' : f >= 1000 ? 'aguanta más de 10 veces lo necesario (sobrada)' : `aguanta ${veces(f)} veces lo necesario`);
 /** Lo que se tolera que se corra lo alto de la pared (alto/300), sacado de su movimiento y su firmeza. */
 const tolerable = (desplazamiento, firmeza) => (firmeza > 0 ? (desplazamiento * firmeza) / 100 : null);
 

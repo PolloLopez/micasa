@@ -50,6 +50,9 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
+**Jabalcones en uniones y diagonales por planta** (v1.124): en cada pared (Paredes), "Jabalcones en todas las uniones de
+80×80" y "Diagonales por planta". O desde el cartel de firmeza, "Aplicar". Saltan las ventanas y puertas solas.
+
 **Firmeza** (v1.123): "se correría X mm" es cuánto se movería de costado lo alto de la pared con viento fuerte; "lo
 tolerable" es alto/300. Las sugerencias con diagonales cortas van primero.
 

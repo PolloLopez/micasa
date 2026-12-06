@@ -118,9 +118,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [x] v1.123.1: "⚠ asoman" de más: eran 18 tirantes del piso 2 mal medidos por la app (arreglado; queda 1 real).
 - [ ] v1.123.1: piso2:20, piso2:60 y piso2:140 quedaron recortados 2,45 cm a mano por ese aviso falso: deshacerlo en
   Piezas a mano si en obra están enteros.
-- [ ] 🔴 Firmeza en tu obra (4 paredes 🔴, 13–19 %): Frente y Patio no tienen un vano sin abertura para una diagonal;
-  los jabalcones cortos casi no suman con paredes de 4,4 m en dos plantas. Para decidir: diagonales por planta
-  (piso → entrepiso y entrepiso → solera) en los vanos sin ventana, o cruces donde haya lugar (Vecino 🟢 con cruces).
+- [x] v1.124: firmeza por planta, jabalcones en uniones de 80×80 y diagonales por planta.
+- [ ] v1.124: en tu obra, "Jabalcones en todas las uniones" deja las 4 paredes 🟢 (29 jabalcones ≈ 35 m de 80×80). Ojo: con
+  jabalcones en las dos puntas de una planta de 2,3 m, la columna queda libre solo ~0,5 m y la cuenta da "más de 10 veces":
+  es optimista (no cuenta cuánto cede la soldadura ni la viga). Validar con el herrero cuáles poner de verdad.
 - [ ] v1.123: en el celular, mirar el 3D con una pieza elegida: la tarjeta tapa la mitad de arriba del 3D (la cámara centra
   la pieza, pero puede quedar debajo de la tarjeta). 🟡 Si molesta: tarjeta plegable o abajo.
 - [ ] v1.123: aplicar "Diagonales cortas en todas las columnas" en Frente y ver en el 3D que ninguna choque con un marco.
