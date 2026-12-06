@@ -115,8 +115,12 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
-- [ ] v1.123: "⚠ asoman" sigue dando muchos en tu proyecto. Con la obra de ejemplo da 0, así que es algo de tus datos:
-  mandame el proyecto (Mis proyectos → exportar, o el link de Compartir) y miro qué tipo de pieza es y por qué.
+- [x] v1.123.1: "⚠ asoman" de más: eran 18 tirantes del piso 2 mal medidos por la app (arreglado; queda 1 real).
+- [ ] v1.123.1: piso2:20, piso2:60 y piso2:140 quedaron recortados 2,45 cm a mano por ese aviso falso: deshacerlo en
+  Piezas a mano si en obra están enteros.
+- [ ] 🔴 Firmeza en tu obra (4 paredes 🔴, 13–19 %): Frente y Patio no tienen un vano sin abertura para una diagonal;
+  los jabalcones cortos casi no suman con paredes de 4,4 m en dos plantas. Para decidir: diagonales por planta
+  (piso → entrepiso y entrepiso → solera) en los vanos sin ventana, o cruces donde haya lugar (Vecino 🟢 con cruces).
 - [ ] v1.123: en el celular, mirar el 3D con una pieza elegida: la tarjeta tapa la mitad de arriba del 3D (la cámara centra
   la pieza, pero puede quedar debajo de la tarjeta). 🟡 Si molesta: tarjeta plegable o abajo.
 - [ ] v1.123: aplicar "Diagonales cortas en todas las columnas" en Frente y ver en el 3D que ninguna choque con un marco.

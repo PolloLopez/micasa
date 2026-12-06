@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.123.1] - 2026-12-06
+### Arreglado
+- **"⚠ asoman" de más** (con el proyecto de Leandro: 20 avisos, 18 eran tirantes del piso 2 en Patio "asomando 2 cm").
+  A una pieza que llega DE FRENTE a la pared (tirante, viga) se le sumaba media sección a la punta, como si fuera una faja
+  acostada a lo largo de la pared. Ahora la media sección cuenta según el ángulo: de frente, solo la punta. Con su
+  proyecto queda 1 aviso real (la solera superior de Patio pasa 2 cm el panel de Vecino en su punta).
+
 ## [1.123.0] - 2026-12-06
 ### Agregado
 - **Cortar una pieza en 3 o más partes** (Leandro: "sigo sin poder cortar en 3 partes la Solera superior"). En "⛓ Empalmes"

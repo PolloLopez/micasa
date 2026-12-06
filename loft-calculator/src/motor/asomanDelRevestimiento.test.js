@@ -49,4 +49,23 @@ describe('v1.119: perfiles que asoman del revestimiento', () => {
     expect(r.find((x) => x.pieza.id === 'agr:1').donde).toBe('A');
     expect(medidaAlto(faja, CATALOGO_INICIAL)).toBeGreaterThan(0);
   });
+  it('v1.123: una pieza que llega DE FRENTE a la pared (un tirante) no asoma por su sección, solo por su punta', () => {
+    const e0 = armar();
+    const pared = e0.paredes.find((w) => w.panel && w.esquinas?.length >= 4);
+    const [a, b] = pared.esquinas;
+    const medio = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+    const largo = Math.hypot(...medio);
+    const afuera = [medio[0] / largo, medio[1] / largo];
+    const y = (a[1] + pared.esquinas[2][1]) / 2;
+    const insumo = CATALOGO_INICIAL.find((i) => i.categoria === 'perfil').id;
+    const hasta = (m) => [medio[0] + afuera[0] * m, y, medio[1] + afuera[1] * m];
+    const tirante = (id, m) => ({ id, tipo: 'piso2', grupos: ['piso2'], desde: hasta(-1), hasta: hasta(m), insumo });
+    // de 1 m adentro hasta 2 o 5 cm pasado el eje (la cara del panel está a 6 cm): no asoma. Antes se le sumaba media
+    // sección (4 cm) a la punta y daba "asoma 2 cm" (los tirantes del piso 2 de Leandro).
+    // (Si pasa el plano del panel, el revestimiento le hace su mueca: es un soporte de alero, tampoco se avisa.)
+    for (const m of [0.02, 0.05]) {
+      expect(asoman(armar({ ...P, piezasAgregadas: [tirante('agr:1', m)] })).filter((x) => x.pieza.id === 'agr:1')).toEqual([]);
+    }
+  });
 });
+

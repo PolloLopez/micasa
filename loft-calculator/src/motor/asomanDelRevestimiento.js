@@ -87,7 +87,13 @@ export function asomanDelRevestimiento(e, piezas, catalogo = []) {
     const conMueca = new Set((pared.muecas ?? []).map((h) => h.pieza)); // v1.120: salen por su mueca
     piezas.forEach((p) => {
       if (!p.desde || !p.hasta || conMueca.has(p.id)) return;
-      const mitad = medidaAlto(p, catalogo) / 2;
+      // v1.123 (proyecto de Leandro: 18 tirantes del piso 2 "asomaban 2 cm" en Patio): media sección hacia afuera solo
+      // cuenta si la pieza va A LO LARGO de la pared (una faja); una que llega de frente (un tirante, una viga) termina
+      // en su punta: su sección queda de costado. Por eso se multiplica por el seno del ángulo con "afuera".
+      const dirP = resta([p.hasta[0], p.hasta[2]], [p.desde[0], p.desde[2]]);
+      const largoP = Math.hypot(dirP[0], dirP[1], p.hasta[1] - p.desde[1]) || 1;
+      const deFrente = Math.abs(dirP[0] * afuera[0] + dirP[1] * afuera[1]) / largoP;
+      const mitad = (medidaAlto(p, catalogo) / 2) * Math.sqrt(Math.max(0, 1 - deFrente * deFrente));
       [p.desde, medio(p), p.hasta].forEach((q, punto) => {
         const r = resta([q[0], q[2]], [a[0], a[2]]);
         const aLoLargo = r[0] * dir[0] + r[1] * dir[1];
