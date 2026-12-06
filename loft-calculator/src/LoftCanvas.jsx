@@ -401,8 +401,51 @@ function restarTramos([a, b], cortes) {
   return quedan;
 }
 
+/**
+ * v1.126 (Leandro: "los jabalcones terminan recto y no es así el corte"): una barra con las puntas cortadas a ras de una
+ * cara (la de la columna, la del piso): cada arista del caño termina donde toca ese plano. null si no se puede.
+ */
+function barraConPuntas({ desde, hasta, puntas, normalPared }, seccion, material) {
+  const igual = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4;
+  if (!puntas || !normalPared || !igual(puntas[0].eje, desde) || !igual(puntas[1].eje, hasta)) return null;
+  const d = new THREE.Vector3(...hasta).sub(new THREE.Vector3(...desde)).normalize();
+  const n2 = new THREE.Vector3(...normalPared).normalize();
+  const n1 = new THREE.Vector3().crossVectors(d, n2).normalize();
+  const h = seccion / 2;
+  const esquinas = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => n1.clone().multiplyScalar(i * h).add(n2.clone().multiplyScalar(j * h)));
+  // Cada arista (eje corrido a una esquina) cortada contra el plano de su punta.
+  const enPlano = (origen, plano) => {
+    const normal = new THREE.Vector3(...plano.normal);
+    const den = d.dot(normal);
+    if (Math.abs(den) < 1e-6) return null;
+    const t = new THREE.Vector3(...plano.punto).sub(origen).dot(normal) / den;
+    return origen.clone().add(d.clone().multiplyScalar(t));
+  };
+  const a = esquinas.map((e) => enPlano(new THREE.Vector3(...desde).add(e), puntas[0]));
+  const b = esquinas.map((e) => enPlano(new THREE.Vector3(...hasta).add(e), puntas[1]));
+  if ([...a, ...b].some((v) => !v)) return null;
+  const v = [...a, ...b];
+  // 6 caras de 2 triángulos: los costados y las dos puntas.
+  // Cada cara mirando hacia afuera (si su normal apunta al centro de la barra, se da vuelta el orden).
+  const centro = v.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / v.length);
+  const caras = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [0, 3, 2, 1], [4, 5, 6, 7]].map((c) => {
+    const [p0, p1, p2] = c.map((i) => v[i]);
+    const normal = new THREE.Vector3().crossVectors(p1.clone().sub(p0), p2.clone().sub(p0));
+    const medio = c.reduce((acc, i) => acc.add(v[i]), new THREE.Vector3()).multiplyScalar(1 / 4);
+    return normal.dot(medio.sub(centro)) < 0 ? [...c].reverse() : c;
+  });
+  const posiciones = caras.flatMap(([i, j, k, l]) => [v[i], v[j], v[k], v[i], v[k], v[l]]).flatMap((p) => [p.x, p.y, p.z]);
+  const geometria = new THREE.BufferGeometry();
+  geometria.setAttribute('position', new THREE.Float32BufferAttribute(posiciones, 3));
+  geometria.computeVertexNormals();
+  return new THREE.Mesh(geometria, material);
+}
+
 /** Barra entre dos puntos 3D (vertical, horizontal o inclinada). */
-function barra({ desde, hasta, largo }, seccion, material) {
+function barra(pieza, seccion, material) {
+  const conPuntas = barraConPuntas(pieza, seccion, material);
+  if (conPuntas) return conPuntas;
+  const { desde, hasta, largo } = pieza;
   const centro = [(desde[0] + hasta[0]) / 2, (desde[1] + hasta[1]) / 2, (desde[2] + hasta[2]) / 2];
   const esVertical = Math.hypot(hasta[0] - desde[0], hasta[2] - desde[2]) < 1e-6;
   const malla = esVertical
@@ -1354,7 +1397,20 @@ export default function LoftCanvas({
   const [autoRotar, setAutoRotar] = useState(false);
   const [seleccionada, setSeleccionada] = useState(null); // id de la pieza seleccionada
   // v1.109: para las pruebas en el navegador (elegir una pieza por su id sin tener que acertarle con el mouse).
-  useEffect(() => { if (typeof window !== 'undefined') window.__elegirPieza3D = setSeleccionada; }, []);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.__elegirPieza3D = setSeleccionada;
+    // v1.126: para las pruebas, mirar de cerca un punto ([x, y, z], a `d` metros, desde `desde` = [dx, dy, dz] sin normalizar).
+    window.__mirarA3D = (punto, d = 1.5, desde = [1, 0.4, 1]) => {
+      const visor = visorRef.current;
+      if (!visor?.controles) return;
+      const largo = Math.hypot(...desde) || 1;
+      visor.controles.target.set(...punto);
+      visor.camara.position.set(...punto.map((v, i) => v + (desde[i] / largo) * d));
+      visor.controles.update();
+      visor.pedirCuadro?.();
+    };
+  }, []);
   const [cruceActivo, setCruceActivo] = useState(null); // v1.88: clave del cruce tocado en el 3D
   const conCruces = Boolean(onCruces);
   // v1.89 (Leandro: "seleccionar varias para registrar como instaladas, más rápido… manteniendo apretado Shift"):
@@ -2979,6 +3035,9 @@ export default function LoftCanvas({
               <small className="detalle"> · {describirPieza(piezaSeleccionada, params).split(' · ').slice(1, -1).join(' · ')}</small>
               {/* v1.68: su código en la hoja de corte (Presupuesto → Cortes): "2.3b" = grupo 2, barra 3, pieza b. */}
               {codigosCorte?.get(piezaSeleccionada.id) && <span className="codigo-corte"> · corte {textoDeCodigo(codigosCorte.get(piezaSeleccionada.id))}</span>}
+              {/* v1.126: el jabalcón va cortado en ángulo contra la columna y contra el piso o la viga. */}
+              {piezaSeleccionada.cortes && <span className="detalle"> · cortes a {piezaSeleccionada.cortes.columna}° (columna) y {piezaSeleccionada.cortes.viga}° (piso o viga),
+                lado largo {piezaSeleccionada.ladoLargo.toFixed(2).replace('.', ',')} m</span>}
               {piezaSeleccionada.editada && <span className="marca-editada"> · editada</span>}
             </div>
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => { setSeleccionada(null); setEditandoId(null); }}

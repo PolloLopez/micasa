@@ -35,7 +35,7 @@ import { piezasDeAgregadas } from './piezasAgregadas.js';
 import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
-import { aplicarUniones, completarUniones } from './uniones.js';
+import { aplicarUniones, completarUniones, medidaAlto } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
@@ -935,6 +935,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
       puntoEn: (lado, d) => puntoSobreLado(lados[lado], d),
       altoEn: (lado, d) => { const [x, z] = puntoSobreLado(lados[lado], d); return alturaEn(x, z, params); },
       largoDe: (lado) => lados[lado].largo,
+      // v1.126: de cara a cara (con el catálogo se saben las medidas de la columna, el borde de piso y la solera).
+      mitades: catalogo ? { columna: medidaAlto({ tipo: 'columna' }, catalogo) / 2, abajo: medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2,
+        arriba: medidaAlto({ tipo: 'solera' }, catalogo) / 2, ancho: medidaAlto({ tipo: 'jabalcon' }, catalogo) } : null,
     }),
     marcos: generarMarcos(params, lados, entrepiso),
     piso: entramadoPiso(planta, params.separacionPiso, params.separacionTransversalesPiso, params.elevacion, 'piso', params),

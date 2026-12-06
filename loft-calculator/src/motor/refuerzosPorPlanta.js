@@ -26,11 +26,13 @@
 
 import { compraDePieza } from './resaltado.js';
 import { huecoQueCruza } from './rigidez.js';
-import { medidasJabalcon } from './jabalcones.js';
+import { medidasJabalcon, jabalconEntreCaras } from './jabalcones.js';
+import { medidaAlto } from './uniones.js';
 import { pieza } from './segmentos.js';
 
 export const MODOS_POR_PLANTA = ['no', 'extremos', 'todos'];
 const cm = (m) => Math.round(m * 100);
+const MEDIO_80 = 0.04; // m: medio caño de 80×80 (columnas y horizontales de las uniones)
 export const ANCHO_MAXIMO_VANO = 4; // m: más ancho, la diagonal ya no es corta (y casi no traba)
 
 /** ¿La pieza es de un caño de 80×80 o más grande (cuadrado o rectangular)? */
@@ -51,6 +53,7 @@ export function ejesDePared(pared) {
   const dir = [(b[0] - a[0]) / pared.largo, (b[2] - a[2]) / pared.largo];
   return {
     largo: pared.largo,
+    dir,
     aPared: (q) => ({ s: (q[0] - a[0]) * dir[0] + (q[2] - a[2]) * dir[1], y: q[1], fuera: Math.abs((q[0] - a[0]) * dir[1] - (q[2] - a[2]) * dir[0]) }),
     aObra: (s, y) => [Number((a[0] + dir[0] * s).toFixed(4)), Number(y.toFixed(4)), Number((a[2] + dir[1] * s).toFixed(4))],
   };
@@ -119,16 +122,20 @@ function jabalconesEnUniones(lado, f, pared, medidas, ya) {
     f.horizontales.forEach((h) => {
       if (h.y < c.abajo - 0.05 || h.y > c.arriba + 0.05 || c.s < h.s0 - 0.06 || c.s > h.s1 + 0.06) return; // no se tocan
       [[-1, 'p1'], [1, 'p2']].forEach(([signo, hacia]) => {
-        const s2 = c.s + signo * horizontal;
+        const s2 = c.s + signo * (MEDIO_80 + horizontal); // donde toca la horizontal (desde la cara de la columna)
         if (s2 < h.s0 - 0.01 || s2 > h.s1 + 0.01 || s2 < 0 || s2 > f.ejes.largo) return; // la horizontal no llega
         [['abajo', -1], ['arriba', 1]].forEach(([lugar, sube]) => {
-          const yColumna = h.y + sube * alto;
-          if (yColumna < c.abajo - 0.01 || yColumna > c.arriba + 0.01) return; // la columna no sigue para ese lado
-          const desde = f.ejes.aObra(c.s, yColumna);
-          const hasta = f.ejes.aObra(s2, h.y);
+          // v1.126: de cara a cara (cara de la columna y cara de la horizontal, las dos de 80×80) y con las puntas en ángulo.
+          const yCara = h.y + sube * MEDIO_80;
+          if (yCara + sube * alto < c.abajo - 0.01 || yCara + sube * alto > c.arriba + 0.01) return; // la columna no sigue para ese lado
+          const base = f.ejes.aObra(c.s, 0);
+          const g = jabalconEntreCaras({ base: [base[0], base[2]], dir: f.ejes.dir, hacia: signo, yCara, sube, mitadColumna: MEDIO_80,
+            alto, horizontal, ancho: f.anchoJabalcon });
           const id = `jabu:${lado}:${cm(c.s)}:${cm(h.y)}:${lugar}:${hacia}`;
-          if (ya.some((j) => cerca3(j.desde, desde) && cerca3(j.hasta, hasta)) || piezas.some((j) => j.id === id)) return;
-          const p = { ...pieza(id, 'jabalcon', [lado], desde, hasta), donde: 'union', automatica: true };
+          if (ya.some((j) => (cerca3(j.desde, g.desde) && cerca3(j.hasta, g.hasta)) || (cerca3(j.desde, f.ejes.aObra(c.s, h.y + sube * alto))
+            && cerca3(j.hasta, f.ejes.aObra(s2, h.y)))) || piezas.some((j) => j.id === id)) return;
+          const p = { ...pieza(id, 'jabalcon', [lado], g.desde, g.hasta), puntas: g.puntas, normalPared: g.normalPared, cortes: g.cortes,
+            ladoLargo: g.ladoLargo, ladoCorto: g.ladoCorto, donde: 'union', automatica: true };
           if (!huecoQueCruza(p, pared, true)) piezas.push(p);
         });
       });
@@ -183,7 +190,7 @@ export function refuerzosAutomaticos(e, piezas, catalogo, params) {
     const f = estructuraFuerte(pared.lado, piezas, pared, catalogo);
     if (!f) return;
     const ya = piezasEnLaPared(piezas, pared).filter((p) => p.tipo === 'jabalcon');
-    if (opciones.jabalconesUniones) nuevas.push(...jabalconesEnUniones(pared.lado, f, pared, medidas, ya));
+    if (opciones.jabalconesUniones) nuevas.push(...jabalconesEnUniones(pared.lado, { ...f, anchoJabalcon: medidaAlto({ tipo: 'jabalcon' }, catalogo) }, pared, medidas, ya));
     if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo));
   });
   return nuevas;

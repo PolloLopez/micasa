@@ -115,6 +115,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.126: tu jabalcón real "mide 1,20": la app da 1,19 al eje y 1,27 de lado largo. Si tus 91 y 77 cm eran al lado
+  largo (no al eje), ajustá "alto" y "horizontal" del jabalcón en Paredes. Las diagonales largas siguen de eje a eje.
 - [ ] 🔴 v1.125: piso de planta baja: los tirantes C 80x40x1,6 de 4,31 m (cada 0,60) dan 692 % con el uso normal de una
   casa (bajarían ~10 cm). ¿Tienen algo debajo en el medio que la app no tiene? Si no: una viga de 80×80 de lado a lado
   sobre la fila del medio de pilotines (z = 0) los deja al 87 % y resuelve también heladera, copero y lavarropas.

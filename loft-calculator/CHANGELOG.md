@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.126.0] - 2026-12-06
+### Arreglado
+- **Jabalcones de cara a cara, con las puntas en ángulo** (Leandro: "terminan recto y no es así el corte, al ir
+  prácticamente a 45º; en la app se meten en la columna, tal vez le esté dando un falso dato de firmeza"). Ahora tocan
+  la cara de la columna y la de arriba del piso (o la de abajo de la viga); "alto" y "horizontal" se miden desde la esquina
+  de esas caras, como con el metro. En el 3D las puntas van cortadas a ras. La tarjeta dice "cortes a 50° (columna) y 40°
+  (piso o viga), lado largo 1,27 m". La firmeza no estaba inflada: depende de cuánto sube el jabalcón por la columna, y
+  ahora sube 4 cm más arriba (de la cara del piso, no de su eje): en tu obra Frente pasa de 102 % a 111 %.
+- La casilla "Jabalcones en todas las uniones de 80×80" ocupa todo el ancho (estaba apretada).
+
 ## [1.125.0] - 2026-12-06
 ### Agregado
 - **Peso sobre los pisos y refuerzos** (Leandro: "necesito saber los refuerzos a poner donde va a haber más peso:

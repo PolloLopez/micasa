@@ -2102,7 +2102,7 @@ export default function App() {
                       opciones={[['no', 'Sin riostras'], ['extremos', 'En las puntas'], ['todos', 'En todos los vanos']]}
                       onCambio={cambiar(`paredes.${lado}.riostras`)} />
                     {/* v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"). */}
-                    <label className="casilla-opcional">
+                    <label className="casilla-opcional" style={{ gridColumn: '1 / -1' }}>
                       <input type="checkbox" checked={Boolean(params.paredes[lado].jabalconesUniones)}
                         onChange={(e) => cambiar(`paredes.${lado}.jabalconesUniones`)(e.target.checked)} />
                       {' '}Jabalcones en todas las uniones de 80×80 <small>(columna con viga, solera o borde de piso; salta ventanas y puertas)</small>

@@ -23,6 +23,40 @@
 
 import { pieza, cm } from './segmentos.js';
 
+/**
+ * v1.126 (Leandro: "los jabalcones terminan recto y no es así el corte, al ir prácticamente a 45º; en la app se meten en
+ * la columna"): un jabalcón de CARA a CARA. Toca la cara de la columna y la de arriba del piso (o la de abajo de la viga);
+ * "alto" y "horizontal" se miden desde la esquina que forman esas dos caras (como con el metro en la obra). Sus puntas
+ * van cortadas en ángulo, a ras de cada cara (en el 3D también) y la tarjeta dice a cuántos grados.
+ * @param o.base      [x, z] del eje de la columna (sobre la línea de la pared)
+ * @param o.dir       [dx, dz] a lo largo de la pared (unitario)
+ * @param o.hacia     +1 / -1: para qué lado de la columna va
+ * @param o.yCara     altura de la cara del piso o de la viga donde apoya
+ * @param o.sube      +1 si va de esa cara hacia arriba (abajo, sobre el piso) / -1 si baja (arriba, bajo la viga)
+ * @param o.mitadColumna  media columna (m) en el plano de la pared
+ * @returns { desde (en la columna), hasta (en el piso o la viga), largo (al eje), puntas, cortes: { columna, viga } (grados), ladoLargo, ladoCorto }
+ */
+export function jabalconEntreCaras({ base, dir, hacia, yCara, sube, mitadColumna, alto, horizontal, ancho = 0.08 }) {
+  const P = (s, y) => [Number((base[0] + dir[0] * s).toFixed(4)), Number(y.toFixed(4)), Number((base[1] + dir[1] * s).toFixed(4))];
+  const sCara = hacia * mitadColumna;
+  const desde = P(sCara, yCara + sube * alto);
+  const hasta = P(sCara + hacia * horizontal, yCara);
+  const largo = Math.hypot(alto, horizontal);
+  // Ángulo entre el eje y la cara de la columna (vertical); el corte de la sierra es su complemento.
+  const conColumna = (Math.atan2(horizontal, alto) * 180) / Math.PI;
+  // Las aristas: cada una se estira o se acorta medio ancho × (cotangente + tangente) respecto del eje.
+  const extra = (ancho / 2) * (horizontal / alto + alto / horizontal);
+  return {
+    desde, hasta, largo: Number(largo.toFixed(4)),
+    // Las caras donde termina cada punta (para el 3D): la de la columna y la del piso o la viga.
+    // `eje`: para el 3D, saber que la pieza sigue donde se calculó (si se la mueve a mano, se dibuja recta como antes).
+    puntas: [{ punto: P(sCara, yCara), normal: [dir[0], 0, dir[1]], eje: desde }, { punto: P(sCara, yCara), normal: [0, 1, 0], eje: hasta }],
+    normalPared: [-dir[1], 0, dir[0]],
+    cortes: { columna: Math.round(90 - conColumna), viga: Math.round(conColumna) },
+    ladoLargo: Number((largo + extra).toFixed(3)), ladoCorto: Number((largo - extra).toFixed(3)),
+  };
+}
+
 export const JABALCON_INICIAL = { alto: 0.91, horizontal: 0.77, largaHorizontal: 0 }; // largaHorizontal 0 = hasta la columna de al lado
 export const LIMITES_JABALCON = { alto: { min: 0.2, max: 3 }, horizontal: { min: 0.2, max: 3 }, largaHorizontal: { min: 0, max: 8 } };
 // v1.105 (Leandro, con la foto de la obra: "jabalcones son diagonales chicas, implementá también diagonales largas"):
@@ -76,9 +110,11 @@ export function alternarJabalcon(lista = [], j, si) {
  * @param puntoEn     (lado, d) => [x, z] del punto a d metros de la punta 1
  * @param altoEn      (lado, d) => alto de la pared ahí (desde el piso)
  * @param largoDe     (lado) => largo de la pared
+ * @param mitades     v1.126: { columna, abajo, arriba, ancho } (m) media columna, medio borde de piso, media solera y el ancho
+ *                    del jabalcón; con ellas va de cara a cara (sin ellas, de eje a eje como antes)
  * @returns piezas { id, tipo: 'jabalcon', grupos: [lado], desde, hasta, largo, columna, donde }
  */
-export function piezasDeJabalcones(params, lados, { columnasDe, puntoEn, altoEn, largoDe }) {
+export function piezasDeJabalcones(params, lados, { columnasDe, puntoEn, altoEn, largoDe, mitades = null }) {
   const m = medidasJabalcon(params.jabalcon);
   const y0 = params.elevacion ?? 0;
   const piezas = [];
@@ -93,6 +129,21 @@ export function piezasDeJabalcones(params, lados, { columnasDe, puntoEn, altoEn,
       const [xa, za] = puntoEn(lado, d);
       const [xb, zb] = puntoEn(lado, d2);
       const id = `jab:${lado}:${j.columna}:${j.donde}:${j.hacia}`;
+      // v1.126: con las medidas de los perfiles (catálogo), de cara a cara y con las puntas en ángulo.
+      if (mitades && j.donde !== 'larga') {
+        const largoPared = largoDe(lado) || 1;
+        const [x1, z1] = puntoEn(lado, largoPared);
+        const [x0, z0] = puntoEn(lado, 0);
+        const dirPared = [(x1 - x0) / largoPared, (z1 - z0) / largoPared];
+        const hacia = j.hacia === 'p2' ? 1 : -1;
+        const abajo = j.donde === 'abajo';
+        const yCara = abajo ? y0 + mitades.abajo : y0 + altoEn(lado, d) - mitades.arriba;
+        const g = jabalconEntreCaras({ base: [xa, za], dir: dirPared, hacia, yCara, sube: abajo ? 1 : -1, mitadColumna: mitades.columna,
+          alto: m.alto, horizontal: m.horizontal, ancho: mitades.ancho });
+        piezas.push({ ...pieza(id, 'jabalcon', [lado], g.desde, g.hasta), puntas: g.puntas, normalPared: g.normalPared, cortes: g.cortes,
+          ladoLargo: g.ladoLargo, ladoCorto: g.ladoCorto, columna: { lado, d: cm(d) / 100 }, donde: j.donde });
+        return;
+      }
       const p = j.donde === 'abajo'
         ? pieza(id, 'jabalcon', [lado], [xa, y0 + m.alto, za], [xb, y0, zb])
         : j.donde === 'larga' // de lo alto de la columna (la solera) al piso

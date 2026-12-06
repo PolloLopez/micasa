@@ -67,3 +67,29 @@ describe('v1.103: jabalcones (Leandro: "un 80×80 de 1,20 que llega a 91 cm y qu
     expect(calcularPresupuesto(e, CATALOGO_INICIAL).items.find((i) => i.id === 'jabalcon').largosPiezas).toHaveLength(1);
   });
 });
+
+describe('v1.126: jabalcón de cara a cara, con las puntas en ángulo', () => {
+  it('toca la cara de la columna y la del piso; cortes que suman 90°; lado largo y corto', async () => {
+    const { jabalconEntreCaras } = await import('./jabalcones.js');
+    const g = jabalconEntreCaras({ base: [0, 0], dir: [1, 0], hacia: 1, yCara: 0.49, sube: 1, mitadColumna: 0.04, alto: 0.91, horizontal: 0.77, ancho: 0.08 });
+    expect(g.desde).toEqual([0.04, 1.4, 0]); // en la cara de la columna, 91 cm arriba de la cara del piso
+    expect(g.hasta).toEqual([0.81, 0.49, 0]); // en la cara del piso, a 77 cm de la cara de la columna
+    expect(g.largo).toBeCloseTo(Math.hypot(0.91, 0.77), 3);
+    expect(g.cortes.columna + g.cortes.viga).toBe(90);
+    expect(g.cortes).toEqual({ columna: 50, viga: 40 });
+    const extra = 0.04 * (0.77 / 0.91 + 0.91 / 0.77);
+    expect(g.ladoLargo).toBeCloseTo(g.largo + extra, 3);
+    expect(g.ladoCorto).toBeCloseTo(g.largo - extra, 3);
+  });
+  it('en la obra (con catálogo) los jabalcones ya no se meten en la columna', async () => {
+    const { generarEstructura } = await import('./estructura.js');
+    const { PARAMS_INICIALES: P0, ABERTURAS_INICIALES } = await import('./parametrosIniciales.js');
+    const { CATALOGO_INICIAL } = await import('./presupuesto.js');
+    const P = { ...P0, paredes: { ...P0.paredes, B: { ...P0.paredes.B, jabalcones: [{ columna: 0, donde: 'abajo', hacia: 'p2' }] } } };
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const j = e.jabalcones.find((x) => x.id === 'jab:B:0:abajo:p2');
+    expect(j.cortes).toBeDefined();
+    expect(j.puntas).toHaveLength(2);
+    expect(j.desde[1]).toBeGreaterThan(P.elevacion + 0.91); // arriba de la cara del borde de piso, no del eje
+  });
+});
