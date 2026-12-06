@@ -1399,6 +1399,8 @@ export default function LoftCanvas({
   onCambiarInsumo = null, // v1.90: (id, campo, valor) para elegir de qué tira sale un pedazo tocándolo
   onTiraElegida = null, // v1.103: avisa la tira tocada (para marcarla también en Planos)
   onPuntas = null, // v1.109: (id, 'desde' | 'hasta', 'cara' | 'eje' | 'afuera') dónde llega cada punta de una agregada
+  onIrArmado = null, // v1.130: ir a Obra → Armado (el listado de lo puesto)
+  onSobreFaja = null, // v1.130: (ids, sí/no) jabalcones que arrancan sobre la faja que cruzan
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1410,6 +1412,7 @@ export default function LoftCanvas({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     window.__elegirPieza3D = setSeleccionada;
+    window.__elegirVarias3D = (ids) => setVarias(ids); // v1.130: para las pruebas (elegir varias sin hacer Shift + clic)
     // v1.126: para las pruebas, mirar de cerca un punto ([x, y, z], a `d` metros, desde `desde` = [dx, dy, dz] sin normalizar).
     window.__mirarA3D = (punto, d = 1.5, desde = [1, 0.4, 1]) => {
       const visor = visorRef.current;
@@ -2697,6 +2700,21 @@ export default function LoftCanvas({
           ({resumenAvance.instaladas} de {resumenAvance.total} piezas)<br />
           <span style={{ color: '#94a3b8' }}>■</span> Falta · {resumenAvance.verificadas} con la medida verificada<br />
           <small>Tocá una pieza para marcarla.</small>
+          {/* v1.130 (Leandro: "en Avance debo ver las piezas sin verificar medida y sin día… no los estoy encontrando"):
+              las elige todas (barra "Varias": Medida ✓ o el día) y se pueden soltar de a una tocándolas. */}
+          {onMarcarAvance && (() => {
+            const puestas = listarPiezas(estructura).filter((p) => avancePiezas[p.id]?.instalada);
+            const sinMedida = puestas.filter((p) => !avancePiezas[p.id]?.verificada).map((p) => p.id);
+            const sinDia = puestas.filter((p) => !avancePiezas[p.id]?.fecha).map((p) => p.id);
+            const elegir = (ids) => { setSeleccionada(null); setModoVarias(true); setVarias(ids); };
+            return (
+              <div className="pie-acciones">
+                {sinMedida.length > 0 && <button type="button" className="btn-mini" onClick={() => elegir(sinMedida)}>Elegir las {sinMedida.length} puestas sin medida ✓</button>}
+                {sinDia.length > 0 && <button type="button" className="btn-mini" onClick={() => elegir(sinDia)}>Elegir las {sinDia.length} puestas sin día</button>}
+                {onIrArmado && <button type="button" className="btn-link" onClick={onIrArmado}>ver el listado</button>}
+              </div>
+            );
+          })()}
         </div>
       )}
       {/* v1.82: con "Solo paneles", qué quiere decir cada color de las franjas encimadas. */}
@@ -3021,6 +3039,8 @@ export default function LoftCanvas({
             {/* v1.118 (Leandro: la correa "Perfil C 80x40… · el perfil" está mal): el mismo perfil a todas las elegidas. */}
             {onPerfilVarias && (
               <label className="dia-instalada">Perfil{' '}
+                {/* v1.130 (Leandro: "al cambiar el tipo de perfil no lo cambia"): el que tienen ahora, para ver que cambió. */}
+                <small>(ahora: {[...new Set(varias.map((id) => piezasPorId.get(id)).filter(Boolean).map((p) => perfilDePieza(p, catalogo)))].join(', ') || '—'})</small>{' '}
                 <select value="" onChange={(e) => { if (e.target.value) onPerfilVarias(varias, e.target.value === '-' ? null : e.target.value); }}>
                   <option value="">cambiar a…</option>
                   {catalogo.filter((i) => i.categoria === 'hierro').sort((a, b) => (perfilesDeTrabajo.includes(b.id) ? 1 : 0) - (perfilesDeTrabajo.includes(a.id) ? 1 : 0))
@@ -3046,13 +3066,32 @@ export default function LoftCanvas({
               {/* v1.68: su código en la hoja de corte (Presupuesto → Cortes): "2.3b" = grupo 2, barra 3, pieza b. */}
               {codigosCorte?.get(piezaSeleccionada.id) && <span className="codigo-corte"> · corte {textoDeCodigo(codigosCorte.get(piezaSeleccionada.id))}</span>}
               {/* v1.126: el jabalcón va cortado en ángulo contra la columna y contra el piso o la viga. */}
-              {piezaSeleccionada.cortes && <span className="detalle"> · cortes a {piezaSeleccionada.cortes.columna}° (columna) y {piezaSeleccionada.cortes.viga}° (piso o viga),
+              {piezaSeleccionada.cortes && <span className="detalle"> · {piezaSeleccionada.cortes.texto ?? `cortes a ${piezaSeleccionada.cortes.columna}° (columna) y ${piezaSeleccionada.cortes.viga}° (piso o viga)`},
                 lado largo {piezaSeleccionada.ladoLargo.toFixed(2).replace('.', ',')} m</span>}
               {piezaSeleccionada.editada && <span className="marca-editada"> · editada</span>}
             </div>
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => { setSeleccionada(null); setEditandoId(null); }}
               aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
+          {/* v1.130 (Leandro: "los jabalcones cruzan con horizontales C… deberían arrancar sobre el perfil y terminar en el
+              estructural; la app sola calcula el largo"). */}
+          {onSobreFaja && piezaSeleccionada.tipo === 'jabalcon' && piezaSeleccionada.cruzaFaja && (() => {
+            const todas = piezasDeLaVista.filter((p) => p.tipo === 'jabalcon' && p.cruzaFaja);
+            return (
+              <div className="empalme-pieza">
+                <label className="casilla-opcional">
+                  <input type="checkbox" checked={Boolean(piezaSeleccionada.sobreFaja)}
+                    onChange={(ev) => onSobreFaja([piezaSeleccionada.id], ev.target.checked)} />
+                  {' '}Arranca sobre la faja de {piezaSeleccionada.cruzaFaja.y.toFixed(2).replace('.', ',')} m y termina en el estructural
+                  {piezaSeleccionada.sobreFaja ? <> (queda de <strong>{piezaSeleccionada.largo.toFixed(2).replace('.', ',')} m</strong>)</> : ' (hoy la cruza)'}
+                </label>
+                {todas.length > 1 && (
+                  <button type="button" className="btn-mini" onClick={() => onSobreFaja(todas.map((p) => p.id), true)}>
+                    Lo mismo en los {todas.length} jabalcones que cruzan una faja</button>
+                )}
+              </div>
+            );
+          })()}
           {/* v1.115: recorrer la pared (o el piso, el techo…) de una pieza a la siguiente. */}
           {/* v1.118: el panel tapa la barra del 3D (donde está "🔎 Ir a pieza"): también se busca desde acá. */}
           {recorrido.ids.length > 1 && (

@@ -133,6 +133,9 @@ export function migrarParams(params) {
   nuevos.mesadas = Array.isArray(nuevos.mesadas) ? nuevos.mesadas.map((m) => completarMesada(m, nuevos)) : [];
   // v1.42.1: pisos de antes: tirantes de hierro y OSB.
   ['tirantesPiso', 'tirantesPiso2'].forEach((c) => { nuevos[c] = nuevos[c] === 'madera' ? 'madera' : 'hierro'; });
+  // v1.130: los jabalcones que arrancan sobre la faja que cruzan (ids).
+  nuevos.jabalconesSobreFaja = Array.isArray(nuevos.jabalconesSobreFaja)
+    ? [...new Set(nuevos.jabalconesSobreFaja.filter((x) => typeof x === 'string' && x.length <= 80))].slice(0, 500) : [];
   ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { nuevos[c] = ['machimbre', 'fenolico'].includes(nuevos[c]) ? nuevos[c] : 'osb'; }); // v1.127: + fenólico
   ['espesorFenolicoPiso', 'espesorFenolicoPiso2'].forEach((c) => { nuevos[c] = Number.isFinite(nuevos[c]) && nuevos[c] >= 4 && nuevos[c] <= 40 ? nuevos[c] : 18; });
   // v1.79: los proyectos de antes, con el 10 % de recortes de siempre.

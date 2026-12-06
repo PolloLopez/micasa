@@ -81,6 +81,42 @@ function UsoDePerfiles({ lista }) {
   );
 }
 
+/**
+ * v1.130 (Leandro: "¿podría seleccionar varias manteniendo Shift…?"): una lista de piezas con casillas. Shift + clic tilda
+ * (o destilda) de la última tocada a esta. `accion(ids)` = los botones, con las elegidas (o todas si no hay ninguna).
+ */
+function ListaElegible({ titulo, piezas, nombreDe, onVerPiezas, accion }) {
+  const [elegidas, setElegidas] = useState([]);
+  const [ultima, setUltima] = useState(null);
+  const vigentes = elegidas.filter((id) => piezas.some((p) => p.id === id));
+  const ids = vigentes.length ? vigentes : piezas.map((p) => p.id);
+  const tocar = (ev, p, k) => {
+    const si = !vigentes.includes(p.id);
+    const rango = ev.shiftKey && ultima !== null ? piezas.slice(Math.min(ultima, k), Math.max(ultima, k) + 1).map((x) => x.id) : [p.id];
+    setElegidas((ya) => (si ? [...new Set([...ya, ...rango])] : ya.filter((id) => !rango.includes(id))));
+    setUltima(k);
+  };
+  return (
+    <div className="lista-elegible">
+      <h4 className="subtitulo-pared">{titulo} ({piezas.length}){vigentes.length > 0 && <small> · {vigentes.length} elegida{vigentes.length > 1 ? 's' : ''}</small>}</h4>
+      <div className="fila-sostenes">
+        {accion(ids)}
+        {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(ids, titulo)}>ver {vigentes.length ? 'las elegidas' : 'todas'} en el 3D</button>}
+        {vigentes.length > 0 && <button type="button" className="btn-mini" onClick={() => { setElegidas([]); setUltima(null); }}>Soltar</button>}
+      </div>
+      <ul className="lista-armado">
+        {piezas.map((p, k) => (
+          <li key={p.id} className={vigentes.includes(p.id) ? 'elegida' : ''}>
+            <input type="checkbox" checked={vigentes.includes(p.id)} aria-label={`Elegir ${nombreDe(p)}`} onChange={() => {}} onClick={(ev) => tocar(ev, p, k)} />
+            <span className="pieza-armado">{nombreDe(p)}</span>
+            {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas([p.id], nombreDe(p))}>ver</button>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCorte = null, unidad, onMarcar, onMedidaReal, usoPerfiles = [], huerfanas = [], onBuscarHuerfanas, onBorrarHuerfanas,
   motivos = null, onVerPiezas = null }) {
   const [soloFaltan, setSoloFaltan] = useState(false);
@@ -143,38 +179,25 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
         );
       })()}
       {/* v1.129 (Leandro: "un listado de las que ya fueron instaladas y no tienen medida verificada, como así también las
-          piezas instaladas sin fecha"). */}
+          piezas instaladas sin fecha"); v1.130 ("no los estoy encontrando fácilmente… poder seleccionarlas"): abierta de
+          entrada, con casillas y Shift en las dos listas. */}
       {(sinVerificar.length > 0 || sinDia.length > 0) && (
-        <FichaPlegable clave="armado:pendientes" className="rubro" encabezado={<><strong>Puestas a las que les falta algo</strong>
+        <FichaPlegable clave="armado:pendientes" className="rubro" abiertaAlInicio encabezado={<><strong>Puestas a las que les falta algo</strong>
           <small>{sinVerificar.length} sin medida ✓ · {sinDia.length} sin día</small></>}>
-          {sinVerificar.length > 0 && (<>
-            <h4 className="subtitulo-pared">Puestas sin medida verificada ({sinVerificar.length})
-              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(sinVerificar.map((p) => p.id), 'Puestas sin medida ✓')}>ver todas</button>}</h4>
-            <ul className="lista-armado">
-              {sinVerificar.map((p) => (
-                <li key={p.id}><span className="pieza-armado">{nombreDe(p)}</span>
-                  <label><input type="checkbox" checked={false} onChange={() => onMarcar([p.id], 'verificada', true)} aria-label={`Medida verificada: ${nombreDe(p)}`} /> Medida ✓</label>
-                  {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas([p.id], nombreDe(p))}>ver</button>}</li>
-              ))}
-            </ul>
-          </>)}
-          {sinDia.length > 0 && (<>
-            <h4 className="subtitulo-pared">Puestas sin día ({sinDia.length})
-              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas(sinDia.map((p) => p.id), 'Puestas sin día')}>ver todas</button>}</h4>
-            <div className="fila-sostenes">
-              <label>Ponerles a todas el día <input type="date" value={diaParaTodas} onChange={(e) => setDiaParaTodas(e.target.value)} /></label>
-              <button type="button" className="btn-mini" disabled={!diaParaTodas} onClick={() => onMarcar(sinDia.map((p) => p.id), 'fecha', diaParaTodas)}>
-                Aplicar a las {sinDia.length}</button>
-            </div>
-            <ul className="lista-armado">
-              {sinDia.map((p) => (
-                <li key={p.id}><span className="pieza-armado">{nombreDe(p)}</span>
-                  <input type="date" className="dia-armado" value="" aria-label={`Día que se puso: ${nombreDe(p)}`}
-                    onChange={(e) => e.target.value && onMarcar([p.id], 'fecha', e.target.value)} />
-                  {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas([p.id], nombreDe(p))}>ver</button>}</li>
-              ))}
-            </ul>
-          </>)}
+          <p className="nota">Tildá las que quieras (con <strong>Shift</strong> tildás de una a otra todas las del medio) y aplicá. Sin tildar
+            ninguna, se aplica a toda la lista. También desde el 3D: <strong>🏗 Avance</strong> → "Elegir…".</p>
+          {sinVerificar.length > 0 && (
+            <ListaElegible titulo="Puestas sin medida verificada" piezas={sinVerificar} nombreDe={nombreDe} onVerPiezas={onVerPiezas}
+              accion={(ids) => <button type="button" className="btn-mini" onClick={() => onMarcar(ids, 'verificada', true)}>Medida ✓ a {ids.length === sinVerificar.length ? `las ${ids.length}` : `las ${ids.length} elegidas`}</button>} />
+          )}
+          {sinDia.length > 0 && (
+            <ListaElegible titulo="Puestas sin día" piezas={sinDia} nombreDe={nombreDe} onVerPiezas={onVerPiezas}
+              accion={(ids) => (<>
+                <label>Día <input type="date" value={diaParaTodas} onChange={(e) => setDiaParaTodas(e.target.value)} /></label>
+                <button type="button" className="btn-mini" disabled={!diaParaTodas} onClick={() => onMarcar(ids, 'fecha', diaParaTodas)}>
+                  Aplicar a {ids.length === sinDia.length ? `las ${ids.length}` : `las ${ids.length} elegidas`}</button>
+              </>)} />
+          )}
         </FichaPlegable>
       )}
       {/* v1.115 (Leandro: "elegir el día que fueron instaladas"): lo puesto cada día. */}

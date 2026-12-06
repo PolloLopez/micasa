@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.130.0] - 2026-12-06
+### Agregado
+- **Jabalcón sobre la faja** (Leandro: "cruzan con horizontales C y no debería ser así: serían más cortos y arrancan desde
+  arriba de esos horizontales… la app sola calcula el largo"). Al tocar un jabalcón que cruza una faja: "Arranca sobre la
+  faja de X m y termina en el estructural" (y "Lo mismo en los N jabalcones que cruzan una faja"). Queda más corto, en la
+  misma línea, con sus cortes en grados y el lado largo.
+- **Listas con casillas y Shift** (Leandro: "¿podría seleccionar varias manteniendo Shift y elegir el día?"; "no los estoy
+  encontrando fácilmente"). En Obra → Armado, "Puestas a las que les falta algo" abre de entrada; en "sin medida ✓" y en "sin
+  día" se tildan varias (Shift tilda de una a otra) y se aplica Medida ✓ o el día a las elegidas. En el 3D, con 🏗 Avance:
+  "Elegir las N puestas sin medida ✓", "Elegir las N puestas sin día" (barra Varias) y "ver el listado".
+- **Piezas del techo sacadas a mano** (Leandro: "dice que tengo 5 correas, pero muestra las 3 internas"): en Techo, aviso
+  con las que sacaste, "ver dónde iban" y "Volver a ponerlas". En tu obra: la correa del frente, el borde del alero y los
+  dos bordes laterales.
+### Arreglado
+- El perfil (y lo movido o recortado) de los jabalcones de "todas las uniones de 80×80" no se aplicaba: se generan después
+  de lo hecho a mano. Ahora sí. La barra "Varias" muestra el perfil que tienen ahora las elegidas.
+- El link ☁: si lo rechaza por otra versión guardada antes, ya no queda "subiendo…" para siempre ni dice "cuando haya
+  internet"; explica qué hacer. Se reintenta solo si falló por la conexión, y nunca dos subidas a la vez.
+- Al editar un jabalcón conserva sus cortes en ángulo (y el lado largo se ajusta si se recorta).
+
 ## [1.129.0] - 2026-12-06
 ### Agregado
 - **"Ver" antes de "Aplicar"** en las sugerencias de firmeza (Leandro: "me da la opción Aplicar, no Ver cómo quedaría

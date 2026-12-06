@@ -1239,22 +1239,29 @@ export default function App() {
           extra = ' y en el link ☁';
         } catch (e) {
           errorNube = e.message;
-          nubeNueva = { ...nube, pendiente: true }; // v1.128: se reintenta cuando haya internet
+          // v1.130 (Leandro, con el aviso trabado en "subiendo al link…"): solo se reintenta si fue por la conexión (fetch
+          // tira TypeError). Si el link no deja (otra versión guardada antes, link de solo ver), reintentar no sirve.
+          const sinConexion = e instanceof TypeError || !navigator.onLine;
+          nubeNueva = { ...nube, pendiente: sinConexion };
           setNube(nubeNueva);
+          if (!sinConexion) errorNube = `${e.message} Abrí el link de nuevo para traer la versión de la nube, o creá un link nuevo desde Compartir (tus cambios quedan en esta compu).`;
         }
       }
     }
     if (entradaActual) guardarEnBiblioteca(entradaActual.id, nombreProyecto, nubeNueva, extra);
     else await guardarComo(nubeNueva, extra);
     // El aviso del error va al final (si no, lo taparía el de "Guardado en Mis proyectos").
-    if (errorNube) setAviso({ tipo: 'error', texto: `Se guardó en este navegador, pero NO en el link: ${errorNube}. Se vuelve a probar cuando haya internet.` });
+    if (errorNube) setAviso({ tipo: 'error', texto: `Se guardó en este navegador, pero NO en el link: ${errorNube}${nubeNueva?.pendiente ? ' Se vuelve a probar cuando haya internet.' : ''}` });
   };
 
   // v1.128: al volver internet, si quedó un guardado sin subir al link, se guarda de nuevo (en Mis proyectos y en el link).
   const guardarRef = useRef(guardar);
   guardarRef.current = guardar;
+  const reintentandoRef = useRef(false); // v1.130: una sola subida a la vez (dos a la vez chocan: "otra versión guardada")
   useEffect(() => {
-    if (enLinea && nube?.pendiente && nube?.clave) guardarRef.current();
+    if (!(enLinea && nube?.pendiente && nube?.clave) || reintentandoRef.current) return;
+    reintentandoRef.current = true;
+    Promise.resolve(guardarRef.current()).finally(() => { reintentandoRef.current = false; });
   }, [enLinea]); // eslint-disable-line react-hooks/exhaustive-deps -- solo cuando cambia la conexión
 
   // --- Links cortos en la nube (v1.30) ---
@@ -1590,7 +1597,7 @@ export default function App() {
           </span>
             {/* v1.128: sin internet se trabaja igual (todo queda en esta compu); el link ☁ espera. */}
             {!enLinea && <span className="sin-internet" role="status" title="Todo se guarda en esta compu. El link compartido se actualiza cuando vuelva internet.">📴 Sin internet</span>}
-            {enLinea && nube?.pendiente && <span className="sin-internet" role="status">☁ subiendo al link…</span>}
+            {enLinea && nube?.pendiente && <span className="sin-internet" role="status" title="Se sube solo al guardar con internet">☁ falta subir al link</span>}
         </div>
         <div className="header-actions no-print">
           {/* Deshacer / rehacer (v1.18): también Ctrl+Z y Ctrl+Y. */}
@@ -1677,6 +1684,9 @@ export default function App() {
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
+            onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            onSobreFaja={(ids, si) => { const ya = new Set(params.jabalconesSobreFaja ?? []); ids.forEach((id) => (si ? ya.add(id) : ya.delete(id)));
+              return cambiar('jabalconesSobreFaja')([...ya]); }}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
             onTiraElegida={setTiraElegida} onPuntas={cambiarPuntaAgregada} />
@@ -1891,6 +1901,24 @@ export default function App() {
           {/* TECHO */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="techo">
           <Tarjeta id="techo" titulo="Techo a una agua" resaltar={{ tipo: 'grupo', id: 'techo', nombre: 'Techo' }}>
+            {/* v1.130 (Leandro: "dice que tengo 5 correas, pero muestra las 3 internas; faltan la del 0 y la última"): las piezas
+                del techo que sacaste a mano siguen contando en la cantidad; acá se ven y se vuelven a poner. */}
+            {(() => {
+              const sacadas = (estructura.eliminadasEncontradas ?? []).filter((p) => p.grupos?.includes('techo'));
+              if (!sacadas.length) return null;
+              const ids = sacadas.map((p) => p.id);
+              return (
+                <div className="aviso-huerfanas" role="status">
+                  <p>⚠ <strong>Sacaste a mano {sacadas.length} pieza{sacadas.length > 1 ? 's' : ''} del techo</strong> (siguen contando en las
+                    cantidades de acá abajo, pero no se dibujan ni se compran): {sacadas.map((p) => { const partes = describirPieza(p, params).split(' · '); return `${partes[0]} de ${partes[partes.length - 1]}`; }).join(', ')}.</p>
+                  <div className="pie-acciones">
+                    <button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: ids, nombre: 'Sacadas del techo' })}>ver dónde iban</button>
+                    <button type="button" className="btn-sec" onClick={() => cambiar('piezasEliminadas')((params.piezasEliminadas ?? []).filter((id) => !ids.includes(id)))}>
+                      Volver a ponerlas</button>
+                  </div>
+                </div>
+              );
+            })()}
             <div className="grid-params">
               <SelectorLado etiqueta="Cae hacia" valor={params.caidaTecho} params={params}
                 onCambio={cambiar('caidaTecho')} />

@@ -41,7 +41,7 @@ import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
 import { apoyarPanelDelTecho } from './asomanDelRevestimiento.js';
 import { revestirParedes } from './revestimientoParedes.js';
-import { refuerzosAutomaticos } from './refuerzosPorPlanta.js'; // v1.124
+import { refuerzosAutomaticos, jabalconesSobreFajas } from './refuerzosPorPlanta.js'; // v1.124; v1.130
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -1015,9 +1015,15 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   const pideRefuerzos = LADOS.some((l) => params.paredes?.[l]?.jabalconesUniones || ['extremos', 'todos'].includes(params.paredes?.[l]?.diagonalesPorPlanta));
   if (catalogo && pideRefuerzos) {
     const sacadas = new Set(params.piezasEliminadas ?? []);
-    const extra = refuerzosAutomaticos(final, listarPiezas(final), catalogo, params).filter((p) => !sacadas.has(p.id));
+    // v1.130 (Leandro: "al cambiar el tipo de perfil no lo cambia"): se generan después de lo hecho a mano, así que sus
+    // ediciones (perfil, moverlas, recortarlas) se les aplican acá.
+    const ediciones = params.piezasEditadas ?? {};
+    const extra = refuerzosAutomaticos(final, listarPiezas(final), catalogo, params).filter((p) => !sacadas.has(p.id))
+      .map((p) => (ediciones[p.id] ? { ...aplicarEdicion(p, ediciones[p.id]), editada: true } : p));
     if (extra.length) final.jabalcones = [...(final.jabalcones ?? []), ...extra];
   }
+  // v1.130: los jabalcones que cruzan una faja: se anota cuál y, los que Leandro eligió, arrancan sobre ella.
+  if (catalogo && (final.jabalcones ?? []).length) final.jabalcones = jabalconesSobreFajas(final, listarPiezas(final), catalogo, params.jabalconesSobreFaja ?? []);
   // v1.119 (Leandro: "veo perfiles que se ven arriba del revestimiento"): el panel del techo apoya en lo más alto de
   // la estructura del techo (antes iba a una altura fija y algunos perfiles lo atravesaban en el 3D).
   if (catalogo) Object.assign(final, apoyarPanelDelTecho(final, catalogo));

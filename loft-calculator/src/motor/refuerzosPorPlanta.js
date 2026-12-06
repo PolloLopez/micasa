@@ -195,3 +195,80 @@ export function refuerzosAutomaticos(e, piezas, catalogo, params) {
   });
   return nuevas;
 }
+
+/**
+ * v1.130: cuánto mide cada lado de una barra con las puntas cortadas contra dos planos, y a cuántos grados va cada corte
+ * (el ángulo de la sierra respecto del corte recto). Sirve para cualquier par de caras (columna, piso, faja, viga).
+ * @returns { ladoLargo, ladoCorto, grados: [en desde, en hasta] }
+ */
+export function medidasDeCortes({ desde, hasta, puntas, normalPared }, ancho = 0.08) {
+  const d = desde.map((v, i) => hasta[i] - v);
+  const L = Math.hypot(...d);
+  const u = d.map((v) => v / L);
+  const np = normalPared;
+  // Perpendicular a la barra, en el plano de la pared: u × normalPared.
+  const o0 = [u[1] * np[2] - u[2] * np[1], u[2] * np[0] - u[0] * np[2], u[0] * np[1] - u[1] * np[0]];
+  const lo = Math.hypot(...o0) || 1;
+  const o = o0.map((v) => (v / lo) * (ancho / 2));
+  const punto = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  // Dónde corta cada arista (eje corrido ±o) al plano de cada punta, medido sobre el eje desde su punta.
+  const corre = (plano, origen, signo) => {
+    const den = punto(u, plano.normal);
+    if (Math.abs(den) < 1e-6) return 0;
+    return punto(plano.punto.map((v, i) => v - (origen[i] + signo * o[i])), plano.normal) / den;
+  };
+  const lados = [1, -1].map((signo) => L + corre(puntas[1], hasta, signo) - corre(puntas[0], desde, signo));
+  const grados = puntas.map((pl) => Math.round((Math.acos(Math.min(1, Math.abs(punto(u, pl.normal)))) * 180) / Math.PI));
+  return { ladoLargo: Number(Math.max(...lados).toFixed(3)), ladoCorto: Number(Math.min(...lados).toFixed(3)), grados };
+}
+
+/**
+ * v1.130 (Leandro: "los jabalcones cruzan con horizontales C, y no debería ser así: serían más cortos y arrancan desde
+ * arriba de esos horizontales. Debería poder ingresar que empiezan sobre el perfil y terminan en el estructural, y la app
+ * sola calcula el largo"). A cada jabalcón le anota la faja (horizontal que no es de 80×80) que cruza (`cruzaFaja`) y, si
+ * está en `sobreFaja` (ids), lo corta ahí: arranca sobre la cara de arriba de la faja y sigue hasta su punta de arriba
+ * (la que llega al estructural), en la misma línea. Devuelve la lista nueva de jabalcones.
+ */
+export function jabalconesSobreFajas(e, piezas, catalogo, sobreFaja = []) {
+  const quiere = new Set(sobreFaja);
+  return (e.jabalcones ?? []).map((j) => {
+    const pared = (e.paredes ?? []).find((w) => w.lado === j.grupos?.[0]);
+    if (!pared || !j.desde || !j.hasta) return j;
+    const ejes = ejesDePared(pared);
+    const a = ejes.aPared(j.desde);
+    const b = ejes.aPared(j.hasta);
+    const [abajo, arriba] = a.y < b.y ? [a, b] : [b, a];
+    // Las fajas que cruza (horizontales del plano de la pared, que no son de 80×80): la más alta manda.
+    const cruzadas = piezasEnLaPared(piezas, pared).filter((h) => h.id !== j.id && h.tipo === 'horizontal' // las fajas (no mesadas ni tabiques)
+      && Math.abs(h.desde[1] - h.hasta[1]) < 0.02 && !esDe80x80(h, catalogo)).map((h) => {
+      const y = (h.desde[1] + h.hasta[1]) / 2;
+      const yCara = y + medidaAlto(h, catalogo) / 2;
+      if (yCara < abajo.y + 0.03 || yCara > arriba.y - 0.1) return null; // no la cruza (o la jabalcón quedaría de nada)
+      const t = (yCara - abajo.y) / (arriba.y - abajo.y);
+      const s = abajo.s + t * (arriba.s - abajo.s);
+      const [s0, s1] = [ejes.aPared(h.desde).s, ejes.aPared(h.hasta).s].sort((x, z) => x - z);
+      return s > s0 && s < s1 ? { id: h.id, y, yCara, t } : null;
+    }).filter(Boolean).sort((x, z) => z.yCara - x.yCara);
+    if (!cruzadas.length) return j;
+    const faja = cruzadas[0];
+    const conDato = { ...j, cruzaFaja: { id: faja.id, y: Number(faja.y.toFixed(3)) } };
+    if (!quiere.has(j.id)) return conDato;
+    // Cortarlo sobre la faja: la punta de abajo pasa a la cara de arriba de la faja (en la misma línea).
+    const bajaEsDesde = a.y < b.y;
+    const [pBaja, pAlta] = bajaEsDesde ? [j.desde, j.hasta] : [j.hasta, j.desde];
+    const nuevaBaja = pBaja.map((v, i) => Number((v + (pAlta[i] - v) * faja.t).toFixed(4)));
+    const desde = bajaEsDesde ? nuevaBaja : j.desde;
+    const hasta = bajaEsDesde ? j.hasta : nuevaBaja;
+    const planoFaja = { punto: nuevaBaja, normal: [0, 1, 0], eje: nuevaBaja };
+    const puntas = j.puntas ? (bajaEsDesde ? [planoFaja, { ...j.puntas[1], eje: hasta }] : [{ ...j.puntas[0], eje: desde }, planoFaja]) : null;
+    const nueva = { ...pieza(j.id, j.tipo, j.grupos, desde, hasta), ...conDato, desde, hasta, sobreFaja: true };
+    nueva.largo = Number(Math.hypot(...desde.map((v, i) => hasta[i] - v)).toFixed(4));
+    if (puntas && j.normalPared) {
+      const m = medidasDeCortes({ desde, hasta, puntas, normalPared: j.normalPared }, medidaAlto({ tipo: 'jabalcon' }, catalogo));
+      const caraDe = (k) => ((bajaEsDesde ? k === 0 : k === 1) ? 'faja' : 'estructural');
+      Object.assign(nueva, { puntas, ladoLargo: m.ladoLargo, ladoCorto: m.ladoCorto,
+        cortes: { ...j.cortes, texto: `cortes a ${m.grados[0]}° (${caraDe(0)}) y ${m.grados[1]}° (${caraDe(1)})` } });
+    }
+    return nueva;
+  });
+}

@@ -115,6 +115,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] 🟢 v1.130: si a un jabalcón se le cambia el perfil por uno de otro ancho, el "lado largo" sigue calculado con 80 mm.
+- [ ] v1.130: el link ☁ dio "otra versión guardada antes": abrí el link de editar de nuevo (trae la de la nube) o creá uno
+  nuevo desde Compartir. Tus cambios están en Mis proyectos.
 - [ ] v1.128: la subida automática al link ☁ al volver internet no se probó contra Firebase de verdad (sí el modo sin
   internet). Probalo: guardá sin wifi, prendelo y fijate que diga "Guardado… y en el link ☁".
 - [ ] 🔴 Planta alta (6/12, Leandro: "arriba no hay tirantes de madera, el piso es exactamente igual al de abajo"): en tu

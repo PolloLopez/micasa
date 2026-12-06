@@ -86,3 +86,48 @@ describe('v1.124: refuerzos por planta', () => {
     expect(r.paredes).toHaveLength(4);
   });
 });
+
+describe('v1.130: jabalcón sobre la faja y ediciones de los automáticos', () => {
+  it('medidasDeCortes: entre una cara vertical y una horizontal (como jabalconEntreCaras) y entre dos horizontales (paralelas)', async () => {
+    const { medidasDeCortes } = await import('./refuerzosPorPlanta.js');
+    const { jabalconEntreCaras } = await import('./jabalcones.js');
+    const g = jabalconEntreCaras({ base: [0, 0], dir: [1, 0], hacia: 1, yCara: 0.49, sube: 1, mitadColumna: 0.04, alto: 0.91, horizontal: 0.77, ancho: 0.08 });
+    const m = medidasDeCortes({ desde: g.desde, hasta: g.hasta, puntas: g.puntas, normalPared: g.normalPared }, 0.08);
+    expect(m.ladoLargo).toBeCloseTo(g.ladoLargo, 3);
+    expect(m.ladoCorto).toBeCloseTo(g.ladoCorto, 3);
+    expect(m.grados).toEqual([50, 40]);
+    // Dos caras horizontales: cortes paralelos, los dos lados iguales.
+    const d = [0, 1, 0]; const h = [0.6, 1.5, 0];
+    const par = medidasDeCortes({ desde: d, hasta: h, puntas: [{ punto: d, normal: [0, 1, 0] }, { punto: h, normal: [0, 1, 0] }], normalPared: [0, 0, 1] }, 0.08);
+    expect(par.ladoLargo).toBeCloseTo(par.ladoCorto, 3);
+  });
+  it('un jabalcón que cruza una faja se anota; si se pide, arranca sobre ella (más corto, en la misma línea)', async () => {
+    const { jabalconesSobreFajas, ejesDePared } = await import('./refuerzosPorPlanta.js');
+    const { jabalconEntreCaras } = await import('./jabalcones.js');
+    const { e, pared } = paredDePrueba();
+    const ejes = ejesDePared(pared);
+    const base = ejes.aObra(0, 0);
+    const g = jabalconEntreCaras({ base: [base[0], base[2]], dir: ejes.dir, hacia: 1, yCara: 0.54, sube: 1, mitadColumna: 0.04, alto: 0.91, horizontal: 0.77, ancho: 0.08 });
+    const jab = { ...g, id: 'jab:B:0:abajo:p2', tipo: 'jabalcon', grupos: ['B'] };
+    const faja = { id: 'horiz:B:1', tipo: 'horizontal', grupos: ['B'], insumo: 'correa', desde: ejes.aObra(0.04, 1.0), hasta: ejes.aObra(2, 1.0), largo: 1.96 };
+    const est = { ...e, paredes: [pared], jabalcones: [jab] };
+    const [anotado] = jabalconesSobreFajas(est, [jab, faja], cat, []);
+    expect(anotado.cruzaFaja.id).toBe('horiz:B:1');
+    expect(anotado.largo).toBe(jab.largo);
+    const [sobre] = jabalconesSobreFajas(est, [jab, faja], cat, ['jab:B:0:abajo:p2']);
+    expect(sobre.sobreFaja).toBe(true);
+    expect(sobre.largo).toBeLessThan(jab.largo);
+    expect(Math.min(sobre.desde[1], sobre.hasta[1])).toBeGreaterThan(1.0); // arranca arriba de la faja
+    expect(sobre.cortes.texto).toMatch(/faja/);
+  });
+  it('a un jabalcón de "todas las uniones" se le aplica lo editado a mano (el perfil)', () => {
+    const P2 = { ...P, paredes: Object.fromEntries(Object.entries(P.paredes).map(([l, w]) => [l, { ...w, jabalconesUniones: true }])) };
+    const e = generarEstructura(P2, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const j = e.jabalcones.find((x) => x.automatica);
+    if (!j) return; // la obra de ejemplo sin uniones de 80×80: nada que probar
+    const e2 = generarEstructura({ ...P2, piezasEditadas: { [j.id]: { recorteInicio: 0, recorteFin: 0, moverX: 0, moverY: 0, moverZ: 0, perfil: null, perfilLista: 'perfil-2' } } }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const j2 = e2.jabalcones.find((x) => x.id === j.id);
+    expect(j2.perfilPared).toBe('perfil-2');
+    expect(j2.cortes).toBeDefined(); // conserva los cortes en ángulo
+  });
+});

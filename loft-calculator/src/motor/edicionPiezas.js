@@ -99,7 +99,9 @@ export function esEdicionVacia(edicion) {
 }
 
 /** v1.88: lo que dice QUÉ es una pieza (no dónde está): se conserva al editarla. */
-const CAMPOS_QUE_SE_CONSERVAN = ['insumo', 'agregada', 'esquina', 'madera', 'nivel', 'mesada', 'tabique', 'apoyado', 'largoEje'];
+// v1.130: + lo del jabalcón de cara a cara (sus cortes en ángulo; si se lo mueve, el 3D lo dibuja recto: ver barraConPuntas).
+const CAMPOS_QUE_SE_CONSERVAN = ['insumo', 'agregada', 'esquina', 'madera', 'nivel', 'mesada', 'tabique', 'apoyado', 'largoEje',
+  'puntas', 'normalPared', 'cortes', 'ladoLargo', 'ladoCorto', 'donde', 'automatica'];
 
 /**
  * Pieza con la edición aplicada. Si la edición la dejaría demasiado corta
@@ -124,6 +126,13 @@ export function aplicarEdicion(original, edicion) {
   // lista (perfilPared, 'editada a mano'), ese perfil manda dentro de su renglón (ver compraDePieza y presupuesto).
   const insumo = e.perfil || original.insumo;
   delete deLaOriginal.insumo;
+  // v1.130: si se recortó, el lado largo y el corto del jabalcón cambian lo mismo que su largo.
+  const nueva = pieza(original.id, original.tipo, original.grupos, nuevoDesde, nuevoHasta);
+  if (original.ladoLargo) {
+    const cambio = nueva.largo - largo;
+    deLaOriginal.ladoLargo = Number((original.ladoLargo + cambio).toFixed(3));
+    deLaOriginal.ladoCorto = Number((original.ladoCorto + cambio).toFixed(3));
+  }
   return {
     ...deLaOriginal,
     ...pieza(original.id, original.tipo, original.grupos, nuevoDesde, nuevoHasta),
