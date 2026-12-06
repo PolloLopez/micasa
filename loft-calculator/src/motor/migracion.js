@@ -133,7 +133,8 @@ export function migrarParams(params) {
   nuevos.mesadas = Array.isArray(nuevos.mesadas) ? nuevos.mesadas.map((m) => completarMesada(m, nuevos)) : [];
   // v1.42.1: pisos de antes: tirantes de hierro y OSB.
   ['tirantesPiso', 'tirantesPiso2'].forEach((c) => { nuevos[c] = nuevos[c] === 'madera' ? 'madera' : 'hierro'; });
-  ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { nuevos[c] = nuevos[c] === 'machimbre' ? 'machimbre' : 'osb'; });
+  ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { nuevos[c] = ['machimbre', 'fenolico'].includes(nuevos[c]) ? nuevos[c] : 'osb'; }); // v1.127: + fenólico
+  ['espesorFenolicoPiso', 'espesorFenolicoPiso2'].forEach((c) => { nuevos[c] = Number.isFinite(nuevos[c]) && nuevos[c] >= 4 && nuevos[c] <= 40 ? nuevos[c] : 18; });
   // v1.79: los proyectos de antes, con el 10 % de recortes de siempre.
   if (!(Number.isFinite(nuevos.desperdicioPlacas) && nuevos.desperdicioPlacas >= 0 && nuevos.desperdicioPlacas <= 50)) nuevos.desperdicioPlacas = 10;
   nuevos.tabiques = Array.isArray(nuevos.tabiques) ? nuevos.tabiques.map(completarTabique) : []; // v1.41

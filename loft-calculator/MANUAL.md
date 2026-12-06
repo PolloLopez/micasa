@@ -50,6 +50,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
+**Fenólico en el piso** (v1.127): Estructura → Pisos y entrepiso → Cubierta: "Placas fenólicas" y su espesor en mm.
+
 **Peso sobre los pisos** (v1.125): Estructura → Pisos y entrepiso, abajo. Cambiá el peso de cada mueble en su ficha.
 Cada etapa de obra civil (pozo, tapial, pilar, pilotines) tiene su lista en Obra → Partes y extras.
 

@@ -43,7 +43,7 @@ export default function DespieceOsb({ despieces, nombreProyecto = '' }) {
   if (!despieces?.length) return null;
   return (
     <section className="card plano despiece-osb">
-      <h3 className="subtitulo">OSB del piso: cómo se colocan y qué pedir cortado</h3>
+      <h3 className="subtitulo">Placas del piso{despieces.some((x) => x.material === 'fenolico') ? ' (fenólico' + (despieces.some((x) => x.material === 'osb') ? ' y OSB)' : ')') : ' (OSB)'}: cómo se colocan y qué pedir cortado</h3>
       <p className="nota">Visto desde arriba. Cada placa cruza los tirantes (líneas grises) y sus puntas caen sobre un tirante; las filas van
         trabadas (una sí y otra no arranca con media placa). <span className="muestra-osb entera" /> entera ·
         <span className="muestra-osb" /> cortada (pedirla así) · <span className="muestra-osb recorte" /> recortar en obra (hueco de la escalera).

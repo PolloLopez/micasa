@@ -160,6 +160,9 @@ const OPACIDADES_INICIALES = { paneles: 0.35, osb: 0.45, hierros: 1, juntas: 1, 
 const opacidadesValidas = (o) => o && typeof o === 'object'
   && Object.keys(OPACIDADES_INICIALES).every((k) => Number.isFinite(o[k]) && o[k] >= 0.05 && o[k] <= 1);
 
+/** v1.127: con qué se cubre cada piso. */
+const CUBIERTAS_PISO = [['osb', 'Placas OSB'], ['fenolico', 'Placas fenólicas'], ['machimbre', 'Machimbre clavado']];
+
 /** Copia `obj` cambiando el valor en una ruta tipo "paredes.A.separacionVerticales". */
 function conValor(obj, ruta, valor) {
   const [clave, ...resto] = ruta.split('.');
@@ -1731,7 +1734,12 @@ export default function App() {
               <CampoSelect etiqueta="Tirantes" valor={params.tirantesPiso ?? 'hierro'}
                 opciones={[['hierro', 'De hierro (perfil)'], ['madera', 'De madera']]} onCambio={(v) => cambiarTirantes('', v)} />
               <CampoSelect etiqueta="Cubierta" valor={params.cubiertaPiso ?? 'osb'}
-                opciones={[['osb', 'Placas OSB'], ['machimbre', 'Machimbre clavado']]} onCambio={cambiar('cubiertaPiso')} />
+                opciones={CUBIERTAS_PISO} onCambio={cambiar('cubiertaPiso')} />
+              {/* v1.127 (Leandro: "las placas van a ser de fenólico, el mm lo elijo desde la app"). */}
+              {params.cubiertaPiso === 'fenolico' && (
+                <CampoNumero etiqueta="Espesor del fenólico" sufijo="mm" decimales={0} valor={params.espesorFenolicoPiso ?? 18}
+                  onCambio={(v) => { if (!(v >= 4 && v <= 40)) return 'De 4 a 40 mm'; cambiar('espesorFenolicoPiso')(v); return null; }} />
+              )}
               {/* v1.79: el % de recortes de OSB y machimbre (antes fijo en 10 %); vale para los dos pisos. */}
               <CampoNumero etiqueta="Recortes de placas (los 2 pisos)" sufijo="%" decimales={0} valor={params.desperdicioPlacas ?? 10}
                 onCambio={(v) => { if (v < 0 || v > 50) return 'Entre 0 y 50 %'; cambiar('desperdicioPlacas')(v); return null; }} />
@@ -1785,7 +1793,11 @@ export default function App() {
                 <CampoSelect etiqueta="Tirantes del piso 2" valor={params.tirantesPiso2 ?? 'hierro'}
                   opciones={[['hierro', 'De hierro (perfil)'], ['madera', 'De madera']]} onCambio={(v) => cambiarTirantes('2', v)} />
                 <CampoSelect etiqueta="Cubierta del piso 2" valor={params.cubiertaPiso2 ?? 'osb'}
-                  opciones={[['osb', 'Placas OSB'], ['machimbre', 'Machimbre clavado']]} onCambio={cambiar('cubiertaPiso2')} />
+                  opciones={CUBIERTAS_PISO} onCambio={cambiar('cubiertaPiso2')} />
+                {params.cubiertaPiso2 === 'fenolico' && (
+                  <CampoNumero etiqueta="Espesor del fenólico (piso 2)" sufijo="mm" decimales={0} valor={params.espesorFenolicoPiso2 ?? 18}
+                    onCambio={(v) => { if (!(v >= 4 && v <= 40)) return 'De 4 a 40 mm'; cambiar('espesorFenolicoPiso2')(v); return null; }} />
+                )}
               </div>
             )}
             {/* v1.68: el piso 2 se arma aparte de la planta baja (v1.43.1), con las mismas preguntas. */}

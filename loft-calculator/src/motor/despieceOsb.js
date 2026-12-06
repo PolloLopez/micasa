@@ -153,12 +153,15 @@ export function textoPedidoOsb(despieces, nombreProyecto = '', espesor = 'OSB 18
  */
 export function despiecesDeLaObra(e) {
   const lista = [];
-  if (e?.plantaPiso && (e.cubiertas?.piso ?? 'osb') === 'osb') {
-    lista.push({ clave: 'piso', nombre: 'Piso (planta baja)', rect: e.plantaPiso, d: despieceOsb(e.plantaPiso, e.piso?.tirantes ?? []) });
+  // v1.127: las placas fenólicas son del mismo tamaño (1,22 x 2,44): mismo despiece, con su material y su espesor.
+  const conPlacas = (c) => ['osb', 'fenolico'].includes(c ?? 'osb');
+  const extra = (nivel) => ({ material: e.cubiertas?.[nivel] ?? 'osb', espesor: e.espesores?.[nivel] ?? 18 });
+  if (e?.plantaPiso && conPlacas(e.cubiertas?.piso)) {
+    lista.push({ clave: 'piso', nombre: 'Piso (planta baja)', rect: e.plantaPiso, d: despieceOsb(e.plantaPiso, e.piso?.tirantes ?? []), ...extra('piso') });
   }
-  if (e?.entrepiso && (e.cubiertas?.piso2 ?? 'osb') === 'osb') {
+  if (e?.entrepiso && conPlacas(e.cubiertas?.piso2)) {
     lista.push({ clave: 'piso2', nombre: 'Entrepiso', rect: e.entrepiso,
-      d: despieceOsb(e.entrepiso, e.piso2?.tirantes ?? [], e.escalera?.huecoEntrepiso?.cajas ?? []) });
+      d: despieceOsb(e.entrepiso, e.piso2?.tirantes ?? [], e.escalera?.huecoEntrepiso?.cajas ?? []), ...extra('piso2') });
   }
   return lista;
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.127.0] - 2026-12-06
+### Agregado
+- **Placas fenólicas en el piso** (Leandro: "las placas van a ser de fenólico, el mm lo elijo desde la app"). En
+  Estructura → Pisos y entrepiso, "Cubierta": OSB, **fenólico** o machimbre, en cada piso; con fenólico aparece
+  "Espesor del fenólico" (mm, de 4 a 40). Mismo despiece que el OSB (placas de 1,22 x 2,44, juntas sobre tirantes), un
+  renglón por piso en el presupuesto ("Fenólico 15 mm 2,44 x 1,22", con su precio en la lista) y color propio en el 3D.
+
 ## [1.126.0] - 2026-12-06
 ### Arreglado
 - **Jabalcones de cara a cara, con las puntas en ángulo** (Leandro: "terminan recto y no es así el corte, al ir

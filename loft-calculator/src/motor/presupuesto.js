@@ -100,6 +100,9 @@ export const CATALOGO_FIJO = [
   { id: INSUMO.TIRANTE_MADERA, categoria: 'metro', nombre: 'Tirantes de madera (planta baja)', perfil: 'Tirante de pino 2" x 6"', unidad: 'm', largoBarra: null, precio: 6000 },
   { id: INSUMO.TIRANTE_MADERA_2, categoria: 'metro', nombre: 'Tirantes de madera (entrepiso)', perfil: 'Tirante de pino 2" x 5"', unidad: 'm', largoBarra: null, precio: 5000 },
   { id: INSUMO.MACHIMBRE, categoria: 'placa', nombre: 'Machimbre', perfil: 'Machimbre de pino 1/2"', unidad: 'm²', largoBarra: null, precio: 18000 },
+  // v1.127 (Leandro: "las placas van a ser de fenólico, el mm lo elijo desde la app"): el espesor se elige en cada piso.
+  { id: INSUMO.FENOLICO_PISO, categoria: 'placa', nombre: 'Placas fenólicas del piso', perfil: 'Fenólico 18 mm 2.44x1.22', unidad: 'placa', largoBarra: null, precio: 45000 },
+  { id: INSUMO.FENOLICO_PISO_2, categoria: 'placa', nombre: 'Placas fenólicas del entrepiso', perfil: 'Fenólico 18 mm 2.44x1.22', unidad: 'placa', largoBarra: null, precio: 45000 },
   // v1.43.1: borde del entrepiso aparte del de planta baja (al final: no cambia la numeración de los perfiles).
   { id: INSUMO.BORDE_PISO_2, categoria: 'perfil', nombre: 'Bordes de piso 2', perfil: 'Perfil C 120x50x2.0', unidad: 'barra', largoBarra: 6, precio: 35000 },
   { id: INSUMO.BACHA_DOBLE, categoria: 'unidad', nombre: 'Bachas dobles', perfil: 'Bacha doble de acero inoxidable 76 x 37 cm', unidad: 'u', largoBarra: null, precio: 110000 },
@@ -413,10 +416,17 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
   const nombresOsb = conOsb.filter(([, c, m2]) => c === 'osb' && m2 > 0).map(([n]) => n).join(' + ') || 'sin OSB';
   // v1.105: con el despiece (cada junta sobre un tirante, filas trabadas) se compran las placas que salen de él;
   // sin rectángulo de piso (proyectos sueltos), por m² + recortes como antes.
-  const despieces = despiecesDeLaObra(e);
+  const todosDespieces = despiecesDeLaObra(e);
+  const despieces = todosDespieces.filter((x) => x.material === 'osb');
   const porDespiece = despieces.reduce((a, x) => a + x.d.compradas, 0);
+  // v1.127: las placas fenólicas, un renglón por piso (cada uno con su espesor), según su despiece.
+  todosDespieces.filter((x) => x.material === 'fenolico').forEach((x) => {
+    const id = x.clave === 'piso2' ? INSUMO.FENOLICO_PISO_2 : INSUMO.FENOLICO_PISO;
+    items.push({ ...itemSimple(insumo(id), x.d.compradas, `${x.nombre} · según el despiece (Planos → placas del piso)`),
+      perfil: `Fenólico ${x.espesor} mm 2,44 x 1,22` });
+  });
   items.push(
-    despieces.length > 0
+    despieces.length > 0 || todosDespieces.length > 0
       ? itemSimple(insumo(INSUMO.OSB), porDespiece, `${areaOsb.toFixed(2)} m² (${nombresOsb}) · según el despiece (Planos → OSB del piso)`)
       : itemSimple(insumo(INSUMO.OSB), Math.max(0, Math.ceil((areaOsb * (1 + recortes)) / areaPlaca - 1e-9)),
         areaOsb > 0 ? `${areaOsb.toFixed(2)} m² (${nombresOsb}) + ${textoRecortes}` : 'no lleva')

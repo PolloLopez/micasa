@@ -25,7 +25,7 @@ export const PARTES_FIJAS = [
   { clave: 'piso', nombre: 'Piso (planta baja)', items: ['bordePiso', 'piso', 'transversalPiso', 'tiranteMadera'] },
   { clave: 'paredes', nombre: 'Estructura de paredes', items: ['columna', 'columnaEsquina', 'montante', 'marcoAbertura', 'marco', 'correa', 'riostra', 'jabalcon', 'diagonal'] },
   { clave: 'entrepiso', nombre: 'Entrepiso', items: ['columnaEntrepiso', 'vigaCierre', 'piso2', 'transversalPiso2', 'bordePiso2', 'tiranteMadera2'] },
-  { clave: 'cubierta', nombre: 'Cubierta de los pisos (OSB, machimbre)', items: ['osb', 'machimbre'] },
+  { clave: 'cubierta', nombre: 'Cubierta de los pisos (OSB, fenólico, machimbre)', items: ['osb', 'machimbre', 'fenolicoPiso', 'fenolicoPiso2'] },
   { clave: 'escalera', nombre: 'Escalera', items: ['zanca', 'apoyoEscalon', 'columnaEscalera', 'escalon', 'pisoDescanso'] },
   { clave: 'techo', nombre: 'Techo', items: ['vigaTecho', 'correaTecho', 'bordeTecho'] },
   { clave: 'revestimiento', nombre: 'Revestimiento de paredes', items: [] }, // los paneles (menos el del techo)

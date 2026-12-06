@@ -182,6 +182,9 @@ function crearMateriales(colores) {
   materiales.madera = new THREE.MeshStandardMaterial({ color: '#b7791f', roughness: 0.85 });
   materiales.machimbre = new THREE.MeshStandardMaterial({ color: '#d6a35c', roughness: 0.8 });
   transparente(materiales.machimbre, 0.6);
+  // v1.127: el fenólico del piso (marrón oscuro, con su film).
+  materiales.fenolico = new THREE.MeshStandardMaterial({ color: '#6b3a1e', roughness: 0.45 });
+  transparente(materiales.fenolico, 0.55);
   // v1.59: abertura a futuro (el marco está, la pared revestida entera): naranja casi transparente.
   materiales.aberturaFutura = new THREE.MeshStandardMaterial({ color: '#f59e0b', transparent: true, opacity: 0.25, depthWrite: false });
   // v1.55: un material por color de perfil ("Color por perfil"); se crean cuando hacen falta.
@@ -707,7 +710,7 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
     const { largo, ancho } = params;
     const y = elevacion + 0.07;
     // v1.42.1: con machimbre, la cubierta se ve de madera (la capa OSB la prende y apaga igual).
-    const cubierta = (nivel) => (e.cubiertas?.[nivel] === 'machimbre' ? materiales.machimbre : materiales.osb);
+    const cubierta = (nivel) => (e.cubiertas?.[nivel] === 'machimbre' ? materiales.machimbre : e.cubiertas?.[nivel] === 'fenolico' ? materiales.fenolico : materiales.osb);
     if (grupoVisible('piso')) {
       grupo.add(cuadrilatero([[-largo / 2, y, -ancho / 2], [largo / 2, y, -ancho / 2], [largo / 2, y, ancho / 2], [-largo / 2, y, ancho / 2]], cubierta('piso')));
     }

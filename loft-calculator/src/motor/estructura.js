@@ -955,7 +955,8 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     tabiques: generarTabiques(params), // v1.41: divisiones de Durlock con puerta
     durlock: null, // v1.76: se completa abajo (tornillos, cinta y masilla de los tabiques)
     obraCivil: null, // v1.56: se completa abajo (necesita los pilotines)
-    cubiertas: { piso: params.cubiertaPiso ?? 'osb', piso2: params.cubiertaPiso2 ?? 'osb' }, // v1.42.1: OSB o machimbre
+    cubiertas: { piso: params.cubiertaPiso ?? 'osb', piso2: params.cubiertaPiso2 ?? 'osb' }, // v1.42.1: OSB o machimbre; v1.127: o fenólico
+    espesores: { piso: params.espesorFenolicoPiso ?? 18, piso2: params.espesorFenolicoPiso2 ?? 18 }, // v1.127: mm del fenólico
     desperdicioPlacas: params.desperdicioPlacas ?? 10, // v1.79: % de recortes de OSB y machimbre (editable)
     superficies: {
       piso: planta.largoU * planta.largoV,

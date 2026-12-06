@@ -56,3 +56,24 @@ describe('v1.105: despiece del OSB del piso', () => {
     expect(texto).toMatch(/Total: \d+ placas/);
   });
 });
+
+describe('v1.127: placas fenólicas del piso', () => {
+  it('mismo despiece que el OSB, con su espesor; un renglón por piso y el OSB que queda', async () => {
+    const { generarEstructura } = await import('./estructura.js');
+    const { PARAMS_INICIALES: P0, ABERTURAS_INICIALES } = await import('./parametrosIniciales.js');
+    const { calcularPresupuesto, CATALOGO_INICIAL } = await import('./presupuesto.js');
+    const { despiecesDeLaObra } = await import('./despieceOsb.js');
+    const { validarParametros } = await import('./validacion.js');
+    const P = { ...P0, cubiertaPiso: 'fenolico', espesorFenolicoPiso: 15 };
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const d = despiecesDeLaObra(e);
+    const piso = d.find((x) => x.clave === 'piso');
+    expect(piso).toMatchObject({ material: 'fenolico', espesor: 15 });
+    const { items } = calcularPresupuesto(e, CATALOGO_INICIAL);
+    const fen = items.find((i) => i.id === 'fenolicoPiso');
+    expect(fen.cantidad).toBe(piso.d.compradas);
+    expect(fen.perfil).toMatch(/15 mm/);
+    expect(items.find((i) => i.id === 'osb').cantidad).toBe(d.filter((x) => x.material === 'osb').reduce((a, x) => a + x.d.compradas, 0));
+    expect(validarParametros({ ...P, espesorFenolicoPiso: 2 }, ABERTURAS_INICIALES)).toHaveProperty('espesorFenolicoPiso');
+  });
+});
