@@ -364,6 +364,8 @@ function ajustarPieza(p, otras, catalogo, ctx) {
     hasta: suma(p.desde, por(u, b)),
     largo: Number((b - a).toFixed(4)),
     largoEje: p.largoEje ?? p.largo, // el largo de antes (eje a eje), para mostrar la diferencia
+    // v1.131: la pieza antes de cortarla en los cruces (para arrastrar una punta en el 3D y que quede donde se soltó).
+    ejeAntes: p.ejeAntes ?? { desde: p.desde, hasta: p.hasta },
   }));
 }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.131.0] - 2026-12-06
+### Agregado
+- **Arrastrar las puntas de un fierro en el 3D** (Leandro: "tampoco puedo mover los fierros, debería poder arrastrar las
+  puntas y terminar decidiendo dónde empieza y dónde termina"). Al elegir una pieza aparece una bolita naranja en cada
+  punta: se arrastra a lo largo de la pieza, con un cartel con el largo, y se engancha (a menos de 5 cm) a la cara o al eje
+  de lo que cruza ("cara de columna"); si no, de a 1 cm. Al soltar queda como pieza editada (se deshace con Ctrl+Z o en
+  Piezas a mano) y la punta queda donde se soltó. Si la sacás más allá de un cruce que "corta", la unión la vuelve a cortar
+  ahí: para que pase, elegí "pasa entera" en ese cruce.
+
 ## [1.130.0] - 2026-12-06
 ### Agregado
 - **Jabalcón sobre la faja** (Leandro: "cruzan con horizontales C y no debería ser así: serían más cortos y arrancan desde

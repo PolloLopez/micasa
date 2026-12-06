@@ -50,6 +50,9 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
+**Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o
+al eje de lo que cruza.
+
 **Lo que falta de lo puesto** (v1.129): Obra → Armado → "Puestas a las que les falta algo": sin medida ✓ y sin día.
 En las sugerencias de firmeza, "Ver" muestra el refuerzo antes de aplicarlo.
 

@@ -33,6 +33,7 @@ import { posicionAbertura, listarPiezas } from './motor/estructura.js';
 import { geometriaLados, nombreDePared } from './motor/geometria.js';
 import { describirPieza } from './descripcionPiezas.js';
 import { NOMBRE_TIPO_PIEZA } from './motor/estructura.js';
+import { EDICION_VACIA } from './motor/edicionPiezas.js'; // v1.131
 import { seccionDesdePerfil } from './motor/canos.js';
 import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { INSUMO } from './motor/constantes.js';
@@ -129,6 +130,36 @@ const INSUMO_POR_TIPO = {
 };
 
 /** Grosor con el que se dibuja una pieza: el de su caño (catálogo) o el fijo de su tipo. */
+/**
+ * v1.131: dónde se puede enganchar la punta de una pieza al arrastrarla: el eje y las dos caras de cada pieza que cruza su
+ * línea (a menos de 12 cm). `s` = metros sobre la pieza desde su punta `desde`.
+ */
+function enganchesDeLaPieza(pieza, piezas, catalogo) {
+  const a = pieza.desde;
+  const d = pieza.hasta.map((v, i) => (v - a[i]) / pieza.largo);
+  const punto = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+  const base = String(pieza.id).split('~')[0];
+  const lista = [];
+  piezas.forEach((q) => {
+    if (!q.desde || !q.hasta || q.id === pieza.id || String(q.id).split('~')[0] === base || !(q.largo > 0)) return;
+    const e = q.hasta.map((v, i) => (v - q.desde[i]) / q.largo);
+    const w0 = a.map((v, i) => v - q.desde[i]);
+    const b = punto(d, e);
+    const den = 1 - b * b;
+    if (den < 0.09) return; // casi paralelas: no se cruzan
+    const s = (b * punto(e, w0) - punto(d, w0)) / den;
+    const u = (punto(e, w0) - b * punto(d, w0)) / den;
+    if (u < -0.05 || u > q.largo + 0.05 || s < -1.5 || s > pieza.largo + 1.5) return;
+    const p1 = a.map((v, i) => v + d[i] * s);
+    const p2 = q.desde.map((v, i) => v + e[i] * u);
+    if (Math.hypot(...p1.map((v, i) => v - p2[i])) > 0.12) return; // no la cruza
+    const nombre = (NOMBRE_TIPO_PIEZA[q.tipo] ?? q.tipo).toLowerCase();
+    const media = seccionDe(q, catalogo, ESTILO_PIEZA[q.tipo] ?? { seccion: 0.08 }) / 2 / Math.sqrt(den);
+    lista.push({ s, texto: `eje de ${nombre}` }, { s: s - media, texto: `cara de ${nombre}` }, { s: s + media, texto: `cara de ${nombre}` });
+  });
+  return lista;
+}
+
 function seccionDe(p, catalogo, estilo) {
   const id = p.insumo ?? INSUMO_POR_TIPO[p.tipo];
   const perfil = id && catalogo?.find((i) => i.id === id)?.perfil;
@@ -219,6 +250,8 @@ function crearMateriales(colores) {
   materiales.resaltado = new THREE.MeshStandardMaterial({
     color: COLOR_RESALTADO, emissive: COLOR_RESALTADO, emissiveIntensity: 0.7, depthTest: false, transparent: true, opacity: 0.95,
   });
+  // v1.131: las bolitas para arrastrar las puntas de la pieza elegida (siempre a la vista).
+  materiales.manija = new THREE.MeshBasicMaterial({ color: '#f97316', depthTest: false, transparent: true, opacity: 0.95 });
   // v1.64: pieza ELIMINADA vista desde la lista (para decidir si se restaura): el mismo rosa, algo transparente y más gruesa.
   materiales.fantasma = new THREE.MeshStandardMaterial({
     color: COLOR_RESALTADO, emissive: COLOR_RESALTADO, emissiveIntensity: 0.9, depthTest: false, transparent: true, opacity: 0.75, depthWrite: false,
@@ -526,7 +559,7 @@ function cartel(texto, esFrente) {
 function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
   const { params, estructura: e, aberturas, capas, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas = [],
     perfiles = null, opacidadHierros = 1, tiraElegida = null, avance = null, empalmes = null, cruces = null, cruceActivo = null, varias = null,
-    soldaduras = false } = opciones; // v1.108
+    soldaduras = false, manijas = false } = opciones; // v1.108; v1.131: manijas en las puntas de la elegida
   // v1.55: con "Color por perfil", cada pieza del color de su caño (el mismo perfil, el mismo color).
   const colorDePerfil = perfiles ? new Map(perfiles.map((x) => [x.perfil, x.color])) : null;
   const materialDePerfil = (p) => {
@@ -570,6 +603,17 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
     malla.userData.pieza = p; // para medir de eje a eje (ver medicion.js)
     if (!p.nivel && p.grupos.length > 0 && p.grupos.every((g) => DE_PARED.has(g))) malla.userData.ladosPared = p.grupos;
     grupo.add(malla);
+    // v1.131 (Leandro: "debería poder arrastrar las puntas y terminar decidiendo dónde empieza y dónde termina"): en la
+    // pieza elegida, una bolita en cada punta; se arrastra a lo largo de la pieza (ver alApretar / alMover / alSoltar).
+    if (elegida && manijas && p.desde && p.hasta) {
+      [['desde', p.desde], ['hasta', p.hasta]].forEach(([extremo, punto]) => {
+        const bolita = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.07, seccion * 1.2), 16, 12), materiales.manija);
+        bolita.position.set(...punto);
+        bolita.renderOrder = 1000;
+        bolita.userData = { manija: extremo, idPieza: p.id, sinSombra: true };
+        grupo.add(bolita);
+      });
+    }
     // v1.86: dónde está empalmada (una cajita apenas más gruesa que la pieza en cada unión).
     const empalme = empalmes?.get(p.id);
     if (empalme && p.largo > 0) {
@@ -1506,6 +1550,25 @@ export default function LoftCanvas({
   muebleElegidoRef.current = muebleElegido;
   const moverMuebleRef = useRef(onMoverMueble);
   moverMuebleRef.current = onMoverMueble;
+  // v1.131: arrastrar una punta = recortarla o alargarla (se guarda como pieza editada, igual que en el formulario).
+  const editarPuntaRef = useRef(null);
+  editarPuntaRef.current = onEditarPieza && !modoVarias ? (pieza, extremo, t) => {
+    const ed = { ...EDICION_VACIA, ...(params.piezasEditadas?.[pieza.id] ?? {}) };
+    const cm = (n) => Math.round(n * 1000) / 1000;
+    // El recorte se aplica ANTES de las uniones: se cuenta desde dónde estaba esa punta antes de que la corten en un cruce
+    // (ejeAntes), así la punta queda donde se soltó. Un tramo ("X~2") se edita después de las uniones: desde donde está.
+    const d = pieza.hasta.map((v, i) => (v - pieza.desde[i]) / pieza.largo);
+    const antes = !String(pieza.id).includes('~') ? pieza.ejeAntes?.[extremo] : null;
+    const corrida = antes ? pieza[extremo].reduce((a, v, i) => a + (v - antes[i]) * d[i], 0) : 0;
+    const delta = t + corrida;
+    if (extremo === 'desde') ed.recorteInicio = cm(ed.recorteInicio + delta); // + = la punta va hacia adentro (más corta)
+    else ed.recorteFin = cm(ed.recorteFin - delta);
+    onEditarPieza(pieza.id, ed);
+  } : null;
+  const piezaPorIdRef = useRef(() => null);
+  const piezasDeLaVistaRef = useRef([]);
+  const catalogoRef = useRef(catalogo);
+  catalogoRef.current = catalogo;
   // v1.45: el mueble se mueve solo después de apretar "✥ Mover" (tocarlo solo abre su ficha: antes se corría sin querer).
   const [moviendoMueble, setMoviendoMueble] = useState(false);
   const moviendoRef = useRef(false);
@@ -1844,6 +1907,27 @@ export default function LoftCanvas({
         renderer.domElement.setPointerCapture?.(ev.pointerId);
         return;
       }
+      // v1.131: arrastrar una punta de la pieza elegida (la bolita naranja), a lo largo de la pieza.
+      if (ev.button === 0 && editarPuntaRef.current) {
+        rayo.setFromCamera(puntoEnPantalla(ev), camara);
+        const bolita = rayo.intersectObjects(grupo.children, true).find((i) => i.object.userData?.manija)?.object;
+        const pieza = bolita ? piezaPorIdRef.current(bolita.userData.idPieza) : null;
+        if (bolita && pieza) {
+          const a = new THREE.Vector3(...pieza.desde);
+          const b = new THREE.Vector3(...pieza.hasta);
+          const d = b.clone().sub(a).normalize();
+          const punta = bolita.userData.manija === 'desde' ? a : b;
+          // Un plano que contiene la pieza y mira lo más posible a la cámara: ahí cae el mouse.
+          const hacia = camara.position.clone().sub(punta);
+          const normal = hacia.sub(d.clone().multiplyScalar(hacia.dot(d))).normalize();
+          const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, punta);
+          arrastre = { tipo: 'punta', bolita, pieza, extremo: bolita.userData.manija, plano, punta: punta.clone(), d, t: 0,
+            enganches: enganchesDeLaPieza(pieza, piezasDeLaVistaRef.current, catalogoRef.current), cartel: null };
+          controles.enabled = false;
+          renderer.domElement.setPointerCapture?.(ev.pointerId);
+          return;
+        }
+      }
       // v1.49: arrastrar la abertura elegida a lo largo de su pared (y hacia arriba o abajo, las ventanas).
       if (aberturaRef.current.moviendo && ev.button === 0) {
         rayo.setFromCamera(puntoEnPantalla(ev), camara);
@@ -1883,6 +1967,25 @@ export default function LoftCanvas({
       rayo.setFromCamera(puntoEnPantalla(ev), camara);
       const ahora = new THREE.Vector3();
       if (!rayo.ray.intersectPlane(arrastre.plano, ahora)) return;
+      if (arrastre.tipo === 'punta') {
+        // Cuánto se corre la punta sobre la pieza (+ = hacia "hasta"); se engancha a la cara o al eje de lo que cruza.
+        let t = ahora.clone().sub(arrastre.punta).dot(arrastre.d);
+        const cerca = arrastre.enganches.map((x) => ({ ...x, t: x.s - (arrastre.extremo === 'desde' ? 0 : arrastre.pieza.largo) }))
+          .filter((x) => Math.abs(x.t - t) < 0.05).sort((x, y) => Math.abs(x.t - t) - Math.abs(y.t - t))[0];
+        t = cerca ? cerca.t : Math.round(t * 100) / 100; // si no, de a 1 cm
+        arrastre.t = t;
+        arrastre.bolita.position.copy(arrastre.punta.clone().add(arrastre.d.clone().multiplyScalar(t)));
+        const largo = arrastre.pieza.largo + (arrastre.extremo === 'desde' ? -t : t);
+        if (arrastre.cartel) { grupo.remove(arrastre.cartel); arrastre.cartel.material.map.dispose(); arrastre.cartel.material.dispose(); }
+        arrastre.cartel = cartel(`${largo.toFixed(2).replace('.', ',')} m${cerca ? ` · ${cerca.texto}` : ''}`, false);
+        // Del mismo tamaño en pantalla aunque se mire de cerca o de lejos.
+        const k = Math.min(1, Math.max(0.12, camara.position.distanceTo(arrastre.bolita.position) / 9));
+        arrastre.cartel.scale.set(2.4 * k, 0.45 * k, 1);
+        arrastre.cartel.position.copy(arrastre.bolita.position).add(new THREE.Vector3(0, 0.35 * k + 0.08, 0));
+        grupo.add(arrastre.cartel);
+        pedirCuadro();
+        return;
+      }
       if (arrastre.tipo === 'abertura') {
         const d = ahora.clone().sub(arrastre.inicio);
         const [dx, dz] = arrastre.direccion;
@@ -1897,6 +2000,15 @@ export default function LoftCanvas({
     };
     const alSoltar = (ev) => {
       if (primera.mirando) { primera.mirando = null; inicioClic = null; return; }
+      if (arrastre?.tipo === 'punta') {
+        const { pieza, extremo, t } = arrastre;
+        if (arrastre.cartel) grupo.remove(arrastre.cartel);
+        arrastre = null;
+        controles.enabled = true;
+        inicioClic = null;
+        if (Math.abs(t) >= 0.005) editarPuntaRef.current?.(pieza, extremo, t);
+        return;
+      }
       if (arrastre?.tipo === 'abertura') {
         const { du, dv } = arrastre;
         arrastre = null;
@@ -2149,7 +2261,7 @@ export default function LoftCanvas({
       tipo: p, // ubicación y espesor (v1.15): dónde se dibuja respecto de la estructura
     }));
     dibujarModelo(visor.grupo, visor.materiales, visor.materialesPanel,
-      { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas,
+      { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, manijas: Boolean(onEditarPieza) && !modoVarias,
         perfiles: perfilesVista, opacidadHierros: opacidadesVista.hierros, tiraElegida, avance: verAvance ? avancePiezas : null, empalmes,
         cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet, soldaduras: verSoldaduras });
     visor.corte.version += 1; // v1.45: hay que volver a ver qué paredes tapan
@@ -2653,6 +2765,8 @@ export default function LoftCanvas({
   }, [seleccionada, estructura]);
   // v1.115: las piezas para buscar y recorrer, y lo que se busca de cada una (tipo, pared, largo, código de corte).
   const piezasDeLaVista = useMemo(() => listarPiezas(estructura), [estructura]);
+  piezasDeLaVistaRef.current = piezasDeLaVista; // v1.131: para los enganches al arrastrar una punta
+  piezaPorIdRef.current = (id) => piezasDeLaVista.find((p) => p.id === id) ?? null;
   const medidaVistaSosten = useMemo(() => medidaVista({ tipo: 'sosten' }, catalogo) / 2, [catalogo]); // v1.120
   const textoDePieza = (p) => `${describirPieza(p, params)}${codigosCorte?.get(p.id) ? ` corte ${textoDeCodigo(codigosCorte.get(p.id))}` : ''}`;
   const recorrido = useMemo(() => {
