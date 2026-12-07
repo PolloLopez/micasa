@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.134.0] - 2026-12-07
+### Arreglado
+- **Los jabalcones "se borraban una parte" al editarlos** (Leandro). No se borraban: los tapaban los paneles de la pared y
+  el piso, y solo se veían las bolitas naranjas. Ahora la pieza elegida se dibuja encima de todo (un poco transparente),
+  así se ve entera mientras la recortás, le cambiás el caño o la movés.
+### Agregado
+- **La leyenda de colores por perfil se pliega** (Leandro: "no se oculta y molesta en la pantalla"). Tocando "▾ Perfiles"
+  queda solo "▸ Perfiles"; se acuerda aunque recargues.
+
 ## [1.133.0] - 2026-12-07
 ### Agregado
 - **El caño, de un toque** (Leandro: "es complicado cambiar el tipo de caño"). Arriba de la tarjeta de cada pieza: "Caño:"

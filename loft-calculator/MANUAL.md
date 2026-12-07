@@ -51,6 +51,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
 **Caño, mover y borrar** (v1.133): en la tarjeta de la pieza, "Caño:" cambia el caño de un toque ("Lo mismo en las otras").
+
+**Pieza elegida y leyenda** (v1.134): la pieza que elegís se ve siempre entera, aunque esté detrás de un panel. La lista de colores por perfil (abajo a la derecha) se oculta tocando "▾ Perfiles".
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

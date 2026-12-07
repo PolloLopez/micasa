@@ -136,6 +136,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [ ] v1.123.1: piso2:20, piso2:60 y piso2:140 quedaron recortados 2,45 cm a mano por ese aviso falso: deshacerlo en
   Piezas a mano si en obra están enteros.
 - [x] v1.124: firmeza por planta, jabalcones en uniones de 80×80 y diagonales por planta.
+- [x] v1.134: la pieza elegida se ve entera aunque la tapen los paneles; leyenda de perfiles plegable.
 - [ ] v1.124: en tu obra, "Jabalcones en todas las uniones" deja las 4 paredes 🟢 (29 jabalcones ≈ 35 m de 80×80). Ojo: con
   jabalcones en las dos puntas de una planta de 2,3 m, la columna queda libre solo ~0,5 m y la cuenta da "más de 10 veces":
   es optimista (no cuenta cuánto cede la soldadura ni la viga). Validar con el herrero cuáles poner de verdad.

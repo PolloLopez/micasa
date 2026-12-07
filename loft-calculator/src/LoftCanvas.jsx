@@ -229,6 +229,12 @@ function crearMateriales(colores) {
   materiales.encastre = new THREE.MeshBasicMaterial({ color: '#16a34a', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
   // Pieza seleccionada: amarillo que brilla.
   materiales.seleccion = new THREE.MeshStandardMaterial({ color: COLOR_SELECCION, emissive: COLOR_SELECCION, emissiveIntensity: 0.6 });
+  // v1.134 (Leandro: "los jabalcones cuando los editás se borran una parte"): no se borraban, los tapaban los paneles
+  // de la pared y el piso. La pieza elegida se dibuja ENCIMA de todo (depthTest: false = no le importa qué hay adelante),
+  // un poco transparente para que se entienda que está detrás del panel.
+  materiales.seleccion.depthTest = false;
+  materiales.seleccion.transparent = true;
+  materiales.seleccion.opacity = 0.92;
   // v1.83: "Avance" del armado: lo puesto en verde, lo que falta gris claro y transparente.
   // v1.89: las piezas elegidas con Shift + clic (para marcarlas puestas de a muchas).
   materiales.variasElegidas = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#38bdf8', emissiveIntensity: 0.8 });
@@ -601,6 +607,8 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
     const seccion = p.madera ? 0.1 : seccionDe(p, catalogo, estilo);
     const malla = barra(p, elegida ? seccion * 1.6 : resaltada || enVarias ? seccion * 1.3 : seccion, material);
     if (resaltada) malla.renderOrder = 997; // después de los paneles transparentes
+    // v1.134: la elegida se dibuja última (después de paneles y piso) para que se vea entera.
+    if (elegida) malla.traverse((m) => { m.renderOrder = 998; });
     malla.userData.idPieza = p.id;
     malla.userData.pieza = p; // para medir de eje a eje (ver medicion.js)
     if (!p.nivel && p.grupos.length > 0 && p.grupos.every((g) => DE_PARED.has(g))) malla.userData.ladosPared = p.grupos;
@@ -1530,6 +1538,8 @@ export default function LoftCanvas({
   useEffect(() => { onTiraElegida?.(tiraElegida); }, [tiraElegida]); // eslint-disable-line react-hooks/exhaustive-deps
   // v1.67 (Leandro: "el cartel de selección me tapa mucho el 3D"): más chico y se puede plegar a solo su título.
   const [seleccionPlegada, setSeleccionPlegada] = useEstadoGuardado('seleccionPlegada', false, (v) => typeof v === 'boolean');
+  // v1.134: la leyenda de colores por perfil se puede plegar (queda solo "▸ Perfiles").
+  const [leyendaPerfilesPlegada, setLeyendaPerfilesPlegada] = useEstadoGuardado('leyendaPerfilesPlegada', false, (v) => typeof v === 'boolean');
   const botonPlegar = (
     <button type="button" className="btn-cerrar" onClick={() => setSeleccionPlegada((v) => !v)} aria-expanded={!seleccionPlegada}
       aria-label={seleccionPlegada ? 'Ver el detalle' : 'Achicar a solo el título'} title={seleccionPlegada ? 'Ver el detalle' : 'Achicar'}>
@@ -3465,8 +3475,16 @@ export default function LoftCanvas({
 
       {/* v1.55: leyenda del color por perfil: cada caño con su color, cuántas piezas y cuántos metros. */}
       {perfilesVista && perfilesVista.length > 0 && (
-        <ul className="leyenda-perfiles no-print" aria-label="Colores por perfil">
-          {perfilesVista.map((x) => (
+        <ul className={`leyenda-perfiles no-print${leyendaPerfilesPlegada ? ' plegada' : ''}`} aria-label="Colores por perfil">
+          {/* v1.134 (Leandro: "no se oculta y molesta en la pantalla"): se pliega con un toque y se acuerda. */}
+          <li className="leyenda-perfiles-titulo">
+            <button type="button" className="boton-plegar-leyenda" aria-expanded={!leyendaPerfilesPlegada}
+              title={leyendaPerfilesPlegada ? 'Mostrar los colores por perfil' : 'Ocultar los colores por perfil'}
+              onClick={() => setLeyendaPerfilesPlegada((v) => !v)}>
+              {leyendaPerfilesPlegada ? '▸' : '▾'} Perfiles
+            </button>
+          </li>
+          {!leyendaPerfilesPlegada && perfilesVista.map((x) => (
             <li key={x.perfil}>
               {/* v1.85: tocando el cuadradito se elige otro color para ese perfil. */}
               <input type="color" className="muestra-color elegir-color" value={x.color} title="Cambiar el color de este perfil"

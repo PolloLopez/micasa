@@ -1356,3 +1356,8 @@ option { background: var(--tarjeta); color: var(--texto); }
 .lista-armado li.elegida { background: rgba(56, 189, 248, 0.12); border-radius: 6px; } /* v1.130 */
 .sin-internet { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #78350f; color: #fde68a; font-size: 0.8rem; white-space: nowrap; } /* v1.128 */
 .compras-parte ul { padding-left: 1rem; margin: 4px 0; font-size: 0.85rem; }
+
+/* v1.134: título plegable de la leyenda de perfiles. */
+.leyenda-perfiles-titulo { justify-content: flex-end; }
+.boton-plegar-leyenda { background: none; border: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 2px 4px; min-height: 28px; }
+.leyenda-perfiles.plegada { padding: 2px 6px; }
