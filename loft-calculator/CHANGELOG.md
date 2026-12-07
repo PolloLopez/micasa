@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.133.0] - 2026-12-07
+### Agregado
+- **El caño, de un toque** (Leandro: "es complicado cambiar el tipo de caño"). Arriba de la tarjeta de cada pieza: "Caño:"
+  con un botón por cada caño que más usás en la obra (el que tiene, marcado), "otro…" y "↶ el de su tipo". Al lado, "Lo
+  mismo en las otras N" (las del mismo tipo en esa pared). Los mismos botones en la barra "Varias".
+- **Mover una pieza arrastrándola** (Leandro: "deberían moverse como los electrodomésticos, y tener opción de imán o que
+  conserven el largo"). En la tarjeta, "✥ Mover": se arrastra en el plano de su pared (o en horizontal), de a 1 cm, con un
+  cartel de cuánto se corrió. "🧲 Imán": al soltarla cada punta se pega a la cara de lo que cruza (a menos de 30 cm) y el
+  largo se adapta; sin imán conserva el largo.
+- **Supr / Delete** elimina la pieza elegida (Leandro: "el botón Delete debe eliminar la pieza"); Ctrl+Z la vuelve.
+
 ## [1.132.0] - 2026-12-06
 ### Agregado
 - **Jabalcones medidos con el formato viejo, a volver a medir** (Leandro: "con los ya instalados reemplazalos por el nuevo

@@ -36,6 +36,8 @@ import { NOMBRE_TIPO_PIEZA } from './motor/estructura.js';
 import { EDICION_VACIA } from './motor/edicionPiezas.js'; // v1.131
 import { seccionDesdePerfil } from './motor/canos.js';
 import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
+import { compraDePieza } from './motor/resaltado.js'; // v1.133
+import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
 import CampoNumero from './componentes/CampoNumero.jsx';
@@ -1452,6 +1454,8 @@ export default function LoftCanvas({
   const coloresRef = useRef(colores); // colores iniciales para el montaje
   const [autoRotar, setAutoRotar] = useState(false);
   const [seleccionada, setSeleccionada] = useState(null); // id de la pieza seleccionada
+  const seleccionadaRef = useRef(null); // v1.133: para arrastrarla (los eventos del 3D se arman una sola vez)
+  seleccionadaRef.current = seleccionada;
   // v1.109: para las pruebas en el navegador (elegir una pieza por su id sin tener que acertarle con el mouse).
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1502,6 +1506,19 @@ export default function LoftCanvas({
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
   }, [varias.length, modoVarias]);
+  // v1.133 (Leandro: "el botón Delete debe eliminar la pieza"): Supr / Delete elimina la elegida (Ctrl+Z la vuelve).
+  useEffect(() => {
+    if (!seleccionada || !onEliminarPieza) return undefined;
+    const alTeclear = (ev) => {
+      if (ev.key !== 'Delete' || ev.target.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+      ev.preventDefault();
+      onEliminarPieza(seleccionada);
+      setSeleccionada(null);
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [seleccionada, onEliminarPieza]);
+  useEffect(() => { setMoviendoPieza(false); }, [seleccionada]); // v1.133: "Mover" se apaga al cambiar de pieza
   // Si una elegida deja de existir (ej. pasó a ser entera o se cortó en tramos), se suelta.
   useEffect(() => {
     if (varias.some((id) => !piezasPorId.has(id))) setVarias((v) => v.filter((id) => piezasPorId.has(id)));
@@ -1561,6 +1578,26 @@ export default function LoftCanvas({
   moverMuebleRef.current = onMoverMueble;
   // v1.131: arrastrar una punta = recortarla o alargarla (se guarda como pieza editada, igual que en el formulario).
   const editarPuntaRef = useRef(null);
+  // v1.133: mover la pieza entera ([dx, dy, dz]) y, con imán, llevar cada punta a la cara de lo que cruza (a menos de 30 cm).
+  const moverPiezaArrastrada = useRef(null);
+  moverPiezaArrastrada.current = onEditarPieza && !modoVarias ? (pieza, mover, conIman) => {
+    const ed = { ...EDICION_VACIA, ...(params.piezasEditadas?.[pieza.id] ?? {}) };
+    const cm = (n) => Math.round(n * 1000) / 1000;
+    ed.moverX = cm(ed.moverX + mover[0]); ed.moverY = cm(ed.moverY + mover[1]); ed.moverZ = cm(ed.moverZ + mover[2]);
+    if (conIman) {
+      const movida = { ...pieza, desde: pieza.desde.map((v, i) => v + mover[i]), hasta: pieza.hasta.map((v, i) => v + mover[i]) };
+      const caras = enganchesDeLaPieza(movida, piezasDeLaVistaRef.current, catalogoRef.current).filter((x) => x.texto.startsWith('cara'));
+      const cercana = (s0) => caras.filter((x) => Math.abs(x.s - s0) <= 0.3).sort((a, b) => Math.abs(a.s - s0) - Math.abs(b.s - s0))[0];
+      const d = pieza.hasta.map((v, i) => (v - pieza.desde[i]) / pieza.largo);
+      const corrida = (extremo) => { const antes = !String(pieza.id).includes('~') ? pieza.ejeAntes?.[extremo] : null;
+        return antes ? pieza[extremo].reduce((a, v, i) => a + (v - antes[i]) * d[i], 0) : 0; };
+      const a = cercana(0);
+      const b = cercana(pieza.largo);
+      if (a) ed.recorteInicio = cm(ed.recorteInicio + a.s + corrida('desde'));
+      if (b) ed.recorteFin = cm(ed.recorteFin - (b.s - pieza.largo + corrida('hasta')));
+    }
+    onEditarPieza(pieza.id, ed);
+  } : null;
   editarPuntaRef.current = onEditarPieza && !modoVarias ? (pieza, extremo, t) => {
     const ed = { ...EDICION_VACIA, ...(params.piezasEditadas?.[pieza.id] ?? {}) };
     const cm = (n) => Math.round(n * 1000) / 1000;
@@ -1580,6 +1617,14 @@ export default function LoftCanvas({
   catalogoRef.current = catalogo;
   // v1.45: el mueble se mueve solo después de apretar "✥ Mover" (tocarlo solo abre su ficha: antes se corría sin querer).
   const [moviendoMueble, setMoviendoMueble] = useState(false);
+  // v1.133 (Leandro: "también deberían moverse como los electrodomésticos, y tener opción de imán o que conserven el
+  // largo"): mover la pieza elegida arrastrándola (en el plano de su pared, o en horizontal si no es de una pared).
+  const [moviendoPieza, setMoviendoPieza] = useState(false);
+  const [iman, setIman] = useState(true);
+  const moviendoPiezaRef = useRef(false);
+  moviendoPiezaRef.current = moviendoPieza;
+  const imanRef = useRef(true);
+  imanRef.current = iman;
   const moviendoRef = useRef(false);
   moviendoRef.current = moviendoMueble && muebleElegido !== null;
   // v1.45: personas. La elegida camina hasta lo que toques; "manejar" = con el teclado; "primera" = ver con sus ojos.
@@ -1937,6 +1982,26 @@ export default function LoftCanvas({
           return;
         }
       }
+      // v1.133: con "Mover" prendido, arrastrar la pieza elegida entera.
+      if (ev.button === 0 && moviendoPiezaRef.current && moverPiezaArrastrada.current) {
+        rayo.setFromCamera(puntoEnPantalla(ev), camara);
+        const toque = rayo.intersectObjects(grupo.children, true).find((i) => i.object.isMesh && !i.object.userData?.manija
+          && i.object.userData?.idPieza === seleccionadaRef.current);
+        const pieza = toque ? piezaPorIdRef.current(seleccionadaRef.current) : null;
+        if (toque && pieza) {
+          // Una pieza de una pared se mueve en el plano de la pared; las demás, en horizontal.
+          const lado = pieza.grupos?.find((g) => LADOS.includes(g));
+          const geo = lado ? geometriaLados(paramsRef.current)[lado] : null;
+          const normal = geo ? new THREE.Vector3(-geo.direccion[1], 0, geo.direccion[0]) : new THREE.Vector3(0, 1, 0);
+          const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, toque.point);
+          const mallas = [];
+          grupo.traverse((o) => { if (o.userData?.idPieza === pieza.id) mallas.push({ o, desde: o.position.clone() }); });
+          arrastre = { tipo: 'pieza', pieza, plano, inicio: toque.point.clone(), mallas, mover: [0, 0, 0], cartel: null };
+          controles.enabled = false;
+          renderer.domElement.setPointerCapture?.(ev.pointerId);
+          return;
+        }
+      }
       // v1.49: arrastrar la abertura elegida a lo largo de su pared (y hacia arriba o abajo, las ventanas).
       if (aberturaRef.current.moviendo && ev.button === 0) {
         rayo.setFromCamera(puntoEnPantalla(ev), camara);
@@ -1976,6 +2041,20 @@ export default function LoftCanvas({
       rayo.setFromCamera(puntoEnPantalla(ev), camara);
       const ahora = new THREE.Vector3();
       if (!rayo.ray.intersectPlane(arrastre.plano, ahora)) return;
+      if (arrastre.tipo === 'pieza') {
+        const dl = ahora.clone().sub(arrastre.inicio);
+        arrastre.mover = [dl.x, dl.y, dl.z].map((v) => Math.round(v * 100) / 100); // de a 1 cm
+        arrastre.mallas.forEach(({ o, desde }) => o.position.set(desde.x + arrastre.mover[0], desde.y + arrastre.mover[1], desde.z + arrastre.mover[2]));
+        if (arrastre.cartel) { grupo.remove(arrastre.cartel); arrastre.cartel.material.map.dispose(); arrastre.cartel.material.dispose(); }
+        const cm = (v) => `${Math.round(v * 100)}`;
+        arrastre.cartel = cartel(`↔ ${cm(Math.hypot(arrastre.mover[0], arrastre.mover[2]))} cm · ↕ ${cm(arrastre.mover[1])} cm`, false);
+        const k = Math.min(1, Math.max(0.12, camara.position.distanceTo(ahora) / 9));
+        arrastre.cartel.scale.set(2.4 * k, 0.45 * k, 1);
+        arrastre.cartel.position.copy(ahora).add(new THREE.Vector3(0, 0.35 * k + 0.08, 0));
+        grupo.add(arrastre.cartel);
+        pedirCuadro();
+        return;
+      }
       if (arrastre.tipo === 'punta') {
         // Cuánto se corre la punta sobre la pieza (+ = hacia "hasta"); se engancha a la cara o al eje de lo que cruza.
         let t = ahora.clone().sub(arrastre.punta).dot(arrastre.d);
@@ -2009,6 +2088,15 @@ export default function LoftCanvas({
     };
     const alSoltar = (ev) => {
       if (primera.mirando) { primera.mirando = null; inicioClic = null; return; }
+      if (arrastre?.tipo === 'pieza') {
+        const { pieza, mover } = arrastre;
+        if (arrastre.cartel) grupo.remove(arrastre.cartel);
+        arrastre = null;
+        controles.enabled = true;
+        inicioClic = null;
+        if (mover.some((v) => Math.abs(v) >= 0.005)) moverPiezaArrastrada.current?.(pieza, mover, imanRef.current);
+        return;
+      }
       if (arrastre?.tipo === 'punta') {
         const { pieza, extremo, t } = arrastre;
         if (arrastre.cartel) grupo.remove(arrastre.cartel);
@@ -2774,6 +2862,17 @@ export default function LoftCanvas({
   }, [seleccionada, estructura]);
   // v1.115: las piezas para buscar y recorrer, y lo que se busca de cada una (tipo, pared, largo, código de corte).
   const piezasDeLaVista = useMemo(() => listarPiezas(estructura), [estructura]);
+  // v1.133 (Leandro: "es complicado cambiar el tipo de caño"): los caños con botón propio = los más usados en la obra.
+  const perfilDeId = (p) => compraDePieza(p, catalogo).perfil;
+  const nombreZonaDe = (g) => (LADOS.includes(g) ? nombreDePared(g, params)
+    : ({ piso: 'el piso', piso2: 'el piso 2', techo: 'el techo', entrepiso: 'el entrepiso', escalera: 'la escalera' }[g] ?? g));
+  const perfilesRapidos = useMemo(() => {
+    const cuantas = new Map();
+    piezasDeLaVista.forEach((p) => { const id = compraDePieza(p, catalogo).perfil; if (id) cuantas.set(id, (cuantas.get(id) ?? 0) + 1); });
+    const usados = [...cuantas.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+      .filter((id) => catalogo.some((i) => i.categoria === 'hierro' && i.id === id));
+    return [...new Set([...perfilesDeTrabajo, ...usados])].slice(0, 4);
+  }, [piezasDeLaVista, catalogo, perfilesDeTrabajo]);
   piezasDeLaVistaRef.current = piezasDeLaVista; // v1.131: para los enganches al arrastrar una punta
   piezaPorIdRef.current = (id) => piezasDeLaVista.find((p) => p.id === id) ?? null;
   const medidaVistaSosten = useMemo(() => medidaVista({ tipo: 'sosten' }, catalogo) / 2, [catalogo]); // v1.120
@@ -3160,18 +3259,12 @@ export default function LoftCanvas({
             )}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'verificada', true)}>Medida ✓</button>
             {/* v1.118 (Leandro: la correa "Perfil C 80x40… · el perfil" está mal): el mismo perfil a todas las elegidas. */}
-            {onPerfilVarias && (
-              <label className="dia-instalada">Perfil{' '}
-                {/* v1.130 (Leandro: "al cambiar el tipo de perfil no lo cambia"): el que tienen ahora, para ver que cambió. */}
-                <small>(ahora: {[...new Set(varias.map((id) => piezasPorId.get(id)).filter(Boolean).map((p) => perfilDePieza(p, catalogo)))].join(', ') || '—'})</small>{' '}
-                <select value="" onChange={(e) => { if (e.target.value) onPerfilVarias(varias, e.target.value === '-' ? null : e.target.value); }}>
-                  <option value="">cambiar a…</option>
-                  {catalogo.filter((i) => i.categoria === 'hierro').sort((a, b) => (perfilesDeTrabajo.includes(b.id) ? 1 : 0) - (perfilesDeTrabajo.includes(a.id) ? 1 : 0))
-                    .map((i) => <option key={i.id} value={i.id}>{nombrePerfil(i)}</option>)}
-                  <option value="-">el de su tipo (sacar lo elegido)</option>
-                </select>
-              </label>
-            )}
+            {/* v1.133: los mismos botones de caño que en la tarjeta de una pieza. */}
+            {onPerfilVarias && (() => {
+              const ids = [...new Set(varias.map((id) => piezasPorId.get(id)).filter(Boolean).map(perfilDeId))];
+              return <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={ids.length === 1 ? ids[0] : null}
+                cambiado={varias.some((id) => params.piezasEditadas?.[id]?.perfilLista)} onElegir={(id) => onPerfilVarias(varias, id)} />;
+            })()}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'instalada', false)}>Sacar "puesta"</button>
             <button type="button" className="btn-mini" onClick={() => setVarias([])}>Soltar</button>
           </>)}
@@ -3196,6 +3289,35 @@ export default function LoftCanvas({
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => { setSeleccionada(null); setEditandoId(null); }}
               aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
+          {/* v1.133 (Leandro: "es complicado cambiar el tipo de caño"): el caño, de un toque, arriba de todo. */}
+          {onPerfilVarias && (() => {
+            const p = piezaSeleccionada;
+            const actual = perfilDeId(p);
+            const cambiado = Boolean(params.piezasEditadas?.[p.id]?.perfilLista);
+            const pared = p.grupos?.[0];
+            const iguales = piezasDeLaVista.filter((q) => q.tipo === p.tipo && q.grupos?.[0] === pared);
+            const distintas = iguales.filter((q) => perfilDeId(q) !== actual);
+            const tipo = (NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo).toLowerCase();
+            return (
+              <div className="perfil-rapido">
+                {onEditarPieza && (<>
+                  <button type="button" className={`btn-mini${moviendoPieza ? ' activo' : ''}`} aria-pressed={moviendoPieza}
+                    onClick={() => setMoviendoPieza((v) => !v)} title="Prendido: arrastrá la pieza en el 3D (en el plano de su pared)">
+                    ✥ {moviendoPieza ? 'Moviendo: arrastrala' : 'Mover'}</button>
+                  <label className="casilla-opcional" title="Al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm) y el largo se adapta. Sin imán, conserva el largo.">
+                    <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán {iman ? '' : '(conserva el largo)'}</label>
+                  <small className="detalle">Supr: eliminar</small>
+                </>)}
+                <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={actual} cambiado={cambiado}
+                  onElegir={(id) => onPerfilVarias([p.id], id)} />
+                {distintas.length > 0 && actual && (
+                  <button type="button" className="btn-mini" onClick={() => onPerfilVarias(distintas.map((q) => q.id), actual)}
+                    title={`Las ${iguales.length} de ${nombreZonaDe(pared)} quedan con este caño`}>
+                    Lo mismo en {distintas.length === 1 ? 'la otra' : `las otras ${distintas.length}`} ({tipo}, {nombreZonaDe(pared)})</button>
+                )}
+              </div>
+            );
+          })()}
           {/* v1.130 (Leandro: "los jabalcones cruzan con horizontales C… deberían arrancar sobre el perfil y terminar en el
               estructural; la app sola calcula el largo"). */}
           {onSobreFaja && piezaSeleccionada.tipo === 'jabalcon' && piezaSeleccionada.cruzaFaja && (() => {

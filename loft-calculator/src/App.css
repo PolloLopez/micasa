@@ -1105,6 +1105,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .nombre-parte { display: flex; flex-direction: column; min-width: 9rem; flex: 1 1 9rem; }
 .nombre-parte small { color: var(--texto-suave, #94a3b8); }
 .botones-perfil { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.perfil-rapido { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; } /* v1.133 */
 .btn-perfil { min-width: 4.6rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--borde-input, #475569); background: var(--fondo);
   color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; }
 .btn-perfil.activo { background: var(--acento); border-color: var(--acento); color: #fff; }

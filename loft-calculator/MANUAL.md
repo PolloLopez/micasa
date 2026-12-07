@@ -50,6 +50,9 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pozo séptico u otra parte tuya** (v1.123): Obra → Partes y extras → "+ Agregar una parte". En Compras hechas poné
 "Para qué: Pozo séptico" y en la parte ves cuánto vas pagando.
 
+**Caño, mover y borrar** (v1.133): en la tarjeta de la pieza, "Caño:" cambia el caño de un toque ("Lo mismo en las otras").
+"✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
+
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o
 al eje de lo que cruza.
 
