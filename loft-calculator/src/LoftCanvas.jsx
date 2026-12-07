@@ -1457,6 +1457,15 @@ export default function LoftCanvas({
     if (typeof window === 'undefined') return;
     window.__elegirPieza3D = setSeleccionada;
     window.__elegirVarias3D = (ids) => setVarias(ids); // v1.130: para las pruebas (elegir varias sin hacer Shift + clic)
+    // v1.132: para las pruebas, las mallas 3D de una pieza (cuántas y dónde).
+    window.__mallasDe3D = (id) => {
+      const lista = [];
+      visorRef.current?.grupo?.traverse((o) => { if (o.isMesh && o.userData?.idPieza === id && !o.userData.manija) {
+        o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+        lista.push({ visible: o.visible, opacidad: o.material.opacity, matVisible: o.material.visible, lado: o.material.side, transparente: o.material.transparent, vertices: o.geometry.attributes.position.count, normalNaN: [...o.geometry.attributes.normal?.array ?? []].some(Number.isNaN), posNaN: [...o.geometry.attributes.position.array].some(Number.isNaN), min: c.min.toArray().map((v) => +v.toFixed(3)), max: c.max.toArray().map((v) => +v.toFixed(3)), tipo: o.geometry.type });
+      } });
+      return lista;
+    };
     // v1.126: para las pruebas, mirar de cerca un punto ([x, y, z], a `d` metros, desde `desde` = [dx, dy, dz] sin normalizar).
     window.__mirarA3D = (punto, d = 1.5, desde = [1, 0.4, 1]) => {
       const visor = visorRef.current;

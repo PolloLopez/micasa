@@ -100,3 +100,11 @@ describe('v1.129: por qué quedó cada marca sin pieza', () => {
     expect(r).toEqual({ eliminadas: ['horiz:D:1~2'], repetidas: ['col:370,220~2'], viejas: ['col:375,225'], perdidas: ['piso:999'] });
   });
 });
+
+describe('v1.132: volver a medir', () => {
+  it('saca la medida verificada y la medida real; deja puesta, día y lugar', async () => {
+    const { volverAMedir } = await import('./reubicarAvance.js');
+    const avance = { 'jab:A:2:arriba:p1': { instalada: true, fecha: '2026-12-03', verificada: true, medidaReal: 0.75, donde: { tipo: 'jabalcon' } }, otra: { verificada: true } };
+    expect(volverAMedir(avance, ['jab:A:2:arriba:p1'])).toEqual({ 'jab:A:2:arriba:p1': { instalada: true, fecha: '2026-12-03', donde: { tipo: 'jabalcon' } }, otra: { verificada: true } });
+  });
+});

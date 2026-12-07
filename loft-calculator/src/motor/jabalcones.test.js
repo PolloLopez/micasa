@@ -93,3 +93,20 @@ describe('v1.126: jabalcón de cara a cara, con las puntas en ángulo', () => {
     expect(j.desde[1]).toBeGreaterThan(P.elevacion + 0.91); // arriba de la cara del borde de piso, no del eje
   });
 });
+
+describe('v1.132: un jabalcón acortado sigue apoyado', () => {
+  it('al recortarlo (o con su medida real) se achica hacia la esquina: mismo ángulo, tocando las dos caras', async () => {
+    const { jabalconEntreCaras } = await import('./jabalcones.js');
+    const { aplicarEdicion } = await import('./edicionPiezas.js');
+    const { pieza } = await import('./segmentos.js');
+    const g = jabalconEntreCaras({ base: [0, 0], dir: [1, 0], hacia: 1, yCara: 0.49, sube: 1, mitadColumna: 0.04, alto: 0.91, horizontal: 0.77, ancho: 0.08 });
+    const j = { ...pieza('jab:X', 'jabalcon', ['B'], g.desde, g.hasta), ...g, desde: g.desde, hasta: g.hasta };
+    const corto = aplicarEdicion(j, { recorteFin: 0.3 });
+    expect(corto.largo).toBeCloseTo(j.largo - 0.3, 3);
+    expect(corto.desde[0]).toBeCloseTo(0.04, 4); // sigue en la cara de la columna
+    expect(corto.hasta[1]).toBeCloseTo(0.49, 4); // y en la cara del piso
+    const ang = (q) => Math.atan2(q.hasta[0] - q.desde[0], q.desde[1] - q.hasta[1]);
+    expect(ang(corto)).toBeCloseTo(ang(j), 6);
+    expect(corto.puntas[0].eje).toEqual(corto.desde); // el 3D lo sigue dibujando en ángulo
+  });
+});

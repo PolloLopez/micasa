@@ -150,3 +150,17 @@ export function motivosDeHuerfanas(avance = {}, huerfanas = [], piezas = [], eli
   });
   return r;
 }
+
+/**
+ * v1.132 (Leandro: "con los jabalcones ya instalados, reemplazalos por el nuevo formato y ponelos para que verifique las
+ * medidas"): desde la v1.126 van de cara a cara (con cortes en ángulo); lo medido antes era de eje a eje. A esas piezas
+ * se les saca la medida verificada y la medida real vieja: siguen puestas (con su día) y aparecen en "sin medida ✓".
+ */
+export function volverAMedir(avance = {}, ids = []) {
+  const cuales = new Set(ids);
+  return Object.fromEntries(Object.entries(avance).map(([id, v]) => {
+    if (!cuales.has(id)) return [id, v];
+    const { verificada: _v, medidaReal: _m, ...resto } = v; // eslint-disable-line no-unused-vars
+    return [id, resto];
+  }));
+}

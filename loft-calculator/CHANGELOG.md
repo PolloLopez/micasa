@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.132.0] - 2026-12-06
+### Agregado
+- **Jabalcones medidos con el formato viejo, a volver a medir** (Leandro: "con los ya instalados reemplazalos por el nuevo
+  formato de jabalcones y ponelos para que verifique las medidas"). En Obra → Armado, un aviso lista los jabalcones con
+  medida verificada o medida real de antes de la v1.126 (de eje a eje), con su lado largo y sus cortes; "Pasarlos al
+  formato nuevo y volver a medirlos" les saca la medida ✓ y la medida real vieja: siguen puestos (con su día) y pasan a
+  "sin medida ✓". Aparece una sola vez.
+### Arreglado
+- **Un jabalcón acortado quedaba flotando** (Leandro: "no se vuelve a apoyar en la columna o viga"): al recortarlo (en el
+  formulario, arrastrando su punta o con la medida real) ahora se achica hacia la esquina que forman la columna y el piso o
+  la viga: mismo ángulo y sigue tocando las dos caras, con sus cortes en ángulo.
+
 ## [1.131.0] - 2026-12-06
 ### Agregado
 - **Arrastrar las puntas de un fierro en el 3D** (Leandro: "tampoco puedo mover los fierros, debería poder arrastrar las

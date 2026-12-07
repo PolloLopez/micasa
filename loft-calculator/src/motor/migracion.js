@@ -133,6 +133,7 @@ export function migrarParams(params) {
   nuevos.mesadas = Array.isArray(nuevos.mesadas) ? nuevos.mesadas.map((m) => completarMesada(m, nuevos)) : [];
   // v1.42.1: pisos de antes: tirantes de hierro y OSB.
   ['tirantesPiso', 'tirantesPiso2'].forEach((c) => { nuevos[c] = nuevos[c] === 'madera' ? 'madera' : 'hierro'; });
+  nuevos.jabalconesRemedidos = nuevos.jabalconesRemedidos === true; // v1.132: ya se pasaron al formato nuevo para volver a medir
   // v1.130: los jabalcones que arrancan sobre la faja que cruzan (ids).
   nuevos.jabalconesSobreFaja = Array.isArray(nuevos.jabalconesSobreFaja)
     ? [...new Set(nuevos.jabalconesSobreFaja.filter((x) => typeof x === 'string' && x.length <= 80))].slice(0, 500) : [];

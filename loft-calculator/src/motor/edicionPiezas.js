@@ -116,8 +116,21 @@ export function aplicarEdicion(original, edicion) {
   const inicio = recortesValidos ? e.recorteInicio : 0;
   const fin = recortesValidos ? e.recorteFin : 0;
   const mover = [e.moverX, e.moverY, e.moverZ];
-  const nuevoDesde = desde.map((v, i) => v + direccion[i] * inicio + mover[i]);
-  const nuevoHasta = hasta.map((v, i) => v - direccion[i] * fin + mover[i]);
+  let nuevoDesde = desde.map((v, i) => v + direccion[i] * inicio + mover[i]);
+  let nuevoHasta = hasta.map((v, i) => v - direccion[i] * fin + mover[i]);
+  // v1.132 (Leandro: "cuando acorto un jabalcón queda flotando en el aire, no se vuelve a apoyar en la columna o viga"):
+  // un jabalcón de cara a cara se achica (o se agranda) hacia la esquina que forman la columna y el piso o la viga: mismo
+  // ángulo y sigue tocando las dos caras. La esquina es el punto común de sus dos caras (ver jabalconEntreCaras).
+  const esquina = original.puntas?.[0]?.punto;
+  const conEsquina = esquina && original.puntas?.[1]?.punto && original.puntas[0].punto.every((v, i) => Math.abs(v - original.puntas[1].punto[i]) < 1e-6);
+  let puntas = null;
+  if (conEsquina && recortesValidos) {
+    const k = (largo - inicio - fin) / largo;
+    nuevoDesde = desde.map((v, i) => esquina[i] + (v - esquina[i]) * k + mover[i]);
+    nuevoHasta = hasta.map((v, i) => esquina[i] + (v - esquina[i]) * k + mover[i]);
+    const esq = esquina.map((v, i) => v + mover[i]);
+    puntas = [{ ...original.puntas[0], punto: esq, eje: nuevoDesde }, { ...original.puntas[1], punto: esq, eje: nuevoHasta }];
+  }
   // v1.88 (Leandro: "Borde de piso 7,58 m… no está unida"): antes la pieza editada se armaba de cero y perdía lo que
   // dice qué es: el renglón de una pieza AGREGADA (`insumo`), si es de madera, de esquina, de qué piso… Así, 12 de
   // sus 13 piezas agregadas (las había movido) no entraban en el presupuesto ni en la hoja de corte. Ahora se conservan.
@@ -133,6 +146,7 @@ export function aplicarEdicion(original, edicion) {
     deLaOriginal.ladoLargo = Number((original.ladoLargo + cambio).toFixed(3));
     deLaOriginal.ladoCorto = Number((original.ladoCorto + cambio).toFixed(3));
   }
+  if (puntas) deLaOriginal.puntas = puntas; // v1.132: sus caras corridas con él (así el 3D lo sigue dibujando en ángulo)
   return {
     ...deLaOriginal,
     ...pieza(original.id, original.tipo, original.grupos, nuevoDesde, nuevoHasta),

@@ -113,7 +113,7 @@ import {
 } from './proyecto/biblioteca.js';
 import MisProyectos from './componentes/MisProyectos.jsx';
 import { historialVacio, registrarCambio, deshacer, rehacer } from './proyecto/historial.js';
-import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas } from './motor/reubicarAvance.js'; // v1.114
+import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas, volverAMedir } from './motor/reubicarAvance.js'; // v1.114
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
 import { codigosDeCorte } from './motor/hojaDeCorte.js';
@@ -2326,6 +2326,7 @@ export default function App() {
               codigosCorte={codigosCorte} unidad={unidad} onMarcar={marcarAvance} onMedidaReal={ponerMedidaReal}
               usoPerfiles={usoDePerfiles(gruposCortes, params.avancePiezas ?? {}, filasCompra, params.seguimiento?.compras ?? [])}
               huerfanas={marcasHuerfanas} onBorrarHuerfanas={(ids = marcasHuerfanas) => cambiar('avancePiezas')(sinHuerfanas(params.avancePiezas ?? {}, ids))}
+              onVolverAMedir={params.jabalconesRemedidos ? null : (ids) => cambiarVarios([['avancePiezas', volverAMedir(params.avancePiezas ?? {}, ids)], ['jabalconesRemedidos', true]])}
               motivos={motivosHuerfanas} onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }}
               onBuscarHuerfanas={() => cambiar('avancePiezas')(reubicarAvance(params.avancePiezas ?? {}, piezasDeLaEstructura, params.piezasEliminadas ?? []).avance)} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="seguimiento"><PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} partesObra={partesObra} avanceDeHierros={avanceDeHierros} /></PanelSub>

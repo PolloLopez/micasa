@@ -118,7 +118,7 @@ function ListaElegible({ titulo, piezas, nombreDe, onVerPiezas, accion }) {
 }
 
 export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCorte = null, unidad, onMarcar, onMedidaReal, usoPerfiles = [], huerfanas = [], onBuscarHuerfanas, onBorrarHuerfanas,
-  motivos = null, onVerPiezas = null }) {
+  motivos = null, onVerPiezas = null, onVolverAMedir = null }) {
   const [soloFaltan, setSoloFaltan] = useState(false);
   const [diaParaTodas, setDiaParaTodas] = useState('');
   // v1.129: lo puesto a lo que le falta la medida verificada o el día (por zona y tipo, como la lista de abajo).
@@ -174,6 +174,31 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
               {onBuscarHuerfanas && porMotivo.perdidas.length > 0 && <button type="button" className="btn-sec" onClick={onBuscarHuerfanas}>Buscar de nuevo</button>}
               {onBorrarHuerfanas && porMotivo.perdidas.length > 0 && <button type="button" className="btn-sec" onClick={() => onBorrarHuerfanas(porMotivo.perdidas)}>
                 {porMotivo.perdidas.length === 1 ? 'Borrar también la no encontrada' : `Borrar también las ${porMotivo.perdidas.length} no encontradas`}</button>}
+            </div>
+          </div>
+        );
+      })()}
+      {/* v1.132 (Leandro: "con los jabalcones ya instalados, reemplazalos por el nuevo formato y ponelos para que verifique
+          las medidas"): los medidos con el formato viejo (de eje a eje), para volver a medirlos de cara a cara. */}
+      {onVolverAMedir && (() => {
+        const viejos = piezas.filter((p) => p.tipo === 'jabalcon' && (avance[p.id]?.verificada || avance[p.id]?.medidaReal));
+        if (!viejos.length) return null;
+        return (
+          <div className="aviso-huerfanas" role="status">
+            <p>🔁 <strong>{viejos.length} {viejos.length > 1 ? 'jabalcones' : 'jabalcón'} medido{viejos.length > 1 ? 's' : ''} con el formato viejo.</strong> Desde la
+              v1.126 van de cara a cara (tocan la cara de la columna y la del piso o la viga) con las puntas cortadas en ángulo; lo que
+              mediste antes era de eje a eje. Al volver a medirlos siguen puestos (con su día) y pasan a "sin medida ✓".</p>
+            <ul className="lista-armado">
+              {viejos.map((p) => (
+                <li key={p.id}><span className="pieza-armado">{nombreDe(p)}{p.ladoLargo ? <small> · lado largo {m(p.ladoLargo)} m</small> : null}
+                  {p.cortes?.columna ? <small> · {p.cortes.texto ?? `cortes a ${p.cortes.columna}° y ${p.cortes.viga}°`}</small> : null}
+                  {avance[p.id]?.medidaReal ? <small className="marca-editada"> · medida vieja {m(avance[p.id].medidaReal)} m</small> : null}</span>
+                  {onVerPiezas && <button type="button" className="btn-mini" onClick={() => onVerPiezas([p.id], nombreDe(p))}>ver</button>}</li>
+              ))}
+            </ul>
+            <div className="pie-acciones">
+              <button type="button" className="btn-sec" onClick={() => onVolverAMedir(viejos.map((p) => p.id))}>
+                Pasarlos al formato nuevo y volver a medirlos</button>
             </div>
           </div>
         );

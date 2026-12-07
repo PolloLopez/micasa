@@ -1061,6 +1061,11 @@ function aplicarMedidasReales(e, avance = {}) {
   return transformarPiezas(e, (p) => {
     const medida = medidas.get(p.id);
     if (!medida || !(p.largo > 0) || Math.abs(medida - p.largo) < 1e-6) return p;
+    // v1.132: un jabalcón de cara a cara se achica o se agranda hacia su esquina (sigue tocando las dos caras).
+    if (p.tipo === 'jabalcon' && p.puntas) {
+      const { editada: _e, original: _o, ...conMedida } = aplicarEdicion(p, { recorteFin: p.largo - medida }); // eslint-disable-line no-unused-vars
+      return { ...conMedida, largoPlano: p.largo, medidaReal: true, ...(p.editada ? { editada: true, original: p.original } : {}) };
+    }
     const hasta = p.desde.map((v, i) => v + ((p.hasta[i] - v) / p.largo) * medida);
     return { ...p, ...pieza(p.id, p.tipo, p.grupos, p.desde, hasta), largoPlano: p.largo, medidaReal: true };
   });

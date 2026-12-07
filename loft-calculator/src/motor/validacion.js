@@ -125,6 +125,7 @@ export function validarParametros(params) {
   // v1.42.1: tirantes de madera y machimbre.
   ['tirantesPiso', 'tirantesPiso2'].forEach((c) => { if (params[c] !== undefined && !['hierro', 'madera'].includes(params[c])) anotar(c, 'Elegí hierro o madera'); });
   ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { if (params[c] !== undefined && !['osb', 'machimbre', 'fenolico'].includes(params[c])) anotar(c, 'Elegí OSB, fenólico o machimbre'); });
+  if (params.jabalconesRemedidos !== undefined && typeof params.jabalconesRemedidos !== 'boolean') anotar('jabalconesRemedidos', 'Valor inválido'); // v1.132
   // v1.130: jabalcones sobre la faja (lista de ids).
   if (params.jabalconesSobreFaja !== undefined && !(Array.isArray(params.jabalconesSobreFaja) && params.jabalconesSobreFaja.length <= 500
     && params.jabalconesSobreFaja.every((x) => typeof x === 'string' && x.length <= 80))) anotar('jabalconesSobreFaja', 'Lista inválida');
