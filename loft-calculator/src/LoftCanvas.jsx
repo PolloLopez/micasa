@@ -3391,7 +3391,7 @@ export default function LoftCanvas({
             if (!opciones.length) return null;
             return (
               <details className="jabalcones-columna">
-                <summary>➕ Jabalcón en esta columna <small>({opciones.filter((o) => o.puesto).length} de {opciones.length} puestos)</small></summary>
+                <summary>Jabalcones de esta {piezaSeleccionada.tipo === 'sosten' ? 'pieza' : 'columna'} <small>({opciones.filter((o) => o.puesto).length} de {opciones.length} puestos)</small></summary>
                 <ul className="lista-jabalcones-columna">
                   {opciones.map((o) => (
                     <li key={o.clave}>
@@ -3399,11 +3399,12 @@ export default function LoftCanvas({
                         <input type="checkbox" checked={o.puesto} onChange={(ev) => onJabalconColumna(o, ev.target.checked)} />
                         {' '}{o.lugar === 'abajo' ? '⬇ Debajo de' : '⬆ Encima de'} la horizontal a <strong>{o.y.toFixed(2).replace('.', ',')} m</strong>,
                         hacia {nombreDePared(o.haciaPared, params)}
+                        {o.ocupadoPor && !o.ocupadoPor.startsWith('jabc:') && <small className="detalle"> · {o.ocupadoPor.startsWith('jabu:') ? 'automático' : o.ocupadoPor.startsWith('agr:') ? 'agregado a mano' : 'de la pared'}</small>}
                       </label>
                     </li>
                   ))}
                 </ul>
-                <small className="nota">Va de cara a cara (cara de la columna y de la horizontal), con las medidas del jabalcón
+                <small className="nota">Tildado = lleva ese jabalcón (también los que puso la app: destildalo y se saca). Va de cara a cara (cara de la columna y de la horizontal), con las medidas del jabalcón
                   (Paredes → ¿Qué tan firme queda?). Cuenta en la firmeza, también en las paredes de adentro (el baño).</small>
               </details>
             );

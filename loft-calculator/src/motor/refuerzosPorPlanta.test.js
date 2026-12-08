@@ -131,3 +131,17 @@ describe('v1.130: jabalcón sobre la faja y ediciones de los automáticos', () =
     expect(j2.cortes).toBeDefined(); // conserva los cortes en ángulo
   });
 });
+
+describe('v1.137: los sostenes no llevan jabalcones automáticos', () => {
+  it('un sostén de 80×80 entre dos horizontales de 80×80 no recibe jabalcones de "todas las uniones"', () => {
+    const { pared, ejes, piezas, L } = paredDePrueba();
+    const s = L / 4;
+    const conSosten = [...piezas, { id: 'sost:viga:1', tipo: 'sosten', grupos: ['B'], insumo: columna80, desde: ejes.aObra(s, 0.54), hasta: ejes.aObra(s, 2.96), largo: 2.42 }];
+    const e = { paredes: [pared] };
+    const params = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, jabalconesUniones: true } } };
+    const nuevas = refuerzosAutomaticos(e, conSosten, CATALOGO_INICIAL, params).filter((p) => p.tipo === 'jabalcon');
+    const tocaSosten = nuevas.filter((j) => [j.desde, j.hasta].some((q) => Math.abs(ejes.aPared(q).s - s) < 0.1));
+    expect(nuevas.length).toBeGreaterThan(0); // las columnas sí
+    expect(tocaSosten).toEqual([]);
+  });
+});

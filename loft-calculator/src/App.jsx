@@ -1742,7 +1742,14 @@ export default function App() {
             onJabalconColumna={(o, si) => { // v1.135: poner / sacar un jabalcón en una columna cualquiera
               const elegido = { x: o.x, z: o.z, y: o.y, eje: o.eje, lugar: o.lugar, hacia: o.hacia };
               const otros = (params.jabalconesColumna ?? []).filter((j) => claveJabalconColumna(j) !== o.clave);
-              return cambiar('jabalconesColumna')(si ? [...otros, elegido] : otros); }}
+              if (si) return cambiar('jabalconesColumna')([...otros, elegido]);
+              // v1.137 (Leandro: "yo debo poder seleccionar qué tiene jabalcón y qué no"): destildar uno que puso la app
+              // (de las uniones o de la lista de la pared) lo elimina (vuelve tildándolo o en Piezas a mano); uno agregado
+              // a mano se borra; uno puesto acá se saca de la lista.
+              const id = o.ocupadoPor;
+              if (!id || id.startsWith('jabc:')) return cambiar('jabalconesColumna')(otros);
+              if (id.startsWith(PREFIJO_AGREGADA)) return cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id));
+              return cambiar('piezasEliminadas')([...new Set([...params.piezasEliminadas, id])]); }}
             onSobreFaja={(ids, si) => { const ya = new Set(params.jabalconesSobreFaja ?? []); ids.forEach((id) => (si ? ya.add(id) : ya.delete(id)));
               return cambiar('jabalconesSobreFaja')([...ya]); }}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}

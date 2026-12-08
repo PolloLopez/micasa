@@ -33,6 +33,14 @@ describe('v1.135: jabalcones en cualquier columna', () => {
     expect(o.map((x) => `${x.lugar}:${x.y}:${x.hacia}`).sort()).toEqual(['abajo:2.6:1', 'arriba:0.45:1']);
     expect(o.every((x) => x.eje === 'x' && x.haciaPared === 'B' && !x.puesto)).toBe(true);
   });
+  it('v1.137: si ya hay un jabalcón en ese lugar (automático, de la pared, a mano), sale tildado y dice cuál', () => {
+    const { pieza } = jabalconDeColumna({ x: 0, z: -1, y: 0.45, eje: 'x', lugar: 'arriba', hacia: 1 }, adentro, CATALOGO_INICIAL, MEDIDAS);
+    const yaHay = { ...pieza, id: 'jabu:X:0:45:arriba:p2', automatica: true };
+    const o = opcionesJabalconColumna(adentro[0], [...adentro, yaHay], CATALOGO_INICIAL, MEDIDAS);
+    const piso = o.find((x) => x.lugar === 'arriba');
+    expect(piso).toMatchObject({ puesto: true, ocupadoPor: 'jabu:X:0:45:arriba:p2' });
+    expect(o.find((x) => x.lugar === 'abajo')).toMatchObject({ puesto: false, ocupadoPor: null });
+  });
   it('el jabalcón va de cara a cara: toca la cara de la columna y la del piso', () => {
     const { pieza } = jabalconDeColumna({ x: 0, z: -1, y: 0.45, eje: 'x', lugar: 'arriba', hacia: 1 }, adentro, CATALOGO_INICIAL, MEDIDAS);
     expect(pieza.tipo).toBe('jabalcon');

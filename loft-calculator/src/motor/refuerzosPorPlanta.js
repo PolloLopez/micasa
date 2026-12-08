@@ -77,7 +77,10 @@ export function estructuraFuerte(lado, piezas, pared, catalogo) {
   if (!ejes) return null;
   const verticales = [];
   const horizontales = [];
-  piezasEnLaPared(piezas, pared).filter((p) => !['jabalcon', 'diagonal', 'riostra'].includes(p.tipo))
+  // v1.137 (Leandro: "los sostenes verticales se agregan con jabalcones, yo debo poder seleccionar qué tiene jabalcón"):
+  // un sostén (vertical corto debajo de una faja) no es una columna para los refuerzos automáticos; si quiere uno, lo
+  // tilda en la tarjeta del sostén ("Jabalcones de esta pieza").
+  piezasEnLaPared(piezas, pared).filter((p) => !['jabalcon', 'diagonal', 'riostra', 'sosten'].includes(p.tipo))
     .forEach((p) => {
       const d = ejes.aPared(p.desde);
       const h = ejes.aPared(p.hasta);

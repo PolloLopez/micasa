@@ -17,6 +17,7 @@ import { jabalconEntreCaras } from './jabalcones.js';
 import { medidaAlto } from './uniones.js';
 import { pieza } from './segmentos.js';
 import { piezasEnLaPared } from './refuerzosPorPlanta.js';
+import { seSuperponen } from './jabalconesRepetidos.js'; // v1.137
 
 const DIAGONALES = new Set(['jabalcon', 'diagonal', 'riostra']);
 const NO_SIRVEN = new Set(['mesada']); // la estructura de una mesada no es donde se suelda un jabalcón de la casa
@@ -126,9 +127,13 @@ export function opcionesJabalconColumna(columnaPieza, piezas, catalogo, medidas,
       const r = jabalconDeColumna(j, piezas, catalogo, medidas);
       if (!r.pieza) return;
       vistas.add(clave);
+      // v1.137: ¿ya hay un jabalcón ahí (automático de las uniones, de la lista de la pared, agregado a mano)? Entonces
+      // se muestra tildado y destildarlo lo saca (ver App: onJabalconColumna).
+      const ocupa = piezas.find((q) => q.tipo === 'jabalcon' && q.desde && q.hasta && seSuperponen(q, r.pieza));
       // Hacia qué pared de afuera va (x+ = B, x− = D, z+ = A, z− = C), para decirlo con su nombre.
       const haciaPared = h.eje === 'x' ? (hacia > 0 ? 'B' : 'D') : (hacia > 0 ? 'A' : 'C');
-      opciones.push({ ...j, clave, puesto: puestos.has(clave), haciaPared, tipoHorizontal: h.pieza.tipo });
+      opciones.push({ ...j, clave, puesto: puestos.has(clave) || Boolean(ocupa), ocupadoPor: ocupa ? String(ocupa.id).split('~')[0] : null,
+        haciaPared, tipoHorizontal: h.pieza.tipo });
     }));
   });
   return opciones;

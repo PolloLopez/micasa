@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.137.0] - 2026-12-07
+### Cambiado
+- **Vos elegís qué lleva jabalcón** (Leandro: "los sostenes verticales se agregan con jabalcones, yo debo poder
+  seleccionar qué tiene jabalcón y qué no"). Los sostenes (de 80×80) contaban como columnas para "Jabalcones en todas las
+  uniones" y recibían jabalcones solos: ya no. Y en la tarjeta de cualquier columna, montante o sostén, "Jabalcones de
+  esta columna" lista TODOS los que entran, tildados los que ya están (automáticos, de la pared o agregados, con la
+  marca de cuál es): destildar saca ese jabalcón (el de la app queda en Piezas a mano y se vuelve a poner tildándolo);
+  tildar lo agrega.
+
 ## [1.136.0] - 2026-12-07
 ### Agregado
 - **Arrastrar piezas sobre los perfiles** (Leandro: "las piezas debería poder moverlas en los perfiles, arrastrándolas").
