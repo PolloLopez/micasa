@@ -23,6 +23,8 @@ import { LADOS } from './constantes.js';
 const MISMA_PARED = 0.12; // m: a menos de esto del plano de la faja, es de la misma pared
 const LARGO_MINIMO = 0.05;
 export const MAXIMO_SOSTENES = 20;
+// v1.135: piezas de muebles y tabiques: no son apoyo de un sostén de la pared.
+const NO_SOSTIENEN = ['mesada', 'tabique'];
 const VERTICALES = ['columna', 'montante', 'montante-dintel', 'montante-antepecho', 'jamba', 'sosten'];
 
 const horizontal = (p) => p.desde && p.hasta && Math.abs(p.hasta[1] - p.desde[1]) < 0.02 && Math.hypot(p.hasta[0] - p.desde[0], p.hasta[2] - p.desde[2]) > 0.05;
@@ -93,12 +95,19 @@ export function generarSostenes(piezas, sostenes = {}, catalogo = [], luz = 0) {
         && Math.min(p.desde[1], p.hasta[1]) < y && Math.max(p.desde[1], p.hasta[1]) > y - 0.1);
       if (choca) { omitidos.push({ faja: fajaId, en, motivo: 'ya hay un vertical ahí' }); return; }
       // La de abajo: la horizontal de la misma pared más cercana que pasa por ese lugar.
-      const abajo = piezas.filter((p) => horizontal(p) && idBase(p.id) !== fajaId && enLaPared(p) && contiene(p) && p.desde[1] < y - 0.02)
+      // v1.135 (Leandro: "no me deja agregar un sostén… no entra (la de abajo está pegada)"): la estructura de una mesada o
+      // de un tabique no cuenta como "la de abajo" (es otro mueble apoyado contra la pared: el fondo de la mesada a 1,51 m
+      // quedaba a 4 cm de la faja de 1,60 y no dejaba poner el sostén). Va hasta la pieza de la PARED que sigue abajo.
+      const abajo = piezas.filter((p) => horizontal(p) && !NO_SOSTIENEN.includes(p.tipo) && idBase(p.id) !== fajaId && enLaPared(p) && contiene(p) && p.desde[1] < y - 0.02)
         .sort((p, q) => q.desde[1] - p.desde[1])[0];
       if (!abajo) { omitidos.push({ faja: fajaId, en, motivo: 'no hay una pieza abajo donde apoyar' }); return; }
       const y0 = abajo.desde[1] + medidaVista(abajo, catalogo) / 2 + luz;
       const y1 = y - mitadFaja - luz;
-      if (y1 - y0 < LARGO_MINIMO) { omitidos.push({ faja: fajaId, en, motivo: 'no entra (la de abajo está pegada)' }); return; }
+      if (y1 - y0 < LARGO_MINIMO) {
+        // v1.135: se dice cuál es la de abajo y a qué altura, así se entiende por qué.
+        omitidos.push({ faja: fajaId, en, motivo: `no entra: la pieza de abajo (${abajo.id}, a ${abajo.desde[1].toFixed(2).replace('.', ',')} m) está pegada` });
+        return;
+      }
       const punto = (yy) => { const q = [...f.desde]; q[eje] = x; q[1] = yy; return q.map((v) => Number(v.toFixed(4))); };
       nuevos.push({
         id: `sost:${fajaId}:${k + 1}`, tipo: 'sosten', grupos: f.grupos.filter((g) => LADOS.includes(g)).slice(0, 1),

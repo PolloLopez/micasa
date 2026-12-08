@@ -18,6 +18,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { piezaResaltada } from './motor/resaltado.js';
 import * as THREE from 'three';
 import { hayDialogoAbierto } from './componentes/useDialogo.js';
+import { opcionesJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
+import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -1455,6 +1457,7 @@ export default function LoftCanvas({
   onPuntas = null, // v1.109: (id, 'desde' | 'hasta', 'cara' | 'eje' | 'afuera') dónde llega cada punta de una agregada
   onIrArmado = null, // v1.130: ir a Obra → Armado (el listado de lo puesto)
   onSobreFaja = null, // v1.130: (ids, sí/no) jabalcones que arrancan sobre la faja que cruzan
+  onJabalconColumna = null, // v1.135: (elección, sí/no) un jabalcón en cualquier columna
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1538,6 +1541,8 @@ export default function LoftCanvas({
   useEffect(() => { onTiraElegida?.(tiraElegida); }, [tiraElegida]); // eslint-disable-line react-hooks/exhaustive-deps
   // v1.67 (Leandro: "el cartel de selección me tapa mucho el 3D"): más chico y se puede plegar a solo su título.
   const [seleccionPlegada, setSeleccionPlegada] = useEstadoGuardado('seleccionPlegada', false, (v) => typeof v === 'boolean');
+  // v1.135: la barra de las piezas elegidas (Varias) se puede plegar a una línea.
+  const [variasPlegada, setVariasPlegada] = useEstadoGuardado('variasPlegada', false, (v) => typeof v === 'boolean');
   // v1.134: la leyenda de colores por perfil se puede plegar (queda solo "▸ Perfiles").
   const [leyendaPerfilesPlegada, setLeyendaPerfilesPlegada] = useEstadoGuardado('leyendaPerfilesPlegada', false, (v) => typeof v === 'boolean');
   const botonPlegar = (
@@ -2586,6 +2591,9 @@ export default function LoftCanvas({
       if (!(ev.ctrlKey || ev.metaKey)) return;
       const tecla = ev.key.toLowerCase();
       if (tecla === 'c') {
+        // v1.135 (Leandro: "no me deja copiar los textos con Ctrl+C"): si hay texto marcado, se copia el texto (lo hace
+        // el navegador); copiar la pieza o la abertura elegida es solo cuando no marcaste nada.
+        if (window.getSelection?.()?.toString().trim()) return;
         const abertura = aberturas.find((op) => op.id === aberturaSeleccionada);
         const pieza = seleccionada ? listarPiezas(estructura).find((p) => p.id === seleccionada) : null;
         if (abertura) portapapelesRef.current = { clase: 'abertura', dato: abertura };
@@ -3252,11 +3260,16 @@ export default function LoftCanvas({
       })()}
       {/* v1.89: las elegidas con Shift + clic: marcarlas puestas (o verificadas) todas juntas. */}
       {onMarcarAvance && (varias.length > 0 || modoVarias) && (
-        <div className="varias-elegidas no-print" role="region" aria-label="Piezas elegidas">
+        <div className={`varias-elegidas no-print${variasPlegada ? ' plegada' : ''}`} role="region" aria-label="Piezas elegidas">
+          {/* v1.135 (Leandro: "varias-elegidas es molesto"): abajo (no tapa la obra) y se pliega a una línea; se acuerda. */}
+          <button type="button" className="boton-plegar-leyenda" aria-expanded={!variasPlegada}
+            title={variasPlegada ? 'Mostrar las acciones de las elegidas' : 'Achicar esta barra'} onClick={() => setVariasPlegada((v) => !v)}>
+            {variasPlegada ? '▸' : '▾'}</button>
           <strong>{varias.length} pieza{varias.length === 1 ? '' : 's'} elegida{varias.length === 1 ? '' : 's'}</strong>
-          <small>{varias.length ? `${varias.reduce((a, id) => a + (piezasPorId.get(id)?.largo ?? 0), 0).toFixed(2).replace('.', ',')} m · ${varias.filter((id) => avancePiezas[id]?.instalada).length} ya puestas`
-            : 'Tocá las piezas (o Shift + clic) para sumarlas'}</small>
-          {varias.length > 0 && (<>
+          {variasPlegada && varias.length > 0 && <button type="button" className="btn-mini" onClick={() => setVarias([])}>Soltar</button>}
+          {!variasPlegada && <small>{varias.length ? `${varias.reduce((a, id) => a + (piezasPorId.get(id)?.largo ?? 0), 0).toFixed(2).replace('.', ',')} m · ${varias.filter((id) => avancePiezas[id]?.instalada).length} ya puestas`
+            : 'Tocá las piezas (o Shift + clic) para sumarlas'}</small>}
+          {!variasPlegada && varias.length > 0 && (<>
             {/* v1.115 (Leandro: "seleccionar las piezas y elegir el día que fueron instaladas"). */}
             <label className="dia-instalada">Día{' '}
               <input type="date" value={diaVarias} max={fechaDeHoy()} onChange={(e) => setDiaVarias(e.target.value || fechaDeHoy())} />
@@ -3345,6 +3358,30 @@ export default function LoftCanvas({
                     Lo mismo en los {todas.length} jabalcones que cruzan una faja</button>
                 )}
               </div>
+            );
+          })()}
+          {/* v1.135 (Leandro: "tengo que poder agregar jabalcones en cualquier columna, le estoy agregando a las paredes del
+              baño"): en una columna (o montante), los jabalcones que entran con cada horizontal que la toca. */}
+          {onJabalconColumna && (() => {
+            const opciones = opcionesJabalconColumna(piezaSeleccionada, piezasDeLaVista, catalogo, medidasJabalcon(params?.jabalcon), params?.jabalconesColumna ?? []);
+            if (!opciones.length) return null;
+            return (
+              <details className="jabalcones-columna">
+                <summary>➕ Jabalcón en esta columna <small>({opciones.filter((o) => o.puesto).length} de {opciones.length} puestos)</small></summary>
+                <ul className="lista-jabalcones-columna">
+                  {opciones.map((o) => (
+                    <li key={o.clave}>
+                      <label className="casilla-opcional">
+                        <input type="checkbox" checked={o.puesto} onChange={(ev) => onJabalconColumna(o, ev.target.checked)} />
+                        {' '}{o.lugar === 'abajo' ? '⬇ Debajo de' : '⬆ Encima de'} la horizontal a <strong>{o.y.toFixed(2).replace('.', ',')} m</strong>,
+                        hacia {nombreDePared(o.haciaPared, params)}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <small className="nota">Va de cara a cara (cara de la columna y de la horizontal), con las medidas del jabalcón
+                  (Paredes → ¿Qué tan firme queda?). Cuenta en la firmeza, también en las paredes de adentro (el baño).</small>
+              </details>
             );
           })()}
           {/* v1.115: recorrer la pared (o el piso, el techo…) de una pieza a la siguiente. */}

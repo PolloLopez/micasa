@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.135.0] - 2026-12-07
+### Arreglado
+- **Jabalcones repetidos** (Leandro: "hay jabalcones duplicados, no puede pasar eso"). Con "Jabalcones en todas las
+  uniones" prendido, si recortabas, movías o ponías a mano un jabalcón, la app agregaba otro automático en el mismo lugar
+  (buscaba uno con las puntas exactamente iguales). Ahora no pone uno donde ya hay otro ocupando ese lugar. Y un aviso
+  "⚠ N repetidos" (abajo a la derecha) lista los que se pisan, con "ver" y "Sacar el de más": se queda el que ya está
+  puesto en obra (o el que pusiste vos).
+- **Sostén sobre una faja que tiene una mesada abajo** (Leandro: "no me deja agregar un sostén… no entra"). El fondo de la
+  mesada (a 1,51 m) se tomaba como "la pieza de abajo" y quedaba pegado a la faja de 1,60 m. Ahora el sostén pasa la
+  mesada y apoya en la pieza de la pared que sigue abajo; si de verdad no entra, el aviso dice cuál pieza y a qué altura.
+- **Ctrl+C copia el texto marcado** (Leandro: "no me deja copiar los textos"): con una pieza elegida, Ctrl+C copiaba la
+  pieza aunque hubieras marcado texto. Ahora, si hay texto marcado, se copia el texto.
+- **Columnas que no volvían** (Leandro: "eliminé una columna… al volver a ingresar 3 columnas no aparece"). Al cambiar la
+  cantidad o separación de columnas de una pared, las columnas de esa pared sacadas a mano vuelven. Además, la pared dice
+  "N columnas sacadas a mano" con "Volver a ponerlas".
+- **La barra de "Varias" molestaba**: ahora va abajo a la izquierda (no tapa la obra ni la leyenda) y se pliega a una línea.
+### Agregado
+- **Jabalcón en cualquier columna** (Leandro: "tengo que poder agregar jabalcones en cualquier columna, las paredes del
+  baño"). En la tarjeta de una columna o montante: "➕ Jabalcón en esta columna", con los que entran (encima o debajo de
+  cada horizontal que la toca, hacia cada lado). Van de cara a cara, con las medidas del jabalcón.
+- **La firmeza cuenta las paredes de adentro**: las que tienen jabalcones o diagonales (el baño) suman a la dirección del
+  viento que traban, y aparecen en la tabla como "Adentro (z = …)". Los jabalcones agregados a mano también cuentan en
+  las paredes de una planta (antes solo los "abajo"/"arriba" de la lista de la pared).
+
 ## [1.134.0] - 2026-12-07
 ### Arreglado
 - **Los jabalcones "se borraban una parte" al editarlos** (Leandro). No se borraban: los tapaban los paneles de la pared y

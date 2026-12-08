@@ -41,6 +41,7 @@
 //     donde se apoya el entrepiso, que era la regla de antes => mismas columnas.
 // ==========================================================
 
+import { normalizarJabalconesColumna } from './jabalconesColumna.js'; // v1.135
 import { normalizarTramosPanel } from './tramosPanel.js';
 import { normalizarCrucesElegidos } from './crucesElegidos.js';
 import { normalizarSostenes } from './sostenes.js';
@@ -135,6 +136,8 @@ export function migrarParams(params) {
   ['tirantesPiso', 'tirantesPiso2'].forEach((c) => { nuevos[c] = nuevos[c] === 'madera' ? 'madera' : 'hierro'; });
   nuevos.jabalconesRemedidos = nuevos.jabalconesRemedidos === true; // v1.132: ya se pasaron al formato nuevo para volver a medir
   // v1.130: los jabalcones que arrancan sobre la faja que cruzan (ids).
+  // v1.135: jabalcones en cualquier columna (los proyectos de antes: ninguno).
+  nuevos.jabalconesColumna = normalizarJabalconesColumna(nuevos.jabalconesColumna);
   nuevos.jabalconesSobreFaja = Array.isArray(nuevos.jabalconesSobreFaja)
     ? [...new Set(nuevos.jabalconesSobreFaja.filter((x) => typeof x === 'string' && x.length <= 80))].slice(0, 500) : [];
   ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { nuevos[c] = ['machimbre', 'fenolico'].includes(nuevos[c]) ? nuevos[c] : 'osb'; }); // v1.127: + fenólico

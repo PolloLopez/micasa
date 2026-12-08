@@ -24,6 +24,7 @@
 //      diagonal no cruza una abertura.
 // ==========================================================
 
+import { seSuperponen, esDiagonalOJabalcon } from './jabalconesRepetidos.js'; // v1.135
 import { compraDePieza } from './resaltado.js';
 import { huecoQueCruza } from './rigidez.js';
 import { medidasJabalcon, jabalconEntreCaras } from './jabalcones.js';
@@ -136,6 +137,9 @@ function jabalconesEnUniones(lado, f, pared, medidas, ya) {
             && cerca3(j.hasta, f.ejes.aObra(s2, h.y)))) || piezas.some((j) => j.id === id)) return;
           const p = { ...pieza(id, 'jabalcon', [lado], g.desde, g.hasta), puntas: g.puntas, normalPared: g.normalPared, cortes: g.cortes,
             ladoLargo: g.ladoLargo, ladoCorto: g.ladoCorto, donde: 'union', automatica: true };
+          // v1.135: tampoco si queda encima de uno que ya está (editado, movido o agregado a mano: las puntas ya no
+          // coinciden justo, pero ocupa el mismo lugar y sería un caño de más).
+          if (ya.some((j) => seSuperponen(j, p))) return;
           if (!huecoQueCruza(p, pared, true)) piezas.push(p);
         });
       });
@@ -189,9 +193,12 @@ export function refuerzosAutomaticos(e, piezas, catalogo, params) {
     if (!opciones.jabalconesUniones && modo === 'no') return;
     const f = estructuraFuerte(pared.lado, piezas, pared, catalogo);
     if (!f) return;
-    const ya = piezasEnLaPared(piezas, pared).filter((p) => p.tipo === 'jabalcon');
+    // v1.135: los jabalcones y diagonales que ya hay en la pared (de la app, editados o agregados a mano).
+    const ya = piezasEnLaPared(piezas, pared).filter(esDiagonalOJabalcon);
     if (opciones.jabalconesUniones) nuevas.push(...jabalconesEnUniones(pared.lado, { ...f, anchoJabalcon: medidaAlto({ tipo: 'jabalcon' }, catalogo) }, pared, medidas, ya));
-    if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo));
+    // v1.135: una diagonal por planta no va donde ya hay una (o un jabalcón) ocupando ese lugar.
+    if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo)
+      .filter((d) => !ya.some((j) => seSuperponen(j, d))));
   });
   return nuevas;
 }

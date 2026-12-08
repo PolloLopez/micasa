@@ -68,6 +68,17 @@ export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
                 <td className="num" data-etiqueta="Con jabalcones en todas">{p.estado === 'firme' ? '—' : <>{mm(p.desplazamientoConJabalcones)} <Estado estado={p.estadoConJabalcones} /></>}</td>
               </tr>
             ))}
+            {/* v1.135: las paredes de adentro con jabalcones o diagonales (el baño): suman a las de afuera de su dirección. */}
+            {(rigidez.interiores ?? []).map((p) => (
+              <tr key={p.lado} className="fila-interior">
+                <td data-etiqueta="Pared"><strong>{p.nombre}</strong><br /><small>suma a {NOMBRE_DIRECCION[p.direccion]?.toLowerCase() ?? p.direccion}</small></td>
+                <td data-etiqueta="Qué la traba">{queLaTraba(p)}</td>
+                <td className="num" data-etiqueta="Se mueve arriba" colSpan={3}>
+                  ayuda {rigidez.direcciones.find((d) => d.clave === p.direccion)?.k > 0
+                    ? `${Math.round((100 * p.k) / rigidez.direcciones.find((d) => d.clave === p.direccion).k)} %` : '—'} de lo que traba esa dirección
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

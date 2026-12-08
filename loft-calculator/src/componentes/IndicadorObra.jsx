@@ -46,11 +46,12 @@ function Escenario({ titulo, detalle, r }) {
  * @param onAplicar     (cambios) => void
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
-  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null }) {
+  nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null,
+  repetidos = [], onSacarRepetidos = null }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
-  if (!avance && !rigidez && asoman.length === 0) return null;
+  if (!avance && !rigidez && asoman.length === 0 && repetidos.length === 0) return null;
   const peor = rigidez?.peor;
   return (
     <aside className={`indicador-obra no-print${chico ? ' chico' : ''}`} aria-label="Avance y firmeza de la obra">
@@ -61,6 +62,24 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
           {avance && (
             <p>🔩 Estructura de hierro: <strong>{avance.porcentaje} %</strong> puesta ({avance.instaladas} de {avance.total} piezas).
               {' '}<button type="button" className="btn-mini" onClick={() => { setAbierto(false); onIrAvance(); }}>Ir al Armado</button></p>
+          )}
+          {/* v1.135 (Leandro: "hay jabalcones duplicados, no puede pasar eso… así no hay superposiciones de materiales"). */}
+          {repetidos.length > 0 && (
+            <div className="asoman repetidos">
+              <h4 className="subtitulo-pared">⚠ {repetidos.length} jabalc{repetidos.length > 1 ? 'ones o diagonales repetidos' : 'ón o diagonal repetido'} (uno encima del otro)</h4>
+              <ul>
+                {repetidos.slice(0, 15).map((r) => (
+                  <li key={r.sobra.id}>{describir(r.sobra)} está encima de {describir(r.queda)}
+                    {onVerPiezas && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVerPiezas([r.queda.id, r.sobra.id], 'Repetidos'); }}>ver</button></>}
+                    {onSacarRepetidos && <> <button type="button" className="btn-mini" onClick={() => onSacarRepetidos([r])}>Sacar el de más</button></>}</li>
+                ))}
+              </ul>
+              {repetidos.length > 15 && <small>… y {repetidos.length - 15} más.</small>}
+              {onVerPiezas && <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVerPiezas(repetidos.flatMap((r) => [r.queda.id, r.sobra.id]), 'Jabalcones repetidos'); }}>Ver todos en el 3D</button>}
+              {onSacarRepetidos && <button type="button" className="btn-mini" onClick={() => onSacarRepetidos(repetidos)}>Sacar todos los de más</button>}
+              <small className="nota">Ocupan el mismo lugar: se comprarían y cortarían dos caños donde va uno. Se queda el que ya está puesto
+                en obra (o el que pusiste vos) y se saca el otro; se puede volver con Ctrl+Z o en Piezas a mano.</small>
+            </div>
           )}
           {/* v1.119 (Leandro: "perfiles que se ven arriba del revestimiento… alertarme cuáles están mal instalados"). */}
           {asoman.length > 0 && (
@@ -144,6 +163,12 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
         <button type="button" className="dato-indicador alerta-asoman" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
           title={`${asoman.length} perfiles asoman del revestimiento. Tocá para ver cuáles`}>
           ⚠{!chico && <> <strong>{asoman.length}</strong> asoman</>}
+        </button>
+      )}
+      {repetidos.length > 0 && (
+        <button type="button" className="dato-indicador alerta-asoman alerta-repetidos" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
+          title={`${repetidos.length} jabalcones o diagonales repetidos (uno encima del otro). Tocá para ver cuáles`}>
+          ⚠{!chico && <> <strong>{repetidos.length}</strong> repetidos</>}
         </button>
       )}
       <button type="button" className="btn-plegar-indicador" onClick={() => setChico(!chico)}

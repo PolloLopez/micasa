@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { generarEstructura, listarPiezas, NOMBRE_TIPO_PIEZA } from './estructura.js';
 import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
 import { CATALOGO_INICIAL, calcularPresupuesto } from './presupuesto.js';
-import { normalizarSostenes, posicionesDeSostenes, aceptaSostenes } from './sostenes.js';
+import { normalizarSostenes, posicionesDeSostenes, aceptaSostenes, generarSostenes } from './sostenes.js';
 import { medidaVista } from './uniones.js';
 import { migrarParams } from './migracion.js';
 import { validarParametros } from './validacion.js';
@@ -52,5 +52,21 @@ describe('v1.117: sostenes debajo de una faja', () => {
     expect(aceptaSostenes(piezas.find((p) => p.id === FAJA))).toBe(true);
     expect(aceptaSostenes(piezas.find((p) => p.tipo === 'columna'))).toBe(false);
     expect(aceptaSostenes(piezas.find((p) => p.tipo === 'marco-piso'))).toBe(false);
+  });
+});
+
+describe('v1.135: el fondo de una mesada no es "la de abajo" del sostén', () => {
+  // Pared en el plano z = 0: la faja a 1,60 m, el fondo de una mesada a 1,51 m (pegado) y el borde del piso a 0,45 m.
+  const h = (id, tipo, y) => ({ id, tipo, grupos: tipo === 'mesada' ? ['mesada:1'] : ['A'], desde: [0, y, 0], hasta: [3, y, 0], largo: 3 });
+  const piezas = [h('faja', 'horizontal', 1.6), h('mesada:1:fondo-arriba', 'mesada', 1.51), h('borde', 'marco-piso', 0.45)];
+  it('pasa de largo la mesada y apoya en el borde del piso', () => {
+    const r = generarSostenes(piezas, { faja: { en: [1.46] } }, CATALOGO_INICIAL, 0);
+    expect(r.omitidos).toEqual([]);
+    expect(r.piezas).toHaveLength(1);
+    expect(r.piezas[0].sobre).toBe('borde');
+  });
+  it('si de verdad la de abajo está pegada, dice cuál y a qué altura', () => {
+    const r = generarSostenes([h('faja', 'horizontal', 1.6), h('otra', 'horizontal', 1.54)], { faja: { en: [1.46] } }, CATALOGO_INICIAL, 0);
+    expect(r.omitidos[0].motivo).toBe('no entra: la pieza de abajo (otra, a 1,54 m) está pegada');
   });
 });

@@ -8,6 +8,7 @@
 // Los campos de cada pared usan la clave "paredes.A.separacionVerticales".
 // ==========================================================
 
+import { normalizarJabalconesColumna } from './jabalconesColumna.js'; // v1.135
 import { LIMITES_JABALCON } from './jabalcones.js';
 import {
   LIMITES, LIMITES_CORTE, LIMITES_PARED, LIMITES_ESCALERA, LIMITES_GRADA, LIMITES_COMPONENTE, LIMITES_MESA, LIMITES_TANQUE, LADOS, ALTURA_PISO_2, CAMPOS_PERFIL_PARED } from './constantes.js';
@@ -127,6 +128,9 @@ export function validarParametros(params) {
   ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { if (params[c] !== undefined && !['osb', 'machimbre', 'fenolico'].includes(params[c])) anotar(c, 'Elegí OSB, fenólico o machimbre'); });
   if (params.jabalconesRemedidos !== undefined && typeof params.jabalconesRemedidos !== 'boolean') anotar('jabalconesRemedidos', 'Valor inválido'); // v1.132
   // v1.130: jabalcones sobre la faja (lista de ids).
+  // v1.135: jabalcones en columnas: una lista que, normalizada, queda igual (nada inválido adentro).
+  if (params.jabalconesColumna !== undefined && !(Array.isArray(params.jabalconesColumna)
+    && normalizarJabalconesColumna(params.jabalconesColumna).length === params.jabalconesColumna.length)) anotar('jabalconesColumna', 'Lista inválida');
   if (params.jabalconesSobreFaja !== undefined && !(Array.isArray(params.jabalconesSobreFaja) && params.jabalconesSobreFaja.length <= 500
     && params.jabalconesSobreFaja.every((x) => typeof x === 'string' && x.length <= 80))) anotar('jabalconesSobreFaja', 'Lista inválida');
   // v1.127: el espesor del fenólico (mm).

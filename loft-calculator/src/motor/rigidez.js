@@ -119,10 +119,18 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, 
     const h = v.arriba - v.abajo;
     if (h < altoMaximo * 0.6) return;
     // Lo que traban los jabalcones de esta columna (el tramo vertical de cada uno, abajo y arriba).
-    const tramo = (donde) => Math.max(0, ...jabalcones.filter((j) => j.donde === donde && [j.desde, j.hasta].some((q) => cerca(q, [v.x, 0, v.z])))
-      .map((j) => Math.abs(j.desde[1] - j.hasta[1])));
-    const abajo = jabalconesEnTodas || tramo('abajo');
-    const arriba = jabalconesEnTodas || tramo('arriba');
+    // v1.135: por DÓNDE toca la columna (no por su nombre): los de las uniones, los de cualquier columna y los agregados
+    // a mano no dicen "abajo"/"arriba". Toca cerca del pie → traba el pie; cerca de la punta → la punta.
+    let pieTrabado = 0;
+    let puntaTrabada = 0;
+    jabalcones.filter((j) => [j.desde, j.hasta].some((q) => cerca(q, [v.x, 0, v.z]))).forEach((j) => {
+      const jl = Math.min(j.desde[1], j.hasta[1]);
+      const jh = Math.max(j.desde[1], j.hasta[1]);
+      if (jl - v.abajo < 0.2) pieTrabado = Math.max(pieTrabado, jh - v.abajo);
+      else if (v.arriba - jh < 0.2) puntaTrabada = Math.max(puntaTrabada, v.arriba - jl);
+    });
+    const abajo = jabalconesEnTodas || pieTrabado;
+    const arriba = jabalconesEnTodas || puntaTrabada;
     if (abajo > 0 || arriba > 0) conJabalcon += 1;
     const libre = Math.max(h * 0.15, h - abajo - arriba) * 1000; // mm (nunca menos del 15 %: la diagonal también cede)
     kColumnas += (FACTOR_UNION * E_ACERO * s.inercia) / libre ** 3;
@@ -239,6 +247,39 @@ function rigidezPorPlantas(lado, deLaPared, catalogo, { jabalconesEnTodas, pared
 }
 
 /**
+ * v1.135: los planos de ADENTRO de la casa que tienen jabalcones, diagonales o cruces (las paredes del baño, un tabique
+ * con columnas): las piezas de traba que no están en ninguna pared de afuera, juntas por plano (x o z constante).
+ * Cada plano se arma como una pared más (copiando la de afuera paralela, corrida a ese lugar y sin aberturas).
+ * @returns [{ lado: 'int:z:-1.00', nombre, eje: 'x'|'z', direccion: 'frente'|'costado', pared }]
+ */
+export function planosInteriores(estructura, piezas) {
+  const paredes = Object.fromEntries((estructura.paredes ?? []).map((p) => [p.lado, p]));
+  if (!LADOS.every((l) => paredes[l])) return [];
+  const traba = piezas.filter((p) => p.desde && p.hasta && NO_VERTICALES.has(p.tipo)
+    && !LADOS.some((l) => piezasEnLaPared([p], paredes[l]).length > 0));
+  const planos = [];
+  traba.forEach((p) => {
+    // Plano z constante (paralelo al Frente: va a lo largo de x) o x constante (paralelo al costado).
+    const eje = Math.abs(p.hasta[2] - p.desde[2]) < 0.03 ? 'z' : Math.abs(p.hasta[0] - p.desde[0]) < 0.03 ? 'x' : null;
+    if (!eje) return; // en diagonal en planta: no está en un plano de pared
+    const valor = eje === 'z' ? (p.desde[2] + p.hasta[2]) / 2 : (p.desde[0] + p.hasta[0]) / 2;
+    const plano = planos.find((q) => q.eje === eje && Math.abs(q.valor - valor) < 0.12);
+    if (!plano) planos.push({ eje, valor });
+  });
+  return planos.map(({ eje, valor }) => {
+    // z constante: como el Frente (A), traba el viento de costado; x constante: como el costado (B), el de frente.
+    const base = paredes[eje === 'z' ? 'A' : 'B'];
+    const [a, b] = base.esquinasEstructura ?? base.esquinas;
+    const i = eje === 'z' ? 2 : 0;
+    const corrida = (q) => q.map((v, k) => (k === i ? valor : v));
+    const pared = { ...base, lado: `int:${eje}:${valor.toFixed(2)}`, esquinasEstructura: [corrida(a), corrida(b)], esquinas: [corrida(a), corrida(b)],
+      huecos: [], huecosEstructura: [], huecosFuturos: [] };
+    return { lado: pared.lado, nombre: `Adentro (${eje} = ${valor.toFixed(2).replace('.', ',')} m)`, eje,
+      direccion: eje === 'z' ? 'costado' : 'frente', pared };
+  });
+}
+
+/**
  * v1.121: el vano (de la pared) que atraviesa una pieza, o null. El vano se achica 2 cm de cada lado: una diagonal que
  * llega a la esquina del marco (lo toca) no cuenta como cortada.
  */
@@ -309,6 +350,13 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
   // Viento contra una cara (A o B): la mitad de la fuerza llega arriba y la toman las dos paredes perpendiculares.
   const fuerzaArriba = (cara) => (pa * paredes[cara].largo * 1000 * alto(cara) * 1000) / 2; // N
   const nivelesDe = {};
+  // v1.135 (Leandro: "jabalcones en las paredes del baño… que calcule la rigidez con esos jabalcones"): las paredes de
+  // ADENTRO que tienen jabalcones o diagonales también traban la casa en su dirección (suman a las dos de afuera).
+  const interiores = planosInteriores(estructura, piezas).map((plano) => {
+    const niveles = nivelesDePared(plano.lado, piezas, plano.pared, catalogo);
+    const x = rigidezPorPlantas(plano.lado, piezasEnLaPared(usadas, plano.pared), catalogo, { jabalconesEnTodas: 0, pared: plano.pared, conFuturas: !avance, niveles });
+    return { ...x, nombre: plano.nombre, eje: plano.eje, direccion: plano.direccion };
+  });
   const r = Object.fromEntries(LADOS.map((l) => {
     // v1.124: los niveles intermedios con la obra TERMINADA (la viga del entrepiso), así "hoy" y "terminada" se comparan igual.
     const niveles = nivelesDePared(l, piezas, paredes[l], catalogo);
@@ -323,10 +371,12 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
     { clave: 'costado', cara: 'B', resisten: ['A', 'C'] },
   ].map((d) => {
     const F = fuerzaArriba(d.cara);
-    const k = d.resisten.reduce((a, l) => a + r[l].k, 0);
+    // v1.135: + las paredes de adentro paralelas (las del baño, con sus jabalcones).
+    const kAdentro = interiores.filter((x) => x.direccion === d.clave).reduce((a, x) => a + x.k, 0);
+    const k = d.resisten.reduce((a, l) => a + r[l].k, 0) + kAdentro;
     const h = Math.max(...d.resisten.map(alto));
     const desplazamiento = k > 0 ? F / k : Infinity;
-    return { ...d, fuerza: F, k, desplazamiento, alto: h, estado: estadoDelMovimiento(desplazamiento, h), firmeza: firmezaDe(k, F, h) };
+    return { ...d, fuerza: F, k, kAdentro, desplazamiento, alto: h, estado: estadoDelMovimiento(desplazamiento, h), firmeza: firmezaDe(k, F, h) };
   });
   const porPared = LADOS.map((l) => {
     const d = direcciones.find((x) => x.resisten.includes(l));
@@ -342,5 +392,5 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
   });
   const ORDEN = { firme: 0, aceptable: 1, floja: 2 };
   const peor = [...direcciones].sort((a, b) => ORDEN[b.estado] - ORDEN[a.estado] || a.firmeza - b.firmeza)[0];
-  return { viento, paredes: porPared, direcciones, peor };
+  return { viento, paredes: porPared, direcciones, peor, interiores };
 }

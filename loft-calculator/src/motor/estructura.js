@@ -42,6 +42,9 @@ import { generarSostenes } from './sostenes.js';
 import { apoyarPanelDelTecho } from './asomanDelRevestimiento.js';
 import { revestirParedes } from './revestimientoParedes.js';
 import { refuerzosAutomaticos, jabalconesSobreFajas } from './refuerzosPorPlanta.js'; // v1.124; v1.130
+import { generarJabalconesColumna } from './jabalconesColumna.js'; // v1.135
+import { medidasJabalcon } from './jabalcones.js'; // v1.135
+import { seSuperponen, esDiagonalOJabalcon } from './jabalconesRepetidos.js'; // v1.135
 import { completarEjes, marcasDelModulo, lineasCada, subdividir, unirPilotines } from './ejes.js';
 
 const EPSILON = 0.01; // 1 cm: margen para no duplicar piezas en bordes
@@ -1021,6 +1024,19 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     const extra = refuerzosAutomaticos(final, listarPiezas(final), catalogo, params).filter((p) => !sacadas.has(p.id))
       .map((p) => (ediciones[p.id] ? { ...aplicarEdicion(p, ediciones[p.id]), editada: true } : p));
     if (extra.length) final.jabalcones = [...(final.jabalcones ?? []), ...extra];
+  }
+  // v1.135 (Leandro: "tengo que poder agregar jabalcones en cualquier columna… las paredes del baño"): los jabalcones
+  // elegidos en una columna cualquiera (de afuera o de adentro). Con lo hecho a mano aplicado, y nunca encima de otro.
+  if (catalogo && (params.jabalconesColumna ?? []).length) {
+    const sacadas = new Set(params.piezasEliminadas ?? []);
+    const ediciones = params.piezasEditadas ?? {};
+    const todas = listarPiezas(final);
+    const yaHay = todas.filter(esDiagonalOJabalcon);
+    const r = generarJabalconesColumna(params.jabalconesColumna, todas, catalogo, medidasJabalcon(params.jabalcon), final.paredes ?? []);
+    const extra = r.piezas.filter((p) => !sacadas.has(p.id) && !yaHay.some((j) => seSuperponen(j, p)))
+      .map((p) => (ediciones[p.id] ? { ...aplicarEdicion(p, ediciones[p.id]), editada: true } : p));
+    if (extra.length) final.jabalcones = [...(final.jabalcones ?? []), ...extra];
+    final.jabalconesColumnaOmitidos = r.omitidos;
   }
   // v1.130: los jabalcones que cruzan una faja: se anota cuál y, los que Leandro eligió, arrancan sobre ella.
   if (catalogo && (final.jabalcones ?? []).length) final.jabalcones = jabalconesSobreFajas(final, listarPiezas(final), catalogo, params.jabalconesSobreFaja ?? []);

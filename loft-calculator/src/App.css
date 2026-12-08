@@ -1139,10 +1139,14 @@ option { background: var(--tarjeta); color: var(--texto); }
 .cruces-de-pieza select { max-width: 100%; font-size: 0.8rem; }
 .cruces-de-pieza .nota-cruces { display: block; opacity: 0.75; }
 /* v1.89: las piezas elegidas con Shift + clic */
-.varias-elegidas { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 6; display: flex;
+/* v1.135: abajo al medio (antes arriba, tapaba la obra y la barra del 3D); más chica. */
+.varias-elegidas { position: absolute; left: 100px; bottom: 12px; z-index: 6; display: flex;
   flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; max-width: calc(100% - 32px);
   padding: 8px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.94); border: 1px solid #38bdf8; color: #e2e8f0; }
 .varias-elegidas small { opacity: 0.8; }
+.varias-elegidas { max-width: min(560px, calc(100% - 540px)); min-width: 260px; padding: 6px 10px; font-size: 0.85rem; justify-content: flex-start; }
+.varias-elegidas.plegada { padding: 2px 8px; gap: 6px; }
+@media (max-width: 1000px) { .varias-elegidas { left: 12px; max-width: calc(100% - 24px); bottom: 64px; } }
 .aviso-armado { padding: 6px 10px; border-left: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.12); border-radius: 6px; } /* v1.98 */
 .panel-de-la-tira { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; font-size: 0.85rem; } /* v1.97 */
 .panel-de-la-tira select { margin-left: 6px; max-width: 100%; }
@@ -1361,3 +1365,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 .leyenda-perfiles-titulo { justify-content: flex-end; }
 .boton-plegar-leyenda { background: none; border: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 2px 4px; min-height: 28px; }
 .leyenda-perfiles.plegada { padding: 2px 6px; }
+
+/* v1.135: jabalcones en cualquier columna (tarjeta de la pieza). */
+.jabalcones-columna { margin: 6px 0; }
+.jabalcones-columna summary { cursor: pointer; font-weight: 600; }
+.lista-jabalcones-columna { list-style: none; margin: 4px 0; padding: 0; }
+.lista-jabalcones-columna li { padding: 2px 0; }

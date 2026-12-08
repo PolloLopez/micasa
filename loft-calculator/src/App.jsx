@@ -69,6 +69,9 @@ import PanelCargasPiso from './componentes/PanelCargasPiso.jsx'; // v1.125
 import { cargasDelPiso } from './motor/cargasDelPiso.js'; // v1.125
 import PanelRigidez from './componentes/PanelRigidez.jsx';
 import IndicadorObra from './componentes/IndicadorObra.jsx';
+import { jabalconesRepetidos, idsQueSobran } from './motor/jabalconesRepetidos.js'; // v1.135
+import { claveJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
+import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
 import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
@@ -308,6 +311,8 @@ export default function App() {
     return { porcentaje: porcentajeDeHierros(piezasDeLaEstructura, params.avancePiezas ?? {}), instaladas: r.instaladas, total: r.total };
   }, [piezasDeLaEstructura, params.avancePiezas]);
   // v1.119: los perfiles que atraviesan el revestimiento (techo o paredes): se avisan en el rincón.
+  // v1.135: jabalcones / diagonales uno encima del otro (caños de más).
+  const repetidos = useMemo(() => jabalconesRepetidos(piezasDeLaEstructura, params.avancePiezas ?? {}), [piezasDeLaEstructura, params.avancePiezas]);
   const asomanRevestimiento = useMemo(() => asomanDelRevestimiento(estructura, piezasDeLaEstructura, catalogo), [estructura, piezasDeLaEstructura, catalogo]);
   // v1.114: las marcas de avance cuya pieza ya no existe (y no se encontró dónde quedó).
   const marcasHuerfanas = useMemo(() => {
@@ -795,7 +800,8 @@ export default function App() {
     if (aberturaQueNoEntra) {
       return `Una ${aberturaQueNoEntra.tipo} (${nombreDePared(aberturaQueNoEntra.lado, nuevos)}) dejaría de entrar. Movela o quitala primero.`;
     }
-    setParams(conAvanceAlDia(nuevos, ruta));
+    // v1.135: al pedir otra vez N columnas en una pared, las que se habían sacado a mano vuelven.
+    setParams(conAvanceAlDia(devolverColumnasDeLaPared(nuevos, ruta, aberturasValidas, catalogo), ruta));
     return null;
   };
   /**
@@ -974,6 +980,18 @@ export default function App() {
   const eliminarPieza = (id) => (id.startsWith('sost:') ? quitarUnSosten(id) : id.startsWith(PREFIJO_AGREGADA)
     ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: un tramo saca la agregada entera
     : cambiar('piezasEliminadas')([...params.piezasEliminadas, id]));
+  /**
+   * v1.135: saca de una vez los jabalcones / diagonales de más (los que están encima de otro). Las agregadas a mano
+   * se borran de su lista; las de la app van a "eliminadas" (se ven y se deshacen en Piezas a mano o con Ctrl+Z).
+   */
+  const sacarRepetidos = (lista) => {
+    const ids = idsQueSobran(lista);
+    const agregadas = new Set(ids.filter((id) => id.startsWith(PREFIJO_AGREGADA)));
+    return cambiarVarios([
+      ['piezasAgregadas', params.piezasAgregadas.filter((p) => !agregadas.has(p.id))],
+      ['piezasEliminadas', [...new Set([...params.piezasEliminadas, ...ids.filter((id) => !agregadas.has(id))])]],
+    ]);
+  };
   /** v1.118: el mismo perfil (de la lista) a varias piezas elegidas; null = el de su tipo. Se guarda como edición de cada una. */
   const perfilDeVarias = (ids, perfilId) => {
     const nuevo = { ...params.piezasEditadas };
@@ -1027,6 +1045,8 @@ export default function App() {
   const deshacerEdiciones = () => cambiar('piezasEditadas')({});
   // v1.84: las filas de "Piezas agregadas, eliminadas y editadas" (con su texto) y el buscador de esa lista.
   const [buscarPiezas, setBuscarPiezas] = useState('');
+  // v1.135: por pared, las columnas sacadas a mano (las eliminadas que volverían al pedir otra vez sus columnas).
+  const columnasSacadas = useMemo(() => columnasSacadasPorPared(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
   const filasPiezasAMano = useMemo(() => {
     const texto = (f) => `${f.titulo} ${f.detalles.join(' ')} ${f.renglon ?? ''} ${f.id}`;
     const agregadas = params.piezasAgregadas.map((agregada) => {
@@ -1685,6 +1705,10 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            onJabalconColumna={(o, si) => { // v1.135: poner / sacar un jabalcón en una columna cualquiera
+              const elegido = { x: o.x, z: o.z, y: o.y, eje: o.eje, lugar: o.lugar, hacia: o.hacia };
+              const otros = (params.jabalconesColumna ?? []).filter((j) => claveJabalconColumna(j) !== o.clave);
+              return cambiar('jabalconesColumna')(si ? [...otros, elegido] : otros); }}
             onSobreFaja={(ids, si) => { const ya = new Set(params.jabalconesSobreFaja ?? []); ids.forEach((id) => (si ? ya.add(id) : ya.delete(id)));
               return cambiar('jabalconesSobreFaja')([...ya]); }}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
@@ -1718,6 +1742,7 @@ export default function App() {
               onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
               onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }}
               asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)}
+              repetidos={repetidos} onSacarRepetidos={sacarRepetidos}
               onColocar={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
                 return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
               onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (ids.length === 1) setPiezaPedida({ id: ids[0], vez: Date.now() });
@@ -2185,6 +2210,13 @@ export default function App() {
                   </div>
                   <div className="grid-params">
                     {separacion(`paredes.${lado}.separacionVerticales`, 'Sep. columnas', 'Columnas (con las esquinas)', ['columna', 'columnas'])}
+                    {/* v1.135 (Leandro: "eliminé una columna… y al volver a ingresar 3 columnas no vuelve"): las sacadas a mano, a la vista. */}
+                    {columnasSacadas[lado]?.length > 0 && (
+                      <p className="aviso columnas-sacadas">{columnasSacadas[lado].length} columna{columnasSacadas[lado].length > 1 ? 's' : ''} de
+                        esta pared {columnasSacadas[lado].length > 1 ? 'están sacadas' : 'está sacada'} a mano.{' '}
+                        <button type="button" className="btn-mini" onClick={() => cambiar('piezasEliminadas')(params.piezasEliminadas.filter((id) => !columnasSacadas[lado].includes(id)))}>
+                          Volver a ponerla{columnasSacadas[lado].length > 1 ? 's' : ''}</button></p>
+                    )}
                     {separacion(`paredes.${lado}.separacionHorizontales`, 'Sep. horizontales (fajas)', 'Horizontales (fajas)', ['faja', 'fajas'])}
                     {separacion(`paredes.${lado}.separacionMontantes`, 'Montantes cada', 'Montantes por vano', ['montante', 'montantes'], { casilla: 'Lleva montantes', valorPorDefecto: 0.6 })}
                     <CampoSelect etiqueta="Riostras en cruz" valor={params.paredes[lado].riostras}
