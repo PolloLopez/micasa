@@ -1371,3 +1371,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .jabalcones-columna summary { cursor: pointer; font-weight: 600; }
 .lista-jabalcones-columna { list-style: none; margin: 4px 0; padding: 0; }
 .lista-jabalcones-columna li { padding: 2px 0; }
+
+/* v1.136: la firmeza cambió de nivel. */
+.aviso-firmeza { font-size: 0.85rem; font-weight: 600; }

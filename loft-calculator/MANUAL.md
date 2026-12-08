@@ -55,6 +55,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Pieza elegida y leyenda** (v1.134): la pieza que elegís se ve siempre entera, aunque esté detrás de un panel. La lista de colores por perfil (abajo a la derecha) se oculta tocando "▾ Perfiles".
 
 **Jabalcón en cualquier columna** (v1.135): elegí una columna o montante (también los del baño) y abrí "➕ Jabalcón en esta columna": tildá los que quieras. Cuentan en la firmeza; las paredes de adentro aparecen en la tabla de "¿Qué tan firme queda?" como "Adentro". Si dos jabalcones quedan uno encima del otro, abajo a la derecha aparece "⚠ repetidos" con "Sacar el de más". Si sacaste columnas de una pared, la pared lo dice con "Volver a ponerlas" (y vuelven solas al cambiar su cantidad de columnas).
+
+**Mover piezas y contramarcos** (v1.136): elegí una pieza y arrastrala en el 3D. Con 🧲 imán se desliza por el perfil donde apoya y queda apoyada al soltarla; sin imán se mueve libre. En una ventana o puerta, "＋ Contramarco a mano" agrega dintel, travesaño de antepecho y jambas del alto del vano, que podés mover, recortar, marcar puestas y verificar. Si la firmeza cambia de color, arriba aparece un aviso unos segundos.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

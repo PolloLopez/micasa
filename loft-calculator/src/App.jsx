@@ -60,7 +60,7 @@ import PanelCompras from './componentes/PanelCompras.jsx';
 import { resumenDeCompras } from './motor/compras.js';
 import { filasDeLaLista, informeDeCompras } from './motor/listaCompras.js';
 import { usoDePerfiles } from './motor/usoDePerfiles.js';
-import { congelarPlano, volverALaDeLaApp, cuentaAMano, esCongelado, CAMPOS_A_MANO } from './motor/limpiarProyecto.js';
+import { congelarPlano, volverALaDeLaApp, cuentaAMano, esCongelado, CAMPOS_A_MANO, sinPiezasDeAberturasBorradas } from './motor/limpiarProyecto.js';
 import { rigidezDeLaObra, PANELES_POR_METRO_INICIAL } from './motor/rigidez.js';
 import { sugerenciasDeFirmeza } from './motor/sugerenciasFirmeza.js';
 import { medidasJabalcon } from './motor/jabalcones.js';
@@ -71,6 +71,8 @@ import PanelRigidez from './componentes/PanelRigidez.jsx';
 import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { jabalconesRepetidos, idsQueSobran } from './motor/jabalconesRepetidos.js'; // v1.135
 import { claveJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
+import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
+import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
 import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
@@ -512,6 +514,20 @@ export default function App() {
     [esConstruccion, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
   const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1, { panelesPorMetro: PANELES_POR_METRO_INICIAL }) : null),
     [esConstruccion, estructura, catalogoResuelto, params.viento]);
+  // v1.136 (Leandro: "siempre debe ir actualizando la rigidez… y alertar cuando cambia de nivel"): la firmeza se recalcula
+  // sola con cada cambio (los useMemo de arriba); acá, si "terminada" u "hoy" pasa a otro color, se avisa unos segundos.
+  const [avisoFirmeza, setAvisoFirmeza] = useState(null);
+  const firmezaAntes = useRef({ proyecto: null, terminada: null, hoy: null });
+  useEffect(() => {
+    const antes = firmezaAntes.current;
+    const mismoProyecto = antes.proyecto === nombreProyecto; // al abrir otro proyecto no se avisa
+    const cambios = mismoProyecto ? [...cambiosDeNivel(antes.terminada, rigidez, 'Terminada'), ...cambiosDeNivel(antes.hoy, rigidezHoy, 'Hoy')] : [];
+    firmezaAntes.current = { proyecto: nombreProyecto, terminada: rigidez, hoy: rigidezHoy };
+    if (!cambios.length) return undefined;
+    setAvisoFirmeza({ cambios, empeora: cambios.some((c) => !c.mejora) });
+    const reloj = setTimeout(() => setAvisoFirmeza(null), 9000);
+    return () => clearTimeout(reloj);
+  }, [rigidez, rigidezHoy, nombreProyecto]);
   // Las sugerencias: se calculan al abrir el panel (regeneran la obra con cada refuerzo).
   const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
     const e = generarEstructura(variante, aberturasValidas, catalogo);
@@ -963,7 +979,13 @@ export default function App() {
   const agregarAbertura = (abertura) => setAberturas((prev) => [...prev, abertura]);
   const actualizarAbertura = (abertura) =>
     setAberturas((prev) => prev.map((op) => (op.id === abertura.id ? abertura : op)));
-  const quitarAbertura = (id) => setAberturas((prev) => prev.filter((op) => op.id !== id));
+  // v1.136: al borrar una ventana o puerta, también se olvida lo hecho a mano sobre su contramarco.
+  const quitarAbertura = (id) => {
+    const quedan = aberturas.filter((op) => op.id !== id);
+    setAberturas(quedan);
+    const r = sinPiezasDeAberturasBorradas(params, quedan);
+    if (r.cuantas) cambiarVarios([['piezasEliminadas', r.params.piezasEliminadas], ['piezasEditadas', r.params.piezasEditadas]]);
+  };
   /** v1.49: mover una abertura desde el 3D (du por la pared, dv el antepecho). Devuelve el problema si no entra. */
   const moverAberturaDesde3D = (id, du, dv) => {
     const op = aberturas.find((x) => x.id === id);
@@ -1047,6 +1069,7 @@ export default function App() {
   const [buscarPiezas, setBuscarPiezas] = useState('');
   // v1.135: por pared, las columnas sacadas a mano (las eliminadas que volverían al pedir otra vez sus columnas).
   const columnasSacadas = useMemo(() => columnasSacadasPorPared(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
+  const deAberturasBorradas = useMemo(() => sinPiezasDeAberturasBorradas(params, aberturas), [params, aberturas]); // v1.136
   const filasPiezasAMano = useMemo(() => {
     const texto = (f) => `${f.titulo} ${f.detalles.join(' ')} ${f.renglon ?? ''} ${f.id}`;
     const agregadas = params.piezasAgregadas.map((agregada) => {
@@ -1678,6 +1701,13 @@ export default function App() {
           esConstruccion={esConstruccion} onImprimir={imprimir} onExcel={exportarExcel} onCerrar={() => setDialogoImprimir(false)} />
       )}
 
+      {/* v1.136: la firmeza cambió de nivel (se va sola a los 9 segundos). */}
+      {avisoFirmeza && (
+        <div className={`aviso aviso-firmeza ${avisoFirmeza.empeora ? 'aviso-error' : 'aviso-ok'} no-print`} role="status">
+          {avisoFirmeza.cambios.map((c) => <div key={c.texto}>{c.texto}</div>)}
+          <button onClick={() => setAvisoFirmeza(null)} aria-label="Cerrar aviso de firmeza">✕</button>
+        </div>
+      )}
       {aviso && (
         <div className={`aviso aviso-${aviso.tipo} no-print`} role={aviso.tipo === 'error' ? 'alert' : 'status'}>
           {aviso.texto}
@@ -1705,6 +1735,10 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            onContramarco={(op) => { // v1.136: el contramarco de una abertura como piezas agregadas
+              const nuevas = contramarcoAMano(op, paramsObra, catalogo, params.piezasAgregadas, piezasDeLaEstructura);
+              const error = cambiar('piezasAgregadas')([...params.piezasAgregadas, ...nuevas]);
+              return error ? [] : nuevas.map((p) => p.id); }}
             onJabalconColumna={(o, si) => { // v1.135: poner / sacar un jabalcón en una columna cualquiera
               const elegido = { x: o.x, z: o.z, y: o.y, eje: o.eje, lugar: o.lugar, hacia: o.hacia };
               const otros = (params.jabalconesColumna ?? []).filter((j) => claveJabalconColumna(j) !== o.clave);
@@ -2133,6 +2167,12 @@ export default function App() {
               </>
             )}
             {filasPiezasAMano.eliminadas.length > 0 && <h3 className="subtitulo">Eliminadas</h3>}
+            {/* v1.136: lo hecho a mano sobre ventanas o puertas que ya se borraron (quedaba como "ya no existe"). */}
+            {deAberturasBorradas.cuantas > 0 && (
+              <p className="aviso">{deAberturasBorradas.cuantas} de la lista son de ventanas o puertas que ya borraste.{' '}
+                <button type="button" className="btn-mini" onClick={() => cambiarVarios([['piezasEliminadas', deAberturasBorradas.params.piezasEliminadas],
+                  ['piezasEditadas', deAberturasBorradas.params.piezasEditadas]])}>Sacarlas de la lista</button></p>
+            )}
             {filasPiezasAMano.eliminadas.length > 0 && (
               <>
                 <ul className="opening-list">

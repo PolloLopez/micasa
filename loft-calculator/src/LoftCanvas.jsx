@@ -19,6 +19,7 @@ import { piezaResaltada } from './motor/resaltado.js';
 import * as THREE from 'three';
 import { hayDialogoAbierto } from './componentes/useDialogo.js';
 import { opcionesJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
+import { apoyoDePieza, deslizarSobre } from './motor/apoyoDePieza.js'; // v1.136
 import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -1458,6 +1459,7 @@ export default function LoftCanvas({
   onIrArmado = null, // v1.130: ir a Obra → Armado (el listado de lo puesto)
   onSobreFaja = null, // v1.130: (ids, sí/no) jabalcones que arrancan sobre la faja que cruzan
   onJabalconColumna = null, // v1.135: (elección, sí/no) un jabalcón en cualquier columna
+  onContramarco = null, // v1.136: (abertura) => ids de las piezas del contramarco agregadas a mano
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1472,6 +1474,7 @@ export default function LoftCanvas({
     if (typeof window === 'undefined') return;
     window.__elegirPieza3D = setSeleccionada;
     window.__elegirVarias3D = (ids) => setVarias(ids); // v1.130: para las pruebas (elegir varias sin hacer Shift + clic)
+    window.__elegirAbertura3D = (id) => { setSeleccionada(null); setAberturaSeleccionada(id); }; // v1.136: para las pruebas
     // v1.132: para las pruebas, las mallas 3D de una pieza (cuántas y dónde).
     window.__mallasDe3D = (id) => {
       const lista = [];
@@ -1998,7 +2001,10 @@ export default function LoftCanvas({
         }
       }
       // v1.133: con "Mover" prendido, arrastrar la pieza elegida entera.
-      if (ev.button === 0 && moviendoPiezaRef.current && moverPiezaArrastrada.current) {
+      // v1.136 (Leandro: "las piezas debería poder moverlas en los perfiles, arrastrándolas"): la pieza ELEGIDA se
+      // arrastra directo (sin "Mover"). Arranca "pendiente": recién se mueve si el mouse corre más de 6 px (así un clic
+      // sigue siendo un clic). Con imán se desliza a lo largo del perfil donde apoya (ver motor/apoyoDePieza.js).
+      if (ev.button === 0 && !ev.shiftKey && seleccionadaRef.current && moverPiezaArrastrada.current) {
         rayo.setFromCamera(puntoEnPantalla(ev), camara);
         const toque = rayo.intersectObjects(grupo.children, true).find((i) => i.object.isMesh && !i.object.userData?.manija
           && i.object.userData?.idPieza === seleccionadaRef.current);
@@ -2011,7 +2017,9 @@ export default function LoftCanvas({
           const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, toque.point);
           const mallas = [];
           grupo.traverse((o) => { if (o.userData?.idPieza === pieza.id) mallas.push({ o, desde: o.position.clone() }); });
-          arrastre = { tipo: 'pieza', pieza, plano, inicio: toque.point.clone(), mallas, mover: [0, 0, 0], cartel: null };
+          const apoyo = imanRef.current ? apoyoDePieza(pieza, piezasDeLaVistaRef.current) : null;
+          arrastre = { tipo: 'pieza', pieza, plano, inicio: toque.point.clone(), mallas, mover: [0, 0, 0], cartel: null,
+            apoyo, pendiente: !moviendoPiezaRef.current, pantalla: [ev.clientX, ev.clientY] };
           controles.enabled = false;
           renderer.domElement.setPointerCapture?.(ev.pointerId);
           return;
@@ -2057,12 +2065,20 @@ export default function LoftCanvas({
       const ahora = new THREE.Vector3();
       if (!rayo.ray.intersectPlane(arrastre.plano, ahora)) return;
       if (arrastre.tipo === 'pieza') {
+        if (arrastre.pendiente) {
+          if (Math.hypot(ev.clientX - arrastre.pantalla[0], ev.clientY - arrastre.pantalla[1]) < 6) return;
+          arrastre.pendiente = false;
+        }
         const dl = ahora.clone().sub(arrastre.inicio);
         arrastre.mover = [dl.x, dl.y, dl.z].map((v) => Math.round(v * 100) / 100); // de a 1 cm
+        // v1.136: con imán, solo a lo largo del perfil donde apoya (sube o baja por la columna, corre por la faja).
+        if (arrastre.apoyo) arrastre.mover = deslizarSobre(arrastre.mover, arrastre.apoyo.direccion);
         arrastre.mallas.forEach(({ o, desde }) => o.position.set(desde.x + arrastre.mover[0], desde.y + arrastre.mover[1], desde.z + arrastre.mover[2]));
         if (arrastre.cartel) { grupo.remove(arrastre.cartel); arrastre.cartel.material.map.dispose(); arrastre.cartel.material.dispose(); }
         const cm = (v) => `${Math.round(v * 100)}`;
-        arrastre.cartel = cartel(`↔ ${cm(Math.hypot(arrastre.mover[0], arrastre.mover[2]))} cm · ↕ ${cm(arrastre.mover[1])} cm`, false);
+        arrastre.cartel = cartel(arrastre.apoyo
+          ? `sobre ${(NOMBRE_TIPO_PIEZA[arrastre.apoyo.apoyo.tipo] ?? 'el perfil').toLowerCase()}: ${cm(Math.hypot(...arrastre.mover))} cm`
+          : `↔ ${cm(Math.hypot(arrastre.mover[0], arrastre.mover[2]))} cm · ↕ ${cm(arrastre.mover[1])} cm`, false);
         const k = Math.min(1, Math.max(0.12, camara.position.distanceTo(ahora) / 9));
         arrastre.cartel.scale.set(2.4 * k, 0.45 * k, 1);
         arrastre.cartel.position.copy(ahora).add(new THREE.Vector3(0, 0.35 * k + 0.08, 0));
@@ -2104,7 +2120,9 @@ export default function LoftCanvas({
     const alSoltar = (ev) => {
       if (primera.mirando) { primera.mirando = null; inicioClic = null; return; }
       if (arrastre?.tipo === 'pieza') {
-        const { pieza, mover } = arrastre;
+        const { pieza, mover, pendiente } = arrastre;
+        // v1.136: no se llegó a arrastrar (fue un clic sobre la pieza elegida): sigue como un clic normal.
+        if (pendiente) { arrastre = null; controles.enabled = true; return; }
         if (arrastre.cartel) grupo.remove(arrastre.cartel);
         arrastre = null;
         controles.enabled = true;
@@ -3121,6 +3139,12 @@ export default function LoftCanvas({
             )}
             <button className="btn-ctrl" title="Crea una igual al lado (Ctrl+C y Ctrl+V hace lo mismo)"
               onClick={() => { const nueva = onPegarAbertura(aberturaElegida); if (nueva) setAberturaSeleccionada(nueva.id); }}>Duplicar</button>
+            {/* v1.136 (Leandro: "permitime agregar… jambas y poder moverlas y verificando las medidas"). */}
+            {onContramarco && (
+              <button type="button" className="btn-ctrl" title="Agrega dintel, travesaño de antepecho y dos jambas del alto del vano, como piezas tuyas: se arrastran, se recortan y se marcan puestas"
+                onClick={() => { const ids = onContramarco(aberturaElegida); if (ids?.length) { setAberturaSeleccionada(null); setSeleccionada(ids[ids.length - 1]); } }}>
+                ＋ Contramarco a mano</button>
+            )}
             <button className="btn-del-texto eliminar-aparte"
               onClick={() => { onQuitarAbertura(aberturaElegida.id); setAberturaSeleccionada(null); }}>Eliminar abertura</button>
           </div>
@@ -3325,9 +3349,9 @@ export default function LoftCanvas({
               <div className="perfil-rapido">
                 {onEditarPieza && (<>
                   <button type="button" className={`btn-mini${moviendoPieza ? ' activo' : ''}`} aria-pressed={moviendoPieza}
-                    onClick={() => setMoviendoPieza((v) => !v)} title="Prendido: arrastrá la pieza en el 3D (en el plano de su pared)">
-                    ✥ {moviendoPieza ? 'Moviendo: arrastrala' : 'Mover'}</button>
-                  <label className="casilla-opcional" title="Al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm) y el largo se adapta. Sin imán, conserva el largo.">
+                    onClick={() => setMoviendoPieza((v) => !v)} title="La pieza elegida se arrastra directo en el 3D. Prendido: se mueve apenas la tocás (sin esperar a que corras el mouse)">
+                    ✥ {moviendoPieza ? 'Moviendo: arrastrala' : 'Arrastrala para moverla'}</button>
+                  <label className="casilla-opcional" title="Con imán se desliza por el perfil donde apoya (un jabalcón sube o baja por su columna, un sostén corre por la faja) y, al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm): el largo se adapta. Sin imán se mueve libre y conserva el largo.">
                     <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán {iman ? '' : '(conserva el largo)'}</label>
                   <small className="detalle">Supr: eliminar</small>
                 </>)}

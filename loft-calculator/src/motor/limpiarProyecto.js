@@ -47,3 +47,19 @@ export function normalizarPlanoCongelado(p) {
   if (!p || typeof p !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(p.fecha ?? '') || !Array.isArray(p.claves)) return null;
   return { fecha: p.fecha, claves: p.claves.filter((k) => typeof k === 'string' && k.length <= 120).slice(0, 5000) };
 }
+
+/**
+ * v1.136 (revisando los contramarcos de Leandro): las piezas de una abertura se llaman `ref:<id de la abertura>:…`
+ * (jambas, dintel, travesaño de antepecho). Si la abertura se borró, lo hecho a mano sobre sus piezas (eliminadas,
+ * editadas) quedaba guardado para siempre como "ya no existe en el modelo". Esto lo saca.
+ * @returns { params, cuantas } los params sin esas piezas y cuántas se sacaron
+ */
+export function sinPiezasDeAberturasBorradas(params, aberturas) {
+  const vivas = new Set((aberturas ?? []).map((op) => String(op.id)));
+  const deUnaBorrada = (id) => { const m = /^ref:([^:]+):/.exec(id); return Boolean(m) && !vivas.has(m[1]); };
+  const eliminadas = (params.piezasEliminadas ?? []).filter((id) => !deUnaBorrada(id));
+  const editadas = Object.fromEntries(Object.entries(params.piezasEditadas ?? {}).filter(([id]) => !deUnaBorrada(id)));
+  const cuantas = (params.piezasEliminadas ?? []).length - eliminadas.length
+    + Object.keys(params.piezasEditadas ?? {}).length - Object.keys(editadas).length;
+  return { params: cuantas ? { ...params, piezasEliminadas: eliminadas, piezasEditadas: editadas } : params, cuantas };
+}

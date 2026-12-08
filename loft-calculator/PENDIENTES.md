@@ -138,6 +138,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [x] v1.124: firmeza por planta, jabalcones en uniones de 80×80 y diagonales por planta.
 - [x] v1.134: la pieza elegida se ve entera aunque la tapen los paneles; leyenda de perfiles plegable.
 - [x] v1.135: jabalcones repetidos (aviso + no se generan), jabalcón en cualquier columna y firmeza con paredes de adentro, sostén sobre mesada, Ctrl+C, columnas que vuelven, barra Varias.
+- [x] v1.136: arrastre directo y deslizando sobre el perfil, contramarco a mano, aviso de cambio de nivel de firmeza, limpieza de ventanas borradas.
+- [ ] v1.136: en tu obra: Piezas a mano → "Sacarlas de la lista" (32 de ventanas borradas). Los contramarcos viejos de la app siguen eliminados (a propósito): cargalos con "＋ Contramarco a mano" en cada ventana que ya está puesta (no en las 2 "a futuro").
 - [ ] v1.135: en tu obra, revisá "⚠ repetidos" (abajo a la derecha) y sacá los de más. La firmeza "de frente" (34 %) la ayudan jabalcones en las paredes del baño que van de frente a fondo (x constante), no las de z constante.
 - [ ] v1.124: en tu obra, "Jabalcones en todas las uniones" deja las 4 paredes 🟢 (29 jabalcones ≈ 35 m de 80×80). Ojo: con
   jabalcones en las dos puntas de una planta de 2,3 m, la columna queda libre solo ~0,5 m y la cuenta da "más de 10 veces":

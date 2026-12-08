@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.136.0] - 2026-12-07
+### Agregado
+- **Arrastrar piezas sobre los perfiles** (Leandro: "las piezas debería poder moverlas en los perfiles, arrastrándolas").
+  La pieza elegida se arrastra directo en el 3D, sin apretar antes "Mover" (un clic sigue siendo un clic: se mueve recién
+  si corrés el mouse). Con 🧲 imán se desliza a lo largo del perfil donde apoya (un jabalcón sube o baja por su columna,
+  un sostén corre por la faja, una faja por las columnas) y al soltarla sus puntas vuelven a apoyar. Sin imán se mueve
+  libre y conserva el largo.
+- **Contramarco a mano** (Leandro: "los contramarcos los pongo yo a mano… agregar jambas, moverlas y verificar las
+  medidas"). En la tarjeta de una ventana o puerta: "＋ Contramarco a mano" agrega dintel, travesaño de antepecho y dos
+  jambas del alto del vano (donde hay una columna pegada, esa hace de jamba) como piezas tuyas: se arrastran, se recortan,
+  se marcan puestas y se verifican como las demás.
+- **Aviso cuando la firmeza cambia de nivel** (Leandro: "siempre debe ir actualizando la rigidez… y alertar cuando cambia
+  de nivel"). Si "terminada" u "hoy" pasa a otro color en alguna dirección del viento, arriba aparece unos segundos
+  "⬆/⬇ Firmeza … de 🔴 floja a 🟡 aceptable (90 % → 120 %)".
+### Arreglado
+- **Lo viejo de ventanas borradas** (Leandro: "eliminá todo lo viejo"): las piezas eliminadas o editadas de ventanas que
+  ya no existen quedaban para siempre en Piezas a mano como "ya no existe". Ahora se borran al borrar la ventana, y para
+  las de antes, Piezas a mano tiene "Sacarlas de la lista".
+
 ## [1.135.0] - 2026-12-07
 ### Arreglado
 - **Jabalcones repetidos** (Leandro: "hay jabalcones duplicados, no puede pasar eso"). Con "Jabalcones en todas las
