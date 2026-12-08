@@ -46,6 +46,7 @@ export const CAPA_DE_SISTEMA = { electrica: 'instElectrica', agua: 'instAgua', d
 /** Capas de interiores (v1.38): se muestran en la leyenda solo si la obra tiene mesadas (las dos primeras) o muebles. */
 export const CAPAS_MESADAS = ['mesadas', 'tapasMesada', 'etiquetasMesadas'];
 export const CAPAS_MUEBLES = ['muebles', 'etiquetasMuebles'];
+export const CAPAS_PERSONAS = ['personas']; // v1.143: solo si la obra tiene alguna persona o animal
 export const CAPAS_TABIQUES = ['tabiques', 'placasTabiques', 'etiquetasTabiques']; // v1.41
 
 /** Capas que se muestran en la leyenda de un proyecto de grada (el resto no tiene piezas). */
@@ -67,7 +68,7 @@ export const CAPAS_TERRENO = ['terrenoLote', 'terrenoCalle', 'terrenoRetiros', '
 export const GRUPOS_LEYENDA = [
   { titulo: 'Estructura', capas: ['pilotines', 'zapatas', 'bajoTierra', 'columnas', 'marcos', 'piso', 'piso2', 'transversales', 'correas', 'techo', 'escalera', 'grada', 'montaje'] },
   { titulo: 'Superficies', capas: ['paneles', 'osb', 'aberturas', 'escalones', 'chapa'] },
-  { titulo: 'Interiores', capas: ['mesadas', 'tapasMesada', 'tabiques', 'placasTabiques', 'muebles'] }, // v1.38 (v1.41: tabiques)
+  { titulo: 'Interiores', capas: ['mesadas', 'tapasMesada', 'tabiques', 'placasTabiques', 'muebles', 'personas'] }, // v1.38 (v1.41: tabiques; v1.143: personas)
   { titulo: 'Instalaciones', capas: ['instElectrica', 'instAgua', 'instDesague', 'instGas'] }, // v1.57
   { titulo: 'Ayudas', capas: ['juntas', 'cotas', 'medidasFijas'] },
   // v1.34.3: cada parte del terreno por separado (solo si la obra tiene terreno).
@@ -86,6 +87,8 @@ export const AYUDAS = {
   etiquetasMesadas: { nombre: 'Mesadas', titulo: 'El nombre de cada mesada (cada una se puede sacar en su ficha)' }, // v1.38.1
   etiquetasTabiques: { nombre: 'Tabiques', titulo: 'El nombre de cada tabique (cada uno se puede sacar en su ficha)' }, // v1.41
   etiquetasMuebles: { nombre: 'Muebles', titulo: 'El nombre de cada mueble (cada uno se puede sacar en su ficha)' },
+  // v1.143 (Leandro: "debo poder desactivar la capa de personas y muebles"): apagadas, no se ven ni se tocan.
+  personas: { nombre: 'Personas y animales', titulo: 'Las personas y los perros (apagado: no se ven ni se eligen al tocar)' },
   etiquetasTerreno: { nombre: 'Terreno', titulo: 'Línea municipal, calle, norte y lo que cargaste en el terreno' },
   cotas: { nombre: 'Cotas generales', titulo: 'Largo, ancho y altos de la obra (v1.28)' },
   medidasFijas: { nombre: 'Medidas fijadas', titulo: 'Las medidas que dejaste fijas con 📏 Medir → 📌 (v1.28)' },

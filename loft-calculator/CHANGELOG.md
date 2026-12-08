@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.143.0] - 2026-12-08
+### Agregado
+- **"🚷 Sin gente ni muebles"** en la barra del 3D (Leandro: "debo poder desactivar la capa de personas y muebles, que
+  queden estructura y aberturas"). Un toque saca personas, perros y muebles; queda la obra con sus aberturas. Se acuerda.
+  En Capas → Interiores también está la casilla "Personas y animales".
+### Arreglado
+- **Con "Solo hierro" se elegían personas y perros invisibles** (Leandro: "clickeo sobre humanos o animales y es
+  tedioso"). Las personas se ocultaban, pero el clic las seguía encontrando (el rayo del 3D mira cada malla, no si su
+  grupo está oculto). Ahora, ocultas, no se pueden tocar.
+
 ## [1.142.0] - 2026-12-08
 ### Agregado
 - **La firmeza sugiere jabalcones donde entran** (Leandro: "o que sugiera jabalcones"). Nueva sugerencia por pared:

@@ -65,6 +65,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **La misma faja del otro lado** (v1.140): en la tarjeta de una horizontal, "＋ Igual en el vano de al lado" pone una igual del otro lado de la columna. Si aparece "NO en el link… otra versión antes", el botón "☁ Subir ESTA versión al link igual" sube lo de esta compu.
 
 **Jabalcones sugeridos y mover con imán** (v1.142): en "Cómo va la obra", si una pared está floja, la app sugiere los jabalcones que entran en sus columnas sin chocar ("Ver" / "Aplicar"). Al arrastrar una pieza con imán, se desliza por el perfil que va para donde la llevás; si ninguno va para ese lado, se mueve libre.
+
+**Sin gente ni muebles** (v1.143): el botón 🚷 de la barra del 3D saca personas, perros y muebles para trabajar con la estructura y las aberturas; con "Solo hierro" tampoco se pueden tocar.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

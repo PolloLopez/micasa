@@ -27,7 +27,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { LADOS } from './motor/constantes.js';
 import { dibujoDelTapial } from './motor/obraCivil.js';
-import { CAPAS, AYUDAS, GRUPOS_LEYENDA, CAPAS_TERRENO, CAPAS_MESADAS, CAPAS_MUEBLES, CAPAS_TABIQUES, CAPAS_INSTALACIONES, CAPA_DE_SISTEMA, COLORES_INICIALES, capaDelProyecto } from './capas.js';
+import { CAPAS, AYUDAS, GRUPOS_LEYENDA, CAPAS_TERRENO, CAPAS_MESADAS, CAPAS_MUEBLES, CAPAS_PERSONAS, CAPAS_TABIQUES, CAPAS_INSTALACIONES, CAPA_DE_SISTEMA, COLORES_INICIALES, capaDelProyecto } from './capas.js';
 import { recorridoDelTramo, posicionDelPunto, pisoDeLaObra } from './motor/instalaciones.js';
 import { ubicarAire, canoDeSalida } from './motor/equipos.js';
 import SelectorColor from './componentes/SelectorColor.jsx';
@@ -1477,6 +1477,18 @@ export default function LoftCanvas({
     window.__elegirPieza3D = setSeleccionada;
     window.__elegirVarias3D = (ids) => setVarias(ids); // v1.130: para las pruebas (elegir varias sin hacer Shift + clic)
     window.__elegirAbertura3D = (id) => { setSeleccionada(null); setAberturaSeleccionada(id); }; // v1.136: para las pruebas
+    // v1.143: para las pruebas, dónde está en la pantalla cada persona (px) y si su grupo se ve.
+    window.__personasEnPantalla3D = () => {
+      const v = visorRef.current;
+      if (!v?.personas) return null;
+      const caja = v.renderer.domElement.getBoundingClientRect();
+      const lista = [];
+      v.personas.grupo.children.forEach((o) => {
+        const q = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(v.camara);
+        lista.push([Math.round(caja.left + ((q.x + 1) / 2) * caja.width), Math.round(caja.top + ((1 - q.y) / 2) * caja.height)]);
+      });
+      return { visible: v.personas.grupo.visible, lista };
+    };
     // v1.132: para las pruebas, las mallas 3D de una pieza (cuántas y dónde).
     window.__mallasDe3D = (id) => {
       const lista = [];
@@ -1667,6 +1679,7 @@ export default function LoftCanvas({
     etiquetasMesadas: true, // v1.38.1
     etiquetasTabiques: true, // v1.41
     etiquetasMuebles: true,
+    personas: true, // v1.143: personas y animales
     etiquetasTerreno: false, // v1.33.1: línea municipal, calle, pozo, pilar…; v1.79: apagadas de fábrica (pedido de Leandro: tapaban el 3D)
     cotas: false, // v1.28: largo, ancho y altos (en el PDF se pueden pedir aunque estén apagadas)
     medidasFijas: true, // v1.28: las medidas fijadas con 📌
@@ -1695,6 +1708,8 @@ export default function LoftCanvas({
   // v1.59: "Ver estructura de hierro": sin maderas, revestimientos, aberturas ni muebles (los marcos, montantes y
   // perfiles C a la vista). No toca las casillas de Capas: al apagarlo vuelve todo como estaba.
   const [soloHierro, setSoloHierro] = useState(false);
+  // v1.143: ocultar personas, animales y muebles de un toque (queda la obra con sus aberturas); se acuerda.
+  const [sinGenteNiMuebles, setSinGenteNiMuebles] = useEstadoGuardado('sinGenteNiMuebles', false, (v) => typeof v === 'boolean');
   // v1.81 (Leandro: "ver la vista solo paneles, para ver los recortes"): solo los revestimientos con sus juntas (dónde
   // termina cada tira y cada tramo) y las aberturas; sin hierros, OSB, muebles, terreno ni personas. Es lo contrario de
   // "Solo hierro" (prender uno apaga el otro).
@@ -1710,22 +1725,24 @@ export default function LoftCanvas({
   } : null), [verAvance, estructura, avancePiezas]);
   const [verAyudaVisor, setVerAyudaVisor] = useState(false); // v1.63: la ayuda de cómo moverse, con "?"
   const capasVista = useMemo(() => {
-    const base = realista
+    const base0 = realista
       ? { ...capas, juntas: false, cotas: false, medidasFijas: false, etiquetasParedes: false, etiquetasAberturas: false,
         etiquetasTerreno: false, etiquetasMesadas: false, etiquetasTabiques: false, etiquetasMuebles: false }
       : capas;
+    // v1.143 (Leandro: "que queden estructura y aberturas"): el botón "Sin gente ni muebles" los apaga sin tocar las casillas.
+    const base = sinGenteNiMuebles ? { ...base0, muebles: false, etiquetasMuebles: false, personas: false } : base0;
     // v1.62: también sin mesadas (de mampostería), sin las instalaciones y sin personas ni perros (ver el efecto de abajo).
     return soloHierro
       ? { ...base, paneles: false, osb: false, aberturas: false, escalones: false, muebles: false, tapasMesada: false, placasTabiques: false,
         // v1.64 (Leandro): los tabiques (el baño de montantes PGC) tampoco: no son de la estructura de hierro.
-        tabiques: false, etiquetasTabiques: false,
+        tabiques: false, etiquetasTabiques: false, personas: false, // v1.143
         chapa: false, juntas: false, madera: false, mesadas: false, etiquetasMesadas: false, etiquetasMuebles: false,
         instElectrica: false, instAgua: false, instDesague: false, instGas: false }
       : soloPaneles
         ? { ...Object.fromEntries(Object.entries(base).map(([k, v]) => [k, CAPAS_SOLO_PANELES.has(k) ? (k === 'juntas' ? true : v) : false])),
           numerosTiras: true } // v1.82: cada pedazo dice de qué tira entera sale
         : base;
-  }, [realista, capas, soloHierro, soloPaneles]);
+  }, [realista, capas, soloHierro, soloPaneles, sinGenteNiMuebles]);
   // v1.81: con "Solo paneles", los paneles casi opacos (para leer las juntas y los cortes).
   const opacidadesVista = useMemo(() => (realista ? { ...opacidades, paneles: 1, osb: 1, hierros: 1 }
     : soloPaneles ? { ...opacidades, paneles: Math.max(opacidades.paneles ?? 0, 0.9) } : opacidades), [realista, opacidades, soloPaneles]);
@@ -2197,7 +2214,10 @@ export default function LoftCanvas({
       }
 
       // v1.45: tocar una persona la elige; con una elegida, tocar el piso o algo la manda ahí.
-      const tocadaPersona = rayo.intersectObject(personas.grupo, true).find((i) => i.object.isMesh && i.object.visible);
+      // v1.143 (Leandro: "en solo hierro clickeo sobre humanos o animales"): el rayo no mira si el GRUPO está oculto, solo
+      // cada malla; con las personas ocultas no se las puede tocar.
+      const tocadaPersona = personas.grupo.visible
+        ? rayo.intersectObject(personas.grupo, true).find((i) => i.object.isMesh && i.object.visible) : null;
       const idPersona = tocadaPersona ? personas.idDe(tocadaPersona.object) : null;
       if (idPersona !== null) {
         setPersonaElegida(idPersona);
@@ -2748,6 +2768,7 @@ export default function LoftCanvas({
         && (!(CAPAS_TERRENO.includes(clave) || clave === 'etiquetasTerreno') || obraConTerreno)
         && (!CAPAS_MESADAS.includes(clave) || hayMesadas)
         && (!CAPAS_MUEBLES.includes(clave) || hayMuebles)
+        && (!CAPAS_PERSONAS.includes(clave) || (params.tipoProyecto === 'construccion' && (params.personas?.length ?? 0) > 0)) // v1.143
         && (!CAPAS_TABIQUES.includes(clave) || hayTabiques)
         && (!CAPAS_INSTALACIONES.includes(clave) || hayInstalaciones)); // v1.57
       return visibles.length === 0 ? null
@@ -2791,8 +2812,9 @@ export default function LoftCanvas({
   // v1.62: con "Ver estructura de hierro", las personas y los perros no se ven.
   useEffect(() => {
     const visor = visorRef.current;
-    if (visor?.personas) visor.personas.grupo.visible = !soloHierro && !soloPaneles;
-  }, [soloHierro, soloPaneles]);
+    if (visor?.personas) visor.personas.grupo.visible = !soloHierro && !soloPaneles && capasVista.personas !== false;
+    visorRef.current?.pedirCuadro?.();
+  }, [soloHierro, soloPaneles, capasVista.personas]);
 
   // Con cada cambio de la obra o de las personas, se rehace el mapa de por dónde se camina.
   useEffect(() => {
@@ -3062,6 +3084,13 @@ export default function LoftCanvas({
             title="Ver estructura de hierro: sin maderas, revestimientos, aberturas, muebles, mesadas, instalaciones ni personas">
             <span aria-hidden="true">🔩</span><span className="etiqueta-ctrl">Solo hierro</span>
           </button>
+          {/* v1.143 (Leandro: "debo poder desactivar la capa de personas y muebles, que queden estructura y aberturas"). */}
+          {params.tipoProyecto === 'construccion' && (
+            <button className={`btn-ctrl${sinGenteNiMuebles ? ' activo' : ''}`} aria-pressed={sinGenteNiMuebles} onClick={() => setSinGenteNiMuebles((v) => !v)}
+              title="Saca las personas, los perros y los muebles (no se ven ni se tocan): queda la obra con sus aberturas. Se acuerda">
+              <span aria-hidden="true">🚷</span><span className="etiqueta-ctrl">Sin gente ni muebles</span>
+            </button>
+          )}
           <button className={`btn-ctrl${colorPorPerfil ? ' activo' : ''}`} aria-pressed={colorPorPerfil} onClick={() => setColorPorPerfil((v) => !v)}
             title="Color por perfil: cada pieza del color de su caño (el mismo perfil, el mismo color). Apagado: por columna, viga, tirante…">
             <span aria-hidden="true">🎨</span><span className="etiqueta-ctrl">Por perfil</span>
