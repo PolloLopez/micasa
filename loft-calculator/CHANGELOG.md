@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.138.0] - 2026-12-07
+### Arreglado
+- **Arrastrar una punta** (Leandro: "cuando arrastro una punta de un perfil no lo mueve, tampoco se acorta"). Desde la
+  1.136, apretar sobre el caño (no justo en la bolita naranja) movía la pieza entera por su apoyo y el imán la volvía a
+  dejar igual: parecía que no pasaba nada. Ahora, a menos de 28 px de una bolita en la pantalla, se agarra esa punta.
+### Cambiado
+- **Puesta, medida e imán arriba de la tarjeta** (Leandro: "el selector de instalada está lejos, debe estar más
+  sencillo"). Lo primero de la tarjeta de una pieza: "○ Marcar puesta" / "✓ Puesta 07/12", "📏 Medida ok" y "🧲 Imán", de
+  un toque. El día de puesta y la medida real siguen más abajo.
+
 ## [1.137.0] - 2026-12-07
 ### Cambiado
 - **Vos elegís qué lleva jabalcón** (Leandro: "los sostenes verticales se agregan con jabalcones, yo debo poder

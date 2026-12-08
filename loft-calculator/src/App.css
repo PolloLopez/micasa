@@ -1374,3 +1374,8 @@ option { background: var(--tarjeta); color: var(--texto); }
 
 /* v1.136: la firmeza cambió de nivel. */
 .aviso-firmeza { font-size: 0.85rem; font-weight: 600; }
+
+/* v1.138: puesta, medida y imán arriba de la tarjeta de la pieza, de un toque. */
+.acciones-rapidas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
+.acciones-rapidas .btn-ctrl { padding: 4px 10px; }
+.acciones-rapidas .btn-ctrl.activo { background: #16a34a; border-color: #16a34a; color: #fff; }

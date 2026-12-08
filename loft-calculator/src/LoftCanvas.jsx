@@ -1982,7 +1982,18 @@ export default function LoftCanvas({
       // v1.131: arrastrar una punta de la pieza elegida (la bolita naranja), a lo largo de la pieza.
       if (ev.button === 0 && editarPuntaRef.current) {
         rayo.setFromCamera(puntoEnPantalla(ev), camara);
-        const bolita = rayo.intersectObjects(grupo.children, true).find((i) => i.object.userData?.manija)?.object;
+        let bolita = rayo.intersectObjects(grupo.children, true).find((i) => i.object.userData?.manija)?.object;
+        // v1.138 (Leandro: "cuando arrastro una punta no lo mueve, tampoco se acorta"): la bolita es chica y, desde la 1.136,
+        // apretar sobre el caño mueve la pieza entera (y el imán la volvía a dejar igual). Ahora, a menos de 28 px de una
+        // bolita en la PANTALLA, se agarra esa punta aunque no se le acierte justo.
+        if (!bolita) {
+          const caja = renderer.domElement.getBoundingClientRect();
+          const enPantalla = (v) => { const q = v.clone().project(camara); return [caja.left + ((q.x + 1) / 2) * caja.width, caja.top + ((1 - q.y) / 2) * caja.height]; };
+          const bolitas = [];
+          grupo.traverse((o) => { if (o.userData?.manija) bolitas.push(o); });
+          bolita = bolitas.map((o) => { const [px, py] = enPantalla(o.getWorldPosition(new THREE.Vector3()));
+            return { o, d: Math.hypot(px - ev.clientX, py - ev.clientY) }; }).filter((x) => x.d < 28).sort((x, y) => x.d - y.d)[0]?.o ?? null;
+        }
         const pieza = bolita ? piezaPorIdRef.current(bolita.userData.idPieza) : null;
         if (bolita && pieza) {
           const a = new THREE.Vector3(...pieza.desde);
@@ -3336,6 +3347,26 @@ export default function LoftCanvas({
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => { setSeleccionada(null); setEditandoId(null); }}
               aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
+          {/* v1.138 (Leandro: "el selector de instalada está lejos, debe estar más sencillo"): lo de todos los días, arriba de
+              todo y de un toque: puesta, medida verificada e imán. El día y la medida real siguen más abajo. */}
+          <div className="acciones-rapidas">
+            {onMarcarAvance && (() => {
+              const av = avancePiezas[piezaSeleccionada.id] ?? {};
+              return (<>
+                <button type="button" className={`btn-ctrl${av.instalada ? ' activo' : ''}`} aria-pressed={Boolean(av.instalada)}
+                  onClick={() => onMarcarAvance([piezaSeleccionada.id], 'instalada', !av.instalada)}
+                  title={av.instalada ? 'Tocá para sacarle "puesta"' : 'La marca puesta hoy (el día se cambia más abajo)'}>
+                  {av.instalada ? `✓ Puesta${av.fecha ? ` ${av.fecha.split('-').reverse().slice(0, 2).join('/')}` : ''}` : '○ Marcar puesta'}</button>
+                <button type="button" className={`btn-ctrl${av.verificada ? ' activo' : ''}`} aria-pressed={Boolean(av.verificada)}
+                  onClick={() => onMarcarAvance([piezaSeleccionada.id], 'verificada', !av.verificada)}>
+                  {av.verificada ? '✓ Medida ok' : '📏 Medida ok'}</button>
+              </>);
+            })()}
+            {onEditarPieza && (
+              <label className="casilla-opcional" title="Con imán se desliza por el perfil donde apoya (un jabalcón sube o baja por su columna, un sostén corre por la faja) y, al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm): el largo se adapta. Sin imán se mueve libre y conserva el largo.">
+                <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán</label>
+            )}
+          </div>
           {/* v1.133 (Leandro: "es complicado cambiar el tipo de caño"): el caño, de un toque, arriba de todo. */}
           {onPerfilVarias && (() => {
             const p = piezaSeleccionada;
@@ -3351,8 +3382,6 @@ export default function LoftCanvas({
                   <button type="button" className={`btn-mini${moviendoPieza ? ' activo' : ''}`} aria-pressed={moviendoPieza}
                     onClick={() => setMoviendoPieza((v) => !v)} title="La pieza elegida se arrastra directo en el 3D. Prendido: se mueve apenas la tocás (sin esperar a que corras el mouse)">
                     ✥ {moviendoPieza ? 'Moviendo: arrastrala' : 'Arrastrala para moverla'}</button>
-                  <label className="casilla-opcional" title="Con imán se desliza por el perfil donde apoya (un jabalcón sube o baja por su columna, un sostén corre por la faja) y, al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm): el largo se adapta. Sin imán se mueve libre y conserva el largo.">
-                    <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán {iman ? '' : '(conserva el largo)'}</label>
                   <small className="detalle">Supr: eliminar</small>
                 </>)}
                 <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={actual} cambiado={cambiado}
@@ -3485,11 +3514,6 @@ export default function LoftCanvas({
           {/* v1.115: el avance va después de cómo se une (orden de la obra: medir, unir, marcar). v1.83: armado en obra: puesta, medida verificada y, si no coincide, la medida real (la pieza se ajusta). */}
           {onMarcarAvance && (
             <div className="avance-pieza">
-              <label className="casilla-opcional">
-                <input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.instalada)}
-                  onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'instalada', e.target.checked)} />
-                Instalada
-              </label>
               {/* v1.115 (Leandro: "elegir el día que fueron instaladas"): al marcarla queda hoy; acá se cambia. */}
               {avancePiezas[piezaSeleccionada.id]?.instalada && (
                 <label className="dia-instalada">el día{' '}
@@ -3497,11 +3521,6 @@ export default function LoftCanvas({
                     onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'fecha', e.target.value || null)} />
                 </label>
               )}
-              <label className="casilla-opcional">
-                <input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.verificada)}
-                  onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'verificada', e.target.checked)} />
-                Medida verificada
-              </label>
               {onMedidaReal && (
                 <CampoNumero key={piezaSeleccionada.id} etiqueta="Medida real (si no coincide)" unidad={unidad}
                   valor={avancePiezas[piezaSeleccionada.id]?.medidaReal ?? piezaSeleccionada.largo}
