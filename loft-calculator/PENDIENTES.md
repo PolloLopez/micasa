@@ -143,6 +143,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [x] v1.138: puntas fáciles de agarrar (28 px) y puesta/medida/imán arriba de la tarjeta.
 - [x] v1.139: refuerzos y sugerencias respetan 10 cm a las ventanas (caño + contramarco); no cruzan jabalcones.
 - [x] v1.140: horizontal en el vano de al lado; subir esta versión al link aunque otro haya guardado.
+- [x] v1.141: las diagonales por planta no cruzan fajas ni jabalcones; la sugerencia dice qué planta es la floja.
+- [ ] Calle (🔴 46 %): la planta de arriba es la floja (ventana de 3 m). Pensar: caño más grueso en las 2 columnas de arriba, o jabalcones más largos bajo la solera; con paneles atornillados la obra pasa a 🟡 112 %.
 - [ ] v1.140: Calle: usar "＋ Igual en el vano de al lado" en la faja de 1,60 m y marcarla puesta. Ojo: la otra mitad mide 2,00 m (queda 11 cm corta de la columna del medio: revisar en obra).
 - [ ] v1.139: Patio´ (🔴 35 %): aplicar "Jabalcones cortos en todas las uniones" (→ 🟡 140 %); no hay lugar seguro para diagonales.
 - [ ] v1.136: en tu obra: Piezas a mano → "Sacarlas de la lista" (32 de ventanas borradas). Los contramarcos viejos de la app siguen eliminados (a propósito): cargalos con "＋ Contramarco a mano" en cada ventana que ya está puesta (no en las 2 "a futuro").

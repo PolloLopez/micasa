@@ -82,3 +82,12 @@ describe('v1.139: no se sugiere lo que choca con una ventana', () => {
     expect(claves).toContain('jabalcones');
   });
 });
+
+describe('v1.141: cuando no hay refuerzo, dice qué planta es la floja', () => {
+  it('la de menos rigidez, y si es la de arriba', () => {
+    const rigidez = { paredes: ['A', 'B', 'C', 'D'].map((lado) => ({ lado, estado: lado === 'D' ? 'floja' : 'firme', firmeza: 46,
+      plantas: [{ desde: 0.41, hasta: 2.75, k: 1464 }, { desde: 2.75, hasta: 5.29, k: 290 }] })) };
+    const r = sugerenciasDeFirmeza(P, rigidez, () => null, () => 3)[0];
+    expect(r).toMatchObject({ lado: 'D', opciones: [], plantaFloja: { desde: 2.75, hasta: 5.29, arriba: true } });
+  });
+});

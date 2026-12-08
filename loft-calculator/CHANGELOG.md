@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.141.0] - 2026-12-08
+### Arreglado
+- **Diagonales que cruzaban fajas y jabalcones** (Leandro: "me pide hacer una diagonal larga por arriba de un
+  horizontal"). La sugerencia "Diagonales por planta" de la Calle proponía una de 3,15 m que cruzaba la faja nueva y dos
+  jabalcones de las uniones (la revisión anterior no veía los que se ponían en la misma pasada). Ahora una diagonal por
+  planta no cruza NINGUNA pieza de la pared (fajas, montantes, sostenes, jabalcones); solo puede tocarlas en sus puntas.
+- Cuando no hay lugar para una diagonal, la sugerencia dice qué planta es la floja (Calle: la de arriba, 2,75 a 5,29 m,
+  donde la ventana de 3 m ocupa casi todo; Patio´: la de abajo) y qué la puede ayudar.
+
 ## [1.140.0] - 2026-12-08
 ### Agregado
 - **"＋ Igual en el vano de al lado"** (Leandro: "no me deja hacer el otro horizontal"). En la tarjeta de una horizontal de

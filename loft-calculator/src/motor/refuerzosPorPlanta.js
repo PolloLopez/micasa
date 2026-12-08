@@ -165,7 +165,7 @@ function seCruzanEnLaPared(a, b, ejes) {
 const cerca3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.05;
 
 /** Diagonales por planta de una pared: en cada planta, de lo alto de una columna al pie de la de al lado. */
-function diagonalesPorPlanta(lado, f, pared, niveles, modo, ya = []) {
+function diagonalesPorPlanta(lado, f, pared, niveles, modo, obstaculos = []) {
   const piezas = [];
   const cortes = [-Infinity, ...niveles, Infinity];
   for (let k = 0; k < cortes.length - 1; k++) {
@@ -184,7 +184,10 @@ function diagonalesPorPlanta(lado, f, pared, niveles, modo, ya = []) {
       const elegida = opciones.map(([s0, y0, s1, y1]) => ({ ...pieza(`diagp:${lado}:${k}:${cm(ci.s)}:${s0 === ci.s ? 'a' : 'b'}`, 'diagonal', [lado],
         f.ejes.aObra(s0, y0), f.ejes.aObra(s1, y1)), donde: 'planta', planta: k, automatica: true }))
         // v1.139: ni pegada a una ventana (con el caño y el contramarco) ni cruzando un jabalcón o diagonal que ya está.
-        .find((p) => !huecoQueCruza(p, pared, true, HOLGURA_ABERTURA) && !ya.some((j) => seCruzanEnLaPared(j, p, f.ejes)));
+        // v1.141 (Leandro: "me pide hacer una diagonal larga por arriba de un horizontal"): ni cruzando NINGUNA pieza de la
+        // pared (fajas, montantes, sostenes, jabalcones, también los que se ponen en esta misma pasada). Tocarlas en sus
+        // puntas sí (llega a la columna y a la viga).
+        .find((p) => !huecoQueCruza(p, pared, true, HOLGURA_ABERTURA) && !obstaculos.some((o) => seCruzanEnLaPared(o, p, f.ejes)));
       if (elegida) vanos.push(elegida);
     }
     if (modo === 'todos') piezas.push(...vanos);
@@ -210,9 +213,14 @@ export function refuerzosAutomaticos(e, piezas, catalogo, params) {
     if (!f) return;
     // v1.135: los jabalcones y diagonales que ya hay en la pared (de la app, editados o agregados a mano).
     const ya = piezasEnLaPared(piezas, pared).filter(esDiagonalOJabalcon);
-    if (opciones.jabalconesUniones) nuevas.push(...jabalconesEnUniones(pared.lado, { ...f, anchoJabalcon: medidaAlto({ tipo: 'jabalcon' }, catalogo) }, pared, medidas, ya));
+    const enUniones = opciones.jabalconesUniones
+      ? jabalconesEnUniones(pared.lado, { ...f, anchoJabalcon: medidaAlto({ tipo: 'jabalcon' }, catalogo) }, pared, medidas, ya) : [];
+    nuevas.push(...enUniones);
     // v1.135: una diagonal por planta no va donde ya hay una (o un jabalcón) ocupando ese lugar.
-    if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo, ya)
+    // v1.141: ni cruzando nada de la pared (lo que hay más los jabalcones de las uniones recién puestos).
+    const sacadas = new Set(params.piezasEliminadas ?? []); // un jabalcón de las uniones que sacaste a mano no estorba
+    const obstaculos = [...piezasEnLaPared(piezas, pared).filter((p) => p.desde && p.hasta), ...enUniones.filter((j) => !sacadas.has(j.id))];
+    if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo, obstaculos)
       .filter((d) => !ya.some((j) => seSuperponen(j, d))));
   });
   return nuevas;

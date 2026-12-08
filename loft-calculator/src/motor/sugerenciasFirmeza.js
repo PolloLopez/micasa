@@ -70,6 +70,10 @@ export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe) {
     }).filter((o) => o && o.firmeza > p.firmeza)
       // Primero las que dejan la pared mejor (🟢 antes que 🟡); a igual estado, las cortas antes que las largas.
       .sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Number(b.corta) - Number(a.corta) || b.firmeza - a.firmeza);
-    return { lado: p.lado, estado: p.estado, firmeza: p.firmeza, desplazamiento: p.desplazamiento, opciones };
+    // v1.141: la planta más floja (la de menos rigidez), para decir dónde está el problema cuando no hay refuerzo posible.
+    const plantas = (p.plantas ?? []).filter((x) => x.k > 0);
+    const floja = plantas.length > 1 ? [...plantas].sort((x, z) => x.k - z.k)[0] : null;
+    const plantaFloja = floja ? { desde: floja.desde, hasta: floja.hasta, arriba: floja === plantas[plantas.length - 1] } : null;
+    return { lado: p.lado, estado: p.estado, firmeza: p.firmeza, desplazamiento: p.desplazamiento, opciones, plantaFloja };
   });
 }

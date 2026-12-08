@@ -128,7 +128,11 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                   se correría <strong>{mm(s.desplazamiento)}</strong>
                   {tolerable(s.desplazamiento, s.firmeza) !== null && <> (lo tolerable es {mm(tolerable(s.desplazamiento, s.firmeza))})</>}.
                   {' '}<small>Hoy {aguante(s.firmeza)}.</small>
-                  {s.opciones.length === 0 ? <small> No encontré un refuerzo que la mejore: revisá sus columnas o poné una cruz en un vano sin ventanas.</small> : (
+                  {/* v1.141: dónde está lo flojo y qué la puede ayudar, cuando ninguna diagonal entra sin chocar. */}
+                  {s.opciones.length === 0 ? <small> No hay lugar para una diagonal que no choque con ventanas, fajas o jabalcones.
+                    {s.plantaFloja && <> Lo flojo es la planta de {s.plantaFloja.arriba ? 'arriba' : 'abajo'} (de {String(s.plantaFloja.desde.toFixed(2)).replace('.', ',')} a {String(s.plantaFloja.hasta.toFixed(2)).replace('.', ',')} m).</>}
+                    {' '}Lo que la ayuda: jabalcones en las puntas de sus columnas (en la tarjeta de cada columna), un caño más grueso en
+                    las columnas, o los paneles bien atornillados (mirá "Terminada con paneles").</small> : (
                     <ul>
                       {s.opciones.slice(0, 3).map((o) => (
                         <li key={o.clave}>{o.corta ? '' : '↕ '}{o.texto} → quedaría {SEMAFORO[o.estado]} <strong>{TEXTO[o.estado]}</strong>:

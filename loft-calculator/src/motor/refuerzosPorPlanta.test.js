@@ -161,3 +161,33 @@ describe('v1.139: los refuerzos automáticos no pasan pegados a una ventana (ca�
     expect(huecoQueCruza({ desde: [2.2, 0.04, 0], hasta: [4, 2.22, 0] }, pared, true, HOLGURA_ABERTURA)).toBe(null);
   });
 });
+
+describe('v1.141: una diagonal por planta no cruza fajas ni jabalcones', () => {
+  it('con una faja de lado a lado en medio de la planta de abajo, ahí no va diagonal (arriba sí)', () => {
+    const { pared, ejes, piezas, L } = paredDePrueba();
+    const e = { paredes: [pared] };
+    const params = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, diagonalesPorPlanta: 'todos' } } };
+    const abajo = (lista) => refuerzosAutomaticos(e, lista, CATALOGO_INICIAL, params)
+      .filter((p) => p.tipo === 'diagonal' && Math.min(p.desde[1], p.hasta[1]) < 2.9);
+    expect(abajo(piezas).length).toBeGreaterThan(0);
+    const faja = { id: 'faja', tipo: 'horizontal', grupos: ['B'], insumo: 'correa', desde: ejes.aObra(0, 1.7), hasta: ejes.aObra(L, 1.7), largo: L };
+    expect(abajo([...piezas, faja])).toEqual([]);
+    // arriba (de la viga a la solera) no hay faja: siguen estando
+    const arriba = refuerzosAutomaticos(e, [...piezas, faja], CATALOGO_INICIAL, params).filter((p) => p.tipo === 'diagonal' && Math.min(p.desde[1], p.hasta[1]) >= 2.9);
+    expect(arriba.length).toBeGreaterThan(0);
+  });
+  it('tampoco cruza los jabalcones de las uniones que se ponen en la misma pasada', () => {
+    const { pared, piezas } = paredDePrueba();
+    const e = { paredes: [pared] };
+    const params = { ...P, paredes: { ...P.paredes, B: { ...P.paredes.B, diagonalesPorPlanta: 'todos', jabalconesUniones: true } } };
+    const nuevas = refuerzosAutomaticos(e, piezas, CATALOGO_INICIAL, params);
+    const ejes = ejesDePared(pared);
+    const cruzan = (a, b) => { const [p1, p2, q1, q2] = [a.desde, a.hasta, b.desde, b.hasta].map((v) => ejes.aPared(v));
+      const l = (o, x, y) => (x.s - o.s) * (y.y - o.y) - (x.y - o.y) * (y.s - o.s);
+      return l(p1, p2, q1) * l(p1, p2, q2) < -1e-3 && l(q1, q2, p1) * l(q1, q2, p2) < -1e-3; };
+    const diag = nuevas.filter((p) => p.tipo === 'diagonal');
+    const jab = nuevas.filter((p) => p.tipo === 'jabalcon');
+    expect(jab.length).toBeGreaterThan(0);
+    expect(diag.some((d) => jab.some((j) => cruzan(d, j)))).toBe(false);
+  });
+});
