@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.140.0] - 2026-12-08
+### Agregado
+- **"＋ Igual en el vano de al lado"** (Leandro: "no me deja hacer el otro horizontal"). En la tarjeta de una horizontal de
+  pared: un botón que pone una igual (misma altura y perfil) del otro lado de la columna, de cara a cara hasta la
+  siguiente columna. En la Calle: la faja de 1,60 m del vano derecho (2,12 m). Antes no había forma fácil: el tramo
+  derecho estaba eliminado y quedó oculto en Piezas a mano por el plano congelado, y duplicar y arrastrar con imán
+  solo deja subir o bajar la pieza por la columna.
+- **"☁ Subir ESTA versión al link igual"** (cartel rojo "Se guardó en este navegador, pero NO en el link… alguien guardó
+  otra versión antes"). Pasa cuando otro dispositivo guardó en el link antes. El botón lee qué versión tiene la nube y
+  guarda la de esta compu encima (lo del otro dispositivo sigue en ese dispositivo).
+
 ## [1.139.0] - 2026-12-07
 ### Arreglado
 - **Refuerzos pegados a las ventanas** (Leandro, antes de aplicar "Diagonales por planta" en el Patio´). Las 2 diagonales

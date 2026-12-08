@@ -61,6 +61,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Qué lleva jabalcón** (v1.137): en la tarjeta de una columna, montante o sostén, "Jabalcones de esta columna" muestra los que entran; los tildados ya están (dice si los puso la app). Destildá para sacar uno, tildá para ponerlo. Los sostenes ya no reciben jabalcones automáticos.
 
 **Marcar puesta de un toque** (v1.138): arriba de la tarjeta de la pieza están "Marcar puesta", "Medida ok" y "Imán". Para acortar o alargar, agarrá la punta (la bolita naranja o muy cerca de ella) y arrastrala.
+
+**La misma faja del otro lado** (v1.140): en la tarjeta de una horizontal, "＋ Igual en el vano de al lado" pone una igual del otro lado de la columna. Si aparece "NO en el link… otra versión antes", el botón "☁ Subir ESTA versión al link igual" sube lo de esta compu.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

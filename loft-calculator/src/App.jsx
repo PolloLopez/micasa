@@ -106,7 +106,7 @@ import { nombreLado, alturasPared, geometriaLados, alturaMaxima, nombreDePared, 
 import { COLORES_INICIALES, coloresValidos, completarColores } from './capas.js';
 import { crearArchivoProyecto, leerArchivoProyecto, nombreDeArchivo } from './proyecto/archivoProyecto.js';
 import { crearLinkProyecto, leerLinkProyecto, tieneProyectoEnLink } from './proyecto/linkProyecto.js';
-import { nubeDisponible, crearEnNube, leerDeNube, guardarEnNube, leerHashNube, linksNube } from './proyecto/nube.js';
+import { nubeDisponible, crearEnNube, leerDeNube, guardarEnNube, guardarEncimaEnNube, leerHashNube, linksNube } from './proyecto/nube.js';
 import DialogoCompartir from './componentes/DialogoCompartir.jsx';
 import { sinLaPlata, conLaPlataDe } from './proyecto/sinPlata.js';
 import {
@@ -1294,7 +1294,26 @@ export default function App() {
     if (entradaActual) guardarEnBiblioteca(entradaActual.id, nombreProyecto, nubeNueva, extra);
     else await guardarComo(nubeNueva, extra);
     // El aviso del error va al final (si no, lo taparía el de "Guardado en Mis proyectos").
-    if (errorNube) setAviso({ tipo: 'error', texto: `Se guardó en este navegador, pero NO en el link: ${errorNube}${nubeNueva?.pendiente ? ' Se vuelve a probar cuando haya internet.' : ''}` });
+    // v1.140 (Leandro, con el cartel rojo en la obra): si fue porque OTRO dispositivo guardó antes, se puede subir esta versión
+    // igual (pisa la de la nube: lo del otro dispositivo sigue en ese dispositivo).
+    const otraVersion = errorNube && !nubeNueva?.pendiente && nube?.clave;
+    if (errorNube) setAviso({ tipo: 'error', texto: `Se guardó en este navegador, pero NO en el link: ${errorNube}${nubeNueva?.pendiente ? ' Se vuelve a probar cuando haya internet.' : ''}`,
+      accion: otraVersion ? { texto: '☁ Subir ESTA versión al link igual', hacer: subirIgualAlLink } : null });
+  };
+  /**
+   * v1.140: sube la versión de esta compu al link aunque otro haya guardado antes: lee qué versión tiene la nube y guarda
+   * la siguiente. Lo que guardó el otro dispositivo queda pisado en el link (no en ese dispositivo).
+   */
+  const subirIgualAlLink = async () => {
+    if (!nube?.clave) return;
+    try {
+      const rev = await guardarEncimaEnNube(nube.id, nube.clave, nube.sinPlata ? sinLaPlata(proyectoActual) : proyectoActual);
+      setNube({ ...nube, rev, pendiente: false });
+      setAviso({ tipo: 'ok', texto: 'Listo: el link ☁ tiene ahora la versión de esta compu.' });
+    } catch (e) {
+      // Con la versión correcta y aun así rechazado: el link no es de editar (no tiene la clave buena).
+      setAviso({ tipo: 'error', texto: `No se pudo: ${e.message} Si este link es solo para ver, creá uno nuevo desde Compartir.` });
+    }
   };
 
   // v1.128: al volver internet, si quedó un guardado sin subir al link, se guarda de nuevo (en Mis proyectos y en el link).
@@ -1711,6 +1730,7 @@ export default function App() {
       {aviso && (
         <div className={`aviso aviso-${aviso.tipo} no-print`} role={aviso.tipo === 'error' ? 'alert' : 'status'}>
           {aviso.texto}
+          {aviso.accion && <button type="button" className="btn-mini boton-accion-aviso" onClick={() => aviso.accion.hacer()}>{aviso.accion.texto}</button>}
           <button onClick={() => setAviso(null)} aria-label="Cerrar aviso">✕</button>
         </div>
       )}
@@ -1735,6 +1755,12 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            onVanoDeAlLado={(original, nueva) => { // v1.140: la misma horizontal del otro lado de la columna
+              // Con el mismo caño que la original (si se le cambió a mano, también).
+              const ed = params.piezasEditadas[original.id] ?? params.piezasEditadas[original.id.split('~')[0]];
+              const perfil = ed && (ed.perfil || ed.perfilLista) ? { [nueva.id]: { ...EDICION_VACIA, perfil: ed.perfil ?? null, perfilLista: ed.perfilLista ?? null } } : {};
+              const error = cambiarVarios([['piezasAgregadas', [...params.piezasAgregadas, nueva]], ['piezasEditadas', { ...params.piezasEditadas, ...perfil }]]);
+              return error ? null : nueva.id; }}
             onContramarco={(op) => { // v1.136: el contramarco de una abertura como piezas agregadas
               const nuevas = contramarcoAMano(op, paramsObra, catalogo, params.piezasAgregadas, piezasDeLaEstructura);
               const error = cambiar('piezasAgregadas')([...params.piezasAgregadas, ...nuevas]);

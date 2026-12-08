@@ -1379,3 +1379,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .acciones-rapidas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
 .acciones-rapidas .btn-ctrl { padding: 4px 10px; }
 .acciones-rapidas .btn-ctrl.activo { background: #16a34a; border-color: #16a34a; color: #fff; }
+
+/* v1.140: botón dentro de un aviso (ej. "Subir esta versión al link igual"). */
+.aviso .boton-accion-aviso { background: #fff; color: #991b1b; border: 1px solid #fff; border-radius: 6px; padding: 2px 10px; font-weight: 600; white-space: nowrap; }

@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { hayDialogoAbierto } from './componentes/useDialogo.js';
 import { opcionesJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
 import { apoyoDePieza, deslizarSobre } from './motor/apoyoDePieza.js'; // v1.136
+import { horizontalEnVanoDeAlLado } from './motor/vanoDeAlLado.js'; // v1.140
 import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -1460,6 +1461,7 @@ export default function LoftCanvas({
   onSobreFaja = null, // v1.130: (ids, sí/no) jabalcones que arrancan sobre la faja que cruzan
   onJabalconColumna = null, // v1.135: (elección, sí/no) un jabalcón en cualquier columna
   onContramarco = null, // v1.136: (abertura) => ids de las piezas del contramarco agregadas a mano
+  onVanoDeAlLado = null, // v1.140: (pieza, nueva) => id de la horizontal agregada en el vano de al lado
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -3410,6 +3412,21 @@ export default function LoftCanvas({
                   <button type="button" className="btn-mini" onClick={() => onSobreFaja(todas.map((p) => p.id), true)}>
                     Lo mismo en los {todas.length} jabalcones que cruzan una faja</button>
                 )}
+              </div>
+            );
+          })()}
+          {/* v1.140 (Leandro: "no me deja hacer el otro horizontal"): la misma horizontal en el vano de al lado, de un toque. */}
+          {onVanoDeAlLado && Math.abs(piezaSeleccionada.desde[1] - piezaSeleccionada.hasta[1]) < 0.02 && (() => {
+            const opciones = [-1, 1].map((hacia) => ({ hacia, ...horizontalEnVanoDeAlLado(piezaSeleccionada, hacia, piezasDeLaVista, estructura.paredes, catalogo, params?.piezasAgregadas ?? []) }))
+              .filter((o) => o.pieza);
+            if (!opciones.length) return null;
+            return (
+              <div className="vano-de-al-lado">
+                {opciones.map((o) => (
+                  <button key={o.hacia} type="button" className="btn-mini" onClick={() => { const id = onVanoDeAlLado(piezaSeleccionada, o.pieza); if (id) setSeleccionada(id); }}
+                    title={`Una igual (misma altura y perfil) del otro lado de la columna: ${Math.hypot(...o.pieza.hasta.map((v, i) => v - o.pieza.desde[i])).toFixed(2).replace('.', ',')} m, de cara a cara`}>
+                    {o.hacia < 0 ? '◀ ＋ Igual en el vano de al lado' : '＋ Igual en el vano de al lado ▶'}</button>
+                ))}
               </div>
             );
           })()}

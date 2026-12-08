@@ -147,3 +147,15 @@ export async function guardarEnNube(id, clave, proyecto, rev, { config = CONFIG_
   ], fetchFn);
   return nueva;
 }
+
+/**
+ * v1.140 (Leandro, en la obra: "Se guardó en este navegador, pero NO en el link… alguien guardó otra versión antes"):
+ * sube ESTA versión aunque otro dispositivo haya guardado antes. Lee qué versión tiene la nube y guarda la siguiente.
+ * Lo que había subido el otro queda pisado en el link (sigue estando en ese dispositivo).
+ * @returns {Promise<number>} la versión nueva
+ */
+export async function guardarEncimaEnNube(id, clave, proyecto, opciones = {}) {
+  const enLaNube = await leerDeNube(id, opciones);
+  if (!enLaNube.ok) throw new Error(enLaNube.error);
+  return guardarEnNube(id, clave, proyecto, enLaNube.rev, opciones);
+}

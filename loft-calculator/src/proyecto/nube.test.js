@@ -2,7 +2,7 @@
 // Firestore se reemplaza por un falso en memoria que aplica LAS MISMAS reglas que
 // firebase/firestore.rules (las reales se prueban con firebase/probarReglas.mjs y el emulador).
 import { describe, it, expect } from 'vitest';
-import { crearEnNube, leerDeNube, guardarEnNube, leerHashNube, linksNube, huella, alAzar, nubeDisponible } from './nube.js';
+import { crearEnNube, leerDeNube, guardarEnNube, guardarEncimaEnNube, leerHashNube, linksNube, huella, alAzar, nubeDisponible } from './nube.js';
 import { proyectoEjemplo } from './proyectosBase.js';
 
 const CONFIG = { projectId: 'demo-pollo', apiKey: 'clave-publica' };
@@ -111,6 +111,22 @@ describe('guardar y leer', () => {
     const { id, clave } = await crearEnNube(proyectoEjemplo(), op);
     await guardarEnNube(id, clave, proyectoEjemplo(), 0, op); // otro guardó la versión 1
     await expect(guardarEnNube(id, clave, proyectoEjemplo(), 0, op)).rejects.toThrow(/otra versión/);
+  });
+
+  it('v1.140: "subir esta versión igual" después de que otro guardó', async () => {
+    const { fetchFn } = firestoreFalso();
+    const op = { config: CONFIG, fetchFn };
+    const { id, clave } = await crearEnNube(proyectoEjemplo(), op);
+    await guardarEnNube(id, clave, proyectoEjemplo(), 0, op); // el celular guardó la 1 y la 2
+    await guardarEnNube(id, clave, proyectoEjemplo(), 1, op);
+    const deLaCompu = { ...proyectoEjemplo(), params: { ...proyectoEjemplo().params, largo: 8.2 } };
+    await expect(guardarEnNube(id, clave, deLaCompu, 0, op)).rejects.toThrow(); // la compu todavía cree que es la 0
+    expect(await guardarEncimaEnNube(id, clave, deLaCompu, op)).toBe(3);
+    const leido = await leerDeNube(id, op);
+    expect(leido).toMatchObject({ ok: true, rev: 3 });
+    expect(leido.proyecto.params.largo).toBe(8.2);
+    // sin la clave buena, tampoco así
+    await expect(guardarEncimaEnNube(id, 'claveinventadaclaveinventada', deLaCompu, op)).rejects.toThrow(/no permite editar/);
   });
 
   it('un id que no existe avisa', async () => {
