@@ -155,7 +155,7 @@ function jabalconesEnUniones(lado, f, pared, medidas, ya) {
 export { HOLGURA_ABERTURA };
 
 /** v1.139: ¿dos piezas de la pared se cruzan (en el plano de la pared, por el medio, no tocándose en una punta)? */
-function seCruzanEnLaPared(a, b, ejes) {
+export function seCruzanEnLaPared(a, b, ejes) {
   const [p1, p2, q1, q2] = [a.desde, a.hasta, b.desde, b.hasta].map((v) => ejes.aPared(v));
   const lado = (o, x, y) => (x.s - o.s) * (y.y - o.y) - (x.y - o.y) * (y.s - o.s);
   const MARGEN = 1e-3;

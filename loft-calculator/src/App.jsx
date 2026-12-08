@@ -70,7 +70,7 @@ import { cargasDelPiso } from './motor/cargasDelPiso.js'; // v1.125
 import PanelRigidez from './componentes/PanelRigidez.jsx';
 import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { jabalconesRepetidos, idsQueSobran } from './motor/jabalconesRepetidos.js'; // v1.135
-import { claveJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
+import { claveJabalconColumna, jabalconesLibresDePared } from './motor/jabalconesColumna.js'; // v1.135; v1.142
 import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
@@ -532,7 +532,17 @@ export default function App() {
   const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
     const e = generarEstructura(variante, aberturasValidas, catalogo);
     return rigidezDeLaObra(e, listarPiezas(e), catalogoResuelto, params.viento ?? 1);
-  }, (lado) => columnasDePared(paramsObra, lado).length), [paramsObra, rigidez, aberturasValidas, catalogo, catalogoResuelto, params.viento]);
+  }, (lado) => columnasDePared(paramsObra, lado).length, (lado) => {
+    // v1.142 (Leandro: "o que sugiera jabalcones"): los jabalcones que entran en las columnas de esa pared sin chocar.
+    const pared = (estructura.paredes ?? []).find((w) => w.lado === lado);
+    if (!pared) return [];
+    const ya = paramsObra.jabalconesColumna ?? [];
+    const libres = jabalconesLibresDePared(pared, piezasDeLaEstructura, catalogo, medidasJabalcon(paramsObra.jabalcon), ya);
+    if (!libres.length) return [];
+    const todos = [...ya, ...libres];
+    return [{ clave: 'jabalconesColumnas', corta: true, texto: `Jabalcones en las columnas donde entran sin chocar (${libres.length}: con las fajas, el piso y las vigas)`,
+      params: { ...paramsObra, jabalconesColumna: todos }, cambios: [['jabalconesColumna', todos]] }];
+  }), [paramsObra, rigidez, aberturasValidas, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;

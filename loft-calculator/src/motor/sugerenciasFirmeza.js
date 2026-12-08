@@ -56,10 +56,11 @@ function refuerzos(params, lado, columnas) {
  * @returns {{ lado, estado, firmeza, opciones: { clave, texto, estado, firmeza, desplazamiento, cambios, util }[] }[]}
  *   solo las paredes que no quedan firmes; las opciones de mejor a peor (las que no cambian nada, afuera)
  */
-export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe) {
+export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe, extras = () => []) {
   if (!rigidez) return [];
   return LADOS.map((lado) => rigidez.paredes.find((p) => p.lado === lado)).filter((p) => p && p.estado !== 'firme').map((p) => {
-    const opciones = refuerzos(params, p.lado, columnasDe(p.lado)).map((o) => {
+    // v1.142: + las opciones que arma App con las piezas reales (jabalcones donde entran sin chocar).
+    const opciones = [...refuerzos(params, p.lado, columnasDe(p.lado)), ...(extras(p.lado) ?? [])].map((o) => {
       const r = rigidezCon(o.params)?.paredes.find((x) => x.lado === p.lado);
       // (los jabalcones en uniones y las diagonales por planta ya saltan las ventanas y puertas: refuerzosPorPlanta.js)
       // v1.139: una sugerencia que pone una pieza pegada a una ventana (chocaría con el contramarco) no se ofrece.

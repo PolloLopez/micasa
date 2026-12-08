@@ -63,6 +63,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Marcar puesta de un toque** (v1.138): arriba de la tarjeta de la pieza están "Marcar puesta", "Medida ok" y "Imán". Para acortar o alargar, agarrá la punta (la bolita naranja o muy cerca de ella) y arrastrala.
 
 **La misma faja del otro lado** (v1.140): en la tarjeta de una horizontal, "＋ Igual en el vano de al lado" pone una igual del otro lado de la columna. Si aparece "NO en el link… otra versión antes", el botón "☁ Subir ESTA versión al link igual" sube lo de esta compu.
+
+**Jabalcones sugeridos y mover con imán** (v1.142): en "Cómo va la obra", si una pared está floja, la app sugiere los jabalcones que entran en sus columnas sin chocar ("Ver" / "Aplicar"). Al arrastrar una pieza con imán, se desliza por el perfil que va para donde la llevás; si ninguno va para ese lado, se mueve libre.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

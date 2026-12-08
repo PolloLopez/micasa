@@ -16,7 +16,8 @@
 import { jabalconEntreCaras } from './jabalcones.js';
 import { medidaAlto } from './uniones.js';
 import { pieza } from './segmentos.js';
-import { piezasEnLaPared } from './refuerzosPorPlanta.js';
+import { piezasEnLaPared, ejesDePared, seCruzanEnLaPared } from './refuerzosPorPlanta.js';
+import { huecoQueCruza, HOLGURA_ABERTURA } from './rigidez.js'; // v1.142
 import { seSuperponen } from './jabalconesRepetidos.js'; // v1.137
 
 const DIAGONALES = new Set(['jabalcon', 'diagonal', 'riostra']);
@@ -151,4 +152,33 @@ export function generarJabalconesColumna(lista, piezas, catalogo, medidas, pared
     if (r.pieza) nuevas.push(r.pieza); else omitidos.push({ ...j, motivo: r.motivo });
   });
   return { piezas: nuevas, omitidos };
+}
+
+/**
+ * v1.142 (Leandro: "o que sugiera jabalcones", cuando una pared no tiene lugar para diagonales). Todos los jabalcones que
+ * entran en las columnas de una pared (en su plano) SIN chocar: ni pegados a una ventana (caño + contramarco), ni cruzando
+ * otra pieza de la pared, ni encima de uno que ya está.
+ * @returns elecciones { x, z, y, eje, lugar, hacia } para sumar a params.jabalconesColumna
+ */
+export function jabalconesLibresDePared(pared, piezas, catalogo, medidas, lista = []) {
+  const ejes = ejesDePared(pared);
+  if (!ejes) return [];
+  const ejePared = Math.abs(ejes.dir[0]) > Math.abs(ejes.dir[1]) ? 'x' : 'z';
+  const deLaPared = piezasEnLaPared(piezas, pared).filter((p) => p.desde && p.hasta);
+  const columnas = deLaPared.filter((p) => esVertical(p) && /columna|jamba|montante/.test(p.tipo));
+  const vistas = new Set();
+  const elegidos = [];
+  columnas.forEach((c) => {
+    opcionesJabalconColumna(c, piezas, catalogo, medidas, lista).forEach((o) => {
+      if (o.puesto || o.eje !== ejePared || vistas.has(o.clave)) return;
+      vistas.add(o.clave);
+      const { pieza } = jabalconDeColumna(o, piezas, catalogo, medidas, [pared]);
+      if (!pieza) return;
+      if (huecoQueCruza(pieza, pared, true, HOLGURA_ABERTURA)) return;
+      const yaElegidos = elegidos.map((e) => jabalconDeColumna(e, piezas, catalogo, medidas, [pared]).pieza).filter(Boolean);
+      if ([...deLaPared, ...yaElegidos].some((q) => seCruzanEnLaPared(q, pieza, ejes) || (DIAGONALES.has(q.tipo) && seSuperponen(q, pieza)))) return;
+      elegidos.push({ x: o.x, z: o.z, y: o.y, eje: o.eje, lugar: o.lugar, hacia: o.hacia });
+    });
+  });
+  return elegidos;
 }

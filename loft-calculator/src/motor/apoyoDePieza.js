@@ -56,5 +56,39 @@ export function apoyoDePieza(pieza, piezas) {
 /** Lo arrastrado [dx, dy, dz] llevado a lo largo del perfil de apoyo (de a 1 cm). */
 export function deslizarSobre(mover, direccion) {
   const t = Math.round(punto(mover, direccion) * 100) / 100;
-  return direccion.map((v) => Math.round(v * t * 1000) / 1000);
+  return direccion.map((v) => Math.round(v * t * 1000) / 1000 + 0); // + 0: sin "-0"
+}
+
+/**
+ * v1.142 (Leandro: "tampoco mueve las piezas que quiero mover en el 3D"): con un solo apoyo, una faja arrastrada de costado
+ * no se movía (solo podía subir o bajar por la columna). Ahora se juntan TODAS las direcciones en las que puede deslizar
+ * (cada perfil que toca una punta) y se elige la que va más para donde se arrastra.
+ * @returns [{ apoyo, direccion }] sin repetir direcciones
+ */
+export function apoyosDePieza(pieza, piezas) {
+  if (!pieza?.desde || !pieza?.hasta) return [];
+  const d = unitario(restar(pieza.hasta, pieza.desde));
+  const coseno = Math.cos((MINIMO_ANGULO * Math.PI) / 180);
+  const base = (id) => String(id).split('~')[0];
+  const lista = [];
+  (piezas ?? []).forEach((q) => {
+    if (!q?.desde || !q?.hasta || base(q.id) === base(pieza.id) || TRABAS.has(q.tipo)) return;
+    const dq = unitario(restar(q.hasta, q.desde));
+    if (Math.abs(punto(d, dq)) > coseno) return;
+    if (!['desde', 'hasta'].some((e) => distancia(pieza[e], q.desde, q.hasta) <= TOCA)) return;
+    if (lista.some((x) => Math.abs(punto(x.direccion, dq)) > 0.98)) return; // misma dirección que otro apoyo
+    lista.push({ apoyo: q, direccion: dq.map((v) => Number(v.toFixed(6))) });
+  });
+  return lista;
+}
+
+/**
+ * v1.142: hacia dónde va lo arrastrado. Si va bastante a lo largo de un apoyo (más de 0,7 de lo arrastrado), se desliza por
+ * ese apoyo; si no, se mueve libre (en el plano de la pared). @returns { mover, apoyo|null }
+ */
+export function moverConIman(mover, apoyos) {
+  const largo = Math.hypot(...mover);
+  if (!(largo > 0) || !apoyos?.length) return { mover, apoyo: null };
+  const mejor = apoyos.map((a) => ({ a, c: Math.abs(punto(mover, a.direccion)) / largo })).sort((x, z) => z.c - x.c)[0];
+  return mejor.c >= 0.7 ? { mover: deslizarSobre(mover, mejor.a.direccion), apoyo: mejor.a } : { mover, apoyo: null };
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.142.0] - 2026-12-08
+### Agregado
+- **La firmeza sugiere jabalcones donde entran** (Leandro: "o que sugiera jabalcones"). Nueva sugerencia por pared:
+  "Jabalcones en las columnas donde entran sin chocar (N)", con las fajas, el piso y las vigas: ni pegados a una ventana,
+  ni cruzando otra pieza, ni encima de uno que ya está. En tu obra: Patio´ 71 % → 103 % (🟡) con 3; Calle 46 % → 54 %
+  con 5. Con "Ver" se ven en rosa y "Aplicar" los suma (quedan en "Jabalcones de esta columna" de cada columna).
+### Arreglado
+- **Mover piezas en el 3D** (Leandro: "tampoco mueve las piezas que quiero mover"). Con 🧲 imán la pieza solo podía
+  deslizar por UN apoyo (una faja, solo subir o bajar por la columna): arrastrada de costado no se movía. Ahora se
+  desliza por el apoyo que va para donde arrastrás (la columna, el piso, la faja) y, si ninguno va para ese lado, se
+  mueve libre.
+
 ## [1.141.0] - 2026-12-08
 ### Arreglado
 - **Diagonales que cruzaban fajas y jabalcones** (Leandro: "me pide hacer una diagonal larga por arriba de un

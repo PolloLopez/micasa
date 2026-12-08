@@ -1,6 +1,6 @@
 // Tests v1.135: jabalcones en cualquier columna (las paredes del baño) y que cuenten en la firmeza. Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { normalizarJabalconesColumna, opcionesJabalconColumna, jabalconDeColumna, claveJabalconColumna } from './jabalconesColumna.js';
+import { normalizarJabalconesColumna, opcionesJabalconColumna, jabalconDeColumna, claveJabalconColumna, jabalconesLibresDePared } from './jabalconesColumna.js';
 import { generarEstructura, listarPiezas } from './estructura.js';
 import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
@@ -96,5 +96,25 @@ describe('v1.135: en la obra de ejemplo y en la firmeza', () => {
     expect(costado(r).k).toBeGreaterThan(costado(sin).k);
     expect(costado(r).kAdentro).toBeCloseTo(r.interiores[0].k);
     expect(sin.interiores).toEqual([]);
+  });
+});
+
+describe('v1.142: jabalcones que entran sin chocar (para sugerirlos)', () => {
+  // Pared en z = -1 de 2,5 m (las columnas de adentro): una ventana pegada a la columna de la izquierda, arriba del piso.
+  const pared = { lado: 'X', largo: 2.5, esquinas: [[0, 0.45, -1], [2.5, 0.45, -1]], huecos: [], huecosFuturos: [] };
+  const conVentana = { ...pared, huecos: [{ desde: 0.1, hasta: 1, abajo: 0.2, arriba: 1.4 }] };
+  it('sin ventana: los del piso y la viga en las dos columnas; ninguno repetido ni cruzado', () => {
+    const libres = jabalconesLibresDePared(pared, adentro, CATALOGO_INICIAL, MEDIDAS);
+    expect(libres.length).toBe(4); // abajo y arriba, en cada columna, hacia adentro del vano
+    expect(new Set(libres.map(claveJabalconColumna)).size).toBe(4);
+  });
+  it('con una ventana pegada a la columna izquierda, ese jabalcón (el de abajo) no se sugiere', () => {
+    const libres = jabalconesLibresDePared(conVentana, adentro, CATALOGO_INICIAL, MEDIDAS);
+    expect(libres.some((j) => j.x === 0 && j.lugar === 'arriba')).toBe(false);
+    expect(libres.length).toBeLessThan(4);
+  });
+  it('los que ya están en la lista no se repiten', () => {
+    const todos = jabalconesLibresDePared(pared, adentro, CATALOGO_INICIAL, MEDIDAS);
+    expect(jabalconesLibresDePared(pared, adentro, CATALOGO_INICIAL, MEDIDAS, todos.slice(0, 1))).toHaveLength(3);
   });
 });

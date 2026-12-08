@@ -1,6 +1,6 @@
 // Tests v1.136: sobre qué perfil apoya una pieza (para deslizarla arrastrando). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { apoyoDePieza, deslizarSobre } from './apoyoDePieza.js';
+import { apoyoDePieza, deslizarSobre, apoyosDePieza, moverConIman } from './apoyoDePieza.js';
 
 // Una pared en z = 0: columna en x = 0, piso (y = 0,45) y una faja a 1,60 m.
 const columna = { id: 'col', tipo: 'columna', desde: [0, 0.45, 0], hasta: [0, 2.6, 0] };
@@ -34,5 +34,28 @@ describe('v1.136: deslizarSobre', () => {
   it('se queda con lo que va a lo largo del perfil, de a 1 cm', () => {
     expect(deslizarSobre([0.3, 0.123, 0], [0, 1, 0])).toEqual([0, 0.12, 0]);
     expect(deslizarSobre([0.257, -0.4, 0], [1, 0, 0])).toEqual([0.26, 0, 0]);
+  });
+});
+
+describe('v1.142: el imán elige el apoyo según hacia dónde se arrastra', () => {
+  // Una faja entre dos columnas, apoyada además sobre un sostén vertical en el medio (toca su punta de arriba).
+  const c1 = { id: 'c1', tipo: 'columna', desde: [0, 0.45, 0], hasta: [0, 2.6, 0] };
+  const c2 = { id: 'c2', tipo: 'columna', desde: [3, 0.45, 0], hasta: [3, 2.6, 0] };
+  const faja = { id: 'faja', tipo: 'horizontal', desde: [0.04, 1.6, 0], hasta: [2.96, 1.6, 0] };
+  it('apoyosDePieza junta las direcciones distintas (las dos columnas valen por una)', () => {
+    expect(apoyosDePieza(faja, [c1, c2, faja]).map((a) => a.direccion)).toEqual([[0, 1, 0]]);
+  });
+  it('arrastrada para arriba se desliza por la columna; de costado, se mueve libre (antes no se movía)', () => {
+    const apoyos = apoyosDePieza(faja, [c1, c2]);
+    expect(moverConIman([0.02, 0.3, 0], apoyos)).toMatchObject({ mover: [0, 0.3, 0] });
+    expect(moverConIman([0.5, 0.05, 0], apoyos)).toEqual({ mover: [0.5, 0.05, 0], apoyo: null });
+  });
+  it('un jabalcón entre columna y piso: por la columna o por el piso, según el arrastre', () => {
+    const piso = { id: 'piso', tipo: 'marco-piso', desde: [0, 0.45, 0], hasta: [3, 0.45, 0] };
+    const jab = { id: 'jab', tipo: 'jabalcon', desde: [0.04, 1.4, 0], hasta: [0.81, 0.49, 0] };
+    const apoyos = apoyosDePieza(jab, [c1, piso]);
+    expect(apoyos).toHaveLength(2);
+    expect(moverConIman([0.4, 0.05, 0], apoyos).mover).toEqual([0.4, 0, 0]);
+    expect(moverConIman([0.02, -0.3, 0], apoyos).mover).toEqual([0, -0.3, 0]);
   });
 });

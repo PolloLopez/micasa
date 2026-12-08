@@ -19,7 +19,7 @@ import { piezaResaltada } from './motor/resaltado.js';
 import * as THREE from 'three';
 import { hayDialogoAbierto } from './componentes/useDialogo.js';
 import { opcionesJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
-import { apoyoDePieza, deslizarSobre } from './motor/apoyoDePieza.js'; // v1.136
+import { apoyosDePieza, moverConIman } from './motor/apoyoDePieza.js'; // v1.136; v1.142
 import { horizontalEnVanoDeAlLado } from './motor/vanoDeAlLado.js'; // v1.140
 import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
@@ -2030,9 +2030,9 @@ export default function LoftCanvas({
           const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, toque.point);
           const mallas = [];
           grupo.traverse((o) => { if (o.userData?.idPieza === pieza.id) mallas.push({ o, desde: o.position.clone() }); });
-          const apoyo = imanRef.current ? apoyoDePieza(pieza, piezasDeLaVistaRef.current) : null;
+          const apoyos = imanRef.current ? apoyosDePieza(pieza, piezasDeLaVistaRef.current) : []; // v1.142: todos
           arrastre = { tipo: 'pieza', pieza, plano, inicio: toque.point.clone(), mallas, mover: [0, 0, 0], cartel: null,
-            apoyo, pendiente: !moviendoPiezaRef.current, pantalla: [ev.clientX, ev.clientY] };
+            apoyos, apoyo: null, pendiente: !moviendoPiezaRef.current, pantalla: [ev.clientX, ev.clientY] };
           controles.enabled = false;
           renderer.domElement.setPointerCapture?.(ev.pointerId);
           return;
@@ -2085,7 +2085,8 @@ export default function LoftCanvas({
         const dl = ahora.clone().sub(arrastre.inicio);
         arrastre.mover = [dl.x, dl.y, dl.z].map((v) => Math.round(v * 100) / 100); // de a 1 cm
         // v1.136: con imán, solo a lo largo del perfil donde apoya (sube o baja por la columna, corre por la faja).
-        if (arrastre.apoyo) arrastre.mover = deslizarSobre(arrastre.mover, arrastre.apoyo.direccion);
+        // v1.142: por el apoyo que va para donde arrastrás; si ninguno, libre.
+        ({ mover: arrastre.mover, apoyo: arrastre.apoyo } = moverConIman(arrastre.mover, arrastre.apoyos));
         arrastre.mallas.forEach(({ o, desde }) => o.position.set(desde.x + arrastre.mover[0], desde.y + arrastre.mover[1], desde.z + arrastre.mover[2]));
         if (arrastre.cartel) { grupo.remove(arrastre.cartel); arrastre.cartel.material.map.dispose(); arrastre.cartel.material.dispose(); }
         const cm = (v) => `${Math.round(v * 100)}`;
