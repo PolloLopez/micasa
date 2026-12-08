@@ -26,7 +26,7 @@
 
 import { seSuperponen, esDiagonalOJabalcon } from './jabalconesRepetidos.js'; // v1.135
 import { compraDePieza } from './resaltado.js';
-import { huecoQueCruza } from './rigidez.js';
+import { huecoQueCruza, HOLGURA_ABERTURA } from './rigidez.js';
 import { medidasJabalcon, jabalconEntreCaras } from './jabalcones.js';
 import { medidaAlto } from './uniones.js';
 import { pieza } from './segmentos.js';
@@ -143,7 +143,7 @@ function jabalconesEnUniones(lado, f, pared, medidas, ya) {
           // v1.135: tampoco si queda encima de uno que ya está (editado, movido o agregado a mano: las puntas ya no
           // coinciden justo, pero ocupa el mismo lugar y sería un caño de más).
           if (ya.some((j) => seSuperponen(j, p))) return;
-          if (!huecoQueCruza(p, pared, true)) piezas.push(p);
+          if (!huecoQueCruza(p, pared, true, HOLGURA_ABERTURA)) piezas.push(p);
         });
       });
     });
@@ -151,10 +151,21 @@ function jabalconesEnUniones(lado, f, pared, medidas, ya) {
   return piezas;
 }
 
+// v1.139: HOLGURA_ABERTURA (ver rigidez.js): un refuerzo automático no se pone a menos de eso de un vano.
+export { HOLGURA_ABERTURA };
+
+/** v1.139: ¿dos piezas de la pared se cruzan (en el plano de la pared, por el medio, no tocándose en una punta)? */
+function seCruzanEnLaPared(a, b, ejes) {
+  const [p1, p2, q1, q2] = [a.desde, a.hasta, b.desde, b.hasta].map((v) => ejes.aPared(v));
+  const lado = (o, x, y) => (x.s - o.s) * (y.y - o.y) - (x.y - o.y) * (y.s - o.s);
+  const MARGEN = 1e-3;
+  return lado(p1, p2, q1) * lado(p1, p2, q2) < -MARGEN && lado(q1, q2, p1) * lado(q1, q2, p2) < -MARGEN;
+}
+
 const cerca3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.05;
 
 /** Diagonales por planta de una pared: en cada planta, de lo alto de una columna al pie de la de al lado. */
-function diagonalesPorPlanta(lado, f, pared, niveles, modo) {
+function diagonalesPorPlanta(lado, f, pared, niveles, modo, ya = []) {
   const piezas = [];
   const cortes = [-Infinity, ...niveles, Infinity];
   for (let k = 0; k < cortes.length - 1; k++) {
@@ -172,7 +183,8 @@ function diagonalesPorPlanta(lado, f, pared, niveles, modo) {
       const opciones = [[ci.s, bi, cj.s, aj], [cj.s, bj, ci.s, ai]];
       const elegida = opciones.map(([s0, y0, s1, y1]) => ({ ...pieza(`diagp:${lado}:${k}:${cm(ci.s)}:${s0 === ci.s ? 'a' : 'b'}`, 'diagonal', [lado],
         f.ejes.aObra(s0, y0), f.ejes.aObra(s1, y1)), donde: 'planta', planta: k, automatica: true }))
-        .find((p) => !huecoQueCruza(p, pared, true));
+        // v1.139: ni pegada a una ventana (con el caño y el contramarco) ni cruzando un jabalcón o diagonal que ya está.
+        .find((p) => !huecoQueCruza(p, pared, true, HOLGURA_ABERTURA) && !ya.some((j) => seCruzanEnLaPared(j, p, f.ejes)));
       if (elegida) vanos.push(elegida);
     }
     if (modo === 'todos') piezas.push(...vanos);
@@ -200,7 +212,7 @@ export function refuerzosAutomaticos(e, piezas, catalogo, params) {
     const ya = piezasEnLaPared(piezas, pared).filter(esDiagonalOJabalcon);
     if (opciones.jabalconesUniones) nuevas.push(...jabalconesEnUniones(pared.lado, { ...f, anchoJabalcon: medidaAlto({ tipo: 'jabalcon' }, catalogo) }, pared, medidas, ya));
     // v1.135: una diagonal por planta no va donde ya hay una (o un jabalcón) ocupando ese lugar.
-    if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo)
+    if (modo !== 'no') nuevas.push(...diagonalesPorPlanta(pared.lado, f, pared, nivelesDePared(pared.lado, piezas, pared, catalogo), modo, ya)
       .filter((d) => !ya.some((j) => seSuperponen(j, d))));
   });
   return nuevas;

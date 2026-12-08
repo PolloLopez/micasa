@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.139.0] - 2026-12-07
+### Arreglado
+- **Refuerzos pegados a las ventanas** (Leandro, antes de aplicar "Diagonales por planta" en el Patio´). Las 2 diagonales
+  que proponía pasaban con su eje a 1 cm de la ventana de la cocina y a 3,7 cm de la del baño: con el caño (4 cm a cada
+  lado) y el contramarco, las atravesaban. La app solo miraba que el EJE no entrara al vano. Ahora:
+  - los jabalcones de las uniones y las diagonales por planta no se ponen a menos de 10 cm de un vano (medio caño +
+    contramarco + aire), ni cruzando un jabalcón que ya está;
+  - las sugerencias de firmeza no ofrecen nada que quede pegado a una ventana o que la cruce (así salieron también las
+    "Diagonales largas en las 2 esquinas" del Vecino y del Fondo);
+  - el panel de firmeza avisa si alguna traba ya puesta pasa pegada a una ventana.
+  En el Patio´ no hay lugar seguro para diagonales: lo que lo lleva de 🔴 35 % a 🟡 140 % son los jabalcones en las uniones.
+
 ## [1.138.0] - 2026-12-07
 ### Arreglado
 - **Arrastrar una punta** (Leandro: "cuando arrastro una punta de un perfil no lo mueve, tampoco se acorta"). Desde la

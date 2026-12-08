@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { generarEstructura, listarPiezas } from './estructura.js';
 import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
-import { esDe80x80, ejesDePared, nivelesDePared, piezasEnLaPared, refuerzosAutomaticos } from './refuerzosPorPlanta.js';
+import { esDe80x80, ejesDePared, nivelesDePared, piezasEnLaPared, refuerzosAutomaticos, HOLGURA_ABERTURA } from './refuerzosPorPlanta.js';
 import { rigidezDePared, rigidezDeLaObra, huecoQueCruza } from './rigidez.js';
 import { resolverCatalogo } from './perfiles.js';
 
@@ -143,5 +143,21 @@ describe('v1.137: los sostenes no llevan jabalcones automáticos', () => {
     const tocaSosten = nuevas.filter((j) => [j.desde, j.hasta].some((q) => Math.abs(ejes.aPared(q).s - s) < 0.1));
     expect(nuevas.length).toBeGreaterThan(0); // las columnas sí
     expect(tocaSosten).toEqual([]);
+  });
+});
+
+describe('v1.139: los refuerzos automáticos no pasan pegados a una ventana (caño + contramarco)', () => {
+  // Pared de 4 m en z = 0, piso en y = 0; una ventana de s 0,1 a 1,66 y de 1,21 a 2,19 (la de la cocina del Patio).
+  const pared = { lado: 'B', largo: 4, esquinas: [[0, 0, 0], [4, 0, 0]], huecos: [{ desde: 0.1, hasta: 1.66, abajo: 1.21, arriba: 2.19 }], huecosFuturos: [] };
+  // Una diagonal que pasa 1 cm por debajo de la esquina de abajo a la derecha del vano.
+  const diagonal = { desde: [0, 0.04, 0], hasta: [3.25, 2.22, 0] };
+  it('para la firmeza no la "corta" (el eje no entra al vano)', () => {
+    expect(huecoQueCruza(diagonal, pared, true)).toBe(null);
+  });
+  it('para ponerla, con la holgura del caño y el contramarco, choca', () => {
+    expect(huecoQueCruza(diagonal, pared, true, HOLGURA_ABERTURA)).toMatchObject({ desde: 0.1, hasta: 1.66 });
+  });
+  it('lejos (a 30 cm) no choca ni con holgura', () => {
+    expect(huecoQueCruza({ desde: [2.2, 0.04, 0], hasta: [4, 2.22, 0] }, pared, true, HOLGURA_ABERTURA)).toBe(null);
   });
 });

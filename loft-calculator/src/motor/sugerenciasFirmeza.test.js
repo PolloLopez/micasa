@@ -65,3 +65,20 @@ describe('v1.107: sugerencias (Leandro: "mostrar las sugerencias para mejorar")'
     expect(sugerenciasDeFirmeza(P, null, () => null, () => 2)).toEqual([]);
   });
 });
+
+describe('v1.139: no se sugiere lo que choca con una ventana', () => {
+  // Una pared floja y una "obra con el cambio" de mentira: cada opción da firme, pero las largas quedan pegadas a una ventana.
+  const rigidez = { paredes: ['A', 'B', 'C', 'D'].map((lado) => ({ lado, estado: lado === 'A' ? 'floja' : 'firme', firmeza: 50, pegadas: [], cortadas: [] })) };
+  const rigidezCon = (params) => {
+    const largas = (params.paredes.A.jabalcones ?? []).some((j) => j.donde === 'larga');
+    const cruces = params.paredes.A.riostras === 'todos';
+    return { paredes: [{ lado: 'A', estado: 'firme', firmeza: 300, desplazamiento: 1,
+      pegadas: largas ? ['jab:A:0:larga:p2'] : [], cortadas: cruces ? [{ id: 'riostra:A:1' }] : [] }] };
+  };
+  const claves = sugerenciasDeFirmeza(P, rigidez, rigidezCon, () => 3)[0].opciones.map((o) => o.clave);
+  it('las diagonales largas pegadas a una ventana y los cruces que cortan una, afuera; el resto sí', () => {
+    expect(claves).not.toContain('largas');
+    expect(claves).not.toContain('crucesTodos');
+    expect(claves).toContain('jabalcones');
+  });
+});

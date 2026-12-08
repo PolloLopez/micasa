@@ -88,6 +88,12 @@ export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
           ponga el marco quedan cortadas en dos y ya no traban, así que no se cuentan. Movelas a un vano sin aberturas (Jabalcones y
           diagonales de cada pared) o cambialas por jabalcones a los costados del marco.</p>
       )}
+      {/* v1.139: trabas que no cortan el vano pero pasan pegadas (chocan con el caño o el contramarco). */}
+      {rigidez.paredes.some((p) => p.pegadas?.length) && (
+        <p className="aviso-rigidez">⚠ {rigidez.paredes.reduce((a, p) => a + (p.pegadas?.length ?? 0), 0)} jabalcón(es) o diagonal(es) pasan a menos de
+          10 cm de una ventana o puerta ({rigidez.paredes.filter((p) => p.pegadas?.length).map((p) => nombreDe(p.lado)).join(', ')}): chocarían con el
+          contramarco. Corrélas o sacalas.</p>
+      )}
       {rigidez.paredes.some((p) => p.estadoConJabalcones === 'floja') && (
         <p className="aviso-rigidez">Donde ni con jabalcones alcanza, lo que más traba es una <strong>cruz</strong> (Riostras en cruz de la pared, o un caño
           en diagonal de piso a solera) en un vano sin aberturas, o contar con los paneles bien atornillados.</p>

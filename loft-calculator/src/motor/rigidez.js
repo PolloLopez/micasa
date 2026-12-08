@@ -44,6 +44,19 @@ export const LIMITE_ACEPTABLE = 300; // alto / 300
 // v1.107 (Leandro: "…incluyendo paneles y demás perfiles"): cuenta toda vertical de la pared que vaya de piso a solera
 // (columnas, montantes, jambas largas, piezas agregadas), no solo columnas y montantes. Las diagonales van aparte.
 const NO_VERTICALES = new Set(['jabalcon', 'diagonal', 'riostra']);
+/**
+ * v1.139 (Leandro revisando "Diagonales por planta" del Patio: la diagonal pasaba a 1 cm de la esquina de la ventana de
+ * la cocina). Un refuerzo no puede pasar a menos de esto de un vano: medio caño (4 cm) + el contramarco (4 cm) + 2 cm de
+ * aire. Antes solo se miraba que el EJE no entrara al vano.
+ */
+export const HOLGURA_ABERTURA = 0.1;
+
+/** v1.139: las trabas de la pared que no cortan el vano pero pasan pegadas a él (chocarían con el caño o el contramarco). */
+function pegadasAVentanas(deLaPared, pared, conFuturas) {
+  if (!pared) return [];
+  return deLaPared.filter((p) => NO_VERTICALES.has(p.tipo) && p.desde && p.hasta
+    && !huecoQueCruza(p, pared, conFuturas) && huecoQueCruza(p, pared, conFuturas, HOLGURA_ABERTURA)).map((p) => p.id);
+}
 // v1.107: los paneles atornillados también traban (aproximado y conservador): N/mm por metro de pared sin aberturas.
 export const PANELES_POR_METRO_INICIAL = 300;
 const idBase = (id) => String(id).split('~')[0];
@@ -157,7 +170,8 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, 
     kRiostras += ((E_ACERO * s.area * (horizontal / L) ** 2) / L) * (soloTraccion ? 0.5 : 1);
     riostras += 1;
   });
-  return { lado, k: kColumnas + kRiostras, kColumnas, kRiostras, columnas, conJabalcon, jabalcones: jabalcones.length, riostras, sinDatos: [...sinDatos], cortadas };
+  return { lado, k: kColumnas + kRiostras, kColumnas, kRiostras, columnas, conJabalcon, jabalcones: jabalcones.length, riostras, sinDatos: [...sinDatos], cortadas,
+    pegadas: pegadasAVentanas(deLaPared, pared, conFuturas) };
 }
 
 /**
@@ -243,7 +257,8 @@ function rigidezPorPlantas(lado, deLaPared, catalogo, { jabalconesEnTodas, pared
   // Para mostrar: los totales de la pared como antes (lo de cada planta va en `plantas`).
   const suma = (campo) => plantas.reduce((a, x) => a + x[campo], 0);
   return { lado, k, kColumnas: suma('kColumnas'), kRiostras: suma('kRiostras'), columnas: Math.max(...plantas.map((x) => x.columnas)),
-    conJabalcon, jabalcones: jabalcones.length, riostras: diagonales.length, sinDatos: [...sinDatos], cortadas, plantas };
+    conJabalcon, jabalcones: jabalcones.length, riostras: diagonales.length, sinDatos: [...sinDatos], cortadas, plantas,
+    pegadas: pegadasAVentanas(deLaPared, pared, conFuturas) };
 }
 
 /**
@@ -283,7 +298,7 @@ export function planosInteriores(estructura, piezas) {
  * v1.121: el vano (de la pared) que atraviesa una pieza, o null. El vano se achica 2 cm de cada lado: una diagonal que
  * llega a la esquina del marco (lo toca) no cuenta como cortada.
  */
-export function huecoQueCruza(p, pared, conFuturas = true) {
+export function huecoQueCruza(p, pared, conFuturas = true, holgura = -0.02) {
   const [a, b] = pared.esquinasEstructura ?? pared.esquinas ?? [];
   if (!a || !b || !(pared.largo > 0)) return null;
   const dir = [(b[0] - a[0]) / pared.largo, (b[2] - a[2]) / pared.largo];
@@ -291,7 +306,9 @@ export function huecoQueCruza(p, pared, conFuturas = true) {
   const [x0, y0] = enPared(p.desde);
   const [x1, y1] = enPared(p.hasta);
   const huecos = [...(pared.huecosEstructura ?? pared.huecos ?? []), ...(conFuturas ? pared.huecosFuturos ?? [] : [])];
-  const MARGEN = 0.02;
+  // Sin holgura (la firmeza): el vano se achica 2 cm (tocar la esquina no corta). v1.139: al PONER un refuerzo se agranda
+  // (holgura > 0): el ancho del caño y el del contramarco también tienen que pasar libres.
+  const MARGEN = -holgura;
   return huecos.find((h) => {
     // Liang–Barsky: ¿el segmento entra en el rectángulo del vano?
     const [xmin, xmax, ymin, ymax] = [h.desde + MARGEN, h.hasta - MARGEN, h.abajo + MARGEN, h.arriba - MARGEN];

@@ -141,6 +141,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [x] v1.136: arrastre directo y deslizando sobre el perfil, contramarco a mano, aviso de cambio de nivel de firmeza, limpieza de ventanas borradas.
 - [x] v1.137: los sostenes no reciben jabalcones automáticos; en cada columna se tilda/destilda cada jabalcón (también los de la app).
 - [x] v1.138: puntas fáciles de agarrar (28 px) y puesta/medida/imán arriba de la tarjeta.
+- [x] v1.139: refuerzos y sugerencias respetan 10 cm a las ventanas (caño + contramarco); no cruzan jabalcones.
+- [ ] v1.139: Patio´ (🔴 35 %): aplicar "Jabalcones cortos en todas las uniones" (→ 🟡 140 %); no hay lugar seguro para diagonales.
 - [ ] v1.136: en tu obra: Piezas a mano → "Sacarlas de la lista" (32 de ventanas borradas). Los contramarcos viejos de la app siguen eliminados (a propósito): cargalos con "＋ Contramarco a mano" en cada ventana que ya está puesta (no en las 2 "a futuro").
 - [ ] v1.135: en tu obra, revisá "⚠ repetidos" (abajo a la derecha) y sacá los de más. La firmeza "de frente" (34 %) la ayudan jabalcones en las paredes del baño que van de frente a fondo (x constante), no las de z constante.
 - [ ] v1.124: en tu obra, "Jabalcones en todas las uniones" deja las 4 paredes 🟢 (29 jabalcones ≈ 35 m de 80×80). Ojo: con

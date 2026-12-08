@@ -62,6 +62,10 @@ export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe) {
     const opciones = refuerzos(params, p.lado, columnasDe(p.lado)).map((o) => {
       const r = rigidezCon(o.params)?.paredes.find((x) => x.lado === p.lado);
       // (los jabalcones en uniones y las diagonales por planta ya saltan las ventanas y puertas: refuerzosPorPlanta.js)
+      // v1.139: una sugerencia que pone una pieza pegada a una ventana (chocaría con el contramarco) no se ofrece.
+      // Tampoco una que cruza una ventana o puerta (quedaría cortada por el marco).
+      const yaPegadas = new Set([...(p.pegadas ?? []), ...(p.cortadas ?? []).map((c) => c.id)]);
+      if (r && [...(r.pegadas ?? []), ...(r.cortadas ?? []).map((c) => c.id)].some((id) => !yaPegadas.has(id))) return null;
       return r ? { clave: o.clave, texto: o.texto, corta: Boolean(o.corta), cambios: o.cambios, estado: r.estado, firmeza: r.firmeza, desplazamiento: r.desplazamiento } : null;
     }).filter((o) => o && o.firmeza > p.firmeza)
       // Primero las que dejan la pared mejor (🟢 antes que 🟡); a igual estado, las cortas antes que las largas.
