@@ -58,6 +58,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.154) Escalera de piso terminado a piso terminado (todos los escalones iguales) y calculadora con las alturas de los pisos.
+0. 🟡 (v1.154) El piso 2 del modelo no suma los tirantes de madera apoyados: medí en obra el piso terminado de arriba y escribilo en la calculadora.
 0. ✅ (v1.153) Escribir la base de la escalera la cambia sola (la opción más cómoda).
 0. ✅ (v1.152) Mover solo con "✥ Mover"; volver a poner tramos sacados; calcular la escalera por la base; la zanca termina contra la viga de cierre.
 0. ❓ (v1.152) Antepecho de las aberturas: hoy se mide desde el EJE del borde de piso (la elevación). Decidir si pasa a medirse desde

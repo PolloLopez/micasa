@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.154.0] - 2026-12-09
+### Arreglado
+- **Todos los escalones iguales, también el primero** (Leandro: "no puedo seleccionar que los escalones midan todos lo
+  mismo, no es funcional si son distintos"). La escalera arrancaba en el eje de la estructura del piso de abajo (la
+  elevación), no en el piso terminado: el primer escalón quedaba ~9 cm más bajo que los demás. Ahora va de PISO
+  TERMINADO a PISO TERMINADO (9 cm sobre la estructura en los dos pisos, el mismo valor que usan muebles y tabiques):
+  la altura automática es la del piso 2 y todas las alzadas son iguales. El resumen lo dice ("todas iguales, la primera
+  y la última también").
+### Agregado
+- **La calculadora con las alturas de los pisos** (Leandro: "debería ingresar distancia de larguero, altura del piso de
+  abajo, altura final del piso superior y que me muestre cuántos escalones y qué alzada y pisada tendrían"). En
+  "Calcular por la base": la base, el piso de abajo terminado y el piso de arriba terminado (medidos desde la misma
+  referencia). Muestra la altura a subir y, al cambiar cualquiera, arma la escalera con la opción más cómoda (cuántos
+  escalones, alzada, pisada y larguero). Si tu medida no coincide con el piso 2 del modelo, lo dice y usa la tuya.
+
 ## [1.153.0] - 2026-12-09
 ### Cambiado
 - **Escribir la base cambia la escalera** (Leandro: "Base: del arranque a la cara de afuera del borde del piso 2 — no

@@ -15,17 +15,17 @@ const enL = conEscalera({ forma: 'L', descansos: [6], giroHacia: 'B' });
 const tresCuartos = conEscalera({ forma: '3/4', descansos: [3, 5, 8], bajaHacia: 'B', posicion: 2, giroHacia: 'A' });
 
 describe('cálculo de escalones', () => {
-  it('altura automática = piso 2 + espesor del piso', () => {
-    expect(alturaEscalera(ESCALERA_INICIAL)).toBeCloseTo(2.38);
+  it('altura automática = la del piso 2 (de piso terminado a piso terminado)', () => {
+    expect(alturaEscalera(ESCALERA_INICIAL)).toBeCloseTo(2.3); // v1.154: de piso terminado a piso terminado = la del piso 2
     expect(alturaEscalera({ ...ESCALERA_INICIAL, alturaTotal: 2.7 })).toBe(2.7);
   });
 
-  it('todas las contrahuellas iguales: 2,38 m / objetivo 18 cm => 13 de 18,3 cm', () => {
+  it('todas las contrahuellas iguales: 2,30 m / objetivo 18 cm => 13 de 17,7 cm', () => {
     const r = calcularEscalones(ESCALERA_INICIAL);
     expect(r.contrahuellas).toBe(13);
-    expect(r.contrahuella).toBeCloseTo(2.38 / 13);
+    expect(r.contrahuella).toBeCloseTo(2.3 / 13);
     expect(r.pisadas).toBe(12);
-    expect(r.blondel).toBeCloseTo(2 * (2.38 / 13) + 0.27); // 63,6 cm: cómodo
+    expect(r.blondel).toBeCloseTo(2 * (2.3 / 13) + 0.27); // 62,4 cm: cómodo
   });
 });
 
@@ -35,7 +35,7 @@ describe('escalera recta paralela al borde (ejemplo del loft)', () => {
 
   it('12 pisadas, cada una a su altura', () => {
     expect(esc.escalones).toHaveLength(12);
-    esc.escalones.forEach((s, i) => expect(s.centro[1]).toBeCloseTo(0.5 + (i + 1) * (2.38 / 13)));
+    esc.escalones.forEach((s, i) => expect(s.centro[1]).toBeCloseTo(0.59 + (i + 1) * (2.3 / 13)));
   });
 
   it('va pegada al borde del entrepiso y arranca en la posición elegida', () => {
@@ -44,10 +44,10 @@ describe('escalera recta paralela al borde (ejemplo del loft)', () => {
     const zanca = esc.piezas.find((p) => p.id === 'esc-zanca:1');
     expect(zanca.hasta[2]).toBeCloseTo(-2.25 + 0.6); // arriba, sobre el borde
     // abajo, hacia A. v1.151: con la madera de 5 cm la línea baja y el pie se corre hacia adentro.
-    const subida = 13 * (2.38 / 13) - 0.1; // del piso a donde termina arriba, sin la madera
+    const subida = 13 * (2.3 / 13) - 0.1; // del piso a donde termina arriba, sin la madera
     expect(zanca.desde[2]).toBeCloseTo(-2.25 + 0.6 + 12 * 0.27 * (1 - 0.05 / subida));
-    expect(zanca.desde[1]).toBeCloseTo(0.5); // apoya en el piso
-    expect(zanca.hasta[1]).toBeCloseTo(0.5 + subida - 0.05); // arriba, el espesor de la madera más abajo
+    expect(zanca.desde[1]).toBeCloseTo(0.59); // apoya en el piso terminado (v1.154)
+    expect(zanca.hasta[1]).toBeCloseTo(0.59 + subida - 0.05); // arriba, el espesor de la madera más abajo
   });
 
   it('apoyos: 2 ángulos por escalón; 1 columna intermedia bajo la zanca', () => {
@@ -80,7 +80,7 @@ describe('escalera en L', () => {
   it('pisadas: 6 arriba (7..12) + 5 abajo (1..5) = 11; el descanso hace de pisada 6', () => {
     expect(esc.escalones).toHaveLength(11);
     expect(esc.descansos).toHaveLength(1);
-    expect(esc.descansos[0].centro[1]).toBeCloseTo(0.5 + 6 * (2.38 / 13));
+    expect(esc.descansos[0].centro[1]).toBeCloseTo(0.59 + 6 * (2.3 / 13));
     expect(esc.descansos[0].superficie).toBeCloseTo(0.64);
   });
 
@@ -126,7 +126,7 @@ describe('escalera en U y de 3/4 de vuelta (varios descansos)', () => {
     const e = generarEstructura(tresCuartos, []).escalera;
     expect(validarParametros(tresCuartos)).toEqual({});
     expect(e.descansos.map((d) => d.numero)).toEqual([1, 2, 3]);
-    e.descansos.forEach((d, i) => expect(d.centro[1]).toBeCloseTo(0.5 + [3, 5, 8][i] * (2.38 / 13)));
+    e.descansos.forEach((d, i) => expect(d.centro[1]).toBeCloseTo(0.59 + [3, 5, 8][i] * (2.3 / 13)));
     expect(e.piezas.filter((p) => p.tipo === 'zanca')).toHaveLength(4);
     expect(e.piezas.filter((p) => p.tipo === 'marco-descanso')).toHaveLength(12);
     expect(e.escalones).toHaveLength(12 - 3);
@@ -144,12 +144,12 @@ describe('escalera en U y de 3/4 de vuelta (varios descansos)', () => {
 
   it('avisa el paso libre si un tramo pasa por debajo de otro', () => {
     const bajo = generarEstructura(conEscalera({ forma: '3/4', descansos: [3, 5, 7], bajaHacia: 'B', posicion: 2, giroHacia: 'A' }), []);
-    expect(bajo.escalera.resumen.avisos.join(' ')).toMatch(/Paso libre de 1\.46 m/);
+    expect(bajo.escalera.resumen.avisos.join(' ')).toMatch(/Paso libre de 1\.42 m/);
   });
 
   it('avisa el paso libre bajo el entrepiso', () => {
     const r = generarEstructura(conEscalera({ forma: '3/4', descansos: [2, 5, 8], bajaHacia: 'B', posicion: 2, giroHacia: 'A' }), []);
-    expect(r.escalera.resumen.avisos.join(' ')).toMatch(/Paso libre bajo el entrepiso de 1\.93 m/);
+    expect(r.escalera.resumen.avisos.join(' ')).toMatch(/Paso libre bajo el entrepiso de 1\.86 m/);
   });
 
   it('errores: descansos fuera de orden, faltantes o sin lugar para los tramos', () => {
@@ -275,7 +275,7 @@ describe('v1.151: el espesor de la madera del peldaño', () => {
   it('los apoyos van debajo de la madera: 5 cm más de madera, 5 cm más abajo', () => {
     const apoyo = (esc) => esc.piezas.find((p) => p.id === 'esc-apoyo:1:0').desde[1];
     expect(apoyo(conMadera(0.025)) - apoyo(conMadera(0.075))).toBeCloseTo(0.05);
-    expect(apoyo(conMadera(0.05))).toBeCloseTo(0.5 + 2.38 / 13 - 0.05 - 0.03);
+    expect(apoyo(conMadera(0.05))).toBeCloseTo(0.59 + 2.3 / 13 - 0.05 - 0.03);
   });
   it('el larguero que apoya en el piso se acorta 1 / seno(pendiente) por cada cm de madera', () => {
     const zanca = (esc) => esc.piezas.find((p) => p.id === 'esc-zanca:1');
@@ -286,7 +286,7 @@ describe('v1.151: el espesor de la madera del peldaño', () => {
   });
   it('la tabla por espesor coincide con armarla con esa madera', () => {
     const z = conMadera(0.05).piezas.filter((p) => p.tipo === 'zanca');
-    const tabla = largoDeLargueros(z, 0.05, 0.5);
+    const tabla = largoDeLargueros(z, 0.05, 0.59); // v1.154: desde el piso terminado
     expect(tabla.map((t) => t.nombre)).toEqual(ESPESORES_PELDANO.map(([, n]) => n));
     const de3 = tabla.find((t) => t.nombre === '3"');
     expect(de3.largos[0]).toBeCloseTo(conMadera(0.075).piezas.find((p) => p.tipo === 'zanca').largo, 2); // al mm (la tabla redondea)

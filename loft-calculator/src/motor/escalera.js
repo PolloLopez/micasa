@@ -29,7 +29,7 @@
 // apoyaba encima y el primer escalón quedaba 5 cm más alto que los demás.
 // ==========================================================
 
-import { ALTURA_PISO_2 } from './constantes.js';
+import { ALTURA_PISO_2, ALTO_PISO_TERMINADO } from './constantes.js';
 import { pieza, haciaAdentro, cruz } from './segmentos.js';
 
 // Espesor desde el eje de la estructura del entrepiso hasta el piso terminado.
@@ -88,9 +88,14 @@ export function repartirDescansos(cantidadDescansos, contrahuellas) {
     Math.min(contrahuellas - 2 * (cantidadDescansos - i), Math.max(2 * (i + 1), Math.round((contrahuellas * (i + 1)) / tramos))));
 }
 
-/** Altura que tiene que salvar la escalera (v1.28: con la altura del piso 2 elegida). */
+/**
+ * Altura que tiene que salvar la escalera (v1.28: con la altura del piso 2 elegida).
+ * v1.154 (Leandro: "no puedo seleccionar que los escalones midan todos lo mismo, no es funcional si son distintos"):
+ * va de PISO TERMINADO a PISO TERMINADO. Los dos pisos tienen el mismo espesor sobre su estructura, así que la altura
+ * es la del piso 2. Antes arrancaba en el eje de la estructura de abajo: el primer escalón quedaba ~9 cm más bajo.
+ */
 export function alturaEscalera(escalera, alturaPiso2 = ALTURA_PISO_2) {
-  return escalera.alturaTotal > 0 ? escalera.alturaTotal : (alturaPiso2 ?? ALTURA_PISO_2) + ESPESOR_PISO_2;
+  return escalera.alturaTotal > 0 ? escalera.alturaTotal : (alturaPiso2 ?? ALTURA_PISO_2);
 }
 
 /**
@@ -148,7 +153,7 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
   const datos = calcularEscalones(esc, params.alturaPiso2);
   const e = esc.espesorPeldano ?? ESCALERA_INICIAL.espesorPeldano; // v1.151: la madera del peldaño
   const { contrahuellas: n, contrahuella: C, huella: h } = datos;
-  const y0 = params.elevacion;
+  const y0 = params.elevacion + ALTO_PISO_TERMINADO; // v1.154: arranca sobre el piso terminado de abajo
   const borde = bordeEntrepiso(entrepiso);
   const f1 = dirHacia(lados, esc.bajaHacia);
   const perpendicular = esParalela(f1, borde.v);

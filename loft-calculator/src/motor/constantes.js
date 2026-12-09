@@ -8,6 +8,9 @@
 
 // Altura del piso del entrepiso (piso 2) medida desde el piso del loft.
 export const ALTURA_PISO_2 = 2.3; // altura del piso 2 por defecto (v1.28: se puede cambiar, params.alturaPiso2)
+// v1.154: el piso terminado (con la placa) queda 9 cm arriba del eje de la estructura del piso, en los dos pisos.
+// Lo usan los muebles, los tabiques y la escalera (que va de piso terminado a piso terminado).
+export const ALTO_PISO_TERMINADO = 0.09;
 
 // Espesor que se pierde en cada corte con disco (kerf = ancho del disco).
 export const MERMA_POR_CORTE = 0.003;

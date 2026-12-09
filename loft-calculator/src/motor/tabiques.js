@@ -15,11 +15,12 @@
 //   cada X, jambas y dintel de la puerta con montantes cortos arriba.
 // ==========================================================
 
+import { ALTO_PISO_TERMINADO } from './constantes.js';
 import { geometriaLados, largoLado, alturaEn, tramoEntrepiso } from './geometria.js';
 import { haciaAdentro, pieza, cm } from './segmentos.js';
 import { LADOS, ALTURA_PISO_2, INSUMO } from './constantes.js';
 
-const ALTO_PISO = 0.09; // piso terminado sobre la estructura (como mesadas y muebles)
+const ALTO_PISO = ALTO_PISO_TERMINADO; // el piso terminado está un poco arriba de la estructura (OSB); v1.154: uno solo para todos
 const MEDIA_PARED = 0.06; // cara de adentro de la pared
 const ALTO_ENTREPISO = 0.12; // tirantes del piso 2
 

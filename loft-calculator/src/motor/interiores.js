@@ -18,12 +18,13 @@
 // se puede girar de a 90°. No va al presupuesto (es para dimensionar).
 // ==========================================================
 
+import { ALTO_PISO_TERMINADO } from './constantes.js';
 import { geometriaLados, largoLado, alturaEn, tramoEntrepiso } from './geometria.js';
 import { haciaAdentro, pieza } from './segmentos.js';
 import { LADOS, ALTURA_PISO_2 } from './constantes.js';
 import { limitesSobrePared, ubicarTabique, inicioDePuerta, MEDIO_ESPESOR_TABIQUE } from './tabiques.js';
 
-const ALTO_PISO = 0.09; // el piso terminado está un poco arriba de la estructura (OSB)
+const ALTO_PISO = ALTO_PISO_TERMINADO; // el piso terminado está un poco arriba de la estructura (OSB); v1.154: uno solo para todos
 const MEDIA_PARED = 0.06; // la mesada arranca en la cara de adentro de los perfiles de la pared, no en su eje
 const cm = (n) => Math.round(n * 100);
 /** v1.38.2: color propio opcional: '' (o sin dato) = el de fábrica; si no, '#rrggbb'. */

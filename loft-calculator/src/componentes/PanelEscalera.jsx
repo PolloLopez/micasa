@@ -9,7 +9,7 @@ import CampoNumero from './CampoNumero.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import SelectorLado from './SelectorLado.jsx';
 import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase } from '../motor/escalera.js';
-import { LIMITES_ESCALERA } from '../motor/constantes.js';
+import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlantaEscalera from './PlantaEscalera.jsx';
@@ -48,10 +48,17 @@ function giroCompatible(bajaHacia, giroActual, ladoEntrepiso) {
  * v1.152: escribís la BASE (del arranque de la escalera a la cara de afuera del borde del piso 2) y ves, para cada
  * cantidad de escalones cercana, la alzada, la pisada, si es cómoda y el largo del larguero. "Usar esta" la aplica.
  */
-function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
+function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   const baseActual = Number(((resumen.contrahuellas - 1) * esc.huella).toFixed(2));
   const [base, setBase] = useState(null); // null = la de la escalera de ahora
-  const opciones = escaleraPorBase(base ?? baseActual, resumen.alturaTotal, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
+  // v1.154 (Leandro: "debería ingresar distancia de larguero, altura del piso de abajo, altura final del piso superior y
+  // la calculadora me tiene que mostrar cuántos escalones y qué alzada y pisada tendrían"). Las dos alturas son las del
+  // PISO TERMINADO, medidas desde la misma referencia (el terreno, un nivel de obra…): lo que importa es la diferencia.
+  const abajoModelo = Number(((params.elevacion ?? 0) + ALTO_PISO_TERMINADO).toFixed(3));
+  const [abajo, setAbajo] = useState(abajoModelo);
+  const [arriba, setArriba] = useState(Number((abajoModelo + resumen.alturaTotal).toFixed(3)));
+  const altura = arriba - abajo;
+  const opciones = escaleraPorBase(base ?? baseActual, altura, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
   const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
   const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
   const entra = (o) => o.pisada >= LIMITES_ESCALERA.huella.min && o.pisada <= LIMITES_ESCALERA.huella.max
@@ -59,16 +66,19 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
   // v1.153 (Leandro: "ingreso la base y no cambia la escalera"): al escribir la base, la escalera se arma sola con la
   // opción más cómoda (★). La tabla queda para elegir otra con "Usar esta".
   const [aplicada, setAplicada] = useState(null);
-  const usar = (o) => cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)) });
-  const aplicarBase = (v) => {
+  // La altura: si es la del piso 2 del modelo, automática (0); si no, la escrita (la que mediste).
+  const alturaParaGuardar = (h) => (Math.abs(h - (params.alturaPiso2 ?? h)) < 0.005 ? 0 : Number(h.toFixed(3)));
+  const usar = (o, h = altura) => cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)), alturaTotal: alturaParaGuardar(h) });
+  const aplicarBase = (v, h = altura) => {
+    if (!(h >= 1 && h <= 6)) { setAplicada({ error: true, texto: 'El piso de arriba tiene que estar entre 1 y 6 m más alto que el de abajo.' }); return null; }
     setBase(v);
-    const op = escaleraPorBase(v, resumen.alturaTotal, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
+    const op = escaleraPorBase(v, h, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
     const mejor = op.find((o) => o.recomendada && entra(o)) ?? op.find((o) => o.comoda && entra(o));
     if (!mejor) {
       setAplicada({ error: true, texto: `Con ${m(v)} de base ninguna opción entra (la pisada tiene que ir de ${cm(LIMITES_ESCALERA.huella.min)} a ${cm(LIMITES_ESCALERA.huella.max)}): la escalera no se cambió.` });
       return null;
     }
-    const error = usar(mejor);
+    const error = usar(mejor, h);
     if (error) { setAplicada({ error: true, texto: `No se pudo aplicar: ${error}` }); return null; }
     setAplicada({ texto: `✓ Escalera cambiada: ${mejor.contrahuellas} alzadas de ${cm(mejor.alzada)} y ${mejor.contrahuellas - 1} pisadas de ${cm(mejor.pisada)}`
       + ` (larguero ${m(mejor.larguero)})${mejor.comoda ? '' : ' · ojo: no es cómoda'}. Si preferís otra, tocá "Usar esta" abajo.` });
@@ -79,12 +89,19 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
     <>
       <h3 className="subtitulo">Calcular por la base</h3>
       <div className="grid-params">
-        <CampoNumero etiqueta="Base: del arranque a la cara de afuera del borde del piso 2" unidad="m" valor={base ?? baseActual}
+        <CampoNumero etiqueta="Base (lo que ocupa el larguero en el piso): del arranque a la cara de afuera del borde del piso 2" unidad="m" valor={base ?? baseActual}
           onCambio={(v) => (v < 0.5 || v > 15 ? 'Entre 0,5 y 15 m' : aplicarBase(v))} />
+        <CampoNumero etiqueta="Piso de abajo (terminado)" unidad="m" valor={abajo}
+          onCambio={(v) => { setAbajo(v); return aplicarBase(base ?? baseActual, arriba - v); }} />
+        <CampoNumero etiqueta="Piso de arriba (terminado)" unidad="m" valor={arriba}
+          onCambio={(v) => { setArriba(v); return aplicarBase(base ?? baseActual, v - abajo); }} />
       </div>
+      <p className="nota">Altura a subir: <strong>{m(altura)}</strong> (piso terminado a piso terminado; medí las dos alturas desde la misma
+        referencia).{Math.abs(altura - (params.alturaPiso2 ?? altura)) >= 0.005 && <> En el modelo el piso 2 está a {m(params.alturaPiso2)}:
+        la escalera usa tu medida ({((altura - params.alturaPiso2) * 100).toFixed(1).replace('.', ',')} cm de diferencia).</>}</p>
       {aplicada && <p className={aplicada.error ? 'error' : 'nota ok'}>{aplicada.texto}</p>}
       <table className="tabla-largueros">
-        <caption>Altura a subir {m(resumen.alturaTotal)} · con madera de {cm(resumen.espesorPeldano ?? 0.05)} (la última contrahuella al ras del borde)</caption>
+        <caption>Altura a subir {m(altura)} · con madera de {cm(resumen.espesorPeldano ?? 0.05)} (la última contrahuella al ras del borde)</caption>
         <thead><tr><th>Escalones</th><th>Alzada</th><th>Pisada</th><th>2 alz. + pis.</th><th>Larguero</th><th /></tr></thead>
         <tbody>
           {opciones.map((o) => (
@@ -169,7 +186,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             {medida('huella', 'Huella (profundidad)')}
             {medida('contrahuellaObjetivo', 'Contrahuella objetivo')}
             {/* Destildada = automática (piso 2 + espesor del piso); al tildar arranca de ese valor. */}
-            <CampoOpcional casilla="Altura total a mano (si no, automática)" etiqueta="Altura total" unidad={unidad}
+            <CampoOpcional casilla="Altura total a mano, de piso terminado a piso terminado (si no, la del piso 2)" etiqueta="Altura total" unidad={unidad}
               valorPorDefecto={Number(calcularEscalones({ ...esc, alturaTotal: 0 }, params.alturaPiso2).alturaTotal.toFixed(2))}
               valor={esc.alturaTotal} onCambio={cambiar('escalera.alturaTotal')} />
           </div>
@@ -209,7 +226,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           <small className="nota">Las pisadas quedan siempre a la misma altura (todas las contrahuellas iguales): la madera
             se mide para abajo y la estructura baja con ella. Cambia el largo de los largueros y la altura de los apoyos.</small>
           {resumen && zancas.length > 0 && (() => {
-            const tabla = largoDeLargueros(zancas, resumen.espesorPeldano ?? 0.05, params.elevacion ?? 0);
+            const tabla = largoDeLargueros(zancas, resumen.espesorPeldano ?? 0.05, (params.elevacion ?? 0) + ALTO_PISO_TERMINADO); // v1.154: desde el piso terminado
             const m = (v) => v.toFixed(2).replace('.', ',');
             return (
               <table className="tabla-largueros">
@@ -236,7 +253,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
           {/* v1.152 (Leandro: "ingresando la base de la escalera con la distancia al exterior del borde de piso, que me dé
               el largo de los largueros y cómo cambia la medida de pisada y alzada"). */}
-          {resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} />}
+          {resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} params={params} />}
 
           {/* Planta vista desde arriba (v1.16): escalón 1 (arranque) y el último (llega al entrepiso). */}
           <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />
@@ -244,6 +261,8 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           {resumen && (
             <div className="resumen-escalera" role="status">
               <strong>{resumen.contrahuellas} contrahuellas de {cm(resumen.contrahuella)}</strong>
+              {/* v1.154: de piso terminado a piso terminado: la primera y la última también. */}
+              <span className="ok"> · todas iguales (la primera y la última también)</span>
               {' · '}{resumen.pisadas} pisadas de {cm(resumen.huella)}
               {' · '}altura {resumen.alturaTotal.toFixed(2)} m
               <br />
