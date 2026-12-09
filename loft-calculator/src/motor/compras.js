@@ -153,3 +153,44 @@ export function errorDeContratista(c) {
   if (!c || !texto(c.nombre, 60) || !texto(c.oficio, 60) || !texto(c.telefono, 40)) return 'Texto demasiado largo';
   return null;
 }
+
+// ---------- v1.147: filtrar las compras por "para qué" y por proveedor ----------
+// Pedido de Leandro: "me falta un filtro de materiales por obra, el pozero me pidió materiales que compré en otro
+// corralón, quiero agregarlos y diferenciarlos, como los de los pilotines y la estructura".
+
+/** La parte de un renglón, para agrupar: "Pozo séptico" y "pozo séptico " son la misma; vacío = "Sin decir para qué". */
+export const SIN_PARTE = 'Sin decir para qué';
+const clavePara = (texto) => (texto ?? '').trim().toLowerCase();
+
+/**
+ * Las partes (el "para qué" de los renglones) con lo gastado en cada una, de la que más se gastó a la que menos.
+ * @returns [{ para, total, compras, proveedores: [nombres] }]
+ */
+export function partesDeCompras(compras = []) {
+  const porClave = new Map();
+  compras.forEach((c) => (c.renglones ?? []).forEach((r) => {
+    const k = clavePara(r.para) || SIN_PARTE.toLowerCase();
+    const g = porClave.get(k) ?? { para: (r.para ?? '').trim() || SIN_PARTE, total: 0, compras: new Set(), proveedores: new Set() };
+    g.total += Number(r.monto) || 0;
+    g.compras.add(c.id);
+    if (c.proveedor?.trim()) g.proveedores.add(c.proveedor.trim());
+    porClave.set(k, g);
+  }));
+  return [...porClave.values()].map((g) => ({ ...g, compras: g.compras.size, proveedores: [...g.proveedores] }))
+    .sort((a, b) => b.total - a.total);
+}
+
+/** Los proveedores (corralones) de las compras, sin repetir. */
+export const proveedoresDeCompras = (compras = []) => [...new Set(compras.map((c) => c.proveedor?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+/**
+ * Las compras que tienen algo de esa parte y de ese proveedor (null = todas), con lo de ESA parte sumado.
+ * @returns [{ compra, renglones (los de la parte), totalParte }]
+ */
+export function comprasFiltradas(compras = [], para = null, proveedor = null) {
+  const k = para === null ? null : (para === SIN_PARTE ? '' : clavePara(para));
+  return compras.filter((c) => proveedor === null || (c.proveedor?.trim() ?? '') === proveedor).map((c) => {
+    const renglones = (c.renglones ?? []).filter((r) => k === null || clavePara(r.para) === k);
+    return { compra: c, renglones, totalParte: renglones.reduce((a, r) => a + (Number(r.monto) || 0), 0) };
+  }).filter((x) => k === null || x.renglones.length > 0);
+}

@@ -58,6 +58,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.147) Compras filtradas por parte de la obra (Pozo séptico, Pilotines, Estructura…) y por corralón.
 0. ✅ (v1.114) El avance se pasa solo al cambiar medidas o uniones y las huérfanas se avisan. Para el archivo del 25/11
    (marcas viejas sin "dónde", en 4,50 vs 4,80): abrirlo y tocar "Buscar de nuevo"; si no las encuentra, marcarlas otra vez.
 0. 🟡 Rigidez: los 300 N/mm por metro de los paneles, editable (y distinto por tipo de revestimiento).

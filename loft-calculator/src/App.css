@@ -1388,3 +1388,12 @@ option { background: var(--tarjeta); color: var(--texto); }
 .grupos-avance-obra { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .lista-avance-obra ul { list-style: none; padding: 0; margin: 4px 0; }
 .lista-avance-obra li { padding: 3px 0; border-bottom: 1px solid rgba(148,163,184,0.15); }
+
+/* v1.147: filtro de compras por parte de la obra ("para qué") y por corralón. */
+.filtro-compras { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.filtro-compras .chips-filtro { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtro-compras .chip { padding: 4px 10px; min-height: 32px; border-radius: 999px; border: 1px solid var(--borde-input);
+  background: transparent; color: inherit; cursor: pointer; font-size: 0.85rem; }
+.filtro-compras .chip.activo { background: var(--acento); border-color: var(--acento); color: #0f172a; font-weight: 600; }
+.filtro-compras .resumen-filtro { margin: 0; }
+.filtro-compras label { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; }

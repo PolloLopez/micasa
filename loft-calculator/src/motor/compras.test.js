@@ -1,6 +1,6 @@
 // Tests de las compras hechas y los contratistas (v1.69). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras, trabajosPorContratista,
+import { partesDeCompras, comprasFiltradas, proveedoresDeCompras, SIN_PARTE, compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras, trabajosPorContratista,
   contratistasDesdeQuien, errorDeCompra, contratistaNuevo } from './compras.js';
 import { completarSeguimiento, validarSeguimiento, cuentasDelRubro } from './seguimiento.js';
 
@@ -71,5 +71,25 @@ describe('v1.70: proveedores descartados', () => {
     expect(aplicarProveedor(catalogo, MAS_BARATO).find((i) => i.id === 'cemento').precio).toBe(100);
     expect(aplicarProveedor(catalogo, 'b').find((i) => i.id === 'cemento').precio).toBe(100);
     expect(catalogo.find((i) => i.id === 'cemento').precios.b.efectivo).toBe(50); // sus precios siguen guardados
+  });
+});
+
+describe('v1.147: compras por parte de la obra y por proveedor', () => {
+  const compras = [
+    { id: 1, fecha: '2026-11-20', proveedor: 'Rionda', renglones: [{ id: 1, para: 'Estructura', monto: 1000 }, { id: 2, para: 'Pilotines', monto: 300 }] },
+    { id: 2, fecha: '2026-12-08', proveedor: 'Gowland Corralón', renglones: [{ id: 1, para: 'Pozo séptico', monto: 500 }, { id: 2, para: 'pozo séptico ', monto: 200 }] },
+    { id: 3, fecha: '2026-12-09', proveedor: '', renglones: [{ id: 1, para: '', monto: 50 }] },
+  ];
+  it('las partes con lo gastado (sin importar mayúsculas ni espacios), de mayor a menor', () => {
+    expect(partesDeCompras(compras).map((g) => [g.para, g.total, g.proveedores])).toEqual([
+      ['Estructura', 1000, ['Rionda']], ['Pozo séptico', 700, ['Gowland Corralón']], ['Pilotines', 300, ['Rionda']], [SIN_PARTE, 50, []]]);
+  });
+  it('filtrar por parte y por proveedor: solo los renglones de esa parte, con su total', () => {
+    const pozo = comprasFiltradas(compras, 'Pozo séptico');
+    expect(pozo.map((x) => [x.compra.id, x.totalParte])).toEqual([[2, 700]]);
+    expect(comprasFiltradas(compras, null, 'Rionda').map((x) => x.compra.id)).toEqual([1]);
+    expect(comprasFiltradas(compras, 'Pilotines', 'Gowland Corralón')).toEqual([]);
+    expect(comprasFiltradas(compras, SIN_PARTE).map((x) => x.compra.id)).toEqual([3]);
+    expect(proveedoresDeCompras(compras)).toEqual(['Gowland Corralón', 'Rionda']);
   });
 });

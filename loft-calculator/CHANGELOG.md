@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.147.0] - 2026-12-09
+### Agregado
+- **Filtro de compras por parte de la obra y por corralón** (Leandro: "me falta un filtro de materiales por obra, el
+  pozero me pidió materiales que compré en otro corralón, quiero agregarlos y diferenciarlos, como los de los pilotines y
+  la estructura"). En Obra → Compras hechas: botones "Para qué" (Todo / Estructura / Pozo séptico / Pilotines…) con lo
+  gastado en cada uno, y "Dónde" para elegir el corralón. Muestra solo esas compras con su total; si una compra mezcla
+  partes, dice cuánto es de la parte elegida. "+ Compra para Pozo séptico" ya la crea con esa parte (y el corralón, si
+  está elegido). Agrupa sin importar mayúsculas ni espacios.
+
 ## [1.146.0] - 2026-12-09
 ### Agregado
 - **Registrar puestas las aberturas, muebles, sanitarios y demás** (Leandro: "tampoco puedo registrar que instalé

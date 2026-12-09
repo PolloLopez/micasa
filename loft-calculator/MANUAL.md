@@ -490,6 +490,9 @@ que los materiales y la pestaña "Presupuesto" muestra ese precio.
   bolsas · $ 150.000 · para Pilotines) u "Otro" para un ticket suelto. Queda pagada; si dejaste seña, destildá "Pagada
   entera" y poné cuánto falta. El Presupuesto muestra **ya gastado** y **falta comprar**, y la lista de materiales lo
   comprado de cada uno ("Copiar lo que falta" para el próximo pedido).
+  **Filtrar** (v1.147): arriba de la lista, "Para qué" (Todo / Estructura / Pozo séptico / Pilotines…) con lo gastado en
+  cada parte, y "Dónde" (el corralón). Con una parte elegida, "+ Compra para …" ya la crea con esa parte. Ej. lo del
+  pozero: elegí "Pozo séptico" (o escribilo en el "Para qué" de la primera compra), poné el otro corralón y listo.
 - **Contratistas** (abajo del seguimiento): **+ Contratista** (nombre, oficio, teléfono). En cada trabajo elegís su
   contratista; cada uno agrupa sus trabajos con lo contratado, lo pagado y lo que falta. **Marcar pagado todo** carga lo
   que falta como un pago de hoy.

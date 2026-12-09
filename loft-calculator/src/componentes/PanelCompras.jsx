@@ -15,7 +15,7 @@ import { useState } from 'react';
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
-import { compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras } from '../motor/compras.js';
+import { compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras, partesDeCompras, proveedoresDeCompras, comprasFiltradas, SIN_PARTE } from '../motor/compras.js';
 import { cantidadPedida } from '../motor/proveedores.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
@@ -84,13 +84,25 @@ export default function PanelCompras({ params, materiales, proveedores, totalMat
   const [recien, setRecien] = useState(null);
   const resumen = resumenDeCompras(materiales, compras, totalMateriales, terminado);
   const conCompras = resumen.materiales;
+  // v1.147: filtro por parte de la obra ("para qué") y por proveedor (corralón). null = todas.
+  const [filtroPara, setFiltroPara] = useState(null);
+  const [filtroProveedor, setFiltroProveedor] = useState(null);
+  const partes = partesDeCompras(compras);
+  const corralones = proveedoresDeCompras(compras);
   const agregar = () => {
-    const nueva = { ...compraNueva(compras), renglones: [renglonNuevo([])] };
+    // Si estás mirando una parte (ej. "Pozo séptico") o un corralón, la compra nueva ya viene con eso puesto.
+    const renglon = { ...renglonNuevo([]), ...(filtroPara && filtroPara !== SIN_PARTE ? { para: filtroPara } : {}) };
+    const nueva = { ...compraNueva(compras), ...(filtroProveedor ? { proveedor: filtroProveedor } : {}), renglones: [renglon] };
     setRecien(nueva.id);
     cambiar('seguimiento.compras')([nueva, ...compras]); // la más nueva arriba
   };
   // Las más nuevas primero (sin tocar el orden guardado).
   const ordenadas = compras.map((c, i) => ({ c, i })).sort((a, b) => b.c.fecha.localeCompare(a.c.fecha) || b.c.id - a.c.id);
+  // Solo las que tienen algo de la parte / el corralón elegido, con cuánto es de esa parte.
+  const filtradas = new Map(comprasFiltradas(compras, filtroPara, filtroProveedor).map((x) => [x.compra.id, x]));
+  const visibles = ordenadas.filter(({ c }) => filtradas.has(c.id));
+  const totalFiltrado = [...filtradas.values()].reduce((a, x) => a + (filtroPara ? x.totalParte : cuentasDeCompra(x.compra).total), 0);
+  const filtrando = filtroPara !== null || filtroProveedor !== null;
   return (
     <Tarjeta id="compras" titulo={`Compras hechas (${compras.length})`}>
       <NotaPlegable>
@@ -106,17 +118,44 @@ export default function PanelCompras({ params, materiales, proveedores, totalMat
       {/* v1.123: + las partes de la obra (las tuyas también), así lo comprado aparece en su parte. */}
       <datalist id="lista-para-compras">{[...new Set([...partesNombres, ...PARA])].map((p) => <option key={p} value={p} />)}</datalist>
       <datalist id="lista-proveedores-compras">{proveedores.map((p) => <option key={p.id} value={p.nombre} />)}</datalist>
-      <button type="button" className="btn-sec" onClick={agregar}>+ Compra</button>
-      {ordenadas.map(({ c, i }) => {
+      {compras.length > 0 && (
+        <div className="filtro-compras no-print">
+          <small>Para qué:</small>
+          <div className="chips-filtro">
+            <button type="button" className={filtroPara === null ? 'chip activo' : 'chip'} onClick={() => setFiltroPara(null)}>Todo</button>
+            {partes.map((g) => (
+              <button key={g.para} type="button" className={filtroPara === g.para ? 'chip activo' : 'chip'}
+                title={g.proveedores.length ? `Comprado en: ${g.proveedores.join(', ')}` : ''}
+                onClick={() => setFiltroPara(filtroPara === g.para ? null : g.para)}>{g.para} · {pesos(g.total)}</button>
+            ))}
+          </div>
+          {corralones.length > 1 && (
+            <label>Dónde
+              <select value={filtroProveedor ?? ''} onChange={(e) => setFiltroProveedor(e.target.value || null)}>
+                <option value="">Todos los corralones</option>
+                {corralones.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+          )}
+          {filtrando && (
+            <p className="nota resumen-filtro">
+              {filtroPara ?? 'Todo'}{filtroProveedor ? ` en ${filtroProveedor}` : ''}: <strong>{pesos(totalFiltrado)}</strong> en {visibles.length} compra{visibles.length === 1 ? '' : 's'}
+            </p>
+          )}
+        </div>
+      )}
+      <button type="button" className="btn-sec" onClick={agregar}>+ Compra{filtroPara && filtroPara !== SIN_PARTE ? ` para ${filtroPara}` : ''}{filtroProveedor ? ` en ${filtroProveedor}` : ''}</button>
+      {visibles.map(({ c, i }) => {
         const ruta = `seguimiento.compras.${i}`;
         const cuentas = cuentasDeCompra(c);
         const quitarRenglon = (id) => cambiar(`${ruta}.renglones`)(c.renglones.filter((r) => r.id !== id));
-        const descripcion = c.renglones.map((r) => (r.material ? `${r.cantidad} ${r.unidad} ${r.nombre}` : r.nombre || 'ticket')).join(', ');
+        const deLaParte = filtradas.get(c.id);
+        const descripcion = (filtroPara ? deLaParte.renglones : c.renglones).map((r) => (r.material ? `${r.cantidad} ${r.unidad} ${r.nombre}` : r.nombre || 'ticket')).join(', ');
         return (
           <FichaPlegable key={c.id} clave={`compra:${c.id}`} className="rubro" abiertaAlInicio={c.id === recien}
             encabezado={<>
               <strong>{fecha(c.fecha)} · {c.proveedor || 'Sin proveedor'}</strong>
-              <small>{pesos(cuentas.total)} · {cuentas.falta > 0 ? <span className="falta">falta pagar {pesos(cuentas.falta)}</span> : 'pagada ✓'}{descripcion ? ` · ${descripcion}` : ''}</small>
+              <small>{filtroPara && deLaParte.renglones.length < c.renglones.length ? `${pesos(deLaParte.totalParte)} de ${filtroPara} (de ${pesos(cuentas.total)})` : pesos(cuentas.total)} · {cuentas.falta > 0 ? <span className="falta">falta pagar {pesos(cuentas.falta)}</span> : 'pagada ✓'}{descripcion ? ` · ${descripcion}` : ''}</small>
             </>}>
             <div className="grid-params">
               <div className="group"><label>Fecha<input type="date" value={c.fecha} onChange={(e) => cambiar(`${ruta}.fecha`)(e.target.value)} /></label></div>
