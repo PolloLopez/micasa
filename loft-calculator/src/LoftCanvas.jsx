@@ -76,6 +76,7 @@ import { aceptaSostenes } from './motor/sostenes.js';
 import { medidaVista } from './motor/uniones.js'; // v1.120
 import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo } from './motor/gruposDeObra.js'; // v1.149
+import { puntasSueltas, nombreDePunta } from './motor/puntasSueltas.js'; // v1.150
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -259,6 +260,8 @@ function crearMateriales(colores) {
   materiales.cruceActivo = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#facc15', emissiveIntensity: 0.9 });
   // v1.108: las soldaduras ("Soldaduras" en el visor): naranja brillante, se ven sobre cualquier perfil.
   materiales.soldadura = new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#c2410c', emissiveIntensity: 0.8 });
+  // v1.150: las puntas sueltas (no tocan nada: no hay dónde soldarlas): rojo que se ve a través de todo.
+  materiales.puntaSuelta = new THREE.MeshBasicMaterial({ color: '#ef4444', depthTest: false, transparent: true, opacity: 0.9 });
   // Piezas resaltadas (v1.27): rosa que brilla y se ve A TRAVÉS de todo (depthTest apagado),
   // así una columna tapada por los paneles o por otra pared igual se ve.
   materiales.resaltado = new THREE.MeshStandardMaterial({
@@ -573,7 +576,7 @@ function cartel(texto, esFrente) {
 function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
   const { params, estructura: e, aberturas, capas, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas = [],
     perfiles = null, opacidadHierros = 1, tiraElegida = null, avance = null, empalmes = null, cruces = null, cruceActivo = null, varias = null,
-    soldaduras = false, manijas = false } = opciones; // v1.108; v1.131: manijas en las puntas de la elegida
+    soldaduras = false, manijas = false, puntasSueltas: sueltas = null } = opciones; // v1.108; v1.131: manijas en las puntas de la elegida
   // v1.55: con "Color por perfil", cada pieza del color de su caño (el mismo perfil, el mismo color).
   const colorDePerfil = perfiles ? new Map(perfiles.map((x) => [x.perfil, x.color])) : null;
   const materialDePerfil = (p) => {
@@ -667,6 +670,14 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       grupo.add(cubo);
     }));
   }
+  // v1.150: una bola roja en cada punta suelta (con "Soldaduras" o con la lista de puntas sueltas abierta).
+  (sueltas ?? []).forEach((x) => {
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), materiales.puntaSuelta);
+    bola.position.set(...x.pieza[x.extremo]);
+    bola.renderOrder = 999;
+    bola.userData = { sinSombra: true };
+    grupo.add(bola);
+  });
   // v1.88: un punto en cada cruce de la pieza elegida; tocarlo marca ese cruce en la lista del panel.
   // v1.108: con su ícono encima (✂ se corta, ━ pasa entera, ⤓ va debajo), como en el esquema del panel.
   if (seleccionada && cruces) {
@@ -1485,6 +1496,7 @@ export default function LoftCanvas({
   avanceObra = {}, onMarcarObra = null, // v1.146: aberturas y muebles puestos ('abertura:<id>', 'mueble:<id>')
   onNivelar = null, // v1.148: (ids, 'alta' | 'baja' | pieza guía, { marcar, dia }) => error | null
   onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
+  onPegarPunta = null, // v1.150: ({ pieza, extremo, arreglo }) pega una punta suelta a la pieza más cercana
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1555,6 +1567,12 @@ export default function LoftCanvas({
   const onMarcarAvanceRef = useRef(onMarcarAvance);
   onMarcarAvanceRef.current = onMarcarAvance;
   const piezasPorId = useMemo(() => new Map(listarPiezas(estructura).map((p) => [p.id, p])), [estructura]);
+  // v1.150 (Leandro: "¿qué hay de perfiles que no los veo soldados a otros?"): las puntas que no tocan nada.
+  const correasApoyadas = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas';
+  const sueltas = useMemo(() => (params.tipoProyecto === 'construccion'
+    ? puntasSueltas([...piezasPorId.values()], catalogo, { apoyadas: correasApoyadas ? ['correa-techo'] : [] }) : []),
+  [params.tipoProyecto, piezasPorId, catalogo, correasApoyadas]);
+  const [verSueltas, setVerSueltas] = useState(false);
   // Esc suelta las elegidas (y apaga "☑ Varias").
   useEffect(() => {
     if (!varias.length && !modoVarias) return undefined;
@@ -2526,7 +2544,8 @@ export default function LoftCanvas({
     dibujarModelo(visor.grupo, visor.materiales, visor.materialesPanel,
       { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, manijas: Boolean(onEditarPieza) && !modoVarias,
         perfiles: perfilesVista, opacidadHierros: opacidadesVista.hierros, tiraElegida, avance: verAvance ? avancePiezas : null, empalmes,
-        cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet, soldaduras: verSoldaduras });
+        cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet, soldaduras: verSoldaduras,
+        puntasSueltas: verSoldaduras || verSueltas ? sueltas : null });
     visor.corte.version += 1; // v1.45: hay que volver a ver qué paredes tapan
     juntarPuertas(visor);
     // Se reacomoda la cámara si cambia el frente o el tipo de proyecto (construcción / grada).
@@ -2535,7 +2554,7 @@ export default function LoftCanvas({
       mirarAlFrente(visor.camara, visor.controles, medidasVista(params, estructura));
       visor.frente = encuadre;
     }
-  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras]);
+  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras, verSueltas, sueltas]);
 
   // 2a) v1.45.1: "Lo enterrado" apagado = se corta todo lo que está debajo del suelo (un plano de corte en y = 0,
   // un poquito más abajo para no cortar el piso que recibe las sombras, que está a −1 cm).
@@ -3055,6 +3074,26 @@ export default function LoftCanvas({
   const planosParedes = useMemo(() => planosDeParedes(piezasDeLaVista), [piezasDeLaVista]);
   const cuantasDeGrupo = useMemo(() => cuantasPorGrupo(piezasDeLaVista, planosParedes), [piezasDeLaVista, planosParedes]);
   const [grupoElegido, setGrupoElegido] = useState({ grupo: '', clase: '' });
+  /** Elegir una pieza y llevar la cámara hasta ella (sin cambiar la distancia). */
+  const irAPieza = (p) => {
+    setSeleccionada(p.id);
+    const visor = visorRef.current;
+    if (!visor?.controles) return;
+    const centro = new THREE.Vector3((p.desde[0] + p.hasta[0]) / 2, (p.desde[1] + p.hasta[1]) / 2, (p.desde[2] + p.hasta[2]) / 2);
+    visor.camara.position.add(centro.clone().sub(visor.controles.target));
+    visor.controles.target.copy(centro);
+    visor.controles.update();
+    visor.pedirCuadro?.();
+  };
+  /** "Pegar": la punta se alarga o se acorta hasta la cara de la pieza con la que se suelda. */
+  const pegarPunta = (x) => { if (x.arreglo) onPegarPunta?.(x); }; // App prueba cómo dejarla soldada (ver pegarPuntaSuelta)
+  const textoDeSuelta = (x) => {
+    const nombre = (q) => (NOMBRE_TIPO_PIEZA[q.tipo] ?? q.tipo).toLowerCase();
+    if (!x.arreglo) return `${nombreDePunta(x.pieza, x.extremo)} no toca nada (no hay con qué soldarla cerca)`;
+    const cm = Math.abs(x.arreglo.t * 100).toFixed(1).replace('.', ',');
+    const alarga = (x.extremo === 'desde' ? -x.arreglo.t : x.arreglo.t) > 0;
+    return `${nombreDePunta(x.pieza, x.extremo)} no toca nada: ${alarga ? `le faltan ${cm} cm` : `sobran ${cm} cm`} hasta ${x.arreglo.con.tipo === 'jabalcon' ? 'el' : 'la'} ${nombre(x.arreglo.con)}`;
+  };
   const elegirGrupo = (grupo, clase, sumar = false) => {
     setGrupoElegido({ grupo, clase });
     if (!grupo) return;
@@ -3062,7 +3101,7 @@ export default function LoftCanvas({
     setVarias((antes) => (sumar ? [...new Set([...antes, ...ids])] : ids));
   };
   // v1.149: para las pruebas, las piezas del 3D (id, tipo, grupos, nivel y dónde van).
-  if (typeof window !== 'undefined') window.__piezas3D = () => piezasDeLaVista.map(({ id, tipo, insumo, grupos, nivel, desde, hasta }) => ({ id, tipo, insumo, grupos, nivel, desde, hasta }));
+  if (typeof window !== 'undefined') window.__piezas3D = () => JSON.parse(JSON.stringify(piezasDeLaVista));
   // v1.133 (Leandro: "es complicado cambiar el tipo de caño"): los caños con botón propio = los más usados en la obra.
   const perfilDeId = (p) => compraDePieza(p, catalogo).perfil;
   const nombreZonaDe = (g) => (LADOS.includes(g) ? nombreDePared(g, params)
@@ -3195,6 +3234,13 @@ export default function LoftCanvas({
               <span aria-hidden="true">🔥</span><span className="etiqueta-ctrl">Soldaduras</span>
             </button>
           )}
+          {/* v1.150: las puntas que no tocan nada (sin soldar). Solo aparece si hay alguna. */}
+          {sueltas.length > 0 && (
+            <button className={`btn-ctrl aviso-sueltas${verSueltas ? ' activo' : ''}`} aria-pressed={verSueltas} onClick={() => setVerSueltas((v) => !v)}
+              title="Puntas de perfiles que no tocan ningún otro: no hay dónde soldarlas (se ven como bolas rojas)">
+              <span aria-hidden="true">⚠</span><span className="etiqueta-ctrl">{sueltas.length} sin soldar</span>
+            </button>
+          )}
           <button className={`btn-ctrl${verAvance ? ' activo' : ''}`} aria-pressed={verAvance} onClick={() => setVerAvance((v) => !v)}
             title="Avance del armado: en verde los fierros que ya pusiste, en gris lo que falta (se marcan tocando cada pieza)">
             <span aria-hidden="true">🏗</span><span className="etiqueta-ctrl">Avance</span>
@@ -3284,6 +3330,28 @@ export default function LoftCanvas({
         )}
       </div>
 
+      {/* v1.150: la lista de las puntas sueltas: cada una con "Ver" (la elige y la muestra) y "Pegar" (si hay con qué). */}
+      {verSueltas && sueltas.length > 0 && (
+        <div className="lista-sueltas no-print" role="region" aria-label="Puntas sin soldar">
+          <div className="seleccion-cabecera">
+            <strong>⚠ {sueltas.length} punta{sueltas.length === 1 ? '' : 's'} sin soldar</strong>
+            <button type="button" className="btn-cerrar" onClick={() => setVerSueltas(false)} aria-label="Cerrar">✕</button>
+          </div>
+          <small className="detalle">No tocan ningún otro perfil (bolas rojas en el 3D). "Pegar" la alarga o la acorta hasta la cara del que tiene más cerca.</small>
+          <ul>
+            {sueltas.map((x) => (
+              <li key={`${x.pieza.id}:${x.extremo}`}>
+                <span><strong>{NOMBRE_TIPO_PIEZA[x.pieza.tipo] ?? x.pieza.tipo} · {x.pieza.largo.toFixed(2).replace('.', ',')} m</strong>
+                  {x.pieza.grupos?.[0] ? ` · ${nombreZonaDe(x.pieza.grupos[0])}` : ''}<br /><small>{textoDeSuelta(x)}</small></span>
+                <span className="botones-suelta">
+                  <button type="button" className="btn-mini" onClick={() => irAPieza(x.pieza)}>Ver</button>
+                  {x.arreglo && onPegarPunta && <button type="button" className="btn-mini" onClick={() => pegarPunta(x)}>Pegar</button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {alineando?.modo === 'nivelar' && (
         <div className="medida-resultado no-print" role="status">
           ⎯ Tocá la pieza que ya está a nivel: {alineando.ids.length === 1 ? 'la elegida queda' : `las ${alineando.ids.length} quedan`} con la cara de arriba a su
@@ -3646,6 +3714,11 @@ export default function LoftCanvas({
               <label className="casilla-opcional" title="Con imán se desliza por el perfil donde apoya (un jabalcón sube o baja por su columna, un sostén corre por la faja) y, al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm): el largo se adapta. Sin imán se mueve libre y conserva el largo.">
                 <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán</label>
             )}
+            {/* v1.150: si alguna punta de esta pieza no toca nada, se avisa acá mismo (con "Pegar" si hay con qué). */}
+            {sueltas.filter((x) => x.pieza.id === piezaSeleccionada.id).map((x) => (
+              <p key={x.extremo} className="aviso-suelta">⚠ {textoDeSuelta(x)}.
+                {x.arreglo && onPegarPunta && <button type="button" className="btn-mini" onClick={() => pegarPunta(x)}>Pegar</button>}</p>
+            ))}
           </div>
           {/* v1.133 (Leandro: "es complicado cambiar el tipo de caño"): el caño, de un toque, arriba de todo. */}
           {onPerfilVarias && (() => {

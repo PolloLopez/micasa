@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.150.0] - 2026-12-09
+### Agregado
+- **Puntas sin soldar** (Leandro, con una captura: "¿qué hay de perfiles que no los veo soldados a otros? Como por
+  ejemplo: Jabalcón · 0,72 m · … · Calle · editada"). La app revisa cada punta de cada perfil: si no toca ningún otro
+  (no hay dónde soldarla), aparece el botón "⚠ N sin soldar" en el 3D; tocándolo, la lista (qué pieza, qué punta y
+  cuánto le falta hasta qué) con "Ver" y "Pegar", y una bola roja en cada punta (también con "🔥 Soldaduras"). En la
+  tarjeta de la pieza elegida se avisa lo mismo. "Pegar" prueba armar la obra con el arreglo (subir el jabalcón por su
+  columna hasta la cara de la viga o solera, alargar la punta, o volver a poner el tramo que se había sacado) y solo lo
+  aplica si de verdad queda soldada; si no, explica qué hacer a mano. No se revisan muebles, tabiques, tirantes de
+  madera, piezas apoyadas (correas sobre vigas), aleros ni la escalera sin tocar.
+- En su obra (archivo del 8/12) encontró 5: el jabalcón de arriba de Patio´ (le faltan 16,9 cm hasta la solera
+  inclinada), uno de columna bajo el entrepiso (8,5 cm), un transversal del piso (27 cm hasta un tirante corrido) y dos
+  fajas que terminan en el borde de una abertura sin jamba (Frente y Calle). Los dos jabalcones se pegan solos.
+
 ## [1.149.0] - 2026-12-09
 ### Agregado
 - **Elegir de un toque por pared, piso, techo…** (Leandro: "seleccionar varias piezas para agrupar por pared Frente y

@@ -58,6 +58,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.150) Puntas sin soldar: aviso, lista, bolas rojas y "Pegar" (solo si de verdad queda soldada).
+0. 🟡 (v1.150) En tu obra quedan 3 puntas que no se pegan solas: el transversal del piso de 0,35 m (le falta un tirante a 27 cm), y
+   las fajas de Frente y Calle que terminan en el borde de una abertura sin jamba: decidir jamba o columna en ese lugar.
 0. ✅ (v1.149) Elegir por pared/piso/techo y "📐 Alinear" (plomo + nivel por filas); ángulos en pulgadas y mm.
 0. ✅ (v1.148) Tarjeta de selección compacta y arrastrable; "Nivelar arriba" (y marcar puestas a nivel) en vez de "Alinear a…".
 0. ✅ (v1.147) Compras filtradas por parte de la obra (Pozo séptico, Pilotines, Estructura…) y por corralón.

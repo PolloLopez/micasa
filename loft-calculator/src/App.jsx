@@ -76,6 +76,7 @@ import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
+import { puntasSueltas, opcionesParaPegar, sigueSuelta } from './motor/puntasSueltas.js'; // v1.150
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
@@ -1152,6 +1153,37 @@ export default function App() {
       + `${r.salteadas.length ? ` · ${r.salteadas.length} no son horizontales y no se tocaron` : ''}.` });
     return null;
   };
+  /**
+   * v1.150 (Leandro: "¿qué hay de perfiles que no los veo soldados a otros?"): pegar una punta suelta. Se prueba cada
+   * opción armando la obra de nuevo y se usa la primera que la deja soldada; si ninguna, se avisa qué hacer a mano.
+   */
+  const pegarPuntaSuelta = (suelta) => {
+    const actual = { ...EDICION_VACIA, ...(params.piezasEditadas?.[suelta.pieza.id] ?? {}) };
+    const apoyadas = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas' ? ['correa-techo'] : [];
+    const nombre = (NOMBRE_TIPO_PIEZA[suelta.pieza.tipo] ?? suelta.pieza.tipo).toLowerCase();
+    // Las opciones: 1) subirlo o alargarlo (opcionesParaPegar); 2) si la pieza quedó cortada en tramos y sacaste el de
+    // al lado (ej. "horiz:A:1:1~2"), volver a poner ese tramo: así la punta vuelve a llegar.
+    const base = String(suelta.pieza.id).split('~')[0];
+    const eliminadas = params.piezasEliminadas ?? [];
+    const opciones = [
+      ...opcionesParaPegar(suelta, actual, catalogoResuelto).map((edicion) => ({
+        params: conValor(params, 'piezasEditadas', { ...params.piezasEditadas, [suelta.pieza.id]: edicion }), ruta: 'piezasEditadas', texto: 'pegado a' })),
+      ...[...new Set(eliminadas.filter((id) => id.startsWith(`${base}~`) && id !== suelta.pieza.id))].map((tramo) => ({
+        params: conValor(params, 'piezasEliminadas', eliminadas.filter((id) => id !== tramo)), ruta: 'piezasEliminadas', texto: 'unido otra vez (volvió el tramo que habías sacado) a' })),
+    ];
+    for (const opcion of opciones) {
+      const piezas = listarPiezas(generarEstructura(opcion.params, aberturasValidas, catalogo));
+      const id = piezas.some((p) => p.id === suelta.pieza.id) ? suelta.pieza.id : null;
+      if (!id || sigueSuelta(puntasSueltas(piezas, catalogoResuelto, { apoyadas }), id, suelta.extremo)) continue;
+      const error = cambiar(opcion.ruta)(opcion.params[opcion.ruta]);
+      setAviso(error ? { tipo: 'error', texto: `No se pudo pegar: ${error}` }
+        : { tipo: 'ok', texto: `🔥 ${nombre[0].toUpperCase()}${nombre.slice(1)} ${opcion.texto} ${(NOMBRE_TIPO_PIEZA[suelta.arreglo.con.tipo] ?? 'la pieza').toLowerCase()} (se deshace con Ctrl+Z).` });
+      return;
+    }
+    setAviso({ tipo: 'error', texto: `No la pude pegar sola: al armar la obra, la ${nombre} vuelve a quedar cortada ahí (la corta una abertura, un cruce `
+      + 'o el lugar de una pieza que sacaste). A mano: arrastrá su punta, poné la pieza que falta (una jamba con "＋ Contramarco a mano", una '
+      + 'columna) o, en "🔥 Soldaduras", elegí que en ese cruce pase entera.' });
+  };
   const fijarLosJabalcones = () => {
     const r = fijarJabalcones(params, piezasDeLaEstructura);
     if (!r.cuantos) return;
@@ -1846,7 +1878,7 @@ export default function App() {
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
-            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas}
+            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
                 (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);
