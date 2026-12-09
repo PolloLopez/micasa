@@ -71,6 +71,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 
 **Alinear y poner la altura** (v1.145): "↔ Alinear a…" (en la tarjeta o en Varias) y tocá la pieza guía: quedan en su línea. En Varias, "Altura de todas (cara de arriba)" pone todas las horizontales elegidas a esa altura desde el piso.
+
+**Aberturas, muebles y sanitarios puestos** (v1.146): en la tarjeta de una ventana o de un mueble, "○ Marcar puesta". En Obra → Armado, arriba de los fierros, cada grupo (aberturas, sanitarios, electrodomésticos, muebles, mesadas, tabiques) con cuántos van puestos y su lista.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

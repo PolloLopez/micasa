@@ -75,6 +75,8 @@ import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
 import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { corrimientoParaAlinear, corrimientosParaAltura } from './motor/alinear.js'; // v1.145
+import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
+import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
@@ -1085,6 +1087,9 @@ export default function App() {
   // v1.144: los jabalcones que arma la app (se corren al cambiar medidas) y "Fijarlos como están".
   const jabalconesDeLaApp = useMemo(() => new Set(piezasDeLaEstructura.filter((p) => ['jabalcon', 'diagonal'].includes(p.tipo)
     && /^(jab|jabu|jabc|diagp):/.test(p.id)).map((p) => p.id.split('~')[0])).size, [piezasDeLaEstructura]);
+  /** v1.146: aberturas, muebles, sanitarios, mesadas y tabiques puestos (params.avanceObra). */
+  const elementosObra = useMemo(() => elementosDeObra(params, aberturas), [params, aberturas]);
+  const marcarObra = (claves, instalada, fecha) => cambiar('avanceObra')(marcarEnObra(params.avanceObra ?? {}, claves, instalada, fecha));
   /** v1.145: corre varias piezas juntas ([{ pieza, mover }]) en un solo cambio (Ctrl+Z las vuelve juntas). */
   const moverVarias = (lista) => {
     if (!lista.length) return null;
@@ -1805,6 +1810,7 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
             onAlinear={(ids, guia) => alinearPiezas(ids, guia)}
             onAlturaVarias={(ids, altura, desde) => alturaDeVarias(ids, altura, desde)}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
@@ -2493,7 +2499,10 @@ export default function App() {
             <PanelSub grupo="obra" activa={subObra} clave="partes"><PanelPartesObra params={params} partes={partesObra} partesPresupuesto={partesSeguimiento} cambiar={cambiar} cambiarVarios={cambiarVarios} futuras={futuras} onParteAFuturo={cambiarParteAFuturo}
               materiales={catalogo.filter((i) => i.categoria === 'accesorio')} proveedores={proveedores} onCambiarPrecio={cambiarPrecio}
               onActualizarMaterial={actualizarInsumo} onAgregarMaterial={agregarMaterialAParte} onQuitarMaterial={quitarAccesorio} nombreProyecto={nombreProyecto} /></PanelSub>
-            <PanelSub grupo="obra" activa={subObra} clave="armado"><PanelArmado piezas={piezasDeLaEstructura} avance={params.avancePiezas ?? {}}
+            <PanelSub grupo="obra" activa={subObra} clave="armado">
+              {/* v1.146 (Leandro: "registrar que instalé aberturas… muebles… sanitarios, y demás"). */}
+              <AvanceDeObra elementos={elementosObra} onMarcar={marcarObra} />
+              <PanelArmado piezas={piezasDeLaEstructura} avance={params.avancePiezas ?? {}}
               nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
               codigosCorte={codigosCorte} unidad={unidad} onMarcar={marcarAvance} onMedidaReal={ponerMedidaReal}
               usoPerfiles={usoDePerfiles(gruposCortes, params.avancePiezas ?? {}, filasCompra, params.seguimiento?.compras ?? [])}

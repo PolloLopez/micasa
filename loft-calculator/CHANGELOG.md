@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.146.0] - 2026-12-09
+### Agregado
+- **Registrar puestas las aberturas, muebles, sanitarios y demás** (Leandro: "tampoco puedo registrar que instalé
+  aberturas, también debo poder ingresar cuando llevé muebles e instalé sanitarios, y demás"). En la tarjeta de una
+  ventana o puerta y en la de un mueble: "○ Marcar puesta" (queda hoy; el día se cambia). En Obra → Armado, arriba:
+  aberturas, sanitarios, electrodomésticos, muebles, mesadas y tabiques, cada grupo con "puestos/total", su lista con
+  casilla y día, y "Marcar las que faltan puestas hoy". Se guarda aparte del avance de los fierros (params.avanceObra).
+
 ## [1.145.0] - 2026-12-09
 ### Agregado
 - **"↔ Alinear a…"** (Leandro: "los transversales del piso quedan desalineados, debo poder seleccionar 'alinear a:' y

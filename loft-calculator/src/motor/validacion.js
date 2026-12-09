@@ -8,6 +8,7 @@
 // Los campos de cada pared usan la clave "paredes.A.separacionVerticales".
 // ==========================================================
 
+import { normalizarAvanceObra } from './avanceObra.js'; // v1.146
 import { normalizarJabalconesColumna } from './jabalconesColumna.js'; // v1.135
 import { LIMITES_JABALCON } from './jabalcones.js';
 import {
@@ -128,6 +129,9 @@ export function validarParametros(params) {
   ['cubiertaPiso', 'cubiertaPiso2'].forEach((c) => { if (params[c] !== undefined && !['osb', 'machimbre', 'fenolico'].includes(params[c])) anotar(c, 'Elegí OSB, fenólico o machimbre'); });
   if (params.jabalconesRemedidos !== undefined && typeof params.jabalconesRemedidos !== 'boolean') anotar('jabalconesRemedidos', 'Valor inválido'); // v1.132
   // v1.130: jabalcones sobre la faja (lista de ids).
+  // v1.146: el avance de aberturas, muebles y demás: un objeto que, normalizado, queda igual.
+  if (params.avanceObra !== undefined && (!params.avanceObra || typeof params.avanceObra !== 'object' || Array.isArray(params.avanceObra)
+    || Object.keys(normalizarAvanceObra(params.avanceObra)).length !== Object.keys(params.avanceObra).length)) anotar('avanceObra', 'Avance inválido');
   // v1.135: jabalcones en columnas: una lista que, normalizada, queda igual (nada inválido adentro).
   if (params.jabalconesColumna !== undefined && !(Array.isArray(params.jabalconesColumna)
     && normalizarJabalconesColumna(params.jabalconesColumna).length === params.jabalconesColumna.length)) anotar('jabalconesColumna', 'Lista inválida');

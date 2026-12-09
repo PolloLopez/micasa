@@ -149,7 +149,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [x] v1.144: fijar jabalcones; jabalcón por 2 puntos de cara a cara; ＋ Jabalcón en la tarjeta de la columna.
 - [ ] En tu obra: antes de seguir cargando medidas reales, "📌 Fijarlos como están" (42 jabalcones).
 - [x] v1.145: alinear a… y altura de varias.
-- [ ] Pedido: registrar puestas aberturas, muebles y sanitarios (y demás).
+- [x] v1.146: aberturas, muebles, sanitarios, electrodomésticos, mesadas y tabiques puestos (tarjetas y Obra → Armado).
 - [ ] v1.142: en tu obra, "Ver" y "Aplicar" los jabalcones sugeridos del Patio´ (→ 🟡 103 %). Calle sigue floja arriba (54 %): falta decidir caño más grueso.
 - [ ] Calle (🔴 46 %): la planta de arriba es la floja (ventana de 3 m). Pensar: caño más grueso en las 2 columnas de arriba, o jabalcones más largos bajo la solera; con paneles atornillados la obra pasa a 🟡 112 %.
 - [ ] v1.140: Calle: usar "＋ Igual en el vano de al lado" en la faja de 1,60 m y marcarla puesta. Ojo: la otra mitad mide 2,00 m (queda 11 cm corta de la columna del medio: revisar en obra).

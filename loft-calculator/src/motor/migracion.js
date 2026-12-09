@@ -41,6 +41,7 @@
 //     donde se apoya el entrepiso, que era la regla de antes => mismas columnas.
 // ==========================================================
 
+import { normalizarAvanceObra } from './avanceObra.js'; // v1.146
 import { normalizarJabalconesColumna } from './jabalconesColumna.js'; // v1.135
 import { normalizarTramosPanel } from './tramosPanel.js';
 import { normalizarCrucesElegidos } from './crucesElegidos.js';
@@ -155,6 +156,7 @@ export function migrarParams(params) {
   nuevos.cierre = completarCierre(nuevos.cierre); // v1.46: mano de obra, imprevistos, ganancia e IVA (de fábrica en 0)
   nuevos.sol = completarSol(nuevos.sol); // v1.37: Mercedes // v1.33: con descuentos en los cruces (lo correcto)
   nuevos.piezasEditadas ??= {}; // v1.8
+  nuevos.avanceObra = normalizarAvanceObra(nuevos.avanceObra); // v1.146: aberturas, muebles, sanitarios… puestos
   nuevos.avancePiezas = normalizarAvance(nuevos.avancePiezas); // v1.83: qué fierros ya están puestos (armado en obra)
   // v1.86: piezas enteras en sus cruces, cómo se une cada una y los empalmes elegidos a mano.
   nuevos.piezasEnteras = normalizarEnteras(nuevos.piezasEnteras);

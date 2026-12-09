@@ -1444,6 +1444,23 @@ function mirarAlFrente(camara, controles, params) {
   controles.update();
 }
 
+/** v1.146: "○ Marcar puesta / ✓ Puesta dd/mm" y el día, para una abertura o un mueble (params.avanceObra). */
+function BotonPuestaObra({ clave, avance, onMarcar }) {
+  const a = avance?.[clave];
+  return (
+    <div className="acciones-rapidas">
+      <button type="button" className={`btn-ctrl${a?.instalada ? ' activo' : ''}`} aria-pressed={Boolean(a?.instalada)}
+        onClick={() => onMarcar([clave], !a?.instalada, fechaDeHoy())}>
+        {a?.instalada ? `✓ Puesta${a.fecha ? ` ${a.fecha.split('-').reverse().slice(0, 2).join('/')}` : ''}` : '○ Marcar puesta'}</button>
+      {a?.instalada && (
+        <label className="dia-instalada">el día{' '}
+          <input type="date" value={a.fecha ?? ''} max={fechaDeHoy()} onChange={(e) => onMarcar([clave], true, e.target.value || null)} />
+        </label>
+      )}
+    </div>
+  );
+}
+
 export default function LoftCanvas({
   params, estructura, aberturas, paneles, colores, catalogo, unidad, onCambiarColor, onEliminarPieza, onEditarPieza, codigosCorte = null,
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
@@ -1464,6 +1481,7 @@ export default function LoftCanvas({
   onVanoDeAlLado = null, // v1.140: (pieza, nueva) => id de la horizontal agregada en el vano de al lado
   onJabalconDosPuntos = null, // v1.144: ({punto, pieza}, {punto, pieza}) => id del jabalcón agregado
   onAlinear = null, // v1.145: (ids, guía) => null si no se pudo
+  avanceObra = {}, onMarcarObra = null, // v1.146: aberturas y muebles puestos ('abertura:<id>', 'mueble:<id>')
   onAlturaVarias = null, // v1.145: (ids, altura de la cara de arriba, 'piso' | 'piso2') => error | null
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
@@ -3248,6 +3266,8 @@ export default function LoftCanvas({
           </ul>
           {moviendoAbertura && <p className="nota">Arrastrala por la pared o usá las flechas: ← → por la pared (vista desde afuera), ↑ ↓ el antepecho; 1 cm (Shift: 10 cm). Esc: listo.</p>}
           {avisoAbertura && <p className="error" role="alert">{avisoAbertura}</p>}
+          {/* v1.146: puesta en obra, de un toque (como las piezas). */}
+          {onMarcarObra && <BotonPuestaObra clave={`abertura:${aberturaElegida.id}`} avance={avanceObra} onMarcar={onMarcarObra} />}
           <div className="seleccion-acciones">
             {onMoverAbertura && (
               <button type="button" className={`btn-ctrl${moviendoAbertura ? ' activo' : ''}`} aria-pressed={moviendoAbertura}
@@ -3344,6 +3364,8 @@ export default function LoftCanvas({
               {moviendoMueble ? ' · arrastralo o usá las flechas: 1 cm (Shift: 10 cm) · R: girar · Esc: listo' : ' · su ficha está abierta para editarlo'}</div>
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => setMuebleElegido(null)} aria-label="Soltar el mueble">✕</button>
           </div>
+          {/* v1.146: llevado / instalado (muebles, electrodomésticos, sanitarios). */}
+          {onMarcarObra && <BotonPuestaObra clave={`mueble:${muebleDelPanel.id}`} avance={avanceObra} onMarcar={onMarcarObra} />}
           {/* v1.49: si se sale por una pared o choca con algo, se avisa acá también (y su contorno se ve rojo). */}
           {avisoDeChoques(choquesDelMueble(params, muebleDelPanel)) && (
             <p className="error" role="alert">{avisoDeChoques(choquesDelMueble(params, muebleDelPanel))}</p>
