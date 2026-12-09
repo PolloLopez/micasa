@@ -76,7 +76,7 @@ arrastrá las bolitas naranjas de sus puntas para alargarla o acortarla). Si le 
 
 **Calcular la escalera por la base** (v1.152): en Estructura → Escalera, "Calcular por la base": escribí cuánto mide
 del arranque a la cara de afuera del borde del piso 2. Ves con cada cantidad de escalones la alzada, la pisada, si es
-cómoda y el largo del larguero; "Usar esta" la aplica. La zanca termina contra la viga de cierre y ahí se suelda.
+cómoda y el largo del larguero. Al escribirla, la escalera se arma sola con la más cómoda (★); "Usar esta" elige otra. La zanca termina contra la viga de cierre y ahí se suelda.
 
 **Madera del peldaño y largueros** (v1.151): en Estructura → Escalera, "Madera del peldaño": elegí el espesor (1",
 1 1/2", 2"…) o escribilo. Si todavía no lo sabés, mirá la tabla "Largo de los largueros según la madera": el largo de

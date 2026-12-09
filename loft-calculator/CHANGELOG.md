@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.153.0] - 2026-12-09
+### Cambiado
+- **Escribir la base cambia la escalera** (Leandro: "Base: del arranque a la cara de afuera del borde del piso 2 — no
+  cambia la escalera"). Antes la base solo llenaba la tabla y había que tocar "Usar esta". Ahora, al escribirla, la
+  escalera se arma sola con la opción más cómoda (★) y dice cómo quedó ("13 alzadas de 18,3 cm y 12 pisadas de 25 cm,
+  larguero 3,69 m"). Si ninguna opción entra (pisada fuera de 20 a 40 cm), avisa y no cambia nada. "Usar esta" sigue
+  para elegir otra.
+
 ## [1.152.0] - 2026-12-09
 ### Cambiado
 - **Tocar una pieza solo la elige** (Leandro: "al tocar muevo piezas sin querer"). Para moverla o estirar sus puntas

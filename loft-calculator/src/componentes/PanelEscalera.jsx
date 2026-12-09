@@ -56,13 +56,33 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
   const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
   const entra = (o) => o.pisada >= LIMITES_ESCALERA.huella.min && o.pisada <= LIMITES_ESCALERA.huella.max
     && o.alzada >= LIMITES_ESCALERA.contrahuellaObjetivo.min && o.alzada <= LIMITES_ESCALERA.contrahuellaObjetivo.max;
+  // v1.153 (Leandro: "ingreso la base y no cambia la escalera"): al escribir la base, la escalera se arma sola con la
+  // opción más cómoda (★). La tabla queda para elegir otra con "Usar esta".
+  const [aplicada, setAplicada] = useState(null);
+  const usar = (o) => cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)) });
+  const aplicarBase = (v) => {
+    setBase(v);
+    const op = escaleraPorBase(v, resumen.alturaTotal, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
+    const mejor = op.find((o) => o.recomendada && entra(o)) ?? op.find((o) => o.comoda && entra(o));
+    if (!mejor) {
+      setAplicada({ error: true, texto: `Con ${m(v)} de base ninguna opción entra (la pisada tiene que ir de ${cm(LIMITES_ESCALERA.huella.min)} a ${cm(LIMITES_ESCALERA.huella.max)}): la escalera no se cambió.` });
+      return null;
+    }
+    const error = usar(mejor);
+    if (error) { setAplicada({ error: true, texto: `No se pudo aplicar: ${error}` }); return null; }
+    setAplicada({ texto: `✓ Escalera cambiada: ${mejor.contrahuellas} alzadas de ${cm(mejor.alzada)} y ${mejor.contrahuellas - 1} pisadas de ${cm(mejor.pisada)}`
+      + ` (larguero ${m(mejor.larguero)})${mejor.comoda ? '' : ' · ojo: no es cómoda'}. Si preferís otra, tocá "Usar esta" abajo.` });
+    setBase(null); // ya es la de la escalera
+    return null;
+  };
   return (
     <>
       <h3 className="subtitulo">Calcular por la base</h3>
       <div className="grid-params">
         <CampoNumero etiqueta="Base: del arranque a la cara de afuera del borde del piso 2" unidad="m" valor={base ?? baseActual}
-          onCambio={(v) => (v < 0.5 || v > 15 ? 'Entre 0,5 y 15 m' : setBase(v))} />
+          onCambio={(v) => (v < 0.5 || v > 15 ? 'Entre 0,5 y 15 m' : aplicarBase(v))} />
       </div>
+      {aplicada && <p className={aplicada.error ? 'error' : 'nota ok'}>{aplicada.texto}</p>}
       <table className="tabla-largueros">
         <caption>Altura a subir {m(resumen.alturaTotal)} · con madera de {cm(resumen.espesorPeldano ?? 0.05)} (la última contrahuella al ras del borde)</caption>
         <thead><tr><th>Escalones</th><th>Alzada</th><th>Pisada</th><th>2 alz. + pis.</th><th>Larguero</th><th /></tr></thead>
@@ -75,7 +95,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
               <td className={o.comoda ? 'ok' : 'falta'}>{cm(o.blondel)} {o.comoda ? '✓' : '✗'}</td>
               <td>{m(o.larguero)} <small>({o.angulo}°)</small></td>
               <td>{entra(o) && <button type="button" className="btn-mini"
-                onClick={() => { cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)) }); setBase(null); }}>Usar esta</button>}</td>
+                onClick={() => { usar(o); setBase(null); setAplicada({ texto: `✓ Escalera cambiada: ${o.contrahuellas} alzadas de ${cm(o.alzada)} y ${o.contrahuellas - 1} pisadas de ${cm(o.pisada)}.` }); }}>Usar esta</button>}</td>
             </tr>
           ))}
         </tbody>
