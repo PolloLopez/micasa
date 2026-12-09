@@ -90,7 +90,10 @@ export function nombrePerfil(p) {
       const ala = enPulgadas(p.a);
       const otra = enPulgadas(b);
       const e = enPulgadas(p.espesor);
-      if (ala && otra && e) return ala === otra ? `Ángulo ${ala} x ${e}` : `Ángulo ${ala} x ${otra} x ${e}`;
+      // v1.149 (Leandro: "los ángulos se venden: ÁNGULO 1 1/4 X 1/8; la calculadora debe mostrarlo en pulgadas y en
+      // mm"): primero como se pide en el corralón y, entre paréntesis, en milímetros (el espesor con un decimal).
+      const enMm = `(${[p.a, ...(ala === otra ? [] : [b])].map(mm).join(' x ')} x ${Number(p.espesor).toFixed(1)} mm)`;
+      if (ala && otra && e) return `${ala === otra ? `Ángulo ${ala} x ${e}` : `Ángulo ${ala} x ${otra} x ${e}`} ${enMm}`;
       return `Ángulo ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}`;
     }
     case 'planchuela': return `Planchuela ${mm(p.a)}x${esp(p.espesor)}`;

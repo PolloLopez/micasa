@@ -1,6 +1,6 @@
 // Tests del color por perfil (v1.55). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { coloresPorPerfil, perfilDePieza, PALETA_PERFILES, COLOR_SIN_PERFIL, SIN_PERFIL } from './coloresPerfil.js';
+import { coloresPorPerfil, perfilDePieza, PALETA_PERFILES, COLOR_SIN_PERFIL, SIN_PERFIL, normalizarNombrePerfil } from './coloresPerfil.js';
 import { INSUMO } from './constantes.js';
 
 // Dos usos (columna y viga de techo) con el mismo caño 80x80x2; los tirantes con un perfil C.
@@ -77,7 +77,8 @@ describe('v1.88: nombre corto de un perfil (para la fila de "Editadas": "C 80×4
   it('caño, perfil C, ángulo, PGC y sin medidas', () => {
     expect(abreviarPerfil('Caño estructural 80x80x2.0')).toBe('80×80');
     expect(abreviarPerfil('Perfil C 80x40x15x1.6')).toBe('C 80×40');
-    expect(abreviarPerfil('Ángulo 1 1/2"x3/16"')).toBe('Ángulo 1 1/2"x3/16"'); // en pulgadas: queda entero
+    expect(abreviarPerfil('Ángulo 1 1/2"x3/16"')).toBe('Áng. 1 1/2"x3/16"'); // v1.149: en pulgadas, como se pide
+    expect(abreviarPerfil('Ángulo 1 1/4" x 1/8" (31.75 x 3.2 mm)')).toBe('Áng. 1 1/4" x 1/8"');
     expect(abreviarPerfil('Montante PGC 70x0.9')).toBe('PGC 70×0.9');
     expect(abreviarPerfil('Sin perfil en el catálogo')).toBe('Sin perfil en el catálogo');
     expect(abreviarPerfil('')).toBe('Sin nombre');
@@ -90,5 +91,11 @@ describe('v1.94: las piezas enteras, no los tramos (Leandro: "ni en pedo tengo 9
     const piezas = [{ id: 't~1', insumo: 'columna', largo: 1 }, { id: 't~2', insumo: 'columna', largo: 1 }, { id: 't~3', insumo: 'columna', largo: 1 },
       { id: 'u', insumo: 'columna', largo: 2 }];
     expect(coloresPorPerfil(piezas, cat)[0]).toMatchObject({ piezas: 2, tramos: 4, metros: 5 });
+  });
+});
+
+describe('v1.149: ángulos en pulgadas y mm', () => {
+  it('el escrito solo en pulgadas se llama igual que el de la lista (un solo color)', () => {
+    expect(normalizarNombrePerfil('Ángulo 1 1/4" x 1/8"')).toBe(normalizarNombrePerfil('Ángulo 1 1/4" x 1/8" (31.75 x 3.2 mm)'));
   });
 });

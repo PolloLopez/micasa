@@ -101,3 +101,12 @@ describe('v1.121: diagonales cortadas por ventanas', () => {
     expect(rigidezDeLaObra(e, piezas, CATALOGO_INICIAL, 1, { avance }).paredes.find((p) => p.lado === 'A').cortadas.length).toBe(0);
   });
 });
+
+describe('v1.149: una agregada partida en tramos se corre una sola vez', () => {
+  it('agr:9~1 y agr:9~2 con el mismo corrimiento: agr:9 se mueve 1 cm, no 2', () => {
+    const g = { id: 'agr:9', insumo: 'solera', desde: [0, 0.45, 2.19], hasta: [3, 0.45, 2.19] };
+    const tramo = (n) => ({ pieza: { id: `agr:9~${n}`, agregada: true }, mover: [0, 0, 0.01] });
+    const r = colocarEntrePerfiles([tramo(1), tramo(2)], {}, [g], {});
+    expect(r.piezasAgregadas[0].desde[2]).toBe(2.2);
+  });
+});

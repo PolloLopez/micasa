@@ -12,7 +12,7 @@
 // ==========================================================
 
 import { compraDePieza } from './resaltado.js';
-import { nombrePerfil } from './perfiles.js';
+import { nombrePerfil, perfilDesdeTexto } from './perfiles.js';
 
 /** Colores bien distintos entre sí (se leen sobre el fondo oscuro del 3D y en el PDF). */
 export const PALETA_PERFILES = [
@@ -27,7 +27,14 @@ export const SIN_PERFIL = 'Sin perfil en el catálogo';
  * "2.0" y el "x" con o sin espacios. Así el 80x80x2 tiene un solo color.
  */
 export function normalizarNombrePerfil(texto) {
-  return String(texto ?? '').trim()
+  // v1.149: un ángulo escrito solo en pulgadas ('Ángulo 1 1/4" x 1/8"', como en los usos) se llama igual que el de
+  // la lista, que ahora suma los mm: así tienen un solo color.
+  const t = String(texto ?? '').trim();
+  if (/^[áa]ngulo\b/i.test(t) && t.includes('"') && !/mm\)\s*$/.test(t)) {
+    const p = perfilDesdeTexto(t);
+    if (p.tipo === 'angulo') return normalizarNombrePerfil(nombrePerfil(p));
+  }
+  return t
     .replace(/\s*[x×]\s*/gi, 'x')
     // Solo los de 3 medidas (lado x lado x espesor); los perfiles C de 4 (con labio) quedan como están.
     .replace(/(?<![\dx.,])(\d+(?:[.,]\d+)?)x(\d+(?:[.,]\d+)?)x(\d+(?:[.,]\d+)?)(?![\dx.,])/g, (_, a, b, e) => `${a}x${b}x${Number(e.replace(',', '.')).toFixed(1)}`)
@@ -40,6 +47,9 @@ export function normalizarNombrePerfil(texto) {
  */
 export function abreviarPerfil(nombre) {
   const texto = String(nombre ?? '');
+  // v1.149: el ángulo, como se pide: 'Áng. 1 1/4" x 1/8"' (sin los mm, para que entre).
+  const pulg = /ángulo|angulo/i.test(texto) && texto.match(/(\d+(?:\s+\d+\/\d+)?"|\d+\/\d+")(?:\s*x\s*(?:\d+(?:\s+\d+\/\d+)?"|\d+\/\d+"))+/);
+  if (pulg) return `Áng. ${pulg[0]}`;
   const medida = texto.match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/);
   if (!medida) return texto || 'Sin nombre';
   const prefijo = /perfil c\b/i.test(texto) ? 'C ' : /ángulo|angulo/i.test(texto) ? 'Áng. ' : /pgc|pgu/i.test(texto) ? `${texto.match(/pg[cu]/i)[0].toUpperCase()} ` : '';

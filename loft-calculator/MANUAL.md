@@ -70,7 +70,13 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 
 **Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 
-**Nivelar arriba** (v1.148): elegí varias horizontales (Varias) y en "⎯ Nivelar arriba" ves cuánto difieren hoy sus
+**Elegir por pared o piso y alinear** (v1.149): con Varias abierta, "Elegir todas las de…" → Frente, Calle, Planta baja,
+Techo… (y si querés "solo columnas", "solo horizontales"…). Las columnas de esquina son de las dos paredes. En "📐 Alinear"
+ves cuánto hay fuera de plomo y cuántas filas con desnivel; "✓ Alinear todo" pone cada pieza en el plano de su pared y
+cada fila a nivel (manda el diseño de la app; se corrigen las que agregaste o editaste). Con "y marcarlas puestas"
+quedan puestas ese día y con medida ✓. Ctrl+Z vuelve todo.
+
+**Todas a una misma altura** (v1.148, plegado debajo de Alinear): elegí varias horizontales y ves cuánto difieren hoy sus
 caras de arriba; tocá "A la más alta" (lo normal: se suplementa lo bajo), "A la más baja", "A la que toque…" (y tocá la
 que ya está a nivel) o escribí la altura. Con "y marcarlas puestas a nivel" quedan puestas ese día y con medida ✓. En
 la tarjeta de una sola horizontal: "⎯ Nivelar con…". (Reemplaza al "Alinear a…" de costado de la v1.145.)

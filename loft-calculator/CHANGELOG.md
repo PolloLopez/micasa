@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.149.0] - 2026-12-09
+### Agregado
+- **Elegir de un toque por pared, piso, techo…** (Leandro: "seleccionar varias piezas para agrupar por pared Frente y
+  poder alinearlas todas… por pared, clasificando por grupos, como así también pisos y techo; las columnas de esquina
+  son parte de dos paredes"). En Varias: "Elegir todas las de…" (Frente, Patio´, Vecino, Calle, Planta baja, Entrepiso,
+  Techo, Escalera, Tabiques, Mesadas, con cuántas piezas tiene cada uno) y "solo columnas / horizontales / jabalcones /
+  jambas y sostenes"; "＋ Sumar" agrega otro grupo. La pared de una pieza sale de dónde está de verdad: la columna de
+  esquina es de las dos y una agregada mal anotada va a la pared en la que está.
+- **📐 Alinear** las elegidas ("todo lo posible, pero ordenado y simple"): dice antes cuánto hay que corregir ("6 fuera de
+  plomo, hasta 1,9 cm · 2 filas con desnivel, hasta 2,2 cm") y "✓ Alinear todo" pone cada pieza de pared en el plano
+  de su pared y cada fila de horizontales a nivel. Las piezas que arma la app sin tocar son el diseño y marcan la
+  altura; se corrigen las agregadas y las editadas. Con "y marcarlas puestas" quedan puestas ese día y con medida ✓.
+  "Solo plomo" / "Solo nivel" por separado; "Todas a una misma altura" quedó plegado debajo.
+### Cambiado
+- **Los ángulos, como se venden y en mm** (Leandro: "los ángulos se venden: ÁNGULO 1 1/4 X 1/8; la calculadora debe
+  mostrarlo en pulgadas y en mm"): "Ángulo 1 1/4" x 1/8" (31.75 x 3.2 mm)". En los botones cortos: "Áng. 1 1/4" x 1/8"".
+### Arreglado
+- Una agregada partida en tramos (agr:9~1, agr:9~2) se corría el doble al "Colocar entre perfiles" o nivelar.
+- Un sostén colgado de una faja que también se corre ya no se corre aparte (quedaba corrido el doble).
+
 ## [1.148.0] - 2026-12-09
 ### Cambiado
 - **La tarjeta de la pieza elegida tapa mucho menos** (Leandro: "class=seleccion sigue siendo molesto y tapa bastante").

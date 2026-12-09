@@ -33,7 +33,7 @@ describe('nombre y peso de cada tipo', () => {
     expect(enPulgadas(38.1)).toBe('1 1/2"');
     expect(enPulgadas(4.7625)).toBe('3/16"');
     expect(enPulgadas(40)).toBeNull();
-    expect(nombrePerfil(perfil({ tipo: 'angulo', a: 38.1, b: 38.1, espesor: 4.7625 }))).toBe('Ángulo 1 1/2" x 3/16"');
+    expect(nombrePerfil(perfil({ tipo: 'angulo', a: 38.1, b: 38.1, espesor: 4.7625 }))).toBe('Ángulo 1 1/2" x 3/16" (38.1 x 4.8 mm)');
     expect(nombrePerfil(perfil({ tipo: 'angulo', a: 40, b: 40, espesor: 3 }))).toBe('Ángulo 40x40x3.0');
   });
 
@@ -59,7 +59,7 @@ describe('leer los perfiles escritos a mano (proyectos de antes)', () => {
     expect(perfilDesdeTexto('Perfil C 100x50x15x2')).toMatchObject({ tipo: 'c', a: 100, b: 50, c: 15, espesor: 2 });
     const angulo = perfilDesdeTexto('Ángulo 1 1/2" x 3/16"');
     expect(angulo.tipo).toBe('angulo');
-    expect(nombrePerfil(angulo)).toBe('Ángulo 1 1/2" x 3/16"');
+    expect(nombrePerfil(angulo)).toBe('Ángulo 1 1/2" x 3/16" (38.1 x 4.8 mm)');
   });
 
   it('lo que no reconoce queda como "otro" con el texto tal cual', () => {
@@ -140,5 +140,14 @@ describe('ficha para el pedido (v1.30.4)', () => {
     expect(f.medidas).toBe('Ala 38.1 mm (1 1/2") · Otra ala 38.1 mm (1 1/2") · Espesor 4.76 mm (3/16")');
     const caño = { tipo: 'cuadrado', a: 80, b: 80, espesor: 2, largoBarra: 6 };
     expect(fichaDePerfil(caño).kgPorBarra).toBeCloseTo(kgPorMetro(caño) * 6);
+  });
+});
+
+describe('v1.149: el ángulo como se vende, en pulgadas y en mm', () => {
+  it('ÁNGULO 1 1/4 X 1/8', () => {
+    expect(nombrePerfil({ tipo: 'angulo', a: 31.75, b: 31.75, espesor: 3.175 })).toBe('Ángulo 1 1/4" x 1/8" (31.75 x 3.2 mm)');
+    expect(nombrePerfil({ tipo: 'angulo', a: 50.8, b: 38.1, espesor: 3.175 })).toBe('Ángulo 2" x 1 1/2" x 1/8" (50.8 x 38.1 x 3.2 mm)');
+    // Leído de vuelta (por ejemplo, de un texto): sale el mismo perfil.
+    expect(perfilDesdeTexto('Ángulo 1 1/4" x 1/8" (31.75 x 3.2 mm)')).toMatchObject({ tipo: 'angulo', a: 31.75, espesor: 3.175 });
   });
 });

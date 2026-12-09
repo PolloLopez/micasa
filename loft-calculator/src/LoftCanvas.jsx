@@ -75,6 +75,7 @@ import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
 import { medidaVista } from './motor/uniones.js'; // v1.120
 import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
+import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo } from './motor/gruposDeObra.js'; // v1.149
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -1483,6 +1484,7 @@ export default function LoftCanvas({
   onJabalconDosPuntos = null, // v1.144: ({punto, pieza}, {punto, pieza}) => id del jabalcón agregado
   avanceObra = {}, onMarcarObra = null, // v1.146: aberturas y muebles puestos ('abertura:<id>', 'mueble:<id>')
   onNivelar = null, // v1.148: (ids, 'alta' | 'baja' | pieza guía, { marcar, dia }) => error | null
+  onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -3049,6 +3051,18 @@ export default function LoftCanvas({
   }, [seleccionada, estructura]);
   // v1.115: las piezas para buscar y recorrer, y lo que se busca de cada una (tipo, pared, largo, código de corte).
   const piezasDeLaVista = useMemo(() => listarPiezas(estructura), [estructura]);
+  // v1.149: elegir de un toque por pared (las columnas de esquina son de las dos), piso, techo… y por clase de pieza.
+  const planosParedes = useMemo(() => planosDeParedes(piezasDeLaVista), [piezasDeLaVista]);
+  const cuantasDeGrupo = useMemo(() => cuantasPorGrupo(piezasDeLaVista, planosParedes), [piezasDeLaVista, planosParedes]);
+  const [grupoElegido, setGrupoElegido] = useState({ grupo: '', clase: '' });
+  const elegirGrupo = (grupo, clase, sumar = false) => {
+    setGrupoElegido({ grupo, clase });
+    if (!grupo) return;
+    const ids = piezasDelGrupo(piezasDeLaVista, grupo, planosParedes, clase || null).map((p) => p.id);
+    setVarias((antes) => (sumar ? [...new Set([...antes, ...ids])] : ids));
+  };
+  // v1.149: para las pruebas, las piezas del 3D (id, tipo, grupos, nivel y dónde van).
+  if (typeof window !== 'undefined') window.__piezas3D = () => piezasDeLaVista.map(({ id, tipo, insumo, grupos, nivel, desde, hasta }) => ({ id, tipo, insumo, grupos, nivel, desde, hasta }));
   // v1.133 (Leandro: "es complicado cambiar el tipo de caño"): los caños con botón propio = los más usados en la obra.
   const perfilDeId = (p) => compraDePieza(p, catalogo).perfil;
   const nombreZonaDe = (g) => (LADOS.includes(g) ? nombreDePared(g, params)
@@ -3475,6 +3489,28 @@ export default function LoftCanvas({
           {variasPlegada && varias.length > 0 && <button type="button" className="btn-mini" onClick={() => setVarias([])}>Soltar</button>}
           {!variasPlegada && <small>{varias.length ? `${varias.reduce((a, id) => a + (piezasPorId.get(id)?.largo ?? 0), 0).toFixed(2).replace('.', ',')} m · ${varias.filter((id) => avancePiezas[id]?.instalada).length} ya puestas`
             : 'Tocá las piezas (o Shift + clic) para sumarlas'}</small>}
+          {/* v1.149: elegir de un toque todas las de una pared, el piso, el techo… (y, si querés, solo una clase). */}
+          {!variasPlegada && (
+            <div className="elegir-grupo">
+              <select aria-label="Elegir todas las de" value={grupoElegido.grupo} onChange={(e) => elegirGrupo(e.target.value, grupoElegido.clase)}>
+                <option value="">Elegir todas las de…</option>
+                <optgroup label="Paredes">
+                  {PAREDES.filter((w) => cuantasDeGrupo[w]).map((w) => <option key={w} value={w}>{nombreZonaDe(w)} · {cuantasDeGrupo[w]}</option>)}
+                </optgroup>
+                <optgroup label="Pisos, techo y más">
+                  {GRUPOS_FIJOS.filter((g) => cuantasDeGrupo[g.clave]).map((g) => <option key={g.clave} value={g.clave}>{g.nombre} · {cuantasDeGrupo[g.clave]}</option>)}
+                </optgroup>
+              </select>
+              <select aria-label="Qué piezas" value={grupoElegido.clase} onChange={(e) => elegirGrupo(grupoElegido.grupo, e.target.value)}>
+                <option value="">todas las piezas</option>
+                {CLASES.map((c) => <option key={c.clave} value={c.clave}>solo {c.nombre.toLowerCase()}</option>)}
+              </select>
+              {grupoElegido.grupo && varias.length > 0 && (
+                <button type="button" className="btn-mini" title="Suma las de ese grupo a las que ya tenés elegidas"
+                  onClick={() => elegirGrupo(grupoElegido.grupo, grupoElegido.clase, true)}>＋ Sumar</button>
+              )}
+            </div>
+          )}
           {!variasPlegada && varias.length > 0 && (<>
             {/* v1.115 (Leandro: "seleccionar las piezas y elegir el día que fueron instaladas"). */}
             <label className="dia-instalada">Día{' '}
@@ -3494,8 +3530,37 @@ export default function LoftCanvas({
               return <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={ids.length === 1 ? ids[0] : null}
                 cambiado={varias.some((id) => params.piezasEditadas?.[id]?.perfilLista)} onElegir={(id) => onPerfilVarias(varias, id)} />;
             })()}
+            {/* v1.149 (Leandro: "agrupar por pared Frente y poder alinearlas todas… todo lo posible, pero ordenado y simple"):
+                un botón que hace todo (plomo + nivel por filas) y dice antes cuánto hay que corregir. */}
+            {onAlinearElegidas && (() => {
+              const elegidas = varias.map((id) => piezasPorId.get(id)).filter(Boolean);
+              const d = alinearTodo(elegidas, catalogo, planosParedes);
+              const cm = (m) => (m * 100).toFixed(1).replace('.', ',');
+              const opciones = { marcar: nivelarYMarcar, dia: diaVarias };
+              const alinear = (que) => { if (!onAlinearElegidas(varias, que, opciones)) setVarias([]); };
+              const nada = !d.plomo.piezas && !d.nivel.piezas;
+              return (
+                <div className="alinear-elegidas">
+                  <strong>📐 Alinear</strong>
+                  <small className={nada ? '' : 'desnivel'}>
+                    {nada ? 'ya están al plomo y a nivel' : [
+                      d.plomo.piezas ? `${d.plomo.piezas} fuera de plomo (hasta ${cm(d.plomo.maximo)} cm)` : null,
+                      d.nivel.piezas ? `${d.nivel.conDesnivel} fila${d.nivel.conDesnivel === 1 ? '' : 's'} con desnivel (hasta ${cm(d.nivel.maximo)} cm)` : null,
+                    ].filter(Boolean).join(' · ')}</small>
+                  <button type="button" className="btn-ctrl" disabled={nada && !nivelarYMarcar}
+                    title="Cada pieza de pared al plano de su pared y cada fila de horizontales a nivel (a la más alta de la fila)"
+                    onClick={() => alinear({ plomo: true, filas: true })}>✓ Alinear todo{nivelarYMarcar ? ' y marcar' : ''}</button>
+                  {d.plomo.piezas > 0 && d.nivel.piezas > 0 && (<>
+                    <button type="button" className="btn-mini" onClick={() => alinear({ plomo: true, filas: false })}>Solo plomo</button>
+                    <button type="button" className="btn-mini" onClick={() => alinear({ plomo: false, filas: true })}>Solo nivel</button>
+                  </>)}
+                  <label className="casilla-opcional" title="Quedan puestas ese día (el de arriba) y con la medida verificada">
+                    <input type="checkbox" checked={nivelarYMarcar} onChange={(e) => setNivelarYMarcar(e.target.checked)} /> y marcarlas puestas</label>
+                </div>
+              );
+            })()}
             {/* v1.148 (Leandro: "no veo útil lo de alinear… seleccionar varias y poder alinear la parte superior para registrar
-                que están puestas a nivel"): nivelar arriba. Reemplaza a "↔ Alinear a…" (de costado) en Varias. */}
+                que están puestas a nivel"): nivelar arriba. v1.149: queda como "más opciones" debajo de Alinear. */}
             {onNivelar && (() => {
               const elegidas = varias.map((id) => piezasPorId.get(id)).filter(Boolean);
               const horizontales = elegidas.filter(esHorizontal);
@@ -3506,8 +3571,8 @@ export default function LoftCanvas({
               const opciones = { marcar: nivelarYMarcar, dia: diaVarias };
               const nivelar = (ref) => { if (!onNivelar(varias, ref, opciones)) setVarias([]); };
               return (
-                <div className="nivelar-varias">
-                  <strong>⎯ Nivelar arriba</strong>
+                <details className="nivelar-varias">
+                  <summary><strong>⎯ Todas a una misma altura</strong></summary>
                   <small className={dif > 0.002 ? 'desnivel' : ''}>{dif === null ? '' : dif <= 0.002 ? 'ya están a nivel' : `hoy hay ${(dif * 100).toFixed(1).replace('.', ',')} cm de diferencia`}</small>
                   {horizontales.length > 1 && <button type="button" className="btn-ctrl" title="Las más bajas suben hasta la más alta (lo normal: se suplementa lo bajo)" onClick={() => nivelar('alta')}>A la más alta</button>}
                   {horizontales.length > 1 && <button type="button" className="btn-mini" onClick={() => nivelar('baja')}>A la más baja</button>}
@@ -3523,9 +3588,7 @@ export default function LoftCanvas({
                     <CampoNumero key={`altura-${varias.join(',')}-${alturaVarias.desde}`} etiqueta="o a esta altura (cara de arriba)" unidad={unidad} valor={actual}
                       onCambio={(v) => (v < -0.5 || v > 15 ? 'Fuera de la obra' : onNivelar(varias, base + v, opciones))} />
                   </span>
-                  <label className="casilla-opcional" title="Quedan puestas ese día (el de arriba) y con la medida verificada">
-                    <input type="checkbox" checked={nivelarYMarcar} onChange={(e) => setNivelarYMarcar(e.target.checked)} /> y marcarlas puestas a nivel</label>
-                </div>
+                </details>
               );
             })()}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'instalada', false)}>Sacar "puesta"</button>

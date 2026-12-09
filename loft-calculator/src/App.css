@@ -1410,5 +1410,12 @@ option { background: var(--tarjeta); color: var(--texto); }
 .seleccion:not(:hover):not(:focus-within) { background: rgba(15, 23, 42, 0.62); border-color: rgba(250, 204, 21, 0.55); }
 
 /* v1.148: nivelar arriba (en Varias). */
-.nivelar-varias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 6px; }
-.nivelar-varias .desnivel { color: #facc15; }
+/* v1.149: "📐 Alinear" (plomo + nivel por filas) y, plegado debajo, "Todas a una misma altura". */
+.alinear-elegidas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 6px; }
+.alinear-elegidas .desnivel, .nivelar-varias .desnivel { color: #facc15; }
+.nivelar-varias { padding: 2px 6px; border: 1px dashed var(--borde); border-radius: 6px; }
+.nivelar-varias summary { cursor: pointer; font-size: 0.8rem; }
+.nivelar-varias[open] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nivelar-varias[open] summary { flex-basis: 100%; }
+.elegir-grupo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.elegir-grupo select { max-width: 220px; }

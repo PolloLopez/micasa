@@ -163,9 +163,14 @@ export function colocarEntrePerfiles(avisos, piezasEditadas = {}, piezasAgregada
     porPieza.set(a.pieza.id, antes);
   });
   const r4 = (v) => Number(v.toFixed(4));
+  // v1.149: una agregada partida en tramos ("agr:9~1", "agr:9~2") es UNA sola pieza guardada: se corre una vez, no
+  // una vez por tramo (antes se sumaba dos veces).
+  const yaMovidas = new Set();
   porPieza.forEach(({ pieza, mover, recorteInicio, recorteFin }, id) => {
     const base = String(id).split('~')[0];
     if (pieza.agregada && agregadas.some((g) => g.id === base)) {
+      if (yaMovidas.has(base)) return;
+      yaMovidas.add(base);
       agregadas = agregadas.map((g) => {
         if (g.id !== base) return g;
         const d = g.hasta.map((v, i) => v - g.desde[i]);

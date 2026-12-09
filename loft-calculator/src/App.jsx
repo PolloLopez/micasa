@@ -75,6 +75,7 @@ import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
 import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
+import { alinearTodo, planosDeParedes } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
@@ -1092,6 +1093,43 @@ export default function App() {
   const marcarObra = (claves, instalada, fecha) => cambiar('avanceObra')(marcarEnObra(params.avanceObra ?? {}, claves, instalada, fecha));
   // v1.148: "↔ Alinear a…" y "Altura de todas" (v1.145) pasaron a "⎯ Nivelar arriba" (nivelarPiezas).
   /**
+   * v1.148: los cambios para mover piezas ([{ pieza, mover }]) y, si hay ids para marcar, dejarlas puestas ese día y con
+   * la medida verificada (y el % de los trabajos al día). Se aplican juntos con cambiarVarios: Ctrl+Z los vuelve juntos.
+   */
+  const cambiosDeMoverYMarcar = (mover, idsMarcar = [], dia = hoy()) => {
+    const cambios = [];
+    if (mover.length) {
+      const e = colocarEntrePerfiles(mover, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+      cambios.push(['piezasEditadas', e.piezasEditadas], ['piezasAgregadas', e.piezasAgregadas]);
+    }
+    if (idsMarcar.length) {
+      const avance = marcarPiezas(marcarPiezas(params.avancePiezas ?? {}, idsMarcar, 'instalada', dia), idsMarcar, 'verificada', true);
+      cambios.push(['avancePiezas', avance]);
+      const rubros = params.seguimiento?.rubros ?? [];
+      const alDia = conAvanceDelArmado(rubros, (t) => porcentajeDeHierros(piezasDeLaEstructura, avance, partesDelTrabajo(t)));
+      if (alDia !== rubros) cambios.push(['seguimiento.rubros', alDia]);
+    }
+    return cambios;
+  };
+  /**
+   * v1.149 (Leandro: "seleccionar varias piezas para agrupar por 'pared Frente' y poder alinearlas todas"):
+   * plomo (cada pieza en el plano de su pared) y nivel por filas (las del mismo tipo casi a la misma altura, a nivel).
+   */
+  const alinearElegidas = (ids, { plomo = true, filas = true } = {}, { marcar = false, dia = hoy() } = {}) => {
+    const piezas = ids.map((id) => piezasDeLaEstructura.find((p) => p.id === id)).filter(Boolean);
+    const r = alinearTodo(piezas, catalogo, planosDeParedes(piezasDeLaEstructura), { plomo, filas });
+    const cambios = cambiosDeMoverYMarcar(r.mover, marcar ? piezas.map((p) => p.id) : [], dia);
+    if (!cambios.length) { setAviso({ tipo: 'ok', texto: `✓ Las ${piezas.length} ya estaban alineadas.` }); return null; }
+    const error = cambiarVarios(cambios);
+    if (error) { setAviso({ tipo: 'error', texto: `No se pudo alinear: ${error}` }); return error; }
+    const cm = (m) => (m * 100).toFixed(1).replace('.', ',');
+    const partes = [];
+    if (plomo) partes.push(r.plomo.piezas ? `${r.plomo.piezas} al plomo (la que más ${cm(r.plomo.maximo)} cm)` : 'el plomo ya estaba');
+    if (filas) partes.push(r.nivel.piezas ? `${r.nivel.piezas} a nivel en ${r.nivel.conDesnivel} fila${r.nivel.conDesnivel === 1 ? '' : 's'} (la que más ${cm(r.nivel.maximo)} cm)` : 'las filas ya estaban a nivel');
+    setAviso({ tipo: 'ok', texto: `✓ ${piezas.length} alineadas: ${partes.join(' · ')}${marcar ? ` · marcadas puestas el ${dia.split('-').reverse().join('/')} y con medida ✓` : ''}.` });
+    return null;
+  };
+  /**
    * v1.148 (Leandro: "seleccionar varias y poder alinear la parte superior para registrar que están puestas a nivel"):
    * la cara de arriba de todas las horizontales a la misma altura (la más alta, la más baja o la de una pieza guía) y,
    * si `marcar`, quedan puestas ese día y con la medida verificada. Todo en un solo cambio: Ctrl+Z lo vuelve junto.
@@ -1100,19 +1138,8 @@ export default function App() {
     const piezas = ids.map((id) => piezasDeLaEstructura.find((p) => p.id === id)).filter(Boolean);
     const r = nivelarArriba(piezas, catalogo, referencia);
     if (r.altura === null) { setAviso({ tipo: 'error', texto: 'Para nivelar elegí piezas horizontales (transversales, fajas, vigas…).' }); return 'Sin horizontales'; }
-    const cambios = [];
-    if (r.mover.length) {
-      const e = colocarEntrePerfiles(r.mover, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
-      cambios.push(['piezasEditadas', e.piezasEditadas], ['piezasAgregadas', e.piezasAgregadas]);
-    }
     const idsH = r.horizontales.map((p) => p.id);
-    if (marcar) {
-      const avance = marcarPiezas(marcarPiezas(params.avancePiezas ?? {}, idsH, 'instalada', dia), idsH, 'verificada', true);
-      cambios.push(['avancePiezas', avance]);
-      const rubros = params.seguimiento?.rubros ?? [];
-      const alDia = conAvanceDelArmado(rubros, (t) => porcentajeDeHierros(piezasDeLaEstructura, avance, partesDelTrabajo(t)));
-      if (alDia !== rubros) cambios.push(['seguimiento.rubros', alDia]);
-    }
+    const cambios = cambiosDeMoverYMarcar(r.mover, marcar ? idsH : [], dia);
     if (!cambios.length) { setAviso({ tipo: 'ok', texto: `⎯ Las ${idsH.length} ya estaban a nivel.` }); return null; }
     const error = cambiarVarios(cambios);
     if (error) { setAviso({ tipo: 'error', texto: `No se pudo nivelar: ${error}` }); return error; }
@@ -1819,7 +1846,7 @@ export default function App() {
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
-            onNivelar={nivelarPiezas}
+            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
                 (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);
