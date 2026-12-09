@@ -70,7 +70,13 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 
 **Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 
-**Alinear y poner la altura** (v1.145): "↔ Alinear a…" (en la tarjeta o en Varias) y tocá la pieza guía: quedan en su línea. En Varias, "Altura de todas (cara de arriba)" pone todas las horizontales elegidas a esa altura desde el piso.
+**Nivelar arriba** (v1.148): elegí varias horizontales (Varias) y en "⎯ Nivelar arriba" ves cuánto difieren hoy sus
+caras de arriba; tocá "A la más alta" (lo normal: se suplementa lo bajo), "A la más baja", "A la que toque…" (y tocá la
+que ya está a nivel) o escribí la altura. Con "y marcarlas puestas a nivel" quedan puestas ese día y con medida ✓. En
+la tarjeta de una sola horizontal: "⎯ Nivelar con…". (Reemplaza al "Alinear a…" de costado de la v1.145.)
+
+**La tarjeta de la pieza elegida** (v1.148): compacta (título + lo de todos los días); "⋯" muestra todo, "▴" la deja
+en solo el título. Arrastrala desde el título a donde no moleste; doble clic en el título la vuelve a su lugar.
 
 **Aberturas, muebles y sanitarios puestos** (v1.146): en la tarjeta de una ventana o de un mueble, "○ Marcar puesta". En Obra → Armado, arriba de los fierros, cada grupo (aberturas, sanitarios, electrodomésticos, muebles, mesadas, tabiques) con cuántos van puestos y su lista.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.

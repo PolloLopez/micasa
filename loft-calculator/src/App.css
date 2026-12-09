@@ -1397,3 +1397,18 @@ option { background: var(--tarjeta); color: var(--texto); }
 .filtro-compras .chip.activo { background: var(--acento); border-color: var(--acento); color: #0f172a; font-weight: 600; }
 .filtro-compras .resumen-filtro { margin: 0; }
 .filtro-compras label { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; }
+
+/* v1.148 (Leandro: "la tarjeta de selección sigue siendo molesta y tapa bastante"):
+   compacta = el título y lo de todos los días; "⋯" muestra el resto. Solo en las tarjetas que tienen acciones rápidas. */
+.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas) { display: none; }
+.seleccion.compacta .seleccion-cabecera .detalle,
+.seleccion.compacta .seleccion-cabecera .codigo-corte { display: none; }
+.seleccion:not(:has(> .acciones-rapidas)) .boton-completa { display: none; }
+.seleccion { width: min(330px, calc(100% - 24px)); }
+/* Se arrastra desde el título; mientras no tenga el mouse encima, deja ver el 3D de atrás. */
+.seleccion .seleccion-cabecera { cursor: move; touch-action: none; }
+.seleccion:not(:hover):not(:focus-within) { background: rgba(15, 23, 42, 0.62); border-color: rgba(250, 204, 21, 0.55); }
+
+/* v1.148: nivelar arriba (en Varias). */
+.nivelar-varias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 6px; }
+.nivelar-varias .desnivel { color: #facc15; }

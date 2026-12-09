@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.148.0] - 2026-12-09
+### Cambiado
+- **La tarjeta de la pieza elegida tapa mucho menos** (Leandro: "class=seleccion sigue siendo molesto y tapa bastante").
+  De entrada es compacta: el título y lo de todos los días (puesta, medida ok, nivelar, imán). "⋯" muestra el resto
+  (caño, editar, medidas) y se acuerda. Se arrastra desde el título a donde moleste menos (se acuerda; doble clic en el
+  título la vuelve a su lugar). Sin el mouse encima es más transparente. Vale para piezas, aberturas y muebles.
+- **"↔ Alinear a…" pasa a "⎯ Nivelar arriba"** (Leandro: "no veo útil lo de alinear, podría mejorarse para seleccionar
+  varias y poder alinear la parte superior para registrar que están puestas a nivel"). En Varias: cuánta diferencia hay
+  hoy entre las caras de arriba, "A la más alta", "A la más baja", "A la que toque…" o "a esta altura", y la casilla
+  "y marcarlas puestas a nivel" (quedan puestas ese día y con medida ✓). Todo en un solo cambio (Ctrl+Z lo vuelve).
+  En la tarjeta de una horizontal: "⎯ Nivelar con…". Solo suben o bajan; las que no son horizontales no se tocan.
+
 ## [1.147.0] - 2026-12-09
 ### Agregado
 - **Filtro de compras por parte de la obra y por corralón** (Leandro: "me falta un filtro de materiales por obra, el

@@ -50,3 +50,39 @@ export function corrimientosParaAltura(piezas, altura, base, catalogo = []) {
   });
   return { mover, salteadas };
 }
+
+// ---------- v1.148: nivelar arriba ----------
+// Leandro: "no veo útil lo de alinear; podría mejorarse para seleccionar varias y poder alinear la parte superior para
+// registrar que están puestas a nivel". Nivelar = que la cara de ARRIBA de todas quede a la misma altura (se suben o
+// bajan, nada de correrlas de costado), como cuando en la obra pasás el nivel por arriba de los transversales.
+
+/** La altura (absoluta) de la cara de arriba: en una horizontal, su eje + medio perfil; en otra, su punta más alta. */
+export const caraDeArriba = (p, catalogo = []) => (esHorizontal(p)
+  ? (p.desde[1] + p.hasta[1]) / 2 + medidaVista(p, catalogo) / 2
+  : Math.max(p.desde[1], p.hasta[1]));
+
+/**
+ * Cuánto difieren hoy las caras de arriba de las horizontales elegidas (para avisar "hay 2 cm de diferencia").
+ * @returns metros, o null si hay menos de dos horizontales
+ */
+export function diferenciaDeNivel(piezas, catalogo = []) {
+  const caras = (piezas ?? []).filter(esHorizontal).map((p) => caraDeArriba(p, catalogo));
+  return caras.length < 2 ? null : r4(Math.max(...caras) - Math.min(...caras));
+}
+
+/**
+ * Lleva la cara de arriba de todas las horizontales a la misma altura.
+ * @param referencia 'alta' (a la más alta, lo normal: se suplementa lo bajo), 'baja', una pieza guía (a la de ella)
+ *                   o un número (esa altura absoluta, en metros)
+ * @returns { altura (absoluta) | null, mover: [{ pieza, mover }], horizontales: [pieza], salteadas: [pieza] }
+ */
+export function nivelarArriba(piezas, catalogo = [], referencia = 'alta') {
+  const horizontales = (piezas ?? []).filter(esHorizontal);
+  if (!horizontales.length) return { altura: null, mover: [], horizontales, salteadas: piezas ?? [] };
+  const caras = horizontales.map((p) => caraDeArriba(p, catalogo));
+  const altura = typeof referencia === 'number' ? referencia
+    : referencia && typeof referencia === 'object' ? caraDeArriba(referencia, catalogo)
+    : referencia === 'baja' ? Math.min(...caras) : Math.max(...caras);
+  const { mover, salteadas } = corrimientosParaAltura(piezas, altura, 0, catalogo);
+  return { altura: r4(altura), mover, horizontales, salteadas };
+}

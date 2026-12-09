@@ -74,6 +74,7 @@ import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
 import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
 import { medidaVista } from './motor/uniones.js'; // v1.120
+import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -1480,9 +1481,8 @@ export default function LoftCanvas({
   onContramarco = null, // v1.136: (abertura) => ids de las piezas del contramarco agregadas a mano
   onVanoDeAlLado = null, // v1.140: (pieza, nueva) => id de la horizontal agregada en el vano de al lado
   onJabalconDosPuntos = null, // v1.144: ({punto, pieza}, {punto, pieza}) => id del jabalcón agregado
-  onAlinear = null, // v1.145: (ids, guía) => null si no se pudo
   avanceObra = {}, onMarcarObra = null, // v1.146: aberturas y muebles puestos ('abertura:<id>', 'mueble:<id>')
-  onAlturaVarias = null, // v1.145: (ids, altura de la cara de arriba, 'piso' | 'piso2') => error | null
+  onNivelar = null, // v1.148: (ids, 'alta' | 'baja' | pieza guía, { marcar, dia }) => error | null
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1591,12 +1591,48 @@ export default function LoftCanvas({
   const [variasPlegada, setVariasPlegada] = useEstadoGuardado('variasPlegada', false, (v) => typeof v === 'boolean');
   // v1.134: la leyenda de colores por perfil se puede plegar (queda solo "▸ Perfiles").
   const [leyendaPerfilesPlegada, setLeyendaPerfilesPlegada] = useEstadoGuardado('leyendaPerfilesPlegada', false, (v) => typeof v === 'boolean');
-  const botonPlegar = (
+  // v1.148 (Leandro: "la tarjeta de selección sigue siendo molesta y tapa bastante"):
+  //  - compacta de entrada: el título y lo de todos los días (puesta, medida ok…); "⋯" muestra el resto y se acuerda;
+  //  - se arrastra desde el título a donde moleste menos (se acuerda; doble clic en el título la vuelve a su lugar);
+  //  - más transparente mientras no tenga el mouse encima.
+  const [seleccionCompleta, setSeleccionCompleta] = useEstadoGuardado('seleccionCompleta', false, (v) => typeof v === 'boolean');
+  const [posSeleccion, setPosSeleccion] = useEstadoGuardado('posSeleccion', null,
+    (v) => v === null || (Number.isFinite(v?.x) && Number.isFinite(v?.y)));
+  const arrastrarSeleccion = (e) => {
+    // Solo desde la cabecera, y no al tocar un botón o un campo.
+    if (e.button !== 0 || !e.target.closest('.seleccion-cabecera') || e.target.closest('button, input, select, label, a')) return;
+    const tarjeta = e.currentTarget;
+    const caja = tarjeta.offsetParent?.getBoundingClientRect();
+    if (!caja) return;
+    const r = tarjeta.getBoundingClientRect();
+    const dx = e.clientX - r.left;
+    const dy = e.clientY - r.top;
+    const entre = (v, min, max) => Math.max(min, Math.min(max, v));
+    const mover = (ev) => setPosSeleccion({ x: Math.round(entre(ev.clientX - caja.left - dx, 0, caja.width - 120)),
+      y: Math.round(entre(ev.clientY - caja.top - dy, 0, caja.height - 40)) });
+    const soltar = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); };
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+    e.preventDefault();
+  };
+  /** Lo común de las tarjetas de selección (pieza, abertura, panel, mueble, persona). */
+  const propsSeleccion = (etiqueta, { compactable = true } = {}) => ({
+    className: `seleccion no-print${seleccionPlegada ? ' plegada' : ''}${compactable && !seleccionCompleta ? ' compacta' : ''}`,
+    role: 'dialog', 'aria-label': etiqueta,
+    style: posSeleccion ? { left: posSeleccion.x, top: posSeleccion.y } : undefined,
+    onPointerDown: arrastrarSeleccion,
+    onDoubleClick: (e) => { if (e.target.closest('.seleccion-cabecera') && !e.target.closest('button, input, select')) setPosSeleccion(null); },
+  });
+  const botonPlegar = (<>
+    {!seleccionPlegada && (
+      <button type="button" className="btn-cerrar boton-completa" onClick={() => setSeleccionCompleta((v) => !v)} aria-expanded={seleccionCompleta}
+        title={seleccionCompleta ? 'Ver solo lo de todos los días' : 'Ver todo (perfil, medidas, editar…)'}>{seleccionCompleta ? '−' : '⋯'}</button>
+    )}
     <button type="button" className="btn-cerrar" onClick={() => setSeleccionPlegada((v) => !v)} aria-expanded={!seleccionPlegada}
       aria-label={seleccionPlegada ? 'Ver el detalle' : 'Achicar a solo el título'} title={seleccionPlegada ? 'Ver el detalle' : 'Achicar'}>
       {seleccionPlegada ? '▾' : '▴'}
     </button>
-  );
+  </>);
   // v1.49: mover la abertura elegida (como los muebles: recién con "✥ Mover").
   const [moviendoAbertura, setMoviendoAbertura] = useState(false);
   const [avisoAbertura, setAvisoAbertura] = useState(null);
@@ -1633,7 +1669,7 @@ export default function LoftCanvas({
   const [verJabalconesColumna, setVerJabalconesColumna] = useState(false); // v1.144: la lista de jabalcones de la columna, abierta
   // v1.145 (Leandro: "debo poder seleccionar 'alinear a:' y seleccionar a cuál se alinean"): las piezas que se van a alinear
   // con la próxima que se toque.
-  const [alineando, setAlineando] = useState(null); // { ids } | null
+  const [alineando, setAlineando] = useState(null); // v1.148: { ids, modo: 'nivelar' } | null (esperando el toque de la guía)
   const alinearRef = useRef({ ids: null, crear: null });
   const [alturaVarias, setAlturaVarias] = useState({ desde: 'piso' }); // v1.145: desde qué piso se mide la altura de Varias
   const detallesJabalconesRef = useRef(null);
@@ -1693,6 +1729,8 @@ export default function LoftCanvas({
   // largo"): mover la pieza elegida arrastrándola (en el plano de su pared, o en horizontal si no es de una pared).
   const [moviendoPieza, setMoviendoPieza] = useState(false);
   const [iman, setIman] = useState(true);
+  // v1.148: al nivelar, ¿quedan también marcadas puestas (ese día) y con la medida verificada? Se acuerda.
+  const [nivelarYMarcar, setNivelarYMarcar] = useEstadoGuardado('nivelarYMarcar', true, (v) => typeof v === 'boolean');
   const moviendoPiezaRef = useRef(false);
   moviendoPiezaRef.current = moviendoPieza;
   const imanRef = useRef(true);
@@ -2241,7 +2279,7 @@ export default function LoftCanvas({
       // Recursivo: los paneles son grupos (dos caras). Solo mallas (no carteles ni líneas).
       const tocados = rayo.intersectObjects(grupo.children, true).filter((i) => i.object.isMesh);
 
-      // v1.145: "Alinear a…": la primera pieza tocada (que no sea de las que se alinean) es la guía.
+      // v1.148: "Nivelar con…": la primera pieza tocada (que no sea de las elegidas) es la guía.
       if (alinearRef.current.ids) {
         const guia = tocados.find((i) => i.object.userData?.pieza && !i.object.userData.manija
           && !alinearRef.current.ids.includes(i.object.userData.pieza.id))?.object.userData.pieza;
@@ -2681,9 +2719,13 @@ export default function LoftCanvas({
   const quitarMedidaFija = (numero) => setMedidasFijas((prev) => prev.filter((m) => m.numero !== numero));
 
   alinearRef.current = { ids: alineando?.ids ?? null, crear: (ids, guia) => {
-    const id = onAlinear?.(ids, guia);
-    setAlineando(null);
-    if (id === null) return;
+    // v1.148: "⎯ Nivelar con…": la cara de arriba de las elegidas queda a la altura de la que se toca.
+    if (alineando?.modo === 'nivelar') {
+      const error = onNivelar?.(ids, guia, { marcar: nivelarYMarcar, dia: diaVarias });
+      setAlineando(null);
+      if (!error && ids.length > 1) setVarias([]);
+      return;
+    }
   } };
   // v1.144: el modo "jabalcón por 2 puntos", leído por el clic.
   jabalconRef.current = { activo: creandoJabalcon, primero: puntoJabalcon, crear: (a, b) => {
@@ -3228,10 +3270,10 @@ export default function LoftCanvas({
         )}
       </div>
 
-      {alineando && (
+      {alineando?.modo === 'nivelar' && (
         <div className="medida-resultado no-print" role="status">
-          ↔ Tocá la pieza a la que se {alineando.ids.length === 1 ? 'alinea' : `alinean las ${alineando.ids.length}`}: {alineando.ids.length === 1 ? 'queda' : 'quedan'} en su
-          misma línea (se corren de costado; el largo no cambia). <small>Esc: cancelar.</small>
+          ⎯ Tocá la pieza que ya está a nivel: {alineando.ids.length === 1 ? 'la elegida queda' : `las ${alineando.ids.length} quedan`} con la cara de arriba a su
+          altura (solo suben o bajan){nivelarYMarcar ? ' y quedan marcadas puestas y con medida ✓' : ''}. <small>Esc: cancelar.</small>
         </div>
       )}
       {creandoJabalcon && (
@@ -3252,7 +3294,7 @@ export default function LoftCanvas({
       )}
 
       {aberturaElegida && (
-        <div className={`seleccion no-print${seleccionPlegada ? ' plegada' : ''}`} role="dialog" aria-label="Abertura seleccionada">
+        <div {...propsSeleccion('Abertura seleccionada')}>
           {/* v1.27: cerrar arriba a la derecha (como cualquier ventana); las acciones, en el pie. */}
           <div className="seleccion-cabecera">
             <strong>Abertura seleccionada</strong>
@@ -3291,7 +3333,7 @@ export default function LoftCanvas({
 
       {/* v1.65: tira (o placa) de panel tocada: su tamaño, lo que se pide y qué cortarle. */}
       {datosTira && (
-        <div className={`seleccion no-print${seleccionPlegada ? ' plegada' : ''}`} role="dialog" aria-label="Panel seleccionado">
+        <div {...propsSeleccion('Panel seleccionado')}>
           <div className="seleccion-cabecera">
             <strong>{datosTira.tipo.nombre} · {datosTira.pared.lado === 'techo' ? 'Techo' : nombreDePared(datosTira.pared.lado, params)}{datosTira.signo < 0 ? ' (por dentro)' : ''}</strong>
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => setTiraElegida(null)} aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
@@ -3358,7 +3400,7 @@ export default function LoftCanvas({
 
       {/* v1.44: mueble elegido: se arrastra con el mouse, flechas para correrlo, R o los botones para girarlo. */}
       {muebleDelPanel && (
-        <div className={`seleccion no-print${seleccionPlegada ? ' plegada' : ''}`} role="dialog" aria-label="Mueble elegido">
+        <div {...propsSeleccion('Mueble elegido')}>
           <div className="seleccion-cabecera">
             <div><strong>Mueble:</strong> {muebleDelPanel.nombre}
               {moviendoMueble ? ' · arrastralo o usá las flechas: 1 cm (Shift: 10 cm) · R: girar · Esc: listo' : ' · su ficha está abierta para editarlo'}</div>
@@ -3383,7 +3425,7 @@ export default function LoftCanvas({
 
       {/* v1.45: persona elegida: camina hasta lo que toques, o se maneja con el teclado, o se ve con sus ojos. */}
       {personaDelPanel && (
-        <div className={`seleccion no-print${seleccionPlegada ? ' plegada' : ''}`} role="dialog" aria-label="Persona elegida">
+        <div {...propsSeleccion('Persona elegida')}>
           <div className="seleccion-cabecera">
             <div><strong>{personaDelPanel.nombre}</strong>
               {modoPersona === 'manejar' ? ' · W A S D o flechas para caminar · Shift corre · C agacharse · Esc: dejar de manejar'
@@ -3452,28 +3494,38 @@ export default function LoftCanvas({
               return <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={ids.length === 1 ? ids[0] : null}
                 cambiado={varias.some((id) => params.piezasEditadas?.[id]?.perfilLista)} onElegir={(id) => onPerfilVarias(varias, id)} />;
             })()}
-            {/* v1.145 (Leandro: "seleccionar varios perfiles y estructurales e ingresar a qué altura están todos"). */}
-            {onAlinear && (
-              <button type="button" className={`btn-mini${alineando ? ' activo' : ''}`} title="Tocá después la pieza guía: todas quedan en su línea"
-                onClick={() => setAlineando(alineando ? null : { ids: [...varias] })}>↔ Alinear a…</button>
-            )}
-            {onAlturaVarias && (() => {
-              // La altura que se muestra: la de la primera horizontal elegida (cara de arriba, desde ese piso).
-              const primera = varias.map((id) => piezasPorId.get(id)).find((p) => p && Math.abs(p.hasta[1] - p.desde[1]) < 0.02);
-              if (!primera) return null;
+            {/* v1.148 (Leandro: "no veo útil lo de alinear… seleccionar varias y poder alinear la parte superior para registrar
+                que están puestas a nivel"): nivelar arriba. Reemplaza a "↔ Alinear a…" (de costado) en Varias. */}
+            {onNivelar && (() => {
+              const elegidas = varias.map((id) => piezasPorId.get(id)).filter(Boolean);
+              const horizontales = elegidas.filter(esHorizontal);
+              if (!horizontales.length) return null;
+              const dif = diferenciaDeNivel(horizontales, catalogo);
               const base = alturaVarias.desde === 'piso2' && estructura.entrepiso ? estructura.entrepiso.y : (params.elevacion ?? 0);
-              const actual = Number(((primera.desde[1] + primera.hasta[1]) / 2 + medidaVista(primera, catalogo) / 2 - base).toFixed(3));
+              const actual = Number((caraDeArriba(horizontales[0], catalogo) - base).toFixed(3));
+              const opciones = { marcar: nivelarYMarcar, dia: diaVarias };
+              const nivelar = (ref) => { if (!onNivelar(varias, ref, opciones)) setVarias([]); };
               return (
-              <span className="altura-varias">
-                {estructura.entrepiso && (
-                  <select aria-label="Desde qué piso" value={alturaVarias.desde} onChange={(e) => setAlturaVarias({ desde: e.target.value })}>
-                    <option value="piso">desde el piso</option>
-                    <option value="piso2">desde el piso 2</option>
-                  </select>
-                )}
-                <CampoNumero key={`altura-${varias.join(',')}-${alturaVarias.desde}`} etiqueta="Altura de todas (cara de arriba)" unidad={unidad} valor={actual}
-                  onCambio={(v) => (v < -0.5 || v > 15 ? 'Fuera de la obra' : onAlturaVarias(varias, v, alturaVarias.desde))} />
-              </span>
+                <div className="nivelar-varias">
+                  <strong>⎯ Nivelar arriba</strong>
+                  <small className={dif > 0.002 ? 'desnivel' : ''}>{dif === null ? '' : dif <= 0.002 ? 'ya están a nivel' : `hoy hay ${(dif * 100).toFixed(1).replace('.', ',')} cm de diferencia`}</small>
+                  {horizontales.length > 1 && <button type="button" className="btn-ctrl" title="Las más bajas suben hasta la más alta (lo normal: se suplementa lo bajo)" onClick={() => nivelar('alta')}>A la más alta</button>}
+                  {horizontales.length > 1 && <button type="button" className="btn-mini" onClick={() => nivelar('baja')}>A la más baja</button>}
+                  <button type="button" className={`btn-mini${alineando?.modo === 'nivelar' ? ' activo' : ''}`} title="Tocá después la pieza que ya está a nivel"
+                    onClick={() => setAlineando(alineando ? null : { ids: [...varias], modo: 'nivelar' })}>A la que toque…</button>
+                  <span className="altura-varias">
+                    {estructura.entrepiso && (
+                      <select aria-label="Desde qué piso" value={alturaVarias.desde} onChange={(e) => setAlturaVarias({ desde: e.target.value })}>
+                        <option value="piso">desde el piso</option>
+                        <option value="piso2">desde el piso 2</option>
+                      </select>
+                    )}
+                    <CampoNumero key={`altura-${varias.join(',')}-${alturaVarias.desde}`} etiqueta="o a esta altura (cara de arriba)" unidad={unidad} valor={actual}
+                      onCambio={(v) => (v < -0.5 || v > 15 ? 'Fuera de la obra' : onNivelar(varias, base + v, opciones))} />
+                  </span>
+                  <label className="casilla-opcional" title="Quedan puestas ese día (el de arriba) y con la medida verificada">
+                    <input type="checkbox" checked={nivelarYMarcar} onChange={(e) => setNivelarYMarcar(e.target.checked)} /> y marcarlas puestas a nivel</label>
+                </div>
               );
             })()}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'instalada', false)}>Sacar "puesta"</button>
@@ -3483,7 +3535,7 @@ export default function LoftCanvas({
       )}
 
       {piezaSeleccionada && (
-        <div className={`seleccion no-print${seleccionPlegada ? ' plegada' : ''}`} role="dialog" aria-label="Pieza seleccionada">
+        <div {...propsSeleccion('Pieza seleccionada', { compactable: !editandoId && !verJabalconesColumna })}>
           <div className="seleccion-cabecera">
             <div>
               {/* v1.72 (Leandro): primero qué pieza es, su largo y su perfil; sin "Seleccionada:". */}
@@ -3515,9 +3567,10 @@ export default function LoftCanvas({
                   {av.verificada ? '✓ Medida ok' : '📏 Medida ok'}</button>
               </>);
             })()}
-            {onAlinear && (
-              <button type="button" className={`btn-ctrl${alineando ? ' activo' : ''}`} title="Tocá después la pieza con la que tiene que quedar en línea"
-                onClick={() => setAlineando(alineando ? null : { ids: [piezaSeleccionada.id] })}>↔ Alinear a…</button>
+            {/* v1.148: en vez de "↔ Alinear a…" (de costado), nivelar la cara de arriba con otra pieza. */}
+            {onNivelar && esHorizontal(piezaSeleccionada) && (
+              <button type="button" className={`btn-ctrl${alineando?.modo === 'nivelar' ? ' activo' : ''}`} title="Tocá después la pieza que ya está a nivel: esta sube o baja hasta su cara de arriba"
+                onClick={() => setAlineando(alineando ? null : { ids: [piezaSeleccionada.id], modo: 'nivelar' })}>⎯ Nivelar con…</button>
             )}
             {/* v1.144 (Leandro: "no encuentro la opción agregar jabalcón al seleccionar una columna"): a la vista, arriba. */}
             {onJabalconColumna && Math.abs(piezaSeleccionada.desde[1] - piezaSeleccionada.hasta[1]) > 0.3
