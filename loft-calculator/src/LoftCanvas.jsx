@@ -719,9 +719,11 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
 
   // Escalones y piso del descanso (madera): cajas finas orientadas según el tramo.
   if (e.escalera && capas.escalones && grupoVisible('escalera')) {
+    // v1.151: la altura de la pisada es la de ARRIBA de la madera; la madera (de su espesor) va para abajo.
+    const espesor = e.escalera.resumen?.espesorPeldano ?? ESPESOR_ESCALON;
     const tabla = ({ centro, direccion, ancho, largo }) => {
-      const malla = new THREE.Mesh(new THREE.BoxGeometry(ancho, ESPESOR_ESCALON, largo), materiales.escalones);
-      malla.position.set(centro[0], centro[1] + ESPESOR_ESCALON / 2, centro[2]);
+      const malla = new THREE.Mesh(new THREE.BoxGeometry(ancho, espesor, largo), materiales.escalones);
+      malla.position.set(centro[0], centro[1] - espesor / 2, centro[2]);
       malla.rotation.y = Math.atan2(direccion[0], direccion[1]); // el largo (z local) va a lo largo del tramo
       grupo.add(malla);
     };

@@ -199,6 +199,7 @@ export const LIMITES_ESCALERA = {
   apoyosPorEscalon: { min: 1, max: 3, entero: true },
   largoApoyo: { min: 0.1, max: 1.5 },
   apoyosIntermedios: { min: 0, max: 12, entero: true },
+  espesorPeldano: { min: 0.015, max: 0.1 }, // v1.151: la madera del peldaño, de 1,5 a 10 cm
 };
 
 /**

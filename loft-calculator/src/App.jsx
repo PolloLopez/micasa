@@ -314,6 +314,8 @@ export default function App() {
   // v1.33: con el catálogo, las piezas que se cruzan se cortan contra la que queda entera (uniones).
   const estructura = useMemo(() => generarEstructura(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
   const piezasDeLaEstructura = useMemo(() => listarPiezas(estructura), [estructura]); // v1.60: para las piezas editadas
+  // v1.151: los largueros de la escalera (los de la app y los agregados a mano), para su largo según la madera.
+  const zancasDeLaEscalera = useMemo(() => piezasDeLaEstructura.filter((p) => p.tipo === 'zanca'), [piezasDeLaEstructura]);
   // v1.106: el % de la estructura de hierro puesta (metros), para el indicador del rincón.
   const avanceDeLaEstructura = useMemo(() => {
     const r = resumenDeArmado(piezasDeLaEstructura, params.avancePiezas ?? {});
@@ -2125,7 +2127,7 @@ export default function App() {
           {/* ESCALERA */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="escalera">
           <PanelEscalera params={params} resumen={estructura.escalera?.resumen} unidad={unidad}
-            escalera={estructura.escalera} entrepiso={estructura.entrepiso}
+            escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera}
             cambiar={cambiar} cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })} />
           </PanelSub>
 

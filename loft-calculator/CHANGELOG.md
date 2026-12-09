@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.151.0] - 2026-12-09
+### Agregado
+- **Madera del peldaño y largo de los largueros** (Leandro: "necesito sacar el largo total de los largueros teniendo
+  en cuenta que no sé el alto de la madera del peldaño"). En Estructura → Escalera: el espesor de la madera (con
+  botones 1", 1 1/2", 2", 2 1/2" y 3") y la tabla "Largo de los largueros según la madera", con cada larguero, el
+  total y el ángulo del corte contra el piso. Un larguero agregado a mano paralelo al de la app cuenta como "igual".
+  Si el larguero tiene medida real cargada, la tabla igual muestra la del cálculo (y avisa la medida real).
+### Cambiado
+- La altura de cada pisada es la de ARRIBA de la madera: la estructura (apoyos, zancas, marco del descanso) baja el
+  espesor de la madera. Así todas las contrahuellas quedan iguales con cualquier madera (antes la madera iba encima y
+  el primer escalón quedaba 5 cm más alto que los demás). El larguero que arranca en el piso se acorta 1/seno(pendiente)
+  por cada cm de madera (con su escalera: 1,7 cm por cm).
+
 ## [1.150.0] - 2026-12-09
 ### Agregado
 - **Puntas sin soldar** (Leandro, con una captura: "¿qué hay de perfiles que no los veo soldados a otros? Como por

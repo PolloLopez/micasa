@@ -70,6 +70,11 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 
 **Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 
+**Madera del peldaño y largueros** (v1.151): en Estructura → Escalera, "Madera del peldaño": elegí el espesor (1",
+1 1/2", 2"…) o escribilo. Si todavía no lo sabés, mirá la tabla "Largo de los largueros según la madera": el largo de
+cada larguero y el total con cada espesor. Las pisadas no cambian (todas las contrahuellas iguales): la madera se mide
+para abajo y la estructura baja con ella.
+
 **Puntas sin soldar** (v1.150): si alguna punta de un perfil no toca ningún otro, en el 3D aparece "⚠ N sin soldar".
 Tocalo: la lista dice qué pieza, qué punta y cuánto le falta; "Ver" la muestra y "Pegar" la arregla (sube el jabalcón
 hasta la viga o solera, alarga la punta, o vuelve a poner el tramo que sacaste), solo si de verdad queda soldada. Si no

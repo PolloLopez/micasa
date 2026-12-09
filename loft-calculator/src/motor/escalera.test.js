@@ -1,7 +1,7 @@
 // Tests de la escalera. Correr con: npm test
 import { despiecesDeLaObra } from './despieceOsb.js';
 import { describe, it, expect } from 'vitest';
-import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL } from './escalera.js';
+import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL, largoDeLargueros, ESPESORES_PELDANO } from './escalera.js';
 import { generarEstructura, listarPiezas } from './estructura.js';
 import { validarParametros } from './validacion.js';
 import { calcularPresupuesto, CATALOGO_INICIAL } from './presupuesto.js';
@@ -43,8 +43,11 @@ describe('escalera recta paralela al borde (ejemplo del loft)', () => {
     esc.escalones.forEach((s) => expect(s.centro[0]).toBeCloseTo(-0.75 + 0.4));
     const zanca = esc.piezas.find((p) => p.id === 'esc-zanca:1');
     expect(zanca.hasta[2]).toBeCloseTo(-2.25 + 0.6); // arriba, sobre el borde
-    expect(zanca.desde[2]).toBeCloseTo(-2.25 + 0.6 + 12 * 0.27); // abajo, hacia A
+    // abajo, hacia A. v1.151: con la madera de 5 cm la línea baja y el pie se corre hacia adentro.
+    const subida = 13 * (2.38 / 13) - 0.1; // del piso a donde termina arriba, sin la madera
+    expect(zanca.desde[2]).toBeCloseTo(-2.25 + 0.6 + 12 * 0.27 * (1 - 0.05 / subida));
     expect(zanca.desde[1]).toBeCloseTo(0.5); // apoya en el piso
+    expect(zanca.hasta[1]).toBeCloseTo(0.5 + subida - 0.05); // arriba, el espesor de la madera más abajo
   });
 
   it('apoyos: 2 ángulos por escalón; 1 columna intermedia bajo la zanca', () => {
@@ -258,5 +261,56 @@ describe('v1.76: hueco de la escalera en el piso 2', () => {
     const [, entrepiso] = despiecesDeLaObra(e);
     expect(entrepiso.d.placas.some((p) => p.recorte)).toBe(true);
     expect(r.cantidad).toBe(despiecesDeLaObra(e).reduce((a, x) => a + x.d.compradas, 0));
+  });
+});
+
+
+describe('v1.151: el espesor de la madera del peldaño', () => {
+  const conMadera = (espesorPeldano) => generarEstructura({ ...P, escalera: { ...P.escalera, espesorPeldano } }, ABERTURAS_INICIALES).escalera;
+  it('las pisadas (arriba de la madera) no cambian: todas las contrahuellas iguales, sea cual sea la madera', () => {
+    const fina = conMadera(0.025);
+    const gruesa = conMadera(0.075);
+    fina.escalones.forEach((s, i) => expect(gruesa.escalones[i].centro[1]).toBeCloseTo(s.centro[1]));
+  });
+  it('los apoyos van debajo de la madera: 5 cm más de madera, 5 cm más abajo', () => {
+    const apoyo = (esc) => esc.piezas.find((p) => p.id === 'esc-apoyo:1:0').desde[1];
+    expect(apoyo(conMadera(0.025)) - apoyo(conMadera(0.075))).toBeCloseTo(0.05);
+    expect(apoyo(conMadera(0.05))).toBeCloseTo(0.5 + 2.38 / 13 - 0.05 - 0.03);
+  });
+  it('el larguero que apoya en el piso se acorta 1 / seno(pendiente) por cada cm de madera', () => {
+    const zanca = (esc) => esc.piezas.find((p) => p.id === 'esc-zanca:1');
+    const z1 = zanca(conMadera(0.025));
+    const z2 = zanca(conMadera(0.075));
+    const seno = (z1.hasta[1] - z1.desde[1]) / z1.largo;
+    expect(z1.largo - z2.largo).toBeCloseTo(0.05 / seno, 3);
+  });
+  it('la tabla por espesor coincide con armarla con esa madera', () => {
+    const z = conMadera(0.05).piezas.filter((p) => p.tipo === 'zanca');
+    const tabla = largoDeLargueros(z, 0.05, 0.5);
+    expect(tabla.map((t) => t.nombre)).toEqual(ESPESORES_PELDANO.map(([, n]) => n));
+    const de3 = tabla.find((t) => t.nombre === '3"');
+    expect(de3.largos[0]).toBeCloseTo(conMadera(0.075).piezas.find((p) => p.tipo === 'zanca').largo, 2); // al mm (la tabla redondea)
+    expect(de3.angulo).toBeGreaterThan(25);
+    // Un larguero que apoya en un descanso (arriba del piso) no cambia de largo.
+    const enDescanso = { desde: [0, 1.5, 0], hasta: [2, 2.7, 0] };
+    expect(largoDeLargueros([enDescanso], 0.05, 0.5)[0].largos[0]).toBeCloseTo(largoDeLargueros([enDescanso], 0.05, 0.5)[4].largos[0]);
+  });
+});
+
+describe('v1.151: larguero con medida real', () => {
+  it('la tabla usa el largo del cálculo (largoPlano), no el medido', () => {
+    const z = { desde: [0, 0.5, 0], hasta: [3.24, 2.78, 0], largo: 3.96, largoPlano: 3.9, medidaReal: true };
+    const t = largoDeLargueros([z], 0.05, 0.5, [[0.05, '2"']]);
+    expect(t[0].largos[0]).toBeCloseTo(3.9);
+  });
+});
+
+describe('v1.151: el segundo larguero agregado a mano', () => {
+  it('paralelo y casi del mismo largo que el de la app: lleva su mismo largo con cada madera', () => {
+    const app = { id: 'esc-zanca:1', desde: [0, 0.5, 0], hasta: [3.24, 2.78, 0] };
+    const agr = { id: 'agr:13', desde: [0.06, 0.51, 0.43], hasta: [3.23, 2.74, 0.43] };
+    const t = largoDeLargueros([app, agr], 0.05, 0.5);
+    t.forEach((fila) => expect(fila.largos[1]).toBeCloseTo(fila.largos[0]));
+    expect(t[0].igualA).toEqual([null, 0]);
   });
 });

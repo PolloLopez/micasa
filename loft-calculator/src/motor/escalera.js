@@ -22,6 +22,11 @@
 // Escalones: con la altura total y la contrahuella objetivo se elige la
 // cantidad de contrahuellas (n) para que TODAS sean iguales. Hay n - 1
 // pisadas: la última "pisada" es el piso del entrepiso.
+//
+// v1.151: la altura de cada pisada es la de ARRIBA de la madera (el piso
+// terminado del escalón). Toda la estructura (apoyos, zancas, marco del
+// descanso) va el espesor de la madera más abajo. Antes la madera se
+// apoyaba encima y el primer escalón quedaba 5 cm más alto que los demás.
 // ==========================================================
 
 import { ALTURA_PISO_2 } from './constantes.js';
@@ -55,7 +60,16 @@ export const ESCALERA_INICIAL = {
   apoyosIntermedios: 1, // parantes (columnas) bajo la zanca, por tramo
   riostras: false, // cruz de San Andrés entre parantes consecutivos de cada tramo
   columnasDescanso: 1, // 1 central, 2 o 4
+  espesorPeldano: 0.05, // v1.151: alto (espesor) de la madera del peldaño; 2" = 5 cm
 };
+
+/**
+ * v1.151 (Leandro: "necesito sacar el largo total de los largueros teniendo en cuenta que no sé el alto de la madera
+ * del peldaño"): los espesores de tablón más comunes, para la tabla "largo de los largueros según la madera".
+ */
+export const ESPESORES_PELDANO = [
+  [0.025, '1"'], [0.038, '1 1/2"'], [0.05, '2"'], [0.063, '2 1/2"'], [0.075, '3"'],
+];
 
 /** Cantidad de descansos de cada forma. */
 export const DESCANSOS_POR_FORMA = { recta: 0, L: 1, U: 2, '3/4': 3 };
@@ -131,6 +145,7 @@ export function bajaPerpendicular(lados, entrepiso, bajaHacia) {
 export function generarEscalera(params, lados, entrepiso) {
   const esc = params.escalera;
   const datos = calcularEscalones(esc, params.alturaPiso2);
+  const e = esc.espesorPeldano ?? ESCALERA_INICIAL.espesorPeldano; // v1.151: la madera del peldaño
   const { contrahuellas: n, contrahuella: C, huella: h } = datos;
   const y0 = params.elevacion;
   const borde = bordeEntrepiso(entrepiso);
@@ -162,16 +177,22 @@ export function generarEscalera(params, lados, entrepiso) {
       const posiciones = esc.apoyosPorEscalon === 1 ? [0] : esc.apoyosPorEscalon === 2 ? [-h / 4, h / 4] : [-h / 3, 0, h / 3];
       posiciones.forEach((desplazamiento, k) => {
         const c = sumar(centro, f, desplazamiento);
-        const y = yPisada - BAJO_APOYO;
+        const y = yPisada - e - BAJO_APOYO; // debajo de la madera
         piezas.push(pieza(`esc-apoyo:${j}:${k}`, 'apoyo-escalon', grupos,
           p3(sumar(c, w, -esc.largoApoyo / 2), y), p3(sumar(c, w, esc.largoApoyo / 2), y)));
       });
     }
-    // Zanca central: del pie del tramo a la contrahuella de arriba.
-    const corrida = (hasta - desde) * h;
+    // Zanca central: del pie del tramo a la contrahuella de arriba. v1.151: el espesor de la madera más abajo.
+    // El primer tramo apoya en el piso: al bajar su línea, el pie se corre hacia adentro (la zanca queda más corta).
+    // Los de arriba apoyan en un descanso, que baja lo mismo: bajan enteros (mismo largo).
+    let corrida = (hasta - desde) * h;
+    const yTopeSinMadera = y0 + hasta * C - BAJO_ZANCA;
+    const yPieSinMadera = y0 + (desde - 1) * C;
+    const enElPiso = desde === 1;
+    if (enElPiso) corrida -= corrida * e / (yTopeSinMadera - yPieSinMadera);
     const pie = sumar(tope, f, corrida);
-    const yPie = y0 + (desde - 1) * C;
-    const yTope = y0 + hasta * C - BAJO_ZANCA;
+    const yPie = enElPiso ? y0 : yPieSinMadera - e;
+    const yTope = yTopeSinMadera - e;
     const zanca = pieza(`esc-zanca:${numero}`, 'zanca', grupos, p3(pie, yPie), p3(tope, yTope));
     piezas.push(zanca);
     // Parantes bajo la zanca, repartidos parejo.
@@ -200,7 +221,7 @@ export function generarEscalera(params, lados, entrepiso) {
     const w = lateral(f);
     const esquina = (a, b) => sumar(sumar(centro, f, a * esc.ancho / 2), w, b * esc.ancho / 2);
     const esquinas = [esquina(-1, -1), esquina(1, -1), esquina(1, 1), esquina(-1, 1)];
-    const yMarco = yDescanso - BAJO_DESCANSO;
+    const yMarco = yDescanso - e - BAJO_DESCANSO; // v1.151: debajo de la madera
     esquinas.forEach((e, i) => {
       piezas.push(pieza(`esc-marco-descanso:${d}:${i}`, 'marco-descanso', grupos, p3(e, yMarco), p3(esquinas[(i + 1) % 4], yMarco)));
     });
@@ -248,7 +269,7 @@ export function generarEscalera(params, lados, entrepiso) {
     escalones,
     descansos,
     huecoEntrepiso: huecoEnElEntrepiso(huellasEnPlanta, entrepiso), // v1.76
-    resumen: { ...datos, perpendicular, avisos: avisosEscalera(params, datos, huellasEnPlanta, entrepiso) },
+    resumen: { ...datos, perpendicular, espesorPeldano: e, avisos: avisosEscalera(params, datos, huellasEnPlanta, entrepiso) },
   };
 }
 
@@ -343,4 +364,39 @@ function avisosEscalera(params, datos, rectangulos, entrepiso) {
     avisos.push(`Paso libre de ${menorPaso.toFixed(2)} m: un tramo pasa por debajo de otro (lo mínimo es ${PASO_LIBRE.toFixed(2)} m). Cambiá dónde van los descansos o el ancho.`);
   }
   return avisos;
+}
+
+/**
+ * v1.151: el largo de cada larguero (zanca) según el espesor de la madera del peldaño, para decidir sin saberlo.
+ * Un larguero que arranca en el piso se acorta al bajar (su pie se corre hacia adentro): cada cm de madera le saca
+ * 1 / seno(pendiente) cm. Uno que apoya en un descanso baja entero: no cambia.
+ * @param zancas las piezas de zanca de la obra (las de la app y las agregadas a mano), ya armadas con `espesorActual`
+ * @param y0 el piso de la obra (donde arranca la escalera)
+ * @returns [{ espesor, nombre, largos: [m por zanca], total, angulo (° contra el piso) }]
+ */
+export function largoDeLargueros(zancas, espesorActual, y0, espesores = ESPESORES_PELDANO) {
+  const datos = zancas.map((z) => {
+    // Si se cargó la medida real (la que se midió en la obra), la tabla igual muestra la del CÁLCULO (largoPlano).
+    const L = z.medidaReal && z.largoPlano > 0 ? z.largoPlano : Math.hypot(...z.hasta.map((v, i) => v - z.desde[i]));
+    const dy = Math.abs(z.hasta[1] - z.desde[1]);
+    const enElPiso = Math.min(z.desde[1], z.hasta[1]) <= y0 + 0.03;
+    return { L, seno: dy / L, enElPiso, angulo: Math.round((Math.asin(dy / L) * 180) / Math.PI) };
+  });
+  // Un larguero agregado a mano (el segundo de un tramo, por ejemplo) no se mueve con la madera: si va paralelo a uno
+  // de la app y casi del mismo largo, es "otro igual" y lleva su mismo largo.
+  const esDeLaApp = (z) => !String(z.id).startsWith('agr:');
+  const direccion = (z) => { const d = z.hasta.map((v, i) => v - z.desde[i]); const L = Math.hypot(...d); return d.map((v) => v / L); };
+  datos.forEach((d, i) => {
+    const z = zancas[i];
+    if (esDeLaApp(z)) return;
+    const u = direccion(z);
+    const j = zancas.findIndex((o, k) => k !== i && esDeLaApp(o) && Math.abs(direccion(o).reduce((a, v, n) => a + v * u[n], 0)) > 0.99
+      && Math.abs(datos[k].L - d.L) < 0.3);
+    if (j >= 0) Object.assign(d, datos[j], { igualA: j });
+  });
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  return espesores.map(([espesor, nombre]) => {
+    const largos = datos.map((d) => r3(d.enElPiso && d.seno > 0 ? d.L + (espesorActual - espesor) / d.seno : d.L));
+    return { espesor, nombre, largos, igualA: datos.map((d) => d.igualA ?? null), total: r3(largos.reduce((a, v) => a + v, 0)), angulo: datos[0]?.angulo ?? 0 };
+  });
 }

@@ -1428,3 +1428,11 @@ option { background: var(--tarjeta); color: var(--texto); }
 .lista-sueltas li { display: flex; justify-content: space-between; gap: 8px; align-items: center; border-top: 1px solid var(--borde); padding-top: 4px; }
 .lista-sueltas .botones-suelta { display: flex; gap: 4px; flex: 0 0 auto; }
 .aviso-suelta { flex-basis: 100%; margin: 2px 0 0; color: #fca5a5; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* v1.151: madera del peldaño y largo de los largueros. */
+.chips-espesor { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
+.tabla-largueros { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.85rem; }
+.tabla-largueros caption { text-align: left; font-weight: 600; margin-bottom: 4px; }
+.tabla-largueros th, .tabla-largueros td { border-bottom: 1px solid var(--borde); padding: 3px 6px; text-align: right; }
+.tabla-largueros th:first-child, .tabla-largueros td:first-child { text-align: left; }
+.tabla-largueros tr.elegida td { background: rgba(56, 189, 248, 0.12); }

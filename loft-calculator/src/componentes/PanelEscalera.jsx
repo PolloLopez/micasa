@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import SelectorLado from './SelectorLado.jsx';
-import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos } from '../motor/escalera.js';
+import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros } from '../motor/escalera.js';
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlantaEscalera from './PlantaEscalera.jsx';
@@ -43,7 +43,7 @@ function giroCompatible(bajaHacia, giroActual, ladoEntrepiso) {
   return costados.find((l) => l !== ladoEntrepiso) ?? costados[0];
 }
 
-export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso }) {
+export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [] }) {
   const esc = params.escalera;
   const [errorActiva, setErrorActiva] = useState(null);
   const medida = (campo, etiqueta) => (
@@ -129,6 +129,47 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
                 opciones={[['1', '1 (central)'], ['2', '2 (lado de afuera)'], ['4', '4 (esquinas)']]} />
             )}
           </div>
+
+          {/* v1.151 (Leandro: "necesito sacar el largo total de los largueros teniendo en cuenta que no sé el alto de la
+              madera del peldaño"): el espesor de la madera y, para decidir sin saberlo, el largo de los largueros con cada uno. */}
+          <h3 className="subtitulo">Madera del peldaño</h3>
+          <div className="grid-params">
+            <CampoNumero etiqueta="Espesor (alto) de la madera" sufijo="cm" decimales={1} valor={Number(((esc.espesorPeldano ?? 0.05) * 100).toFixed(1))}
+              onCambio={(v) => cambiar('escalera.espesorPeldano')(Number((v / 100).toFixed(4)))} />
+            <div className="chips-espesor">
+              {ESPESORES_PELDANO.map(([m, nombre]) => (
+                <button key={nombre} type="button" className={`btn-mini${Math.abs((esc.espesorPeldano ?? 0.05) - m) < 0.0005 ? ' activo' : ''}`}
+                  onClick={() => cambiar('escalera.espesorPeldano')(m)}>{nombre}</button>
+              ))}
+            </div>
+          </div>
+          <small className="nota">Las pisadas quedan siempre a la misma altura (todas las contrahuellas iguales): la madera
+            se mide para abajo y la estructura baja con ella. Cambia el largo de los largueros y la altura de los apoyos.</small>
+          {resumen && zancas.length > 0 && (() => {
+            const tabla = largoDeLargueros(zancas, resumen.espesorPeldano ?? 0.05, params.elevacion ?? 0);
+            const m = (v) => v.toFixed(2).replace('.', ',');
+            return (
+              <table className="tabla-largueros">
+                <caption>Largo de los largueros según la madera ({zancas.length} larguero{zancas.length === 1 ? '' : 's'}, corte a {tabla[0].angulo}° contra el piso)</caption>
+                <thead><tr><th>Madera</th>{zancas.length > 1 && zancas.map((z, i) => <th key={z.id}>Larguero {i + 1}{tabla[0].igualA[i] !== null ? ` (igual al ${tabla[0].igualA[i] + 1})` : ''}</th>)}<th>Total</th></tr></thead>
+                <tbody>
+                  {tabla.map((t) => (
+                    <tr key={t.nombre} className={Math.abs(t.espesor - (resumen.espesorPeldano ?? 0.05)) < 0.0005 ? 'elegida' : ''}>
+                      <td>{t.nombre} ({(t.espesor * 100).toFixed(1).replace('.', ',')} cm)</td>
+                      {zancas.length > 1 && t.largos.map((l, i) => <td key={zancas[i].id}>{m(l)} m</td>)}
+                      <td><strong>{m(t.total)} m</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+                {zancas.some((z) => z.medidaReal) && (
+                  <tfoot><tr><td colSpan={zancas.length > 1 ? zancas.length + 2 : 2}>
+                    <small>Medida real cargada: {zancas.map((z, i) => (z.medidaReal ? `larguero ${i + 1} ${m(z.largo)} m` : null)).filter(Boolean).join(' · ')}
+                      {' '}(la tabla muestra la del cálculo).</small>
+                  </td></tr></tfoot>
+                )}
+              </table>
+            );
+          })()}
 
           {/* Planta vista desde arriba (v1.16): escalón 1 (arranque) y el último (llega al entrepiso). */}
           <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />
