@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.152.0] - 2026-12-09
+### Cambiado
+- **Tocar una pieza solo la elige** (Leandro: "al tocar muevo piezas sin querer"). Para moverla o estirar sus puntas
+  hay que prender "✥ Mover" (ahora arriba, en la tarjeta, junto a "Marcar puesta"); se apaga solo al elegir otra pieza.
+  Las bolitas naranjas de las puntas aparecen solo con "Mover" prendido.
+- **La zanca de la escalera termina contra la viga de cierre** (Leandro: "falta la unión entre zanca de escalera y viga
+  de cierre de entrepiso"). Bajando perpendicular al borde, la última contrahuella va al ras de la cara de afuera de la
+  viga de cierre (antes, en su eje: la zanca se metía adentro de la viga) y ahí se suelda: con "🔥 Soldaduras" se ve el
+  cubito. Si la zanca la toca menos de 1,5 cm en alto, la escalera avisa que hace falta un taco o una chapa.
+### Agregado
+- **Calcular la escalera por la base** (Leandro: "ingresando la base de la escalera con la distancia al exterior del
+  borde de piso, que me dé el largo de los largueros y cómo cambia la medida de pisada y alzada"). En Estructura →
+  Escalera: escribís la base (del arranque a la cara de afuera del borde del piso 2) y ves, para 2 escalones menos a 2
+  más, la alzada, la pisada, la regla de comodidad (✓/✗), el largo del larguero y su ángulo; ★ la más cómoda; "Usar
+  esta" la aplica.
+- **Volver a poner los tramos sacados** (Leandro: "me faltan horizontales donde saqué tramos… la solera me llega hasta
+  la mitad, no puedo cambiar el tamaño de la existente"). Si a la pieza elegida le sacaste un tramo, la tarjeta lo dice
+  ("✂ Le sacaste un tramo: por eso no llega hasta el final") con "↩ Volver a ponerlo". Estirarla no pasa del corte.
+### Arreglado
+- Eliminar una pieza ya eliminada la anotaba repetida en la lista (había tramos anotados 4 veces).
+
 ## [1.151.0] - 2026-12-09
 ### Agregado
 - **Madera del peldaño y largo de los largueros** (Leandro: "necesito sacar el largo total de los largueros teniendo

@@ -8,7 +8,8 @@ import { useId, useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import SelectorLado from './SelectorLado.jsx';
-import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros } from '../motor/escalera.js';
+import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase } from '../motor/escalera.js';
+import { LIMITES_ESCALERA } from '../motor/constantes.js';
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlantaEscalera from './PlantaEscalera.jsx';
@@ -41,6 +42,48 @@ function giroCompatible(bajaHacia, giroActual, ladoEntrepiso) {
   const costados = [LADOS[(i + 1) % 4], LADOS[(i + 3) % 4]];
   if (costados.includes(giroActual)) return giroActual;
   return costados.find((l) => l !== ladoEntrepiso) ?? costados[0];
+}
+
+/**
+ * v1.152: escribís la BASE (del arranque de la escalera a la cara de afuera del borde del piso 2) y ves, para cada
+ * cantidad de escalones cercana, la alzada, la pisada, si es cómoda y el largo del larguero. "Usar esta" la aplica.
+ */
+function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
+  const baseActual = Number(((resumen.contrahuellas - 1) * esc.huella).toFixed(2));
+  const [base, setBase] = useState(null); // null = la de la escalera de ahora
+  const opciones = escaleraPorBase(base ?? baseActual, resumen.alturaTotal, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
+  const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
+  const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
+  const entra = (o) => o.pisada >= LIMITES_ESCALERA.huella.min && o.pisada <= LIMITES_ESCALERA.huella.max
+    && o.alzada >= LIMITES_ESCALERA.contrahuellaObjetivo.min && o.alzada <= LIMITES_ESCALERA.contrahuellaObjetivo.max;
+  return (
+    <>
+      <h3 className="subtitulo">Calcular por la base</h3>
+      <div className="grid-params">
+        <CampoNumero etiqueta="Base: del arranque a la cara de afuera del borde del piso 2" unidad="m" valor={base ?? baseActual}
+          onCambio={(v) => (v < 0.5 || v > 15 ? 'Entre 0,5 y 15 m' : setBase(v))} />
+      </div>
+      <table className="tabla-largueros">
+        <caption>Altura a subir {m(resumen.alturaTotal)} · con madera de {cm(resumen.espesorPeldano ?? 0.05)} (la última contrahuella al ras del borde)</caption>
+        <thead><tr><th>Escalones</th><th>Alzada</th><th>Pisada</th><th>2 alz. + pis.</th><th>Larguero</th><th /></tr></thead>
+        <tbody>
+          {opciones.map((o) => (
+            <tr key={o.contrahuellas} className={o.contrahuellas === resumen.contrahuellas && Math.abs(o.pisada - esc.huella) < 0.0005 ? 'elegida' : ''}>
+              <td>{o.contrahuellas} alzadas · {o.contrahuellas - 1} pisadas{o.recomendada ? ' ★' : ''}</td>
+              <td>{cm(o.alzada)}</td>
+              <td>{cm(o.pisada)}</td>
+              <td className={o.comoda ? 'ok' : 'falta'}>{cm(o.blondel)} {o.comoda ? '✓' : '✗'}</td>
+              <td>{m(o.larguero)} <small>({o.angulo}°)</small></td>
+              <td>{entra(o) && <button type="button" className="btn-mini"
+                onClick={() => { cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)) }); setBase(null); }}>Usar esta</button>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small className="nota">★ la más cómoda (2 alzadas + 1 pisada entre 60 y 65 cm, pisada de 22 cm o más, alzada de 20 cm o menos).
+        El larguero es uno; multiplicalo por la cantidad que lleves. Cada cm menos de base achica la pisada (más empinada).</small>
+    </>
+  );
 }
 
 export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [] }) {
@@ -170,6 +213,10 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
               </table>
             );
           })()}
+
+          {/* v1.152 (Leandro: "ingresando la base de la escalera con la distancia al exterior del borde de piso, que me dé
+              el largo de los largueros y cómo cambia la medida de pisada y alzada"). */}
+          {resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} />}
 
           {/* Planta vista desde arriba (v1.16): escalón 1 (arranque) y el último (llega al entrepiso). */}
           <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />

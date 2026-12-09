@@ -38,6 +38,7 @@ const BAJO_ZANCA = 0.1; // la zanca va 10 cm debajo de la línea de los escalone
 const BAJO_APOYO = 0.03; // los apoyos van justo debajo de la madera
 const BAJO_DESCANSO = 0.06; // marco del descanso, debajo de la madera
 const TOLERANCIA = 0.01;
+const SOLAPE_MINIMO = 0.015; // v1.152: lo mínimo que la zanca tiene que tocar la viga de cierre (en alto) para soldarla directo
 
 // Rangos de la regla de comodidad (2 contrahuellas + 1 huella).
 export const BLONDEL = { min: 0.6, max: 0.65 };
@@ -142,7 +143,7 @@ export function bajaPerpendicular(lados, entrepiso, bajaHacia) {
  * Arma la escalera. Precondición: params validados y entrepiso existente.
  * @returns {{ piezas, escalones, descansos, resumen }}
  */
-export function generarEscalera(params, lados, entrepiso) {
+export function generarEscalera(params, lados, entrepiso, medidas = null) {
   const esc = params.escalera;
   const datos = calcularEscalones(esc, params.alturaPiso2);
   const e = esc.espesorPeldano ?? ESCALERA_INICIAL.espesorPeldano; // v1.151: la madera del peldaño
@@ -152,9 +153,17 @@ export function generarEscalera(params, lados, entrepiso) {
   const f1 = dirHacia(lados, esc.bajaHacia);
   const perpendicular = esParalela(f1, borde.v);
 
+  // v1.152 (Leandro: "falta la unión entre la zanca de la escalera y la viga de cierre del entrepiso"): las medidas de
+  // la viga de cierre y de la zanca (del catálogo; si no, caños de 8 cm).
+  const viga = { ancho: medidas?.viga?.ancho ?? 0.08, alto: medidas?.viga?.alto ?? 0.08 };
+  const altoZanca = medidas?.zanca ?? 0.08;
+  const uniones = [];
+
   // Punto de arriba de la línea central (donde está la última contrahuella).
+  // v1.152: bajando perpendicular al borde, la última contrahuella va al ras de la cara de AFUERA de la viga de cierre
+  // (antes, en su eje: la zanca se metía 4 cm adentro de la viga). Ahí termina la zanca, con un corte a plomo.
   const arriba = perpendicular
-    ? sumar(borde.inicio, borde.u, esc.posicion)
+    ? sumar(sumar(borde.inicio, borde.u, esc.posicion), f1, viga.ancho / 2)
     : sumar(sumar(borde.inicio, borde.u, esc.posicion), borde.v, esc.ancho / 2);
 
   const piezas = [];
@@ -213,6 +222,16 @@ export function generarEscalera(params, lados, entrepiso) {
         piezas.push(...cruz(`esc-riostra:${numero}:${a.i}`, 'riostra', grupos, a.abajo, a.arriba, b.abajo, b.arriba));
       }
     }
+    // v1.152: la unión de la zanca de arriba con la viga de cierre (bajando perpendicular al borde): la zanca termina
+    // contra la cara de la viga, con corte a plomo, y ahí se suelda. Si su caño casi no la toca en alto (menos de 1,5 cm
+    // de soldadura: SOLAPE_MINIMO), se avisa: hace falta un taco o una chapa (no se agrega solo: la zanca se suele correr a mano).
+    if (perpendicular && tope === arriba) {
+      const subida = yTope - yPie;
+      const coseno = corrida / Math.hypot(corrida, subida);
+      const medioZanca = altoZanca / 2 / coseno; // medio alto de la zanca, medido a plomo
+      const solape = Math.min(yTope + medioZanca, entrepiso.y + viga.alto / 2) - Math.max(yTope - medioZanca, entrepiso.y - viga.alto / 2);
+      uniones.push({ punto: p3(tope, yTope), texto: 'zanca con la viga de cierre', solape: Number(solape.toFixed(3)) });
+    }
     return { pie, corrida };
   };
 
@@ -269,7 +288,10 @@ export function generarEscalera(params, lados, entrepiso) {
     escalones,
     descansos,
     huecoEntrepiso: huecoEnElEntrepiso(huellasEnPlanta, entrepiso), // v1.76
-    resumen: { ...datos, perpendicular, espesorPeldano: e, avisos: avisosEscalera(params, datos, huellasEnPlanta, entrepiso) },
+    uniones, // v1.152: dónde se suelda la escalera a la viga de cierre (para "🔥 Soldaduras")
+    resumen: { ...datos, perpendicular, espesorPeldano: e, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
+      ...uniones.filter((u) => u.solape < SOLAPE_MINIMO).map((u) => `La zanca toca la viga de cierre solo ${Math.max(0, u.solape * 100).toFixed(1).replace('.', ',')} cm `
+        + 'de alto: soldale un taco del mismo caño o una chapa entre las dos')] },
   };
 }
 
@@ -399,4 +421,39 @@ export function largoDeLargueros(zancas, espesorActual, y0, espesores = ESPESORE
     const largos = datos.map((d) => r3(d.enElPiso && d.seno > 0 ? d.L + (espesorActual - espesor) / d.seno : d.L));
     return { espesor, nombre, largos, igualA: datos.map((d) => d.igualA ?? null), total: r3(largos.reduce((a, v) => a + v, 0)), angulo: datos[0]?.angulo ?? 0 };
   });
+}
+
+/**
+ * v1.152 (Leandro: "quiero saber, ingresando la base de la escalera con la distancia al exterior del borde de piso,
+ * que me dé el largo de los largueros y cómo cambia la medida de pisada y alzada").
+ *
+ * La BASE es lo que ocupa la escalera en el piso: del arranque (la primera contrahuella) hasta la cara de afuera del
+ * borde del piso 2, donde llega la última. Con n contrahuellas hay n - 1 pisadas en esa base, así que:
+ *   alzada  = altura total / n        pisada = base / (n - 1)
+ * Se muestran las cantidades de contrahuellas cercanas a la objetivo, cada una con su pisada, la regla de comodidad
+ * (2 alzadas + 1 pisada, entre 60 y 65 cm) y el largo de un larguero (zanca) con esa madera.
+ * @returns [{ contrahuellas, alzada, pisada, blondel, comoda, larguero, angulo, recomendada }]
+ */
+export function escaleraPorBase(base, alturaTotal, contrahuellaObjetivo = 0.18, espesorPeldano = 0.05) {
+  if (!(base > 0) || !(alturaTotal > 0)) return [];
+  const centro = Math.max(2, Math.round(alturaTotal / contrahuellaObjetivo));
+  const opciones = [];
+  for (let n = Math.max(2, centro - 2); n <= centro + 2; n++) {
+    const alzada = alturaTotal / n;
+    const pisada = base / (n - 1);
+    const blondel = 2 * alzada + pisada;
+    // El larguero, igual que en generarEscalera: termina 10 cm debajo de la línea de las pisadas y baja la madera.
+    const subidaSinMadera = n * alzada - BAJO_ZANCA;
+    const corrida = base * (1 - espesorPeldano / subidaSinMadera);
+    const subida = subidaSinMadera - espesorPeldano;
+    const larguero = Math.hypot(corrida, subida);
+    opciones.push({
+      contrahuellas: n, alzada, pisada, blondel, larguero,
+      comoda: blondel >= BLONDEL.min - 1e-9 && blondel <= BLONDEL.max + 1e-9 && pisada >= 0.22 && alzada <= 0.2,
+      angulo: Math.round((Math.atan2(subida, corrida) * 180) / Math.PI),
+    });
+  }
+  // La recomendada: la cómoda más cerca de 63 cm (el medio de la regla); si ninguna es cómoda, la más cerca igual.
+  const mejor = [...opciones].sort((a, b) => (b.comoda - a.comoda) || Math.abs(a.blondel - 0.63) - Math.abs(b.blondel - 0.63))[0];
+  return opciones.map((o) => ({ ...o, recomendada: o === mejor }));
 }

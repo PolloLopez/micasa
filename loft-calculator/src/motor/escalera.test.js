@@ -1,7 +1,7 @@
 // Tests de la escalera. Correr con: npm test
 import { despiecesDeLaObra } from './despieceOsb.js';
 import { describe, it, expect } from 'vitest';
-import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL, largoDeLargueros, ESPESORES_PELDANO } from './escalera.js';
+import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL, largoDeLargueros, ESPESORES_PELDANO, escaleraPorBase } from './escalera.js';
 import { generarEstructura, listarPiezas } from './estructura.js';
 import { validarParametros } from './validacion.js';
 import { calcularPresupuesto, CATALOGO_INICIAL } from './presupuesto.js';
@@ -312,5 +312,47 @@ describe('v1.151: el segundo larguero agregado a mano', () => {
     const t = largoDeLargueros([app, agr], 0.05, 0.5);
     t.forEach((fila) => expect(fila.largos[1]).toBeCloseTo(fila.largos[0]));
     expect(t[0].igualA).toEqual([null, 0]);
+  });
+});
+
+describe('v1.152: escalera por la base (del arranque a la cara de afuera del borde del piso 2)', () => {
+  it('con 3,24 m de base y 2,38 m de altura: 13 alzadas de 18,3 cm y 12 pisadas de 27 cm (la de su obra)', () => {
+    const op = escaleraPorBase(3.24, 2.38, 0.18, 0.05);
+    const de13 = op.find((o) => o.contrahuellas === 13);
+    expect(de13.alzada).toBeCloseTo(0.1831, 4);
+    expect(de13.pisada).toBeCloseTo(0.27, 4);
+    expect(de13.comoda).toBe(true);
+    expect(de13.recomendada).toBe(true);
+    // El larguero coincide con el que arma la escalera (3,24 m de corrida, sin la madera: 3,96 m; con 2": 3,875 m).
+    expect(de13.larguero).toBeCloseTo(Math.hypot(3.24 * (1 - 0.05 / 2.28), 2.23), 4);
+  });
+  it('con menos base, la pisada se achica: más empinada y ya no es cómoda', () => {
+    const de13 = escaleraPorBase(2.6, 2.38).find((o) => o.contrahuellas === 13);
+    expect(de13.pisada).toBeCloseTo(2.6 / 12, 4);
+    expect(de13.comoda).toBe(false);
+    expect(de13.angulo).toBeGreaterThan(40);
+  });
+  it('sin base o sin altura no hay opciones', () => {
+    expect(escaleraPorBase(0, 2.38)).toEqual([]);
+  });
+});
+
+describe('v1.152: la unión de la zanca con la viga de cierre (bajando perpendicular al borde)', () => {
+  const conEsc = (cambios) => ({ ...P, escalera: { ...P.escalera, activa: true, bajaHacia: 'B', posicion: 2, ...cambios } });
+  const r = generarEstructura(conEsc({}), [], CATALOGO_INICIAL);
+  const piezas = listarPiezas(r);
+  const zanca = piezas.find((p) => p.id === 'esc-zanca:1');
+  const viga = piezas.find((p) => p.tipo === 'viga-cierre');
+  it('la zanca termina contra la cara de afuera de la viga (no se mete adentro) y se anota la soldadura', () => {
+    const arriba = zanca.desde[1] > zanca.hasta[1] ? zanca.desde : zanca.hasta;
+    const ejeViga = viga.desde[0]; // la viga de cierre va a lo largo de z (entrepiso en D)
+    expect(Math.abs(arriba[0] - ejeViga)).toBeGreaterThan(0.02); // a media viga del eje (su ancho, del catálogo)
+    expect(r.escalera.uniones.map((u) => u.texto)).toContain('zanca con la viga de cierre');
+  });
+  it('si la zanca casi no toca la viga en alto, se avisa (taco o chapa)', () => {
+    const u = r.escalera.uniones[0];
+    expect(typeof u.solape).toBe('number');
+    const aviso = r.escalera.resumen.avisos.some((a) => /toca la viga de cierre/.test(a));
+    expect(aviso).toBe(u.solape < 0.015);
   });
 });

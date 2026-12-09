@@ -35,7 +35,7 @@ import { piezasDeAgregadas } from './piezasAgregadas.js';
 import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
-import { aplicarUniones, completarUniones, medidaAlto } from './uniones.js';
+import { aplicarUniones, completarUniones, medidaAlto, medidaVista } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
@@ -950,7 +950,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
       : { tirantes: [], transversales: [] },
     correas: generarCorreasPared(params, lados, posiciones, aberturas), // v1.33: cortadas en las aberturas
     techo,
-    escalera: params.escalera?.activa && entrepiso ? generarEscalera(params, lados, entrepiso) : null,
+    escalera: params.escalera?.activa && entrepiso ? generarEscalera(params, lados, entrepiso, catalogo ? {
+      viga: { ancho: medidaVista({ tipo: 'viga-cierre' }, catalogo), alto: medidaAlto({ tipo: 'viga-cierre' }, catalogo) },
+      zanca: medidaAlto({ tipo: 'zanca' }, catalogo) } : null) : null,
     paredes,
     entrepiso,
     agregadas: piezasDeAgregadas(params.piezasAgregadas), // v1.16: duplicadas a mano

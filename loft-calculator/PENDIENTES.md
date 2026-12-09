@@ -58,6 +58,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.152) Mover solo con "✥ Mover"; volver a poner tramos sacados; calcular la escalera por la base; la zanca termina contra la viga de cierre.
+0. ❓ (v1.152) Antepecho de las aberturas: hoy se mide desde el EJE del borde de piso (la elevación). Decidir si pasa a medirse desde
+   la cara de arriba del borde de piso o desde el piso terminado (mueve todas las ventanas unos cm).
 0. ✅ (v1.151) Espesor de la madera del peldaño y tabla del largo de los largueros por espesor.
 0. ✅ (v1.150) Puntas sin soldar: aviso, lista, bolas rojas y "Pegar" (solo si de verdad queda soldada).
 0. 🟡 (v1.150) En tu obra quedan 3 puntas que no se pegan solas: el transversal del piso de 0,35 m (le falta un tirante a 27 cm), y

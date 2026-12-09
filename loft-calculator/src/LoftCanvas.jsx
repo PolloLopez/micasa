@@ -661,6 +661,15 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       grupo.add(cubo);
     });
   }
+  // v1.152: y donde la zanca de la escalera se suelda a la viga de cierre del entrepiso (y su taco, si lleva).
+  if (soldaduras) {
+    (e.escalera?.uniones ?? []).forEach((u) => {
+      const cubo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), materiales.soldadura);
+      cubo.position.set(...u.punto);
+      cubo.userData.sinSombra = true;
+      grupo.add(cubo);
+    });
+  }
   // v1.109: y en las puntas de las agregadas que llegan a la cara de la pieza que cruzan (también van soldadas).
   if (soldaduras) {
     (e.agregadas ?? []).filter((p) => p.puntasElegidas).forEach((p) => ['desde', 'hasta'].filter((k) => p.puntasElegidas[k] === 'cara').forEach((k) => {
@@ -1499,6 +1508,7 @@ export default function LoftCanvas({
   onNivelar = null, // v1.148: (ids, 'alta' | 'baja' | pieza guía, { marcar, dia }) => error | null
   onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
   onPegarPunta = null, // v1.150: ({ pieza, extremo, arreglo }) pega una punta suelta a la pieza más cercana
+  onRestaurarPiezas = null, // v1.152: (ids) vuelve a poner piezas sacadas (los tramos de al lado de la elegida)
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -2134,7 +2144,8 @@ export default function LoftCanvas({
       // v1.136 (Leandro: "las piezas debería poder moverlas en los perfiles, arrastrándolas"): la pieza ELEGIDA se
       // arrastra directo (sin "Mover"). Arranca "pendiente": recién se mueve si el mouse corre más de 6 px (así un clic
       // sigue siendo un clic). Con imán se desliza a lo largo del perfil donde apoya (ver motor/apoyoDePieza.js).
-      if (ev.button === 0 && !ev.shiftKey && seleccionadaRef.current && moverPiezaArrastrada.current) {
+      // v1.152: solo con "✥ Mover" prendido (antes, cualquier toque que corría 6 px la movía sin querer).
+      if (ev.button === 0 && !ev.shiftKey && seleccionadaRef.current && moverPiezaArrastrada.current && moviendoPiezaRef.current) {
         rayo.setFromCamera(puntoEnPantalla(ev), camara);
         const toque = rayo.intersectObjects(grupo.children, true).find((i) => i.object.isMesh && !i.object.userData?.manija
           && i.object.userData?.idPieza === seleccionadaRef.current);
@@ -2544,7 +2555,7 @@ export default function LoftCanvas({
       tipo: p, // ubicación y espesor (v1.15): dónde se dibuja respecto de la estructura
     }));
     dibujarModelo(visor.grupo, visor.materiales, visor.materialesPanel,
-      { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, manijas: Boolean(onEditarPieza) && !modoVarias,
+      { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, manijas: Boolean(onEditarPieza) && !modoVarias && moviendoPieza, // v1.152: las puntas se estiran solo con "Mover"
         perfiles: perfilesVista, opacidadHierros: opacidadesVista.hierros, tiraElegida, avance: verAvance ? avancePiezas : null, empalmes,
         cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet, soldaduras: verSoldaduras,
         puntasSueltas: verSoldaduras || verSueltas ? sueltas : null });
@@ -2556,7 +2567,7 @@ export default function LoftCanvas({
       mirarAlFrente(visor.camara, visor.controles, medidasVista(params, estructura));
       visor.frente = encuadre;
     }
-  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras, verSueltas, sueltas]);
+  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras, verSueltas, sueltas, moviendoPieza]);
 
   // 2a) v1.45.1: "Lo enterrado" apagado = se corta todo lo que está debajo del suelo (un plano de corte en y = 0,
   // un poquito más abajo para no cortar el piso que recibe las sombras, que está a −1 cm).
@@ -3705,6 +3716,14 @@ export default function LoftCanvas({
               <button type="button" className={`btn-ctrl${alineando?.modo === 'nivelar' ? ' activo' : ''}`} title="Tocá después la pieza que ya está a nivel: esta sube o baja hasta su cara de arriba"
                 onClick={() => setAlineando(alineando ? null : { ids: [piezaSeleccionada.id], modo: 'nivelar' })}>⎯ Nivelar con…</button>
             )}
+            {/* v1.152 (Leandro: "al tocar muevo piezas sin querer"): tocar una pieza solo la ELIGE. Para moverla o estirar sus
+                puntas hay que prender "✥ Mover" (se apaga solo al elegir otra pieza). */}
+            {onEditarPieza && (
+              <button type="button" className={`btn-ctrl${moviendoPieza ? ' activo' : ''}`} aria-pressed={moviendoPieza}
+                onClick={() => setMoviendoPieza((v) => !v)}
+                title="Prendido: arrastrá la pieza para moverla o las bolitas naranjas de sus puntas para alargarla o acortarla. Apagado: tocarla no la mueve">
+                ✥ {moviendoPieza ? 'Moviendo: arrastrá la pieza o sus puntas' : 'Mover'}</button>
+            )}
             {/* v1.144 (Leandro: "no encuentro la opción agregar jabalcón al seleccionar una columna"): a la vista, arriba. */}
             {onJabalconColumna && Math.abs(piezaSeleccionada.desde[1] - piezaSeleccionada.hasta[1]) > 0.3
               && Math.hypot(piezaSeleccionada.desde[0] - piezaSeleccionada.hasta[0], piezaSeleccionada.desde[2] - piezaSeleccionada.hasta[2]) < 0.02 && (
@@ -3716,6 +3735,16 @@ export default function LoftCanvas({
               <label className="casilla-opcional" title="Con imán se desliza por el perfil donde apoya (un jabalcón sube o baja por su columna, un sostén corre por la faja) y, al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm): el largo se adapta. Sin imán se mueve libre y conserva el largo.">
                 <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán</label>
             )}
+            {/* v1.152 (Leandro: "me faltan horizontales donde saqué tramos… no puedo cambiar el tamaño de la existente"): si a esta
+                pieza le sacaste un tramo (quedó cortada en un cruce), estirarla no pasa del corte: hay que volver a poner ese tramo. */}
+            {onRestaurarPiezas && (() => {
+              const base = String(piezaSeleccionada.id).split('~')[0];
+              const sacados = [...new Set((params.piezasEliminadas ?? []).filter((id) => id.startsWith(`${base}~`) && id !== piezaSeleccionada.id))];
+              return sacados.length > 0 && (
+                <p className="aviso-suelta">✂ Le sacaste {sacados.length === 1 ? 'un tramo' : `${sacados.length} tramos`}: por eso no llega hasta el final.
+                  <button type="button" className="btn-mini" onClick={() => onRestaurarPiezas(sacados)}>↩ Volver a poner{sacados.length === 1 ? 'lo' : 'los'}</button></p>
+              );
+            })()}
             {/* v1.150: si alguna punta de esta pieza no toca nada, se avisa acá mismo (con "Pegar" si hay con qué). */}
             {sueltas.filter((x) => x.pieza.id === piezaSeleccionada.id).map((x) => (
               <p key={x.extremo} className="aviso-suelta">⚠ {textoDeSuelta(x)}.
@@ -3733,12 +3762,7 @@ export default function LoftCanvas({
             const tipo = (NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo).toLowerCase();
             return (
               <div className="perfil-rapido">
-                {onEditarPieza && (<>
-                  <button type="button" className={`btn-mini${moviendoPieza ? ' activo' : ''}`} aria-pressed={moviendoPieza}
-                    onClick={() => setMoviendoPieza((v) => !v)} title="La pieza elegida se arrastra directo en el 3D. Prendido: se mueve apenas la tocás (sin esperar a que corras el mouse)">
-                    ✥ {moviendoPieza ? 'Moviendo: arrastrala' : 'Arrastrala para moverla'}</button>
-                  <small className="detalle">Supr: eliminar</small>
-                </>)}
+                {onEditarPieza && <small className="detalle">Supr: eliminar</small>}
                 <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={actual} cambiado={cambiado}
                   onElegir={(id) => onPerfilVarias([p.id], id)} />
                 {distintas.length > 0 && actual && (

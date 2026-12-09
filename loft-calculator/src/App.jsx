@@ -1020,7 +1020,7 @@ export default function App() {
   // Una pieza agregada a mano (agr:…) se saca de su lista; las del motor van a "eliminadas".
   const eliminarPieza = (id) => (id.startsWith('sost:') ? quitarUnSosten(id) : id.startsWith(PREFIJO_AGREGADA)
     ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: un tramo saca la agregada entera
-    : cambiar('piezasEliminadas')([...params.piezasEliminadas, id]));
+    : cambiar('piezasEliminadas')([...new Set([...params.piezasEliminadas, id])])); // v1.152: sin repetirla
   /**
    * v1.135: saca de una vez los jabalcones / diagonales de más (los que están encima de otro). Las agregadas a mano
    * se borran de su lista; las de la app van a "eliminadas" (se ven y se deshacen en Piezas a mano o con Ctrl+Z).
@@ -1078,6 +1078,8 @@ export default function App() {
   };
   const restaurarPieza = (id) => cambiar('piezasEliminadas')(params.piezasEliminadas.filter((x) => x !== id));
   const restaurarTodas = () => cambiar('piezasEliminadas')([]);
+  /** v1.152 (Leandro: "me faltan horizontales donde saqué tramos"): volver a poner varios tramos sacados de una vez. */
+  const restaurarPiezas = (ids) => cambiar('piezasEliminadas')(params.piezasEliminadas.filter((x) => !ids.includes(x)));
   /** Guarda la edición de una pieza (recorte, movimiento, perfil). Sin cambios => se borra. */
   const editarPieza = (id, edicion) => {
     const { [id]: _anterior, ...resto } = params.piezasEditadas; // eslint-disable-line no-unused-vars
@@ -1880,7 +1882,7 @@ export default function App() {
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
-            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta}
+            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onRestaurarPiezas={restaurarPiezas}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
                 (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);

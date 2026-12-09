@@ -70,6 +70,14 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 
 **Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 
+**Mover una pieza** (v1.152): tocarla solo la elige. Para moverla, prendé "✥ Mover" en su tarjeta y arrastrala (o
+arrastrá las bolitas naranjas de sus puntas para alargarla o acortarla). Si le sacaste un tramo, la tarjeta lo avisa con
+"↩ Volver a ponerlo": sin eso, estirarla no pasa del corte.
+
+**Calcular la escalera por la base** (v1.152): en Estructura → Escalera, "Calcular por la base": escribí cuánto mide
+del arranque a la cara de afuera del borde del piso 2. Ves con cada cantidad de escalones la alzada, la pisada, si es
+cómoda y el largo del larguero; "Usar esta" la aplica. La zanca termina contra la viga de cierre y ahí se suelda.
+
 **Madera del peldaño y largueros** (v1.151): en Estructura → Escalera, "Madera del peldaño": elegí el espesor (1",
 1 1/2", 2"…) o escribilo. Si todavía no lo sabés, mirá la tabla "Largo de los largueros según la madera": el largo de
 cada larguero y el total con cada espesor. Las pisadas no cambian (todas las contrahuellas iguales): la madera se mide
