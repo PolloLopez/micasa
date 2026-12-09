@@ -81,6 +81,10 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Medir una abertura desde un perfil** (v1.156): tocá la abertura en el 3D. Arriba ves cuánto mide hoy a los perfiles
+de cada lado. En "Medir desde" elegí el perfil (columna, jamba, faja, borde de piso…) y su cara, y escribí la distancia
+que mediste en la obra: la abertura se corre ahí. Sirve también para el antepecho (desde la cara de arriba del borde).
+
 **Ubicar la escalera desde una pared** (v1.155): en Escalera, elegí la pared (Frente, Vecino…, desde su cara de adentro),
 si medís al costado o al centro de la escalera, y escribí la distancia: la escalera se corre a ese lugar. La zanca termina contra la viga de cierre y ahí se suelda.
 

@@ -1400,7 +1400,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 
 /* v1.148 (Leandro: "la tarjeta de selección sigue siendo molesta y tapa bastante"):
    compacta = el título y lo de todos los días; "⋯" muestra el resto. Solo en las tarjetas que tienen acciones rápidas. */
-.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas) { display: none; }
+.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas):not(.medir-abertura) { display: none; } /* v1.156: medir la abertura, siempre a la vista */
 .seleccion.compacta .seleccion-cabecera .detalle,
 .seleccion.compacta .seleccion-cabecera .codigo-corte { display: none; }
 .seleccion:not(:has(> .acciones-rapidas)) .boton-completa { display: none; }
@@ -1436,3 +1436,8 @@ option { background: var(--tarjeta); color: var(--texto); }
 .tabla-largueros th, .tabla-largueros td { border-bottom: 1px solid var(--borde); padding: 3px 6px; text-align: right; }
 .tabla-largueros th:first-child, .tabla-largueros td:first-child { text-align: left; }
 .tabla-largueros tr.elegida td { background: rgba(56, 189, 248, 0.12); }
+
+/* v1.156: medir una abertura desde un perfil. */
+.medir-abertura { border-top: 1px solid var(--borde); padding-top: 4px; }
+.medir-abertura .grid-params { gap: 6px; }
+.medir-abertura .grid-params { grid-template-columns: 1fr 1fr; } .medir-abertura select { width: 100%; }

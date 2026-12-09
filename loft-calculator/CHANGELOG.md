@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.156.0] - 2026-12-09
+### Agregado
+- **Medir una abertura desde la cara de un perfil** (Leandro: "las aberturas también debo medirlas desde el exterior
+  del perfil que seleccione, para calcular bien los paños"). En la tarjeta de la abertura (siempre a la vista, también
+  achicada): lo que mide hoy a los perfiles más cercanos de cada lado ("a la izquierda columna 6 cm · a la derecha
+  jamba 2 cm · abajo… · arriba…"), y "Medir desde": elegís el perfil (columna, jamba, faja, borde de piso…), su cara (la
+  que mira a la abertura, el eje o la de atrás) y escribís la distancia: la abertura se corre a ese lugar (de costado
+  o de alto). Así el antepecho se puede medir desde la cara de arriba del borde de piso. No cuentan mesadas ni tabiques.
+
 ## [1.155.0] - 2026-12-09
 ### Agregado
 - **Ubicar la escalera midiendo desde una pared** (Leandro: "tampoco tengo para ingresar la medida desde bordes (y

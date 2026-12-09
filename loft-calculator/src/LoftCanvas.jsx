@@ -77,6 +77,7 @@ import { medidaVista } from './motor/uniones.js'; // v1.120
 import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo } from './motor/gruposDeObra.js'; // v1.149
 import { puntasSueltas, nombreDePunta } from './motor/puntasSueltas.js'; // v1.150
+import { perfilesDeReferencia, medidaDesde, corrimientoParaMedida } from './motor/medirAbertura.js'; // v1.156
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
 const ESTILO_PIEZA = {
@@ -1481,6 +1482,51 @@ function BotonPuestaObra({ clave, avance, onMarcar }) {
           <input type="date" value={a.fecha ?? ''} max={fechaDeHoy()} onChange={(e) => onMarcar([clave], true, e.target.value || null)} />
         </label>
       )}
+    </div>
+  );
+}
+
+/**
+ * v1.156 (Leandro: "las aberturas también debo medirlas desde el exterior del perfil que seleccione, para calcular bien
+ * los paños"): elegís un perfil de esa pared (al costado, abajo o arriba de la abertura) y desde qué cara medís, y
+ * escribís la distancia hasta la abertura: se corre a ese lugar. Arriba, lo que mide hoy a los perfiles más cercanos.
+ */
+function MedirAbertura({ abertura, piezas, params, catalogo, onMover }) {
+  const refs = useMemo(() => perfilesDeReferencia(abertura, piezas, params, catalogo), [abertura, piezas, params, catalogo]);
+  const [elegido, setElegido] = useState(null); // id de la pieza
+  const [cara, setCara] = useState('cara');
+  if (!refs.length) return null;
+  const ref = refs.find((r) => r.pieza.id === elegido) ?? refs.find((r) => r.sentido === 'izquierda') ?? refs[0];
+  const nombre = (r) => (NOMBRE_TIPO_PIEZA[r.pieza.tipo] ?? r.pieza.tipo);
+  const cm = (v) => `${Math.round(v * 1000) / 10}`.replace('.', ',');
+  const SENTIDOS = { izquierda: 'a la izquierda', derecha: 'a la derecha', abajo: 'abajo', arriba: 'arriba' };
+  const masCercano = ['izquierda', 'derecha', 'abajo', 'arriba'].map((sentido) => refs.find((r) => r.sentido === sentido)).filter(Boolean);
+  return (
+    <div className="medir-abertura">
+      <small className="detalle">📏 Hoy, de la cara de los perfiles: {masCercano.map((r) => `${SENTIDOS[r.sentido]} ${nombre(r).toLowerCase()} ${cm(medidaDesde(abertura, params, r, 'cara'))} cm`).join(' · ')}</small>
+      <div className="grid-params">
+        <label>Medir desde
+          <select value={ref.pieza.id} onChange={(e) => setElegido(e.target.value)}>
+            {refs.map((r) => <option key={r.pieza.id} value={r.pieza.id}>{nombre(r)} {SENTIDOS[r.sentido]} ({cm(medidaDesde(abertura, params, r, 'cara'))} cm)</option>)}
+          </select>
+        </label>
+        <label>su
+          <select value={cara} onChange={(e) => setCara(e.target.value)}>
+            <option value="cara">cara que mira a la abertura</option>
+            <option value="eje">eje (el medio)</option>
+            <option value="atras">cara de atrás</option>
+          </select>
+        </label>
+        <CampoNumero key={`${abertura.id}-${ref.pieza.id}-${cara}-${abertura.offsetHorizontal}-${abertura.alturaAntepecho}`}
+          etiqueta={`Distancia hasta ${ref.sentido === 'abajo' ? 'abajo de' : ref.sentido === 'arriba' ? 'arriba de' : 'el costado de'} la abertura`} unidad="m"
+          valor={Number(medidaDesde(abertura, params, ref, cara).toFixed(3))}
+          onCambio={(v) => {
+            if (v < 0) return 'Tiene que ser 0 o más';
+            if (ref.sentido === 'abajo' || ref.sentido === 'arriba') { if (abertura.tipo === 'puerta') return 'Una puerta va al piso: no sube ni baja'; }
+            const { du, dv } = corrimientoParaMedida(abertura, params, ref, cara, v);
+            return onMover(du, dv);
+          }} />
+      </div>
     </div>
   );
 }
@@ -3405,6 +3451,8 @@ export default function LoftCanvas({
           {avisoAbertura && <p className="error" role="alert">{avisoAbertura}</p>}
           {/* v1.146: puesta en obra, de un toque (como las piezas). */}
           {onMarcarObra && <BotonPuestaObra clave={`abertura:${aberturaElegida.id}`} avance={avanceObra} onMarcar={onMarcarObra} />}
+          {onMoverAbertura && <MedirAbertura abertura={aberturaElegida} piezas={piezasDeLaVista} params={params} catalogo={catalogo}
+            onMover={(du, dv) => onMoverAbertura(aberturaElegida.id, du, dv)} />}
           <div className="seleccion-acciones">
             {onMoverAbertura && (
               <button type="button" className={`btn-ctrl${moviendoAbertura ? ' activo' : ''}`} aria-pressed={moviendoAbertura}
