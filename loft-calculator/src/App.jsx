@@ -72,6 +72,8 @@ import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { jabalconesRepetidos, idsQueSobran } from './motor/jabalconesRepetidos.js'; // v1.135
 import { claveJabalconColumna, jabalconesLibresDePared } from './motor/jabalconesColumna.js'; // v1.135; v1.142
 import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
+import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
+import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
@@ -1079,6 +1081,16 @@ export default function App() {
   const [buscarPiezas, setBuscarPiezas] = useState('');
   // v1.135: por pared, las columnas sacadas a mano (las eliminadas que volverían al pedir otra vez sus columnas).
   const columnasSacadas = useMemo(() => columnasSacadasPorPared(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
+  // v1.144: los jabalcones que arma la app (se corren al cambiar medidas) y "Fijarlos como están".
+  const jabalconesDeLaApp = useMemo(() => new Set(piezasDeLaEstructura.filter((p) => ['jabalcon', 'diagonal'].includes(p.tipo)
+    && /^(jab|jabu|jabc|diagp):/.test(p.id)).map((p) => p.id.split('~')[0])).size, [piezasDeLaEstructura]);
+  const fijarLosJabalcones = () => {
+    const r = fijarJabalcones(params, piezasDeLaEstructura);
+    if (!r.cuantos) return;
+    const error = aplicarSiValido(r.params, 'piezasAgregadas');
+    setAviso(error ? { tipo: 'error', texto: `No se pudieron fijar: ${error}` }
+      : { tipo: 'ok', texto: `📌 ${r.cuantos} jabalcones fijos: ya no cambian al tocar medidas. Los nuevos se agregan con "＋ Jabalcón (2 puntos)" en el 3D (se deshace con Ctrl+Z).` });
+  };
   const deAberturasBorradas = useMemo(() => sinPiezasDeAberturasBorradas(params, aberturas), [params, aberturas]); // v1.136
   const filasPiezasAMano = useMemo(() => {
     const texto = (f) => `${f.titulo} ${f.detalles.join(' ')} ${f.renglon ?? ''} ${f.id}`;
@@ -1765,6 +1777,13 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
+              const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
+                (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);
+              if (!nueva) { setAviso({ tipo: 'error', texto: 'Esos dos puntos no dan un jabalcón (muy cerca o en la misma línea): probá de nuevo.' }); return null; }
+              const error = cambiar('piezasAgregadas')([...params.piezasAgregadas, nueva]);
+              if (error) { setAviso({ tipo: 'error', texto: `No se pudo agregar el jabalcón: ${error}` }); return null; }
+              return nueva.id; }}
             onVanoDeAlLado={(original, nueva) => { // v1.140: la misma horizontal del otro lado de la columna
               // Con el mismo caño que la original (si se le cambió a mano, también).
               const ed = params.piezasEditadas[original.id] ?? params.piezasEditadas[original.id.split('~')[0]];
@@ -1844,6 +1863,14 @@ export default function App() {
           {/* PLANTA */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="planta">
           <Tarjeta id="planta" titulo="Planta y altura">
+            {/* v1.144 (Leandro: "cuando cambio Largo (lados A y C) se agregan jabalcones"). */}
+            {jabalconesDeLaApp > 0 && (
+              <p className="aviso aviso-jabalcones-app">⚠ Hay {jabalconesDeLaApp} jabalcones y diagonales que arma la app (se llaman por su lugar): si cambiás
+                estas medidas se corren, y los que sacaste o editaste vuelven como nuevos.{' '}
+                <button type="button" className="btn-mini" onClick={fijarLosJabalcones}
+                  title="Pasan a ser piezas tuyas, tal como están ahora (con sus cortes, su caño y si están puestos): no cambian más al tocar medidas">
+                  📌 Fijarlos como están</button></p>
+            )}
             <div className="grid-params">
               {medida('largo', 'Largo (lados A y C)')}
               {medida('ancho', 'Ancho (lados B y D)')}

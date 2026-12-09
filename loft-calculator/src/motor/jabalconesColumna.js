@@ -110,6 +110,40 @@ export function jabalconDeColumna(j, piezas, catalogo, medidas, paredes = []) {
 }
 
 /**
+ * v1.144: un jabalcón más chico (o más grande) en la MISMA esquina: casi paralelo y con su centro dentro del triángulo
+ * que forman la esquina y las dos puntas del de la medida de la obra (agrandado un poco). Así uno achicado hacia su
+ * esquina (Leandro los recorta en obra) cuenta como "ese jabalcón".
+ */
+function enLaMismaEsquina(q, j) {
+  const esquina = j.puntas?.[0]?.punto;
+  if (!esquina) return false;
+  const u = j.hasta.map((v, i) => v - j.desde[i]);
+  const w = q.hasta.map((v, i) => v - q.desde[i]);
+  const lu = Math.hypot(...u);
+  const lw = Math.hypot(...w);
+  if (!(lu > 0) || !(lw > 0)) return false;
+  if (Math.abs(u.reduce((a, v, i) => a + v * w[i], 0)) / (lu * lw) < 0.97) return false;
+  // En el plano del jabalcón: coordenadas respecto de la esquina (a lo largo de las dos caras).
+  const a = j.desde.map((v, i) => v - esquina[i]);
+  const b = j.hasta.map((v, i) => v - esquina[i]);
+  const c = q.desde.map((v, i) => (v + q.hasta[i]) / 2 - esquina[i]);
+  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const ln = Math.hypot(...n);
+  if (!(ln > 0) || Math.abs(c.reduce((acc, v, i) => acc + v * n[i], 0)) / ln > 0.12) return false; // otro plano
+  // c = s·a + t·b con s, t ≥ 0 y s + t ≤ 1 (dentro del triángulo), con algo de margen.
+  const aa = a.reduce((x, v) => x + v * v, 0);
+  const bb = b.reduce((x, v) => x + v * v, 0);
+  const ab = a.reduce((x, v, i) => x + v * b[i], 0);
+  const ca = c.reduce((x, v, i) => x + v * a[i], 0);
+  const cb = c.reduce((x, v, i) => x + v * b[i], 0);
+  const det = aa * bb - ab * ab;
+  if (!(Math.abs(det) > 1e-9)) return false;
+  const sA = (ca * bb - cb * ab) / det;
+  const tB = (cb * aa - ca * ab) / det;
+  return sA > -0.05 && tB > -0.05 && sA + tB < 1.05;
+}
+
+/**
  * Para la tarjeta de una columna: todos los jabalcones que se le pueden poner (con cada horizontal que la toca, para
  * cada lado, abajo y arriba), marcando los que ya están en la lista. Solo los que entran.
  */
@@ -130,7 +164,7 @@ export function opcionesJabalconColumna(columnaPieza, piezas, catalogo, medidas,
       vistas.add(clave);
       // v1.137: ¿ya hay un jabalcón ahí (automático de las uniones, de la lista de la pared, agregado a mano)? Entonces
       // se muestra tildado y destildarlo lo saca (ver App: onJabalconColumna).
-      const ocupa = piezas.find((q) => q.tipo === 'jabalcon' && q.desde && q.hasta && seSuperponen(q, r.pieza));
+      const ocupa = piezas.find((q) => q.tipo === 'jabalcon' && q.desde && q.hasta && (seSuperponen(q, r.pieza) || enLaMismaEsquina(q, r.pieza)));
       // Hacia qué pared de afuera va (x+ = B, x− = D, z+ = A, z− = C), para decirlo con su nombre.
       const haciaPared = h.eje === 'x' ? (hacia > 0 ? 'B' : 'D') : (hacia > 0 ? 'A' : 'C');
       opciones.push({ ...j, clave, puesto: puestos.has(clave) || Boolean(ocupa), ocupadoPor: ocupa ? String(ocupa.id).split('~')[0] : null,

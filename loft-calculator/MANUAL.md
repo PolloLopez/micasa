@@ -67,6 +67,8 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 **Jabalcones sugeridos y mover con imán** (v1.142): en "Cómo va la obra", si una pared está floja, la app sugiere los jabalcones que entran en sus columnas sin chocar ("Ver" / "Aplicar"). Al arrastrar una pieza con imán, se desliza por el perfil que va para donde la llevás; si ninguno va para ese lado, se mueve libre.
 
 **Sin gente ni muebles** (v1.143): el botón 🚷 de la barra del 3D saca personas, perros y muebles para trabajar con la estructura y las aberturas; con "Solo hierro" tampoco se pueden tocar.
+
+**Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 "✥ Mover" y arrastrala; con 🧲 Imán sus puntas se pegan a lo que cruza, sin imán conserva el largo. Supr la elimina.
 
 **Arrastrar una punta** (v1.131): elegí la pieza en el 3D y arrastrá la bolita naranja de una punta. Se engancha a la cara o

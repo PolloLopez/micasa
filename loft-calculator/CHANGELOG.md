@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.144.0] - 2026-12-09
+### Arreglado
+- **Al cambiar el Largo aparecían jabalcones** (Leandro: "estuve tomando medidas reales, cuando cambio Largo (lados A y
+  C) se agregan jabalcones"). Los que arma la app se llaman por su lugar: al correrse las columnas, los sacados o
+  editados volvían como nuevos (en tu obra, 29 de más al pasar de 7,40 a 7,35). En Estructura → Planta y altura, si hay
+  jabalcones de la app, un aviso con **"📌 Fijarlos como están"**: pasan a ser piezas tuyas tal como están (con sus
+  cortes en ángulo, su caño y si están puestos) y no cambian más al tocar medidas.
+- Un jabalcón achicado hacia su esquina (recortado en obra) cuenta como "ese jabalcón" en la lista de la columna.
+### Agregado
+- **"📐 ＋ Jabalcón (2 puntos)"** en la barra del 3D (Leandro: "al crearlo debo marcar los dos puntos y luego ingresar
+  medidas reales"): tocás el primer punto (la columna) y el segundo (la viga, el piso o la faja). Queda de cara a cara,
+  cortado en ángulo (la tarjeta dice los grados y el lado largo), y queda elegido para cargarle la medida real.
+- **"＋ Jabalcón"** arriba en la tarjeta de una columna: abre la lista de jabalcones que entran en esa columna.
+
 ## [1.143.0] - 2026-12-08
 ### Agregado
 - **"🚷 Sin gente ni muebles"** en la barra del 3D (Leandro: "debo poder desactivar la capa de personas y muebles, que

@@ -1462,6 +1462,7 @@ export default function LoftCanvas({
   onJabalconColumna = null, // v1.135: (elección, sí/no) un jabalcón en cualquier columna
   onContramarco = null, // v1.136: (abertura) => ids de las piezas del contramarco agregadas a mano
   onVanoDeAlLado = null, // v1.140: (pieza, nueva) => id de la horizontal agregada en el vano de al lado
+  onJabalconDosPuntos = null, // v1.144: ({punto, pieza}, {punto, pieza}) => id del jabalcón agregado
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1477,6 +1478,14 @@ export default function LoftCanvas({
     window.__elegirPieza3D = setSeleccionada;
     window.__elegirVarias3D = (ids) => setVarias(ids); // v1.130: para las pruebas (elegir varias sin hacer Shift + clic)
     window.__elegirAbertura3D = (id) => { setSeleccionada(null); setAberturaSeleccionada(id); }; // v1.136: para las pruebas
+    // v1.144: para las pruebas, un punto de la obra [x, y, z] en la pantalla (px).
+    window.__aPantalla3D = (q) => {
+      const v = visorRef.current;
+      if (!v) return null;
+      const caja = v.renderer.domElement.getBoundingClientRect();
+      const p = new THREE.Vector3(...q).project(v.camara);
+      return [Math.round(caja.left + ((p.x + 1) / 2) * caja.width), Math.round(caja.top + ((1 - p.y) / 2) * caja.height)];
+    };
     // v1.143: para las pruebas, dónde está en la pantalla cada persona (px) y si su grupo se ve.
     window.__personasEnPantalla3D = () => {
       const v = visorRef.current;
@@ -1597,6 +1606,12 @@ export default function LoftCanvas({
     ? tirasDelTipoTocado.pedazosDe(datosTira.donde).filter((l) => Math.abs(l.x0 - datosTira.tira.x0) < 0.005).sort((a, b) => a.y0 - b.y0) : [];
   const metros = (n) => `${n.toFixed(2).replace('.', ',')} m`;
   const midiendoRef = useRef(false);
+  // v1.144 (Leandro: "los jabalcones al crearlo debo marcar los dos puntos y luego ingresar medidas reales").
+  const [creandoJabalcon, setCreandoJabalcon] = useState(false);
+  const [puntoJabalcon, setPuntoJabalcon] = useState(null); // { punto, pieza } el primer toque
+  const jabalconRef = useRef({ activo: false, primero: null, crear: null });
+  const [verJabalconesColumna, setVerJabalconesColumna] = useState(false); // v1.144: la lista de jabalcones de la columna, abierta
+  const detallesJabalconesRef = useRef(null);
   const portapapelesRef = useRef(null); // lo copiado con Ctrl+C: { clase: 'abertura' | 'pieza', dato }
   const [avisoVisor, setAvisoVisor] = useState(null); // texto corto ("Copiado: …")
   // Partes visibles: cada pared, el techo y los pisos (con sus hierros).
@@ -2201,6 +2216,18 @@ export default function LoftCanvas({
       // Recursivo: los paneles son grupos (dos caras). Solo mallas (no carteles ni líneas).
       const tocados = rayo.intersectObjects(grupo.children, true).filter((i) => i.object.isMesh);
 
+      // v1.144: "＋ Jabalcón (2 puntos)": dos toques sobre hierros (cada punto va al eje de la pieza tocada, de a 1 cm).
+      if (jabalconRef.current.activo) {
+        const hierro = tocados.find((i) => i.object.userData?.pieza && !i.object.userData.manija);
+        if (!hierro) return;
+        const pieza = hierro.object.userData.pieza;
+        const q = puntoMasCercanoEnPieza(pieza, hierro.point.toArray()).map((v) => Math.round(v * 100) / 100);
+        const primero = jabalconRef.current.primero;
+        if (!primero) { setPuntoJabalcon({ punto: q, pieza }); return; }
+        if (pieza.id === primero.pieza.id) return; // las dos puntas en piezas distintas
+        jabalconRef.current.crear?.(primero, { punto: q, pieza });
+        return;
+      }
       if (midiendoRef.current) {
         // Medir: el primer objeto tocado; si es un hierro, el punto va a su eje.
         const primero = tocados[0];
@@ -2621,6 +2648,12 @@ export default function LoftCanvas({
   };
   const quitarMedidaFija = (numero) => setMedidasFijas((prev) => prev.filter((m) => m.numero !== numero));
 
+  // v1.144: el modo "jabalcón por 2 puntos", leído por el clic.
+  jabalconRef.current = { activo: creandoJabalcon, primero: puntoJabalcon, crear: (a, b) => {
+    const id = onJabalconDosPuntos?.(a, b);
+    setPuntoJabalcon(null);
+    if (id) { setCreandoJabalcon(false); setSeleccionada(id); setSeleccionPlegada(false); }
+  } };
   // 5) MEDIR: el manejador del clic (creado una sola vez) lee el modo por un ref.
   useEffect(() => {
     midiendoRef.current = midiendo;
@@ -2634,6 +2667,8 @@ export default function LoftCanvas({
       if (enCampo || hayDialogoAbierto()) return; // no pisar el copiar/pegar de los campos ni actuar debajo de un diálogo
       if (ev.key === 'Escape') {
         setMidiendo(false);
+        setCreandoJabalcon(false); // v1.144
+        setPuntoJabalcon(null);
         setTiraElegida(null);
         setSeleccionada(null);
         setAberturaSeleccionada(null);
@@ -3104,6 +3139,13 @@ export default function LoftCanvas({
               <span aria-hidden="true">👁</span><span className="etiqueta-ctrl">Recorrer</span>
             </button>
           )}
+          {onJabalconDosPuntos && (
+            <button className={`btn-ctrl${creandoJabalcon ? ' activo' : ''}`} aria-pressed={creandoJabalcon}
+              title="Agregar un jabalcón: tocá el primer punto (en la columna) y el segundo (en la viga, el piso o la faja). Después le cargás la medida real"
+              onClick={() => { setCreandoJabalcon((v) => !v); setPuntoJabalcon(null); setMidiendo(false); setSeleccionada(null); setAberturaSeleccionada(null); }}>
+              <span aria-hidden="true">📐</span><span className="etiqueta-ctrl">{creandoJabalcon ? 'Cancelar jabalcón' : '＋ Jabalcón (2 puntos)'}</span>
+            </button>
+          )}
           <button className={`btn-ctrl${midiendo ? ' activo' : ''}`} aria-pressed={midiendo} title={midiendo ? 'Terminar de medir' : 'Medir: tocá dos puntos'}
             onClick={() => { setMidiendo((v) => !v); setSeleccionada(null); setAberturaSeleccionada(null); }}>
             <span aria-hidden="true">📏</span><span className="etiqueta-ctrl">{midiendo ? 'Terminar' : 'Medir'}</span>
@@ -3148,6 +3190,13 @@ export default function LoftCanvas({
         )}
       </div>
 
+      {creandoJabalcon && (
+        <div className="medida-resultado no-print" role="status">
+          📐 {puntoJabalcon ? <>Primer punto en <strong>{(NOMBRE_TIPO_PIEZA[puntoJabalcon.pieza.tipo] ?? 'la pieza').toLowerCase()}</strong> a {puntoJabalcon.punto[1].toFixed(2).replace('.', ',')} m de alto: ahora tocá el segundo (otra pieza).</>
+            : <>Tocá el <strong>primer punto</strong> del jabalcón (por ejemplo, en la columna).</>}
+          {' '}<small>Las puntas llegan a la cara de cada pieza. Esc: cancelar.</small>
+        </div>
+      )}
       {midiendo && medida?.resultado && (
         <div className="medida-resultado no-print" role="status">
           <strong>{medida.resultado.principal.toFixed(2)} m</strong>
@@ -3394,6 +3443,13 @@ export default function LoftCanvas({
                   {av.verificada ? '✓ Medida ok' : '📏 Medida ok'}</button>
               </>);
             })()}
+            {/* v1.144 (Leandro: "no encuentro la opción agregar jabalcón al seleccionar una columna"): a la vista, arriba. */}
+            {onJabalconColumna && Math.abs(piezaSeleccionada.desde[1] - piezaSeleccionada.hasta[1]) > 0.3
+              && Math.hypot(piezaSeleccionada.desde[0] - piezaSeleccionada.hasta[0], piezaSeleccionada.desde[2] - piezaSeleccionada.hasta[2]) < 0.02 && (
+              <button type="button" className={`btn-ctrl${verJabalconesColumna ? ' activo' : ''}`}
+                onClick={() => { setVerJabalconesColumna(true); setTimeout(() => detallesJabalconesRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); }}>
+                ＋ Jabalcón</button>
+            )}
             {onEditarPieza && (
               <label className="casilla-opcional" title="Con imán se desliza por el perfil donde apoya (un jabalcón sube o baja por su columna, un sostén corre por la faja) y, al soltarla, cada punta se pega a la cara de lo que cruza (a menos de 30 cm): el largo se adapta. Sin imán se mueve libre y conserva el largo.">
                 <input type="checkbox" checked={iman} onChange={(e) => setIman(e.target.checked)} /> 🧲 Imán</label>
@@ -3464,9 +3520,10 @@ export default function LoftCanvas({
               baño"): en una columna (o montante), los jabalcones que entran con cada horizontal que la toca. */}
           {onJabalconColumna && (() => {
             const opciones = opcionesJabalconColumna(piezaSeleccionada, piezasDeLaVista, catalogo, medidasJabalcon(params?.jabalcon), params?.jabalconesColumna ?? []);
-            if (!opciones.length) return null;
+            if (!opciones.length && !verJabalconesColumna) return null; // v1.144: con "＋ Jabalcón" se abre igual (y dice qué hacer)
             return (
-              <details className="jabalcones-columna">
+              <details className="jabalcones-columna" ref={detallesJabalconesRef} open={verJabalconesColumna}
+                onToggle={(e) => setVerJabalconesColumna(e.currentTarget.open)}>
                 <summary>Jabalcones de esta {piezaSeleccionada.tipo === 'sosten' ? 'pieza' : 'columna'} <small>({opciones.filter((o) => o.puesto).length} de {opciones.length} puestos)</small></summary>
                 <ul className="lista-jabalcones-columna">
                   {opciones.map((o) => (
@@ -3480,6 +3537,7 @@ export default function LoftCanvas({
                     </li>
                   ))}
                 </ul>
+                {opciones.length === 0 && <p className="nota">Ningún jabalcón de la medida de la obra entra en esta columna. Usá "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D.</p>}
                 <small className="nota">Tildado = lleva ese jabalcón (también los que puso la app: destildalo y se saca). Va de cara a cara (cara de la columna y de la horizontal), con las medidas del jabalcón
                   (Paredes → ¿Qué tan firme queda?). Cuenta en la firmeza, también en las paredes de adentro (el baño).</small>
               </details>

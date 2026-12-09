@@ -41,6 +41,14 @@ describe('v1.135: jabalcones en cualquier columna', () => {
     expect(piso).toMatchObject({ puesto: true, ocupadoPor: 'jabu:X:0:45:arriba:p2' });
     expect(o.find((x) => x.lugar === 'abajo')).toMatchObject({ puesto: false, ocupadoPor: null });
   });
+  it('v1.144: uno achicado hacia su esquina (recortado en obra) también cuenta como puesto', () => {
+    const { pieza } = jabalconDeColumna({ x: 0, z: -1, y: 0.45, eje: 'x', lugar: 'arriba', hacia: 1 }, adentro, CATALOGO_INICIAL, MEDIDAS);
+    const esquina = pieza.puntas[0].punto;
+    const achicado = { id: 'agr:9', tipo: 'jabalcon', desde: pieza.desde.map((v, i) => esquina[i] + (v - esquina[i]) * 0.6),
+      hasta: pieza.hasta.map((v, i) => esquina[i] + (v - esquina[i]) * 0.6) };
+    const o = opcionesJabalconColumna(adentro[0], [...adentro, achicado], CATALOGO_INICIAL, MEDIDAS);
+    expect(o.find((x) => x.lugar === 'arriba')).toMatchObject({ puesto: true, ocupadoPor: 'agr:9' });
+  });
   it('el jabalcón va de cara a cara: toca la cara de la columna y la del piso', () => {
     const { pieza } = jabalconDeColumna({ x: 0, z: -1, y: 0.45, eje: 'x', lugar: 'arriba', hacia: 1 }, adentro, CATALOGO_INICIAL, MEDIDAS);
     expect(pieza.tipo).toBe('jabalcon');

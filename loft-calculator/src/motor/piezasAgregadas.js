@@ -91,7 +91,9 @@ export function duplicarPieza(p, agregadas) {
 
 /** Piezas del motor a partir de lo guardado (el `insumo` las manda a su renglón). */
 export function piezasDeAgregadas(agregadas = []) {
-  return agregadas.map((a) => ({ ...pieza(a.id, a.tipo, a.grupos, a.desde, a.hasta), insumo: a.insumo, agregada: true }));
+  return agregadas.map((a) => ({ ...pieza(a.id, a.tipo, a.grupos, a.desde, a.hasta), insumo: a.insumo, agregada: true,
+    // v1.144: un jabalcón fijado guarda la forma de sus puntas (cortes en ángulo) y lo que dice la tarjeta.
+    ...(a.puntas && a.normalPared ? { puntas: a.puntas, normalPared: a.normalPared, cortes: a.cortes, ladoLargo: a.ladoLargo, ladoCorto: a.ladoCorto } : {}) }));
 }
 
 /** Revisa lo guardado. @returns {string|null} error */
