@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import SelectorLado from './SelectorLado.jsx';
-import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso } from '../motor/escalera.js';
+import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso, baseParaLarguero } from '../motor/escalera.js';
 import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
 import { LADOS } from '../motor/constantes.js';
@@ -144,6 +144,12 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
       <div className="grid-params">
         <CampoNumero etiqueta="Base (lo que ocupa el larguero en el piso): del arranque a la cara de afuera del borde del piso 2" unidad="m" valor={base ?? baseActual}
           onCambio={(v) => (v < 0.5 || v > 15 ? 'Entre 0,5 y 15 m' : aplicarBase(v))} />
+        <CampoNumero key={`larguero-${base ?? baseActual}-${altura}`} etiqueta="…o el largo del larguero (eje)" unidad="m"
+          valor={Number((opciones.find((o) => o.contrahuellas === resumen.contrahuellas)?.larguero ?? 0).toFixed(3))}
+          onCambio={(v) => {
+            const b = baseParaLarguero(v, altura, resumen.espesorPeldano ?? 0.05);
+            return b === null ? `Con ${m(altura)} de altura el larguero tiene que medir más` : aplicarBase(Number(b.toFixed(3)));
+          }} />
         <CampoNumero etiqueta="Piso de abajo (terminado)" unidad="m" valor={abajo}
           onCambio={(v) => { setAbajo(v); return aplicarBase(base ?? baseActual, arriba - v); }} />
         <CampoNumero etiqueta="Piso de arriba (terminado)" unidad="m" valor={arriba}
@@ -248,6 +254,9 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
           <h3 className="subtitulo">Estructura</h3>
           <div className="grid-params">
+            {/* v1.157 (Leandro: "poniendo el largo total del larguero se mueve uno solo"): 1 zanca o 2 largueros, juntos. */}
+            <CampoOpciones etiqueta="Largueros (zancas)" valor={String(esc.largueros ?? 1)} onCambio={(v) => cambiar('escalera.largueros')(Number(v))}
+              opciones={[['1', '1 al centro'], ['2', '2 a los costados']]} />
             <CampoOpciones etiqueta="Apoyo de escalón" valor={esc.tipoApoyo} onCambio={cambiarTipoApoyo}
               opciones={[['angulos', 'Ángulos'], ['cano', 'Recorte de caño central']]} />
             {entero('apoyosPorEscalon', 'Apoyos por escalón')}
@@ -267,6 +276,17 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
           {/* v1.151 (Leandro: "necesito sacar el largo total de los largueros teniendo en cuenta que no sé el alto de la
               madera del peldaño"): el espesor de la madera y, para decidir sin saberlo, el largo de los largueros con cada uno. */}
+          {/* v1.157 (Leandro: "debería descontar el grosor de piso (lo debo ingresar a mano)"). */}
+          <h3 className="subtitulo">Grosor de los pisos (sobre la estructura)</h3>
+          <div className="grid-params">
+            <CampoOpcional casilla="Piso de abajo a mano (si no, el de su placa)" etiqueta="Grosor del piso de abajo" unidad={unidad}
+              valorPorDefecto={0.018} valor={esc.grosorPisoAbajo ?? 0} onCambio={cambiar('escalera.grosorPisoAbajo')} />
+            <CampoOpcional casilla="Piso de arriba a mano (si no, el de su placa)" etiqueta="Grosor del piso de arriba" unidad={unidad}
+              valorPorDefecto={0.018} valor={esc.grosorPisoArriba ?? 0} onCambio={cambiar('escalera.grosorPisoArriba')} />
+          </div>
+          <small className="nota">Lo que va arriba de la estructura: placa, carpeta, cerámica… La escalera va de piso terminado a piso terminado;
+            el larguero termina contra la cara de la viga de cierre.</small>
+
           <h3 className="subtitulo">Madera del peldaño</h3>
           <div className="grid-params">
             <CampoNumero etiqueta="Espesor (alto) de la madera" sufijo="cm" decimales={1} valor={Number(((esc.espesorPeldano ?? 0.05) * 100).toFixed(1))}
@@ -299,7 +319,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
                 {zancas.some((z) => z.medidaReal) && (
                   <tfoot><tr><td colSpan={zancas.length > 1 ? zancas.length + 2 : 2}>
                     <small>Medida real cargada: {zancas.map((z, i) => (z.medidaReal ? `larguero ${i + 1} ${m(z.largo)} m` : null)).filter(Boolean).join(' · ')}
-                      {' '}(la tabla muestra la del cálculo).</small>
+                      {' '}(la tabla muestra la del cálculo). Para que la escalera se acomode a ese largo, escribilo en "Calcular por la base → largo del larguero".</small>
                   </td></tr></tfoot>
                 )}
               </table>

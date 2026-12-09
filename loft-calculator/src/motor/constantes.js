@@ -203,6 +203,9 @@ export const LIMITES_ESCALERA = {
   largoApoyo: { min: 0.1, max: 1.5 },
   apoyosIntermedios: { min: 0, max: 12, entero: true },
   espesorPeldano: { min: 0.015, max: 0.1 }, // v1.151: la madera del peldaño, de 1,5 a 10 cm
+  largueros: { min: 1, max: 2, entero: true }, // v1.157: 1 zanca central o 2 largueros a los costados
+  grosorPisoAbajo: { min: 0.005, max: 0.2, opcional: true }, // v1.157: a mano (0 = el de la placa)
+  grosorPisoArriba: { min: 0.005, max: 0.2, opcional: true },
 };
 
 /**

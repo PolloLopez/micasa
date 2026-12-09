@@ -58,6 +58,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.157) 1 o 2 largueros; calcular desde el largo del larguero; grosor de pisos a mano; la medida real del larguero no lo despega.
+0. 🙋 (v1.157) En tu escalera: elegí "2 a los costados", borrá el larguero que agregaste a mano (agr:13) y sacale a esc-zanca:1 la
+   edición (corrida 25 cm) para que los dos queden parejos.
 0. ✅ (v1.156) Medir las aberturas desde la cara de un perfil (costados, antepecho y arriba).
 0. ✅ (v1.155) Ubicar la escalera desde una pared; piso terminado calculado (borde + tirantes apoyados + placa).
 0. ✅ (v1.154) Escalera de piso terminado a piso terminado (todos los escalones iguales) y calculadora con las alturas de los pisos.

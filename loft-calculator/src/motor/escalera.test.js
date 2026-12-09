@@ -1,7 +1,7 @@
 // Tests de la escalera. Correr con: npm test
 import { despiecesDeLaObra } from './despieceOsb.js';
 import { describe, it, expect } from 'vitest';
-import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL, largoDeLargueros, ESPESORES_PELDANO, escaleraPorBase } from './escalera.js';
+import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL, largoDeLargueros, ESPESORES_PELDANO, escaleraPorBase, baseParaLarguero } from './escalera.js';
 import { generarEstructura, listarPiezas, pisoTerminado } from './estructura.js';
 import { medidaAlto } from './uniones.js';
 import { validarParametros } from './validacion.js';
@@ -373,5 +373,37 @@ describe('v1.155: el piso terminado de cada nivel (borde, tirantes apoyados y pl
     expect(r.pisoAbajo).toBeCloseTo(abajo, 4);
     expect(r.alturaTotal).toBeCloseTo(r.alturaAutomatica, 6);
     expect(r.alturaAutomatica).toBeGreaterThan(2.2);
+  });
+});
+
+describe('v1.157: largueros, medida real del larguero y grosor de piso a mano', () => {
+  it('base por el largo del larguero: la cuenta al revés de escaleraPorBase', () => {
+    const op = escaleraPorBase(3.1, 2.41, 0.18, 0.05).find((o) => o.contrahuellas === 13);
+    expect(baseParaLarguero(op.larguero, 2.41, 0.05)).toBeCloseTo(3.1, 6);
+    expect(baseParaLarguero(1, 2.41, 0.05)).toBe(null); // más corto que lo que sube
+  });
+  it('con 2 largueros: dos zancas paralelas a los costados, mismo largo; con 1, una', () => {
+    const dos = generarEstructura({ ...P, escalera: { ...P.escalera, largueros: 2 } }, ABERTURAS_INICIALES).escalera.piezas.filter((p) => p.tipo === 'zanca');
+    expect(dos.map((z) => z.id)).toEqual(['esc-zanca:1', 'esc-zanca:1:2']);
+    expect(dos[0].largo).toBeCloseTo(dos[1].largo, 6);
+    const separadas = Math.hypot(dos[0].desde[0] - dos[1].desde[0], dos[0].desde[2] - dos[1].desde[2]);
+    expect(separadas).toBeCloseTo(P.escalera.ancho - 0.08, 6); // a los costados (caño de 8 cm sin catálogo)
+    expect(generarEstructura(P, ABERTURAS_INICIALES).escalera.piezas.filter((p) => p.tipo === 'zanca')).toHaveLength(1);
+  });
+  it('la medida real de la zanca corre el pie: la punta de arriba (contra la viga) no se mueve', () => {
+    const sin = listarPiezas(generarEstructura(P, ABERTURAS_INICIALES)).find((p) => p.id === 'esc-zanca:1');
+    const con = listarPiezas(generarEstructura({ ...P, avancePiezas: { 'esc-zanca:1': { verificada: true, medidaReal: sin.largo + 0.1 } } }, ABERTURAS_INICIALES))
+      .find((p) => p.id === 'esc-zanca:1');
+    const arriba = (z) => (z.hasta[1] >= z.desde[1] ? z.hasta : z.desde);
+    arriba(con).forEach((v, i) => expect(v).toBeCloseTo(arriba(sin)[i], 6));
+    expect(con.largo).toBeCloseTo(sin.largo + 0.1, 6);
+  });
+  it('el grosor del piso a mano manda sobre la placa', () => {
+    const conGrosor = { ...P, escalera: { ...P.escalera, grosorPisoArriba: 0.05 } };
+    const medio = medidaAlto({ tipo: 'marco-piso2' }, CATALOGO_INICIAL) / 2;
+    expect(pisoTerminado(conGrosor, CATALOGO_INICIAL, 'piso2', 2.75, 0.05)).toBeCloseTo(2.75 + medio + 0.05, 6);
+    const r = generarEstructura(conGrosor, ABERTURAS_INICIALES, CATALOGO_INICIAL).escalera.resumen;
+    const r0 = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL).escalera.resumen;
+    expect(r.alturaAutomatica - r0.alturaAutomatica).toBeGreaterThan(0);
   });
 });

@@ -916,7 +916,7 @@ function generarEstructuraSuelta(params, propia) {
  * los tirantes si van apoyados encima (de madera o de hierro) y la placa (OSB o fenólico, con su espesor).
  * @param y el eje del borde de piso de ese nivel (la elevación o la altura del entrepiso)
  */
-export function pisoTerminado(params, catalogo, nivel, y) {
+export function pisoTerminado(params, catalogo, nivel, y, grosorAMano = 0) {
   const dos = nivel === 'piso2' ? '2' : '';
   const borde = medidaAlto({ tipo: nivel === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo) / 2;
   const apoyados = completarUniones(params.uniones).enteras[`tirantesTransversales${dos}`] === 'apoyados'
@@ -924,6 +924,9 @@ export function pisoTerminado(params, catalogo, nivel, y) {
   const tirante = apoyados ? medidaAlto({ tipo: nivel, madera: params[`tirantesPiso${dos}`] === 'madera' }, catalogo) : 0;
   const cubierta = params[`cubiertaPiso${dos}`] ?? 'osb';
   const placa = cubierta === 'fenolico' ? (params[`espesorFenolicoPiso${dos}`] ?? 18) / 1000 : cubierta === 'osb' ? 0.018 : 0;
+  // v1.157 (Leandro: "debería descontar el grosor de piso (lo debo ingresar a mano)"): si se escribió el grosor del
+  // piso sobre la estructura (placa, carpeta, cerámica…), manda ese.
+  if (grosorAMano > 0) return Number((y + borde + grosorAMano).toFixed(4));
   return Number((y + borde + tirante + placa).toFixed(4));
 }
 
@@ -970,7 +973,8 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     escalera: params.escalera?.activa && entrepiso ? generarEscalera(params, lados, entrepiso, catalogo ? {
       viga: { ancho: medidaVista({ tipo: 'viga-cierre' }, catalogo), alto: medidaAlto({ tipo: 'viga-cierre' }, catalogo) },
       zanca: medidaAlto({ tipo: 'zanca' }, catalogo),
-      pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion), arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y) },
+      pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion, params.escalera.grosorPisoAbajo ?? 0),
+        arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) },
     } : null) : null,
     paredes,
     entrepiso,
@@ -1102,6 +1106,14 @@ function aplicarMedidasReales(e, avance = {}) {
     if (p.tipo === 'jabalcon' && p.puntas) {
       const { editada: _e, original: _o, ...conMedida } = aplicarEdicion(p, { recorteFin: p.largo - medida }); // eslint-disable-line no-unused-vars
       return { ...conMedida, largoPlano: p.largo, medidaReal: true, ...(p.editada ? { editada: true, original: p.original } : {}) };
+    }
+    // v1.157 (Leandro: "poniendo el largo del larguero se despega del borde de piso del segundo piso"): una zanca queda
+    // soldada arriba (a la viga de cierre): con la medida real se corre su PIE, no su punta de arriba.
+    if (p.tipo === 'zanca') {
+      const [alta, baja] = p.hasta[1] >= p.desde[1] ? [p.hasta, p.desde] : [p.desde, p.hasta];
+      const pie = alta.map((v, i) => v + ((baja[i] - v) / p.largo) * medida);
+      const [d, h] = p.hasta[1] >= p.desde[1] ? [pie, alta] : [alta, pie];
+      return { ...p, ...pieza(p.id, p.tipo, p.grupos, d, h), largoPlano: p.largo, medidaReal: true };
     }
     const hasta = p.desde.map((v, i) => v + ((p.hasta[i] - v) / p.largo) * medida);
     return { ...p, ...pieza(p.id, p.tipo, p.grupos, p.desde, hasta), largoPlano: p.largo, medidaReal: true };

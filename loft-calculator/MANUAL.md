@@ -81,6 +81,11 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Largueros de la escalera** (v1.157): en Escalera → Estructura, "Largueros (zancas)": 1 al centro o 2 a los costados
+(se mueven juntos). Si el larguero ya está hecho, escribí su largo en "Calcular por la base → …o el largo del larguero":
+la escalera se acomoda a él. La medida real de un larguero corre su pie (arriba sigue contra la viga de cierre). El
+grosor de cada piso sobre la estructura se puede escribir a mano en "Grosor de los pisos".
+
 **Medir una abertura desde un perfil** (v1.156): tocá la abertura en el 3D. Arriba ves cuánto mide hoy a los perfiles
 de cada lado. En "Medir desde" elegí el perfil (columna, jamba, faja, borde de piso…) y su cara, y escribí la distancia
 que mediste en la obra: la abertura se corre ahí. Sirve también para el antepecho (desde la cara de arriba del borde).

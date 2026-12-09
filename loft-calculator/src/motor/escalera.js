@@ -61,6 +61,9 @@ export const ESCALERA_INICIAL = {
   apoyosIntermedios: 1, // parantes (columnas) bajo la zanca, por tramo
   riostras: false, // cruz de San Andrés entre parantes consecutivos de cada tramo
   columnasDescanso: 1, // 1 central, 2 o 4
+  largueros: 1, // v1.157: 1 zanca al centro o 2 largueros a los costados
+  grosorPisoAbajo: 0, // v1.157: grosor del piso sobre la estructura, a mano (0 = el de la placa elegida)
+  grosorPisoArriba: 0,
   espesorPeldano: 0.05, // v1.151: alto (espesor) de la madera del peldaño; 2" = 5 cm
 };
 
@@ -211,26 +214,32 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
     const pie = sumar(tope, f, corrida);
     const yPie = enElPiso ? y0 : yPieSinMadera - e;
     const yTope = yTopeSinMadera - e;
-    const zanca = pieza(`esc-zanca:${numero}`, 'zanca', grupos, p3(pie, yPie), p3(tope, yTope));
-    piezas.push(zanca);
-    // Parantes bajo la zanca, repartidos parejo.
-    const parantes = [];
-    for (let i = 1; i <= esc.apoyosIntermedios; i++) {
-      const t = i / (esc.apoyosIntermedios + 1);
-      const punto = sumar(pie, f, -corrida * t);
-      const y = yPie + (yTope - yPie) * t;
-      if (y - y0 > 0.05) {
-        piezas.push(pieza(`esc-col-zanca:${numero}:${i}`, 'columna-escalera', grupos, p3(punto, y0), p3(punto, y)));
-        parantes.push({ i, abajo: p3(punto, y0 + 0.05), arriba: p3(punto, y - 0.05) });
+    // v1.157 (Leandro: "poniendo el largo total del larguero se mueve uno solo"): 1 zanca al centro o 2 largueros a
+    // los costados (lo que tiene su escalera). Con 2, los dos se arman juntos: cualquier cambio los mueve a los dos.
+    const separacion = esc.largueros === 2 ? esc.ancho / 2 - altoZanca / 2 : 0;
+    const costados = esc.largueros === 2 ? [[-separacion, ''], [separacion, ':2']] : [[0, '']];
+    costados.forEach(([corrimiento, sufijo]) => {
+      const al = (punto) => sumar(punto, w, corrimiento);
+      piezas.push(pieza(`esc-zanca:${numero}${sufijo}`, 'zanca', grupos, p3(al(pie), yPie), p3(al(tope), yTope)));
+      // Parantes bajo la zanca, repartidos parejo.
+      const parantes = [];
+      for (let i = 1; i <= esc.apoyosIntermedios; i++) {
+        const t = i / (esc.apoyosIntermedios + 1);
+        const punto = al(sumar(pie, f, -corrida * t));
+        const y = yPie + (yTope - yPie) * t;
+        if (y - y0 > 0.05) {
+          piezas.push(pieza(`esc-col-zanca:${numero}:${i}${sufijo}`, 'columna-escalera', grupos, p3(punto, y0), p3(punto, y)));
+          parantes.push({ i, abajo: p3(punto, y0 + 0.05), arriba: p3(punto, y - 0.05) });
+        }
       }
-    }
-    // Riostras en cruz entre parantes consecutivos (en el plano de la zanca).
-    if (esc.riostras) {
-      for (let k = 0; k + 1 < parantes.length; k++) {
-        const [a, b] = [parantes[k], parantes[k + 1]];
-        piezas.push(...cruz(`esc-riostra:${numero}:${a.i}`, 'riostra', grupos, a.abajo, a.arriba, b.abajo, b.arriba));
+      // Riostras en cruz entre parantes consecutivos (en el plano de la zanca).
+      if (esc.riostras) {
+        for (let k = 0; k + 1 < parantes.length; k++) {
+          const [a, b] = [parantes[k], parantes[k + 1]];
+          piezas.push(...cruz(`esc-riostra:${numero}:${a.i}${sufijo}`, 'riostra', grupos, a.abajo, a.arriba, b.abajo, b.arriba));
+        }
       }
-    }
+    });
     // v1.152: la unión de la zanca de arriba con la viga de cierre (bajando perpendicular al borde): la zanca termina
     // contra la cara de la viga, con corte a plomo, y ahí se suelda. Si su caño casi no la toca en alto (menos de 1,5 cm
     // de soldadura: SOLAPE_MINIMO), se avisa: hace falta un taco o una chapa (no se agrega solo: la zanca se suele correr a mano).
@@ -239,7 +248,7 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
       const coseno = corrida / Math.hypot(corrida, subida);
       const medioZanca = altoZanca / 2 / coseno; // medio alto de la zanca, medido a plomo
       const solape = Math.min(yTope + medioZanca, entrepiso.y + viga.alto / 2) - Math.max(yTope - medioZanca, entrepiso.y - viga.alto / 2);
-      uniones.push({ punto: p3(tope, yTope), texto: 'zanca con la viga de cierre', solape: Number(solape.toFixed(3)) });
+      costados.forEach(([corrimiento]) => uniones.push({ punto: p3(sumar(tope, w, corrimiento), yTope), texto: 'zanca con la viga de cierre', solape: Number(solape.toFixed(3)) }));
     }
     return { pie, corrida };
   };
@@ -465,4 +474,18 @@ export function escaleraPorBase(base, alturaTotal, contrahuellaObjetivo = 0.18, 
   // La recomendada: la cómoda más cerca de 63 cm (el medio de la regla); si ninguna es cómoda, la más cerca igual.
   const mejor = [...opciones].sort((a, b) => (b.comoda - a.comoda) || Math.abs(a.blondel - 0.63) - Math.abs(b.blondel - 0.63))[0];
   return opciones.map((o) => ({ ...o, recomendada: o === mejor }));
+}
+
+/**
+ * v1.157 (Leandro: "poniendo el largo total del larguero…"): la BASE que da un larguero de ese largo, para una altura
+ * (de piso terminado a piso terminado) y una madera. Es la cuenta de generarEscalera al revés: el larguero sube la
+ * altura menos 10 cm (va debajo de los escalones) menos la madera, y su corrida es el resto (Pitágoras).
+ * @returns m de base, o null si el larguero es más corto que lo que tiene que subir
+ */
+export function baseParaLarguero(largo, alturaTotal, espesorPeldano = 0.05) {
+  const subidaSinMadera = alturaTotal - BAJO_ZANCA;
+  const subida = subidaSinMadera - espesorPeldano;
+  if (!(largo > subida) || !(subidaSinMadera > espesorPeldano)) return null;
+  const corrida = Math.sqrt(largo * largo - subida * subida);
+  return corrida / (1 - espesorPeldano / subidaSinMadera);
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.157.0] - 2026-12-09
+### Agregado
+- **1 zanca al centro o 2 largueros a los costados** (Leandro: "poniendo el largo total del larguero se mueve uno solo").
+  En Escalera → Estructura, "Largueros (zancas)". Con 2, la app arma los dos (con sus parantes y su unión a la viga de
+  cierre) y se mueven juntos con cualquier cambio. Antes el segundo era una pieza agregada a mano: no seguía al otro.
+- **Calcular desde el largo del larguero**: en "Calcular por la base", "…o el largo del larguero": la app saca la base
+  (Pitágoras, con la madera y los 10 cm debajo de los escalones) y arma la escalera con la opción más cómoda.
+- **Grosor de los pisos a mano** (Leandro: "debería descontar el grosor de piso (lo debo ingresar a mano)"): en Escalera,
+  "Grosor de los pisos (sobre la estructura)", abajo y arriba (placa, carpeta, cerámica…). Si no se escribe, el de la
+  placa elegida.
+### Arreglado
+- **La medida real de un larguero ya no lo despega del entrepiso** (Leandro: "se despega del borde de piso del segundo
+  piso y cambia las medidas; tampoco me permite que termine en la cara"). Con la medida real se corre su pie; la punta de
+  arriba queda contra la cara de la viga de cierre y los escalones no cambian.
+
 ## [1.156.0] - 2026-12-09
 ### Agregado
 - **Medir una abertura desde la cara de un perfil** (Leandro: "las aberturas también debo medirlas desde el exterior
