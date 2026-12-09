@@ -78,7 +78,11 @@ arrastrá las bolitas naranjas de sus puntas para alargarla o acortarla). Si le 
 del arranque a la cara de afuera del borde del piso 2. Ves con cada cantidad de escalones la alzada, la pisada, si es
 cómoda y el largo del larguero. Al escribirla, la escalera se arma sola con la más cómoda (★); "Usar esta" elige otra.
 También podés escribir la altura del piso de abajo y la del de arriba (terminados, medidos desde la misma referencia):
-la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). La zanca termina contra la viga de cierre y ahí se suelda.
+la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
+cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
+
+**Ubicar la escalera desde una pared** (v1.155): en Escalera, elegí la pared (Frente, Vecino…, desde su cara de adentro),
+si medís al costado o al centro de la escalera, y escribí la distancia: la escalera se corre a ese lugar. La zanca termina contra la viga de cierre y ahí se suelda.
 
 **Madera del peldaño y largueros** (v1.151): en Estructura → Escalera, "Madera del peldaño": elegí el espesor (1",
 1 1/2", 2"…) o escribilo. Si todavía no lo sabés, mirá la tabla "Largo de los largueros según la madera": el largo de

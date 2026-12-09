@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.155.0] - 2026-12-09
+### Agregado
+- **Ubicar la escalera midiendo desde una pared** (Leandro: "tampoco tengo para ingresar la medida desde bordes (y
+  elegir cuál); la escalera la tengo"). En Estructura → Escalera, debajo de la ubicación: elegís la pared (las dos de
+  las puntas del borde del entrepiso, desde su cara de adentro), si medís hasta el costado o el centro de la escalera, y
+  escribís la distancia; la app la pasa a "Posición sobre el borde". Muestra cómo está hoy desde las dos paredes.
+### Cambiado
+- **El piso terminado sale de lo que tiene cada piso** (Leandro: "el piso de arriba no lleva tirantes de madera, es un
+  fenólico de 18 mm"). La escalera ya no usa 9 cm fijos: suma medio borde de piso (los de adentro van al ras), los
+  tirantes si van apoyados encima (de madera o de hierro) y la placa (OSB 18 mm o fenólico con su espesor). Con su
+  proyecto del 8/12 (tirantes de madera en el piso 2) la escalera subía 2,43 m; con hierro y fenólico de 18, 2,38 m.
+
 ## [1.154.0] - 2026-12-09
 ### Arreglado
 - **Todos los escalones iguales, también el primero** (Leandro: "no puedo seleccionar que los escalones midan todos lo

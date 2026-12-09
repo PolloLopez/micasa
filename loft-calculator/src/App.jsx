@@ -35,7 +35,7 @@ import PanelMesadas from './componentes/PanelMesadas.jsx';
 import PanelMuebles from './componentes/PanelMuebles.jsx';
 import PanelTabiques from './componentes/PanelTabiques.jsx';
 import PanelPersonas from './componentes/PanelPersonas.jsx';
-import { FORMAS_TECHO, completarUniones } from './motor/uniones.js';
+import { FORMAS_TECHO, completarUniones, medidaVista } from './motor/uniones.js';
 import { PILOTINES_CON_MODULO } from './motor/ejes.js';
 import { implantacion as calcularImplantacion } from './motor/terreno.js';
 import { moduloActivo } from './modulos.js';
@@ -2129,7 +2129,7 @@ export default function App() {
           {/* ESCALERA */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="escalera">
           <PanelEscalera params={params} resumen={estructura.escalera?.resumen} unidad={unidad}
-            escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera}
+            escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera} medioColumna={medidaVista({ tipo: 'columna' }, catalogoResuelto) / 2}
             cambiar={cambiar} cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })} />
           </PanelSub>
 

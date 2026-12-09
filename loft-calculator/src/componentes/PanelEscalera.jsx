@@ -8,7 +8,8 @@ import { useId, useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import SelectorLado from './SelectorLado.jsx';
-import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase } from '../motor/escalera.js';
+import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso } from '../motor/escalera.js';
+import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
@@ -45,6 +46,57 @@ function giroCompatible(bajaHacia, giroActual, ladoEntrepiso) {
 }
 
 /**
+ * v1.155 (Leandro: "tampoco tengo para ingresar la medida desde bordes (y elegir cuál); la escalera la tengo"): ubicar
+ * la escalera con lo que se mide en la obra: desde la cara de adentro de una de las dos paredes de las puntas del borde
+ * del entrepiso hasta el costado de la escalera (o su centro). Se pasa a "Posición sobre el borde".
+ */
+function UbicarDesdePared({ esc, params, entrepiso, medioColumna, cambiar }) {
+  const borde = bordeEntrepiso(entrepiso);
+  const lados = geometriaLados(params);
+  const punto = (a, b) => a[0] * b[0] + a[1] * b[1];
+  // Las paredes de las puntas del borde: las que cruzan su línea (van en la dirección "v" del entrepiso).
+  const paredes = Object.entries(lados).filter(([, l]) => Math.abs(punto(l.direccion, borde.u)) < 0.01)
+    .map(([lado, l]) => ({ lado, s: punto([l.p1[0] - borde.inicio[0], l.p1[1] - borde.inicio[1]], borde.u) }));
+  const [desde, setDesde] = useState(paredes[0]?.lado ?? '');
+  const [hasta, setHasta] = useState('costado'); // 'costado' | 'centro'
+  if (paredes.length < 2) return null;
+  // El punto de la escalera sobre el borde: bajando perpendicular, su centro; paralela, la última contrahuella.
+  const perpendicular = Math.abs(punto(lados[esc.bajaHacia].direccion, borde.u)) > 0.99;
+  const medioAncho = perpendicular && hasta === 'costado' ? esc.ancho / 2 : 0;
+  const distancia = (p) => Math.abs(esc.posicion - p.s) - medioColumna - medioAncho;
+  const elegida = paredes.find((p) => p.lado === desde) ?? paredes[0];
+  const m = (v) => v.toFixed(2).replace('.', ',');
+  const ubicar = (d) => {
+    if (d < 0) return 'Tiene que ser 0 o más';
+    const signo = esc.posicion >= elegida.s ? 1 : -1; // la escalera está de este lado de esa pared
+    return cambiar('escalera.posicion')(Number((elegida.s + signo * (medioColumna + d + medioAncho)).toFixed(3)));
+  };
+  return (
+    <div className="ubicar-desde-pared">
+      <div className="grid-params">
+        <label>Medida desde la pared
+          <select value={elegida.lado} onChange={(e) => setDesde(e.target.value)}>
+            {paredes.map((p) => <option key={p.lado} value={p.lado}>{nombreDePared(p.lado, params)} ({p.lado}), cara de adentro</option>)}
+          </select>
+        </label>
+        {perpendicular && (
+          <label>hasta
+            <select value={hasta} onChange={(e) => setHasta(e.target.value)}>
+              <option value="costado">el costado de la escalera</option>
+              <option value="centro">el centro de la escalera</option>
+            </select>
+          </label>
+        )}
+        <CampoNumero key={`${elegida.lado}-${hasta}-${esc.posicion}`} etiqueta={`Distancia${perpendicular ? '' : ' hasta el escalón de arriba'}`} unidad="m"
+          valor={Number(distancia(elegida).toFixed(3))} onCambio={ubicar} />
+      </div>
+      <small className="nota">Hoy: {paredes.map((p) => `${m(distancia(p))} m de ${nombreDePared(p.lado, params)}`).join(' · ')}
+        {perpendicular ? ` (${hasta === 'costado' ? 'al costado' : 'al centro'} de la escalera)` : ' (al escalón de arriba)'}.</small>
+    </div>
+  );
+}
+
+/**
  * v1.152: escribís la BASE (del arranque de la escalera a la cara de afuera del borde del piso 2) y ves, para cada
  * cantidad de escalones cercana, la alzada, la pisada, si es cómoda y el largo del larguero. "Usar esta" la aplica.
  */
@@ -54,7 +106,8 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   // v1.154 (Leandro: "debería ingresar distancia de larguero, altura del piso de abajo, altura final del piso superior y
   // la calculadora me tiene que mostrar cuántos escalones y qué alzada y pisada tendrían"). Las dos alturas son las del
   // PISO TERMINADO, medidas desde la misma referencia (el terreno, un nivel de obra…): lo que importa es la diferencia.
-  const abajoModelo = Number(((params.elevacion ?? 0) + ALTO_PISO_TERMINADO).toFixed(3));
+  const abajoModelo = Number((resumen.pisoAbajo ?? (params.elevacion ?? 0) + ALTO_PISO_TERMINADO).toFixed(3));
+  const automatica = resumen.alturaAutomatica ?? params.alturaPiso2; // v1.155: la del modelo, de piso terminado a piso terminado
   const [abajo, setAbajo] = useState(abajoModelo);
   const [arriba, setArriba] = useState(Number((abajoModelo + resumen.alturaTotal).toFixed(3)));
   const altura = arriba - abajo;
@@ -67,7 +120,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   // opción más cómoda (★). La tabla queda para elegir otra con "Usar esta".
   const [aplicada, setAplicada] = useState(null);
   // La altura: si es la del piso 2 del modelo, automática (0); si no, la escrita (la que mediste).
-  const alturaParaGuardar = (h) => (Math.abs(h - (params.alturaPiso2 ?? h)) < 0.005 ? 0 : Number(h.toFixed(3)));
+  const alturaParaGuardar = (h) => (Math.abs(h - (automatica ?? h)) < 0.005 ? 0 : Number(h.toFixed(3)));
   const usar = (o, h = altura) => cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)), alturaTotal: alturaParaGuardar(h) });
   const aplicarBase = (v, h = altura) => {
     if (!(h >= 1 && h <= 6)) { setAplicada({ error: true, texto: 'El piso de arriba tiene que estar entre 1 y 6 m más alto que el de abajo.' }); return null; }
@@ -97,8 +150,8 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
           onCambio={(v) => { setArriba(v); return aplicarBase(base ?? baseActual, v - abajo); }} />
       </div>
       <p className="nota">Altura a subir: <strong>{m(altura)}</strong> (piso terminado a piso terminado; medí las dos alturas desde la misma
-        referencia).{Math.abs(altura - (params.alturaPiso2 ?? altura)) >= 0.005 && <> En el modelo el piso 2 está a {m(params.alturaPiso2)}:
-        la escalera usa tu medida ({((altura - params.alturaPiso2) * 100).toFixed(1).replace('.', ',')} cm de diferencia).</>}</p>
+        referencia).{Math.abs(altura - (automatica ?? altura)) >= 0.005 && <> En el modelo hay {m(automatica)} de piso terminado a piso terminado:
+        la escalera usa tu medida ({((altura - automatica) * 100).toFixed(1).replace('.', ',')} cm de diferencia).</>}</p>
       {aplicada && <p className={aplicada.error ? 'error' : 'nota ok'}>{aplicada.texto}</p>}
       <table className="tabla-largueros">
         <caption>Altura a subir {m(altura)} · con madera de {cm(resumen.espesorPeldano ?? 0.05)} (la última contrahuella al ras del borde)</caption>
@@ -123,7 +176,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   );
 }
 
-export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [] }) {
+export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04 }) {
   const esc = params.escalera;
   const [errorActiva, setErrorActiva] = useState(null);
   const medida = (campo, etiqueta) => (
@@ -180,6 +233,8 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             ))}
           </div>
 
+          {entrepiso && <UbicarDesdePared esc={esc} params={params} entrepiso={entrepiso} medioColumna={medioColumna} cambiar={cambiar} />}
+
           <h3 className="subtitulo">Medidas</h3>
           <div className="grid-params">
             {medida('ancho', 'Ancho')}
@@ -187,7 +242,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             {medida('contrahuellaObjetivo', 'Contrahuella objetivo')}
             {/* Destildada = automática (piso 2 + espesor del piso); al tildar arranca de ese valor. */}
             <CampoOpcional casilla="Altura total a mano, de piso terminado a piso terminado (si no, la del piso 2)" etiqueta="Altura total" unidad={unidad}
-              valorPorDefecto={Number(calcularEscalones({ ...esc, alturaTotal: 0 }, params.alturaPiso2).alturaTotal.toFixed(2))}
+              valorPorDefecto={Number((resumen?.alturaAutomatica ?? calcularEscalones({ ...esc, alturaTotal: 0 }, params.alturaPiso2).alturaTotal).toFixed(2))}
               valor={esc.alturaTotal} onCambio={cambiar('escalera.alturaTotal')} />
           </div>
 

@@ -150,10 +150,14 @@ export function bajaPerpendicular(lados, entrepiso, bajaHacia) {
  */
 export function generarEscalera(params, lados, entrepiso, medidas = null) {
   const esc = params.escalera;
-  const datos = calcularEscalones(esc, params.alturaPiso2);
+  // v1.155: con el catálogo se sabe dónde está cada piso TERMINADO (borde, tirantes apoyados, placa); si no, la
+  // aproximación de siempre (9 cm sobre la estructura en los dos).
+  const pisoAbajo = medidas?.pisos?.abajo ?? params.elevacion + ALTO_PISO_TERMINADO;
+  const alturaAutomatica = medidas?.pisos ? Number((medidas.pisos.arriba - medidas.pisos.abajo).toFixed(4)) : (params.alturaPiso2 ?? ALTURA_PISO_2);
+  const datos = calcularEscalones(esc, alturaAutomatica);
   const e = esc.espesorPeldano ?? ESCALERA_INICIAL.espesorPeldano; // v1.151: la madera del peldaño
   const { contrahuellas: n, contrahuella: C, huella: h } = datos;
-  const y0 = params.elevacion + ALTO_PISO_TERMINADO; // v1.154: arranca sobre el piso terminado de abajo
+  const y0 = pisoAbajo; // v1.154: arranca sobre el piso terminado de abajo
   const borde = bordeEntrepiso(entrepiso);
   const f1 = dirHacia(lados, esc.bajaHacia);
   const perpendicular = esParalela(f1, borde.v);
@@ -294,7 +298,7 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
     descansos,
     huecoEntrepiso: huecoEnElEntrepiso(huellasEnPlanta, entrepiso), // v1.76
     uniones, // v1.152: dónde se suelda la escalera a la viga de cierre (para "🔥 Soldaduras")
-    resumen: { ...datos, perpendicular, espesorPeldano: e, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
+    resumen: { ...datos, perpendicular, espesorPeldano: e, pisoAbajo, alturaAutomatica, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
       ...uniones.filter((u) => u.solape < SOLAPE_MINIMO).map((u) => `La zanca toca la viga de cierre solo ${Math.max(0, u.solape * 100).toFixed(1).replace('.', ',')} cm `
         + 'de alto: soldale un taco del mismo caño o una chapa entre las dos')] },
   };

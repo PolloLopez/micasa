@@ -2,7 +2,8 @@
 import { despiecesDeLaObra } from './despieceOsb.js';
 import { describe, it, expect } from 'vitest';
 import { calcularEscalones, alturaEscalera, repartirDescansos, ESCALERA_INICIAL, largoDeLargueros, ESPESORES_PELDANO, escaleraPorBase } from './escalera.js';
-import { generarEstructura, listarPiezas } from './estructura.js';
+import { generarEstructura, listarPiezas, pisoTerminado } from './estructura.js';
+import { medidaAlto } from './uniones.js';
 import { validarParametros } from './validacion.js';
 import { calcularPresupuesto, CATALOGO_INICIAL } from './presupuesto.js';
 import { migrarParams } from './migracion.js';
@@ -354,5 +355,23 @@ describe('v1.152: la unión de la zanca con la viga de cierre (bajando perpendic
     expect(typeof u.solape).toBe('number');
     const aviso = r.escalera.resumen.avisos.some((a) => /toca la viga de cierre/.test(a));
     expect(aviso).toBe(u.solape < 0.015);
+  });
+});
+
+describe('v1.155: el piso terminado de cada nivel (borde, tirantes apoyados y placa)', () => {
+  it('hierro al ras + OSB: medio borde + 18 mm; con fenólico de 18 lo mismo; con tirantes de madera apoyados, más alto', () => {
+    const medio = medidaAlto({ tipo: 'marco-piso2' }, CATALOGO_INICIAL) / 2;
+    const base = { ...P, tirantesPiso2: 'hierro', cubiertaPiso2: 'osb' };
+    expect(pisoTerminado(base, CATALOGO_INICIAL, 'piso2', 2.75)).toBeCloseTo(2.75 + medio + 0.018, 4);
+    expect(pisoTerminado({ ...base, cubiertaPiso2: 'fenolico', espesorFenolicoPiso2: 18 }, CATALOGO_INICIAL, 'piso2', 2.75)).toBeCloseTo(2.75 + medio + 0.018, 4);
+    expect(pisoTerminado({ ...base, tirantesPiso2: 'madera' }, CATALOGO_INICIAL, 'piso2', 2.75)).toBeCloseTo(2.75 + medio + 0.127 + 0.018, 4);
+  });
+  it('la escalera usa esos pisos: altura de piso terminado a piso terminado', () => {
+    const params = { ...P, tirantesPiso2: 'hierro', cubiertaPiso2: 'fenolico', espesorFenolicoPiso2: 18 };
+    const r = generarEstructura(params, ABERTURAS_INICIALES, CATALOGO_INICIAL).escalera.resumen;
+    const abajo = pisoTerminado(params, CATALOGO_INICIAL, 'piso', params.elevacion);
+    expect(r.pisoAbajo).toBeCloseTo(abajo, 4);
+    expect(r.alturaTotal).toBeCloseTo(r.alturaAutomatica, 6);
+    expect(r.alturaAutomatica).toBeGreaterThan(2.2);
   });
 });

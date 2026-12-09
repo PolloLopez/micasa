@@ -910,6 +910,23 @@ function generarEstructuraSuelta(params, propia) {
  * @param catalogo (v1.33) para las uniones: con él, las piezas que se cruzan se cortan contra la que queda
  *                 entera (ver uniones.js). Sin él (tests viejos, grada, montaje), eje a eje como antes.
  */
+/**
+ * v1.155 (Leandro: "el piso de arriba no lleva tirantes de madera, es un fenólico de 18 mm"): la altura del PISO
+ * TERMINADO de un nivel, con lo que tiene de verdad: la cara de arriba del borde de piso (los de adentro van al ras),
+ * los tirantes si van apoyados encima (de madera o de hierro) y la placa (OSB o fenólico, con su espesor).
+ * @param y el eje del borde de piso de ese nivel (la elevación o la altura del entrepiso)
+ */
+export function pisoTerminado(params, catalogo, nivel, y) {
+  const dos = nivel === 'piso2' ? '2' : '';
+  const borde = medidaAlto({ tipo: nivel === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo) / 2;
+  const apoyados = completarUniones(params.uniones).enteras[`tirantesTransversales${dos}`] === 'apoyados'
+    || params[`tirantesPiso${dos}`] === 'madera'; // con madera, los tirantes van apoyados arriba (v1.43.1)
+  const tirante = apoyados ? medidaAlto({ tipo: nivel, madera: params[`tirantesPiso${dos}`] === 'madera' }, catalogo) : 0;
+  const cubierta = params[`cubiertaPiso${dos}`] ?? 'osb';
+  const placa = cubierta === 'fenolico' ? (params[`espesorFenolicoPiso${dos}`] ?? 18) / 1000 : cubierta === 'osb' ? 0.018 : 0;
+  return Number((y + borde + tirante + placa).toFixed(4));
+}
+
 export function generarEstructura(params, aberturas, catalogo = null) {
   if (params.tipoProyecto === 'grada') return generarEstructuraSuelta(params, { grada: generarGrada(params.grada) });
   if (params.tipoProyecto === 'montaje') return generarEstructuraSuelta(params, { montaje: generarMontaje(params.montaje) });
@@ -952,7 +969,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     techo,
     escalera: params.escalera?.activa && entrepiso ? generarEscalera(params, lados, entrepiso, catalogo ? {
       viga: { ancho: medidaVista({ tipo: 'viga-cierre' }, catalogo), alto: medidaAlto({ tipo: 'viga-cierre' }, catalogo) },
-      zanca: medidaAlto({ tipo: 'zanca' }, catalogo) } : null) : null,
+      zanca: medidaAlto({ tipo: 'zanca' }, catalogo),
+      pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion), arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y) },
+    } : null) : null,
     paredes,
     entrepiso,
     agregadas: piezasDeAgregadas(params.piezasAgregadas), // v1.16: duplicadas a mano
