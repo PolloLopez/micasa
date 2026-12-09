@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.145.0] - 2026-12-09
+### Agregado
+- **"↔ Alinear a…"** (Leandro: "los transversales del piso quedan desalineados, debo poder seleccionar 'alinear a:' y
+  seleccionar a cuál se alinean"). En la tarjeta de una pieza y en la barra de Varias: tocás "Alinear a…" y después la
+  pieza guía; las elegidas quedan en su misma línea (se corren de costado, el largo no cambia). Las que no van paralelas
+  a la guía quedan como estaban (el aviso lo dice).
+- **Altura de varias juntas** (Leandro: "seleccionar varios perfiles y estructurales e ingresar a qué altura están
+  todos"). En la barra de Varias: "Altura de todas (cara de arriba)", desde el piso o el piso 2; cada horizontal sube o
+  baja para que su cara de arriba quede ahí. Las verticales no se tocan.
+
 ## [1.144.0] - 2026-12-09
 ### Arreglado
 - **Al cambiar el Largo aparecían jabalcones** (Leandro: "estuve tomando medidas reales, cuando cambio Largo (lados A y

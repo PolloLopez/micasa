@@ -74,6 +74,7 @@ import { claveJabalconColumna, jabalconesLibresDePared } from './motor/jabalcone
 import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
 import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
+import { corrimientoParaAlinear, corrimientosParaAltura } from './motor/alinear.js'; // v1.145
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
@@ -1084,6 +1085,33 @@ export default function App() {
   // v1.144: los jabalcones que arma la app (se corren al cambiar medidas) y "Fijarlos como están".
   const jabalconesDeLaApp = useMemo(() => new Set(piezasDeLaEstructura.filter((p) => ['jabalcon', 'diagonal'].includes(p.tipo)
     && /^(jab|jabu|jabc|diagp):/.test(p.id)).map((p) => p.id.split('~')[0])).size, [piezasDeLaEstructura]);
+  /** v1.145: corre varias piezas juntas ([{ pieza, mover }]) en un solo cambio (Ctrl+Z las vuelve juntas). */
+  const moverVarias = (lista) => {
+    if (!lista.length) return null;
+    const r = colocarEntrePerfiles(lista, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+    return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]);
+  };
+  /** v1.145 (Leandro: "alinear a: y seleccionar a cuál se alinean"): cada pieza queda en la línea de la guía. */
+  const alinearPiezas = (ids, guia) => {
+    const piezas = ids.map((id) => piezasDeLaEstructura.find((p) => p.id === id)).filter(Boolean);
+    const lista = piezas.map((p) => ({ pieza: p, mover: corrimientoParaAlinear(p, guia) }));
+    const noParalelas = lista.filter((x) => !x.mover).length;
+    const aMover = lista.filter((x) => x.mover && x.mover.some((v) => Math.abs(v) >= 0.0005));
+    const error = moverVarias(aMover);
+    setAviso(error ? { tipo: 'error', texto: `No se pudo alinear: ${error}` } : { tipo: 'ok', texto: `↔ ${aMover.length} alineada${aMover.length === 1 ? '' : 's'} con ${describirPieza(guia, params)}`
+      + `${noParalelas ? ` · ${noParalelas} no van paralelas a esa y quedaron como estaban` : ''}${lista.length - aMover.length - noParalelas > 0 ? ` · ${lista.length - aMover.length - noParalelas} ya estaban en línea` : ''}.` });
+    return error ? null : true;
+  };
+  /** v1.145 (Leandro: "seleccionar varios… e ingresar a qué altura están todos"): la cara de arriba de cada una a esa altura. */
+  const alturaDeVarias = (ids, altura, desde) => {
+    const base = desde === 'piso2' && estructura.entrepiso ? estructura.entrepiso.y : (params.elevacion ?? 0);
+    const r = corrimientosParaAltura(ids.map((id) => piezasDeLaEstructura.find((p) => p.id === id)).filter(Boolean), altura, base, catalogo);
+    const error = moverVarias(r.mover);
+    if (error) return error;
+    setAviso({ tipo: 'ok', texto: `${r.mover.length} pieza${r.mover.length === 1 ? '' : 's'} con la cara de arriba a ${String(altura).replace('.', ',')} m ${desde === 'piso2' ? 'del piso 2' : 'del piso'}`
+      + `${r.salteadas.length ? ` · ${r.salteadas.length} no son horizontales y no se tocaron` : ''}.` });
+    return null;
+  };
   const fijarLosJabalcones = () => {
     const r = fijarJabalcones(params, piezasDeLaEstructura);
     if (!r.cuantos) return;
@@ -1777,6 +1805,8 @@ export default function App() {
             empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
+            onAlinear={(ids, guia) => alinearPiezas(ids, guia)}
+            onAlturaVarias={(ids, altura, desde) => alturaDeVarias(ids, altura, desde)}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
                 (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);

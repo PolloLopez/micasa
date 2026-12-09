@@ -1463,6 +1463,8 @@ export default function LoftCanvas({
   onContramarco = null, // v1.136: (abertura) => ids de las piezas del contramarco agregadas a mano
   onVanoDeAlLado = null, // v1.140: (pieza, nueva) => id de la horizontal agregada en el vano de al lado
   onJabalconDosPuntos = null, // v1.144: ({punto, pieza}, {punto, pieza}) => id del jabalcón agregado
+  onAlinear = null, // v1.145: (ids, guía) => null si no se pudo
+  onAlturaVarias = null, // v1.145: (ids, altura de la cara de arriba, 'piso' | 'piso2') => error | null
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
   const lienzoRef = useRef(null);
@@ -1611,6 +1613,11 @@ export default function LoftCanvas({
   const [puntoJabalcon, setPuntoJabalcon] = useState(null); // { punto, pieza } el primer toque
   const jabalconRef = useRef({ activo: false, primero: null, crear: null });
   const [verJabalconesColumna, setVerJabalconesColumna] = useState(false); // v1.144: la lista de jabalcones de la columna, abierta
+  // v1.145 (Leandro: "debo poder seleccionar 'alinear a:' y seleccionar a cuál se alinean"): las piezas que se van a alinear
+  // con la próxima que se toque.
+  const [alineando, setAlineando] = useState(null); // { ids } | null
+  const alinearRef = useRef({ ids: null, crear: null });
+  const [alturaVarias, setAlturaVarias] = useState({ desde: 'piso' }); // v1.145: desde qué piso se mide la altura de Varias
   const detallesJabalconesRef = useRef(null);
   const portapapelesRef = useRef(null); // lo copiado con Ctrl+C: { clase: 'abertura' | 'pieza', dato }
   const [avisoVisor, setAvisoVisor] = useState(null); // texto corto ("Copiado: …")
@@ -2216,6 +2223,13 @@ export default function LoftCanvas({
       // Recursivo: los paneles son grupos (dos caras). Solo mallas (no carteles ni líneas).
       const tocados = rayo.intersectObjects(grupo.children, true).filter((i) => i.object.isMesh);
 
+      // v1.145: "Alinear a…": la primera pieza tocada (que no sea de las que se alinean) es la guía.
+      if (alinearRef.current.ids) {
+        const guia = tocados.find((i) => i.object.userData?.pieza && !i.object.userData.manija
+          && !alinearRef.current.ids.includes(i.object.userData.pieza.id))?.object.userData.pieza;
+        if (guia) alinearRef.current.crear?.(alinearRef.current.ids, guia);
+        return;
+      }
       // v1.144: "＋ Jabalcón (2 puntos)": dos toques sobre hierros (cada punto va al eje de la pieza tocada, de a 1 cm).
       if (jabalconRef.current.activo) {
         const hierro = tocados.find((i) => i.object.userData?.pieza && !i.object.userData.manija);
@@ -2648,6 +2662,11 @@ export default function LoftCanvas({
   };
   const quitarMedidaFija = (numero) => setMedidasFijas((prev) => prev.filter((m) => m.numero !== numero));
 
+  alinearRef.current = { ids: alineando?.ids ?? null, crear: (ids, guia) => {
+    const id = onAlinear?.(ids, guia);
+    setAlineando(null);
+    if (id === null) return;
+  } };
   // v1.144: el modo "jabalcón por 2 puntos", leído por el clic.
   jabalconRef.current = { activo: creandoJabalcon, primero: puntoJabalcon, crear: (a, b) => {
     const id = onJabalconDosPuntos?.(a, b);
@@ -2668,6 +2687,7 @@ export default function LoftCanvas({
       if (ev.key === 'Escape') {
         setMidiendo(false);
         setCreandoJabalcon(false); // v1.144
+        setAlineando(null); // v1.145
         setPuntoJabalcon(null);
         setTiraElegida(null);
         setSeleccionada(null);
@@ -3190,6 +3210,12 @@ export default function LoftCanvas({
         )}
       </div>
 
+      {alineando && (
+        <div className="medida-resultado no-print" role="status">
+          ↔ Tocá la pieza a la que se {alineando.ids.length === 1 ? 'alinea' : `alinean las ${alineando.ids.length}`}: {alineando.ids.length === 1 ? 'queda' : 'quedan'} en su
+          misma línea (se corren de costado; el largo no cambia). <small>Esc: cancelar.</small>
+        </div>
+      )}
       {creandoJabalcon && (
         <div className="medida-resultado no-print" role="status">
           📐 {puntoJabalcon ? <>Primer punto en <strong>{(NOMBRE_TIPO_PIEZA[puntoJabalcon.pieza.tipo] ?? 'la pieza').toLowerCase()}</strong> a {puntoJabalcon.punto[1].toFixed(2).replace('.', ',')} m de alto: ahora tocá el segundo (otra pieza).</>
@@ -3404,6 +3430,30 @@ export default function LoftCanvas({
               return <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={ids.length === 1 ? ids[0] : null}
                 cambiado={varias.some((id) => params.piezasEditadas?.[id]?.perfilLista)} onElegir={(id) => onPerfilVarias(varias, id)} />;
             })()}
+            {/* v1.145 (Leandro: "seleccionar varios perfiles y estructurales e ingresar a qué altura están todos"). */}
+            {onAlinear && (
+              <button type="button" className={`btn-mini${alineando ? ' activo' : ''}`} title="Tocá después la pieza guía: todas quedan en su línea"
+                onClick={() => setAlineando(alineando ? null : { ids: [...varias] })}>↔ Alinear a…</button>
+            )}
+            {onAlturaVarias && (() => {
+              // La altura que se muestra: la de la primera horizontal elegida (cara de arriba, desde ese piso).
+              const primera = varias.map((id) => piezasPorId.get(id)).find((p) => p && Math.abs(p.hasta[1] - p.desde[1]) < 0.02);
+              if (!primera) return null;
+              const base = alturaVarias.desde === 'piso2' && estructura.entrepiso ? estructura.entrepiso.y : (params.elevacion ?? 0);
+              const actual = Number(((primera.desde[1] + primera.hasta[1]) / 2 + medidaVista(primera, catalogo) / 2 - base).toFixed(3));
+              return (
+              <span className="altura-varias">
+                {estructura.entrepiso && (
+                  <select aria-label="Desde qué piso" value={alturaVarias.desde} onChange={(e) => setAlturaVarias({ desde: e.target.value })}>
+                    <option value="piso">desde el piso</option>
+                    <option value="piso2">desde el piso 2</option>
+                  </select>
+                )}
+                <CampoNumero key={`altura-${varias.join(',')}-${alturaVarias.desde}`} etiqueta="Altura de todas (cara de arriba)" unidad={unidad} valor={actual}
+                  onCambio={(v) => (v < -0.5 || v > 15 ? 'Fuera de la obra' : onAlturaVarias(varias, v, alturaVarias.desde))} />
+              </span>
+              );
+            })()}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'instalada', false)}>Sacar "puesta"</button>
             <button type="button" className="btn-mini" onClick={() => setVarias([])}>Soltar</button>
           </>)}
@@ -3443,6 +3493,10 @@ export default function LoftCanvas({
                   {av.verificada ? '✓ Medida ok' : '📏 Medida ok'}</button>
               </>);
             })()}
+            {onAlinear && (
+              <button type="button" className={`btn-ctrl${alineando ? ' activo' : ''}`} title="Tocá después la pieza con la que tiene que quedar en línea"
+                onClick={() => setAlineando(alineando ? null : { ids: [piezaSeleccionada.id] })}>↔ Alinear a…</button>
+            )}
             {/* v1.144 (Leandro: "no encuentro la opción agregar jabalcón al seleccionar una columna"): a la vista, arriba. */}
             {onJabalconColumna && Math.abs(piezaSeleccionada.desde[1] - piezaSeleccionada.hasta[1]) > 0.3
               && Math.hypot(piezaSeleccionada.desde[0] - piezaSeleccionada.hasta[0], piezaSeleccionada.desde[2] - piezaSeleccionada.hasta[2]) < 0.02 && (
