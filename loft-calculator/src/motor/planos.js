@@ -82,7 +82,8 @@ function enElPlanoDeLaPared(p, geo) {
 }
 
 /** ¿La pieza es de esta pared? (el marco de piso está en el grupo 'piso': su pared sale del id). */
-const esDeLaPared = (p, lado, geo = null) => p.grupos.includes(lado) || p.id === `marco-piso:${lado}` || enElPlanoDeLaPared(p, geo);
+// v1.164: la que se sacó a mano de esa pared no va en su plano, aunque esté en el plano.
+const esDeLaPared = (p, lado, geo = null) => !(p.paredSacada ?? []).includes(lado) && (p.grupos.includes(lado) || p.id === `marco-piso:${lado}` || enElPlanoDeLaPared(p, geo));
 
 /**
  * Tiras o placas de un revestimiento en una pared (con las aberturas descontadas).

@@ -128,6 +128,7 @@ import { historialVacio, registrarCambio, deshacer, rehacer } from './proyecto/h
 import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas, volverAMedir } from './motor/reubicarAvance.js'; // v1.114
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
 import { aberturasParaLaObra, aberturaCruda, REFERENCIAS_ANTEPECHO } from './motor/antepecho.js'; // v1.163
+import { cambiarParedesAMano } from './motor/paredesAMano.js'; // v1.164
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
 import { codigosDeCorte } from './motor/hojaDeCorte.js';
 import { ahorroPorAberturas, SENTIDOS } from './motor/revestimientos.js'; // v1.99: SENTIDOS
@@ -1239,6 +1240,17 @@ export default function App() {
       + `${sacadas ? ` · saqué ${sacadas} pieza${sacadas === 1 ? '' : 's'} agregada${sacadas === 1 ? '' : 's'} a mano` : ''} (Ctrl+Z lo vuelve).`
       + ' Si ya tenés el largo real del larguero, escribilo en "Calcular por la base → …o el largo del larguero".' });
   };
+  /**
+   * v1.164 (Leandro: "seleccionar varias piezas y dejarlas como 'Pared Frente'… algunas van a coincidir en dos o más";
+   * eligió que cuente para todo y que se sumen): las paredes de las elegidas, a mano (params.paredesAMano).
+   */
+  const paredesDeVarias = (ids, lado, accion) => {
+    const error = cambiar('paredesAMano')(cambiarParedesAMano(params.paredesAMano ?? {}, ids, lado, accion));
+    const cuantas = new Set(ids.map((id) => String(id).split('~')[0])).size;
+    const que = { sumar: `sumada${cuantas === 1 ? '' : 's'} a`, sacar: `sacada${cuantas === 1 ? '' : 's'} de`, app: 'como las arma la app en' }[accion];
+    setAviso(error ? { tipo: 'error', texto: `No se pudo: ${error}` }
+      : { tipo: 'ok', texto: `🧱 ${cuantas} pieza${cuantas === 1 ? '' : 's'} ${que} ${nombreDePared(lado, params)}: cuenta para elegir por pared, la firmeza y los planos (Ctrl+Z lo vuelve).` });
+  };
   const fijarLosJabalcones = () => {
     const r = fijarJabalcones(params, piezasDeLaEstructura);
     if (!r.cuantos) return;
@@ -1299,6 +1311,10 @@ export default function App() {
       // v1.117: los sostenes verticales debajo de una faja.
       ...Object.entries(params.sostenes ?? {}).map(([id, v]) => deCruce(id, v.cantidad ? `${v.cantidad} sostén${v.cantidad > 1 ? 'es' : ''} vertical${v.cantidad > 1 ? 'es' : ''} debajo` : `sostenes debajo cada ${String(v.cada).replace('.', ',')} m`,
         () => { const { [id]: _x, ...resto } = params.sostenes; cambiar('sostenes')(resto); })).map(con('sostenes')), // eslint-disable-line no-unused-vars
+      // v1.164: las paredes corregidas a mano.
+      ...Object.entries(params.paredesAMano ?? {}).map(([id, v]) => deCruce(id, `pared a mano: ${[...(v.suma ?? []).map((l) => `+ ${nombreDePared(l, params)}`),
+        ...(v.saca ?? []).map((l) => `− ${nombreDePared(l, params)}`)].join(', ')}`,
+        () => { const { [id]: _x, ...resto } = params.paredesAMano; cambiar('paredesAMano')(resto); })).map(con('paredesAMano')), // eslint-disable-line no-unused-vars
       // v1.88: cada cruce elegido uno por uno ("Transversal de piso · con Tirante de piso: la transversal va debajo").
       ...Object.entries(params.crucesElegidos ?? {}).map(([clave, v]) => {
         const [a, b] = clave.split('|');
@@ -1932,7 +1948,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
@@ -2433,7 +2449,7 @@ export default function App() {
             )}
             {filasPiezasAMano.cruces.length > 0 && (
               <>
-                <h3 className="subtitulo">Cruces y empalmes elegidos</h3>
+                <h3 className="subtitulo">Cruces, empalmes y paredes elegidos</h3>
                 <ul className="opening-list">
                   {filasPiezasAMano.cruces.map((f, i) => (
                     <FilaPiezaCambiada key={`${f.id}-${i}`} id={f.id} titulo={f.titulo} detalles={f.detalles} accion={{ texto: 'Deshacer', alHacer: f.deshacer }} />

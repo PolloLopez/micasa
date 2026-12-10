@@ -88,6 +88,10 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Paredes de varias piezas** (v1.164): elegí varias (☑ Varias o Shift + clic) y en la barra de abajo usá "Pared de
+las N…": ＋ sumarlas a una pared (quedan en las dos), − sacarlas de una o ↺ volver a como las arma la app. Cuenta para
+elegir por pared, la firmeza y los planos de esa pared.
+
 **Soldar una punta** (v1.163): en la tarjeta de la pieza, "Cómo termina cada punta" te dice si la punta apoya en otra
 (va soldada) o te ofrece "🔥 Soldar a la …" (la alarga o la sube hasta la cara). En los jabalcones de la app, ahí
 mismo está "📌 Fijar los jabalcones como están".

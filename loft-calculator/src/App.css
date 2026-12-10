@@ -1471,3 +1471,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .referencia-antepecho { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.5rem 0 0.75rem; }
 .referencia-antepecho select { max-width: 32rem; }
 .btn-soldar { margin-top: 0.25rem; }
+/* v1.164: paredes de las piezas elegidas */
+.paredes-varias { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.paredes-varias select { max-width: 14rem; }

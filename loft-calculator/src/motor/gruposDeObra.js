@@ -85,9 +85,12 @@ function enPlano(p, plano, tolerancia = TOLERANCIA_PLOMO) {
 export function paredesDePieza(p, planos) {
   const propias = PAREDES.filter((w) => p.grupos?.includes(w));
   if (!propias.length) return [];
-  const dondeEsta = PAREDES.filter((w) => enPlano(p, planos[w]));
+  // v1.164: lo elegido a mano manda: las sacadas no vuelven por estar en el plano y las sumadas quedan aunque no esté.
+  const sacadas = p.paredSacada ?? [];
+  const dondeEsta = PAREDES.filter((w) => enPlano(p, planos[w]) && !sacadas.includes(w));
   // En el plano de alguna pared: es de esa (o esas). En ninguna (ej. una solera interior anotada en "A"): la suya.
-  return dondeEsta.length ? dondeEsta : propias;
+  const segunLaApp = dondeEsta.length ? dondeEsta : propias;
+  return PAREDES.filter((w) => segunLaApp.includes(w) || (p.paredManual ?? []).includes(w));
 }
 
 /**

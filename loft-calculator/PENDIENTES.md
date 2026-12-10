@@ -145,6 +145,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.164: una pieza sumada a otra pared cuenta en la firmeza de las dos (ej. un jabalcón de Frente sumado a Calle
+  rigidiza Calle en la cuenta). Usarlo para piezas que de verdad trabajan en las dos (columnas de esquina, bordes).
 - [ ] v1.163: con "cara de abajo", tus marcos de ventana (agregados a mano: agr:38, agr:41…) NO se mueven solos; solo el
   vano (huecos de paneles, ventana del 3D). Revisá con "Medidas para la obra" (cara de arriba) que estén a 1,15 m.
 - [ ] 🟢 v1.130: si a un jabalcón se le cambia el perfil por uno de otro ancho, el "lado largo" sigue calculado con 80 mm.

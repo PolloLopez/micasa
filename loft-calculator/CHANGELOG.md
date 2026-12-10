@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.164.0] - 2026-12-10
+### Agregado
+- **Elegir varias piezas y dejarlas como "Pared Frente"** (Leandro: "algunas van a coincidir en dos o más"; eligió que
+  cuente para todo y que se sumen). En la barra de las piezas elegidas: "Están en: Frente 4 · Calle 1" y "Pared de las
+  N…" con ＋ Sumar a una pared (quedan también en las suyas), − Sacar de una pared y ↺ Volver a como las arma la app.
+  Cuenta para "Elegir todas las de…", la firmeza de cada pared, los planos de cada pared, el resaltado y las eliminadas
+  por pared. El revestimiento no cambia (sale de dónde están las piezas). Se ve y se deshace en Piezas a mano →
+  "Cruces, empalmes y paredes elegidos".
+### Notas
+- motor/paredesAMano.js (params.paredesAMano = { idBase: { suma, saca } }; conParedesAMano, cambiarParedesAMano), se
+  aplica al final de generarEstructura. gruposDeObra.paredesDePieza y planos.esDeLaPared respetan paredManual/paredSacada.
+
 ## [1.163.0] - 2026-12-10
 ### Agregado
 - **Desde dónde se mide el antepecho** (Leandro: "las ventanas están medidas desde la cara inferior del borde de piso,

@@ -18,6 +18,7 @@
 // Coordenadas y nombres de lados: ver motor/geometria.js.
 // ==========================================================
 
+import { conParedesAMano } from './paredesAMano.js'; // v1.164
 import { materialesDeDurlock, completarDurlock } from './durlock.js';
 import { cuentasDeObraCivil, completarObraCivil } from './obraCivil.js';
 import { ALTURA_PISO_2, LADOS } from './constantes.js';
@@ -1075,6 +1076,11 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   const opcionesRevestimiento = Object.fromEntries(LADOS.map((l) => [l, {
     baja: params.paredes?.[l]?.revestimientoBaja !== false, sube: params.paredes?.[l]?.revestimientoSube !== false }]));
   if (catalogo && params.revestirTodo !== false) Object.assign(final, revestirParedes(final, listarPiezas(final), catalogo, opcionesRevestimiento));
+  // v1.164 (Leandro: "seleccionar varias piezas y dejarlas como 'Pared Frente'"): las paredes corregidas a mano, al final
+  // de todo (así valen también para los jabalcones automáticos y los tramos).
+  const conParedes = Object.keys(params.paredesAMano ?? {}).length
+    ? { ...final, ...transformarPiezas(final, (p) => conParedesAMano(p, params.paredesAMano)) } : final;
+  if (conParedes !== final) Object.assign(final, conParedes);
   final.unionesPieza = params.unionesPieza ?? {}; // v1.86: cómo se une cada pieza donde se corta (para el presupuesto)
   final.crucesElegidos = params.crucesElegidos ?? {}; // v1.88: y lo elegido en cada cruce (la unión de ese cruce manda)
   return final;

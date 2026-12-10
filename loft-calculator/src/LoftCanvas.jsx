@@ -76,7 +76,7 @@ import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
 import { medidaVista } from './motor/uniones.js'; // v1.120
 import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
-import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo } from './motor/gruposDeObra.js'; // v1.149
+import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo, paredesDePieza } from './motor/gruposDeObra.js'; // v1.149
 import { puntasSueltas, nombreDePunta } from './motor/puntasSueltas.js'; // v1.150
 import { perfilesDeReferencia, medidaDesde, corrimientoParaMedida } from './motor/medirAbertura.js'; // v1.156
 
@@ -1559,6 +1559,7 @@ export default function LoftCanvas({
   onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
   asoman = [], onColocarAsoman = null, // v1.161: las que atraviesan el techo o la pared (para avisar en la tarjeta)
   onPegarPunta = null, // v1.150: ({ pieza, extremo, arreglo }) pega una punta suelta a la pieza más cercana
+  onParedesVarias = null, // v1.164: (ids, lado, 'sumar' | 'sacar' | 'app') las paredes de las elegidas, a mano
   onFijarJabalcones = null, // v1.163: "📌 Fijar los jabalcones como están" desde la tarjeta del jabalcón
   onRestaurarPiezas = null, // v1.152: (ids) vuelve a poner piezas sacadas (los tramos de al lado de la elegida)
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
@@ -3658,6 +3659,35 @@ export default function LoftCanvas({
               )}
             </div>
           )}
+          {/* v1.164 (Leandro: "seleccionar varias piezas y dejarlas como 'Pared Frente'; algunas van a coincidir en dos o
+              más"): en qué paredes están las elegidas, y sumarlas a una pared, sacarlas o volver a lo que dice la app. */}
+          {!variasPlegada && varias.length > 0 && onParedesVarias && (() => {
+            const elegidas = varias.map((id) => piezasPorId.get(id)).filter(Boolean);
+            const enCada = PAREDES.map((w) => [w, elegidas.filter((p) => paredesDePieza(p, planosParedes).includes(w)).length]).filter(([, n]) => n);
+            const aMano = elegidas.some((p) => p.paredManual?.length || p.paredSacada?.length);
+            return (
+              <div className="paredes-varias">
+                <small>Están en: {enCada.length ? enCada.map(([w, n]) => `${nombreZonaDe(w)} ${n}`).join(' · ') : 'ninguna pared'}</small>
+                <select aria-label="Pared de las elegidas" value="" onChange={(e) => {
+                  const [accion, lado] = e.target.value.split(':');
+                  if (accion) onParedesVarias(varias, lado, accion);
+                }}>
+                  <option value="">Pared de las {elegidas.length}…</option>
+                  <optgroup label="Sumarlas (quedan también en las suyas)">
+                    {PAREDES.map((w) => <option key={w} value={`sumar:${w}`}>＋ {nombreZonaDe(w)}</option>)}
+                  </optgroup>
+                  <optgroup label="Sacarlas de">
+                    {enCada.map(([w]) => <option key={w} value={`sacar:${w}`}>− {nombreZonaDe(w)}</option>)}
+                  </optgroup>
+                  {aMano && (
+                    <optgroup label="Volver a como las arma la app">
+                      {PAREDES.map((w) => <option key={w} value={`app:${w}`}>↺ {nombreZonaDe(w)}</option>)}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            );
+          })()}
           {!variasPlegada && varias.length > 0 && (<>
             {/* v1.115 (Leandro: "seleccionar las piezas y elegir el día que fueron instaladas"). */}
             <label className="dia-instalada">Día{' '}
