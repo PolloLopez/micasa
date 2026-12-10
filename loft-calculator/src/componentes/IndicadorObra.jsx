@@ -22,7 +22,10 @@ const mm = (n) => (Number.isFinite(n) ? `${n < 10 ? n.toFixed(1).replace('.', ',
 const pct = (n) => `${n > 999 ? '+999' : n} %`;
 // v1.123 (Leandro: "no entiendo el 999 % y qué es lo que se mueve, si está quedando floja o firme"): en palabras.
 const veces = (f) => (f / 100).toFixed(1).replace('.', ',').replace(',0', '');
-const aguante = (f) => (f < 100 ? `aguanta el ${f} % de lo necesario` : f < 115 ? 'aguanta justo lo necesario' : f >= 1000 ? 'aguanta más de 10 veces lo necesario (sobrada)' : `aguanta ${veces(f)} veces lo necesario`);
+// v1.159: en palabras simples cuánto le falta (o le sobra).
+const falta = (f) => (f >= 100 ? `aguanta ${veces(f)} veces lo necesario` : f >= 50 ? `le falta ${100 - f} % (aguanta ${f} %)`
+  : `aguanta solo ${f} %: necesita ${veces(Math.round(10000 / Math.max(f, 1)))} veces más`);
+const m = (n) => n.toFixed(2).replace('.', ',');
 /** Lo que se tolera que se corra lo alto de la pared (alto/300), sacado de su movimiento y su firmeza. */
 const tolerable = (desplazamiento, firmeza) => (firmeza > 0 ? (desplazamiento * firmeza) / 100 : null);
 
@@ -116,35 +119,46 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                 puerta ({(rigidez.paredes ?? []).filter((p) => p.cortadas?.length).map((p) => nombreDe(p.lado)).join(', ')}): con el marco quedan
                 cortadas y no traban, así que no se cuentan. Movelas a un vano sin aberturas.</p>
             )}
-            <small className="nota">Lo que se mide: cuánto se correría de costado lo alto de cada pared con viento fuerte. 🟢 firme = poco (hasta alto/500);
-              🟡 aceptable = hasta alto/300; 🔴 floja = más. 100 % = justo en el límite tolerable; 200 % = aguanta el doble. Las diagonales cortas
-              van primero (↕ = diagonal larga). Orientativo: no reemplaza el cálculo de un ingeniero.</small>
+            {/* v1.159 (Leandro: "no entiendo: cuando dice floja 50 %, ¿hay que agregar diagonales o quitar? Mejorá los mensajes,
+                que sean más sencillos y den sugerencias"): primero qué significa el %, después cada pared en 3 renglones. */}
+            <p className="nota explicacion-firmeza">El % es <strong>cuánto aguanta la pared de lo que hace falta</strong> con viento fuerte:
+              100 % o más está bien; menos de 100 % le falta. Para subirlo siempre se <strong>agrega</strong> (diagonales, jabalcones,
+              caño más grueso, paneles atornillados): sacar piezas nunca la hace más firme. Orientativo: no reemplaza a un ingeniero.</p>
             <h4 className="subtitulo-pared">Para mejorar</h4>
             {sugerencias.length === 0 && <p>Terminada, todas las paredes quedan 🟢 firmes. Nada que sumar.</p>}
             <ul className="sugerencias-firmeza">
-              {sugerencias.map((s) => (
-                <li key={s.lado}>
-                  <strong>{nombreDe(s.lado)}</strong> {SEMAFORO[s.estado]} <strong>{TEXTO[s.estado]}</strong>: con viento fuerte, lo alto de la pared
-                  se correría <strong>{mm(s.desplazamiento)}</strong>
-                  {tolerable(s.desplazamiento, s.firmeza) !== null && <> (lo tolerable es {mm(tolerable(s.desplazamiento, s.firmeza))})</>}.
-                  {' '}<small>Hoy {aguante(s.firmeza)}.</small>
-                  {/* v1.141: dónde está lo flojo y qué la puede ayudar, cuando ninguna diagonal entra sin chocar. */}
-                  {s.opciones.length === 0 ? <small> No hay lugar para una diagonal que no choque con ventanas, fajas o jabalcones.
-                    {s.plantaFloja && <> Lo flojo es la planta de {s.plantaFloja.arriba ? 'arriba' : 'abajo'} (de {String(s.plantaFloja.desde.toFixed(2)).replace('.', ',')} a {String(s.plantaFloja.hasta.toFixed(2)).replace('.', ',')} m).</>}
-                    {' '}Lo que la ayuda: jabalcones en las puntas de sus columnas (en la tarjeta de cada columna), un caño más grueso en
-                    las columnas, o los paneles bien atornillados (mirá "Terminada con paneles").</small> : (
-                    <ul>
-                      {s.opciones.slice(0, 3).map((o) => (
-                        <li key={o.clave}>{o.corta ? '' : '↕ '}{o.texto} → quedaría {SEMAFORO[o.estado]} <strong>{TEXTO[o.estado]}</strong>:
-                          se correría {mm(o.desplazamiento)}, {aguante(o.firmeza)}
-                          {/* v1.129: "Ver" muestra cómo quedaría en el 3D antes de aplicarlo. */}
-                          {onVer && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVer(o.cambios, `${o.texto} (${nombreDe(s.lado)})`); }}>Ver</button></>}
-                          {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button></li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              ))}
+              {sugerencias.map((s) => {
+                const tope = tolerable(s.desplazamiento, s.firmeza);
+                const conPaneles = rigidezPaneles?.paredes?.find((p) => p.lado === s.lado);
+                return (
+                  <li key={s.lado}>
+                    <strong>{nombreDe(s.lado)}: {SEMAFORO[s.estado]} {TEXTO[s.estado]}, {falta(s.firmeza)}</strong>
+                    <br /><small>Con viento fuerte, arriba se movería {mm(s.desplazamiento)}{tope !== null && <> (lo aceptable es hasta {mm(tope)})</>}
+                      {s.plantaFloja && <>. Lo flojo es la <strong>planta de {s.plantaFloja.arriba ? 'arriba' : 'abajo'}</strong> ({m(s.plantaFloja.desde)} a {m(s.plantaFloja.hasta)} m)</>}.</small>
+                    {s.opciones.length > 0 ? (<>
+                      <br /><small>Qué hacer (lo que más ayuda primero):</small>
+                      <ol>
+                        {s.opciones.slice(0, 3).map((o) => (
+                          <li key={o.clave}>{o.corta ? '' : '↕ '}{o.texto} → {SEMAFORO[o.estado]} <strong>{pct(o.firmeza)}</strong>
+                            <small> ({o.firmeza >= 100 ? 'alcanza' : `todavía ${falta(o.firmeza)}`})</small>
+                            {/* v1.129: "Ver" muestra cómo quedaría en el 3D antes de aplicarlo. */}
+                            {onVer && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVer(o.cambios, `${o.texto} (${nombreDe(s.lado)})`); }}>Ver</button></>}
+                            {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button></li>
+                        ))}
+                      </ol>
+                      {s.opciones[0].firmeza < 100 && <small>Con eso solo no alcanza: sumá otra cosa (correr una faja o una ventana para hacer lugar a una
+                        diagonal en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'}, o atornillar bien los paneles
+                        {conPaneles && <>: con paneles quedaría {SEMAFORO[conPaneles.estado]} <strong>{pct(conPaneles.firmeza)}</strong></>}).</small>}
+                    </>) : (
+                      <><br /><small>Qué hacer: no entra ninguna diagonal ni jabalcón sin chocar con ventanas, fajas o jabalcones que ya están.
+                        {' '}Opciones: correr una faja o una ventana para hacer lugar a una diagonal en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'},
+                        {' '}o atornillar bien los paneles
+                        {conPaneles && <> (con paneles quedaría {SEMAFORO[conPaneles.estado]} <strong>{pct(conPaneles.firmeza)}</strong>)</>},
+                        {' '}o un caño más grueso en sus columnas (cargá uno más grande que el de hoy en la lista de perfiles y la app lo prueba acá).</small></>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onIrFirmeza(); }}>Ver el detalle por pared</button>
           </>)}

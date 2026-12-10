@@ -50,7 +50,7 @@ import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, col
 import { largoLado } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
-import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista } from './motor/perfiles.js';
+import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista, nombrePerfil } from './motor/perfiles.js';
 import { proveedoresDe, aplicarProveedor, faltanPrecios, MAS_BARATO, planDeCompra, precioEn, masBaratoEn, totalDeLaObra, listaDeMateriales, kilosDeMateriales, conPrecioCambiado } from './motor/proveedores.js';
 import { cerrarPresupuesto } from './motor/cierre.js';
 import { useSinCambiosSalvo } from './hooks/useSinCambiosSalvo.js';
@@ -549,10 +549,18 @@ export default function App() {
     if (!pared) return [];
     const ya = paramsObra.jabalconesColumna ?? [];
     const libres = jabalconesLibresDePared(pared, piezasDeLaEstructura, catalogo, medidasJabalcon(paramsObra.jabalcon), ya);
-    if (!libres.length) return [];
     const todos = [...ya, ...libres];
-    return [{ clave: 'jabalconesColumnas', corta: true, texto: `Jabalcones en las columnas donde entran sin chocar (${libres.length}: con las fajas, el piso y las vigas)`,
-      params: { ...paramsObra, jabalconesColumna: todos }, cambios: [['jabalconesColumna', todos]] }];
+    const conJabalcones = libres.length ? [{ clave: 'jabalconesColumnas', corta: true, texto: `Agregar jabalcones en las columnas donde entran sin chocar (${libres.length})`,
+      params: { ...paramsObra, jabalconesColumna: todos }, cambios: [['jabalconesColumna', todos]] }] : [];
+    // v1.159 (Leandro: "podrían ser más sencillos de interpretar y dar sugerencias de mejora"): probar también un caño más
+    // grueso en las columnas de esa pared (los 2 más grandes de la lista de perfiles, si son más grandes que el de hoy).
+    const actual = catalogo.find((i) => i.id === paramsObra.paredes?.[lado]?.perfilColumnas);
+    const seccion = (i) => (i.a || 0) * (i.b || i.a || 0);
+    const canos = catalogo.filter((i) => i.categoria === 'hierro' && ['cuadrado', 'rectangular'].includes(i.tipo) && i.id !== actual?.id
+      && seccion(i) > (actual ? seccion(actual) : 80 * 80)).sort((x, y) => seccion(y) - seccion(x)).slice(0, 2);
+    const conCano = canos.map((i) => ({ clave: `columnas:${i.id}`, corta: true, texto: `Columnas de ${nombrePerfil(i).replace('Caño estructural ', 'caño ')} en esta pared`,
+      params: conValor(paramsObra, `paredes.${lado}.perfilColumnas`, i.id), cambios: [[`paredes.${lado}.perfilColumnas`, i.id]] }));
+    return [...conJabalcones, ...conCano];
   }), [paramsObra, rigidez, aberturasValidas, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.

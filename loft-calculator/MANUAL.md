@@ -81,6 +81,10 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**La firmeza en palabras** (v1.159): el % es cuánto aguanta cada pared de lo que hace falta con viento fuerte: 100 % o
+más está bien. Si es menos, hay que AGREGAR (diagonales, jabalcones, caño más grueso, paneles): sacar no ayuda. Tocá el
+indicador de abajo a la derecha: cada pared dice cuánto le falta, qué planta es la floja y qué hacer, con Ver/Aplicar.
+
 **Escalera que no se mueve entera** (v1.158): si un larguero o una columna de la escalera la agregaste a mano, la
 editaste o le cargaste medida real, ya no sigue a la escalera. En Escalera aparece el aviso con "Que se arme sola otra
 vez" (o "… y con 2 largueros"). Para escalones como los de la foto: 2 largueros, "Recorte de caño" con 1 apoyo por

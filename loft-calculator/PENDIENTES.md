@@ -58,6 +58,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.159) Mensajes de firmeza más simples, con qué hacer y caño más grueso como opción.
+0. 🟡 (v1.159) Calle (planta de arriba) sigue floja: ni el caño de 100×100 alcanza; hace falta lugar para una diagonal arriba o paneles atornillados.
 0. ✅ (v1.158) Pegar con tramo de unión; qué tiene más cerca una punta suelta; volado de la madera; rearmar la escalera.
 0. ✅ (v1.157) 1 o 2 largueros; calcular desde el largo del larguero; grosor de pisos a mano; la medida real del larguero no lo despega.
 0. 🙋 (v1.158) En tu escalera: tocá "… y con 2 largueros" en el aviso de Escalera (saca agr:13 y las ediciones) y después corré la

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.159.0] - 2026-12-10
+### Cambiado
+- **Firmeza: mensajes más simples y con sugerencias** (Leandro: "no entiendo: cuando dice floja 50 %, ¿hay que agregar
+  diagonales o quitar? Mejorá los mensajes, más sencillos de interpretar y que den sugerencias de mejora"). Arriba, qué
+  es el %: cuánto aguanta de lo que hace falta (100 % o más = bien) y que para subirlo siempre se AGREGA. Cada pared en
+  3 renglones: estado y cuánto le falta ("le falta 29 %", "aguanta solo 46 %: necesita 2,2 veces más"); qué pasa y
+  dónde (qué planta); qué hacer, numerado, con lo que lograría cada cosa ("→ 🟡 103 % (alcanza)") y Ver/Aplicar. Si
+  ninguna opción alcanza, dice qué sumar (correr una faja o ventana para una diagonal, paneles atornillados con su %).
+### Agregado
+- Entre las sugerencias, **un caño más grueso en las columnas** de esa pared (los 2 más grandes de la lista de perfiles
+  que superen al de hoy), con lo que lograría.
+
 ## [1.158.0] - 2026-12-09
 ### Agregado
 - **"Pegar" con un tramo de unión** (Leandro: "no me permite unir a los hierros que lo rodean"). Si alargar la pieza no
