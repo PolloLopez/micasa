@@ -1,6 +1,6 @@
 // Tests v1.150: puntas de perfiles que no tocan ningún otro (no hay dónde soldarlas). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { puntasSueltas, dondeSoldar, distanciaEntreTramos, nombreDePunta, subirHastaLaCara, opcionesParaPegar, edicionParaCorrerPunta, sigueSuelta, masCercana, tramoDeUnion } from './puntasSueltas.js';
+import { puntasSueltas, dondeSoldar, distanciaEntreTramos, nombreDePunta, subirHastaLaCara, opcionesParaPegar, edicionParaCorrerPunta, sigueSuelta, masCercana, tramoDeUnion, sinRefuerzosSueltos } from './puntasSueltas.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
 
 // Una pared chica: dos columnas (sobre el piso, en y = 0,5), una solera arriba y una faja entre las columnas.
@@ -84,5 +84,14 @@ describe('v1.158: lo más cercano y el tramo de unión', () => {
     expect(tramo.desde).toEqual(jab.hasta.map((v) => Number(v.toFixed(4))));
     expect(Math.hypot(...tramo.hasta.map((v, i) => v - tramo.desde[i]))).toBeCloseTo(r.arreglo.t, 3);
     expect(tramoDeUnion({ ...r, arreglo: null })).toBe(null);
+  });
+});
+
+describe('v1.161: los refuerzos con una punta suelta no cuentan para la firmeza', () => {
+  it('el jabalcón corto de la solera sale de la cuenta; la pared bien armada queda igual', () => {
+    const { piezas, sueltos } = sinRefuerzosSueltos([...pared, jab], CATALOGO_INICIAL);
+    expect(sueltos.map((p) => p.id)).toEqual(['agr:5']);
+    expect(piezas.map((p) => p.id)).toEqual(pared.map((p) => p.id));
+    expect(sinRefuerzosSueltos(pared, CATALOGO_INICIAL).sueltos).toEqual([]);
   });
 });

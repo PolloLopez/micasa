@@ -81,6 +81,11 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Tarjeta de la pieza** (v1.161): se arrastra desde la manija ⠿ (el resto se puede seleccionar, también en el celular).
+"✓ Puesta" tiene el día al lado para cambiarlo y ✕ para sacarla. Si la pieza está cortada en tramos: "↔ Que pase entera";
+si sobresale del techo o de la pared: "Meterla adentro". Al arrastrarla con "Mover", el cartel dice a cuánto queda de la
+cara del perfil de al lado. La firmeza no cuenta los jabalcones con una punta suelta (pegalos y sube).
+
 **Peldaños entre los largueros** (v1.160): en Escalera → Estructura, con "2 a los costados", elegí "Los peldaños van:
 entre los largueros". El ancho es el libre entre los largueros; cada apoyo va de uno al otro y los largueros quedan a la
 altura de la madera.

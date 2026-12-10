@@ -1406,7 +1406,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 .seleccion:not(:has(> .acciones-rapidas)) .boton-completa { display: none; }
 .seleccion { width: min(330px, calc(100% - 24px)); }
 /* Se arrastra desde el título; mientras no tenga el mouse encima, deja ver el 3D de atrás. */
-.seleccion .seleccion-cabecera { cursor: move; touch-action: none; }
+.seleccion { user-select: text; -webkit-user-select: text; } /* v1.161: el texto se puede seleccionar (también en el celular) */
+.agarrar-tarjeta { cursor: move; touch-action: none; user-select: none; padding: 2px 6px; border-radius: 6px; color: var(--texto-suave);
+  border: 1px solid var(--borde-input); line-height: 1; font-size: 1rem; flex: 0 0 auto; }
 .seleccion:not(:hover):not(:focus-within) { background: rgba(15, 23, 42, 0.62); border-color: rgba(250, 204, 21, 0.55); }
 
 /* v1.148: nivelar arriba (en Varias). */
@@ -1441,3 +1443,8 @@ option { background: var(--tarjeta); color: var(--texto); }
 .medir-abertura { border-top: 1px solid var(--borde); padding-top: 4px; }
 .medir-abertura .grid-params { gap: 6px; }
 .medir-abertura .grid-params { grid-template-columns: 1fr 1fr; } .medir-abertura select { width: 100%; }
+
+/* v1.161: "✓ Puesta" con su día ahí mismo y ✕ para sacarla. */
+.puesta-con-dia { display: inline-flex; align-items: center; gap: 4px; }
+.puesta-con-dia input[type='date'] { font-size: 0.75rem; padding: 0 2px; background: transparent; color: inherit; border: none; max-width: 118px; }
+.btn-sacar-puesta { background: none; border: none; color: inherit; cursor: pointer; padding: 0 2px; opacity: 0.7; }

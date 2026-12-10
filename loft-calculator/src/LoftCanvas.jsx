@@ -19,7 +19,7 @@ import { piezaResaltada } from './motor/resaltado.js';
 import * as THREE from 'three';
 import { hayDialogoAbierto } from './componentes/useDialogo.js';
 import { opcionesJabalconColumna } from './motor/jabalconesColumna.js'; // v1.135
-import { apoyosDePieza, moverConIman } from './motor/apoyoDePieza.js'; // v1.136; v1.142
+import { caraMasCercana, apoyosDePieza, moverConIman } from './motor/apoyoDePieza.js'; // v1.136; v1.142
 import { horizontalEnVanoDeAlLado } from './motor/vanoDeAlLado.js'; // v1.140
 import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
@@ -1474,13 +1474,16 @@ function BotonPuestaObra({ clave, avance, onMarcar }) {
   const a = avance?.[clave];
   return (
     <div className="acciones-rapidas">
-      <button type="button" className={`btn-ctrl${a?.instalada ? ' activo' : ''}`} aria-pressed={Boolean(a?.instalada)}
-        onClick={() => onMarcar([clave], !a?.instalada, fechaDeHoy())}>
-        {a?.instalada ? `✓ Puesta${a.fecha ? ` ${a.fecha.split('-').reverse().slice(0, 2).join('/')}` : ''}` : '○ Marcar puesta'}</button>
-      {a?.instalada && (
-        <label className="dia-instalada">el día{' '}
-          <input type="date" value={a.fecha ?? ''} max={fechaDeHoy()} onChange={(e) => onMarcar([clave], true, e.target.value || null)} />
-        </label>
+      {/* v1.161: como en los hierros: el día ahí mismo y ✕ para sacarla. */}
+      {a?.instalada ? (
+        <span className="btn-ctrl activo puesta-con-dia">
+          ✓ Puesta
+          <input type="date" aria-label="Día que se puso" value={a.fecha ?? ''} max={fechaDeHoy()}
+            onChange={(e) => e.target.value && onMarcar([clave], true, e.target.value)} />
+          <button type="button" className="btn-sacar-puesta" title='Sacarle "puesta"' aria-label='Sacarle "puesta"' onClick={() => onMarcar([clave], false, null)}>✕</button>
+        </span>
+      ) : (
+        <button type="button" className="btn-ctrl" onClick={() => onMarcar([clave], true, fechaDeHoy())}>○ Marcar puesta</button>
       )}
     </div>
   );
@@ -1553,6 +1556,7 @@ export default function LoftCanvas({
   avanceObra = {}, onMarcarObra = null, // v1.146: aberturas y muebles puestos ('abertura:<id>', 'mueble:<id>')
   onNivelar = null, // v1.148: (ids, 'alta' | 'baja' | pieza guía, { marcar, dia }) => error | null
   onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
+  asoman = [], onColocarAsoman = null, // v1.161: las que atraviesan el techo o la pared (para avisar en la tarjeta)
   onPegarPunta = null, // v1.150: ({ pieza, extremo, arreglo }) pega una punta suelta a la pieza más cercana
   onRestaurarPiezas = null, // v1.152: (ids) vuelve a poner piezas sacadas (los tramos de al lado de la elegida)
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
@@ -1678,7 +1682,9 @@ export default function LoftCanvas({
     (v) => v === null || (Number.isFinite(v?.x) && Number.isFinite(v?.y)));
   const arrastrarSeleccion = (e) => {
     // Solo desde la cabecera, y no al tocar un botón o un campo.
-    if (e.button !== 0 || !e.target.closest('.seleccion-cabecera') || e.target.closest('button, input, select, label, a')) return;
+    // v1.161 (Leandro: "en el celular no puedo seleccionar lo que tiene escrito"): se arrastra SOLO desde la manija ⠿; el
+    // resto de la tarjeta queda para tocar y seleccionar el texto.
+    if (e.button !== 0 || !e.target.closest('.agarrar-tarjeta')) return;
     const tarjeta = e.currentTarget;
     const caja = tarjeta.offsetParent?.getBoundingClientRect();
     if (!caja) return;
@@ -1699,9 +1705,10 @@ export default function LoftCanvas({
     role: 'dialog', 'aria-label': etiqueta,
     style: posSeleccion ? { left: posSeleccion.x, top: posSeleccion.y } : undefined,
     onPointerDown: arrastrarSeleccion,
-    onDoubleClick: (e) => { if (e.target.closest('.seleccion-cabecera') && !e.target.closest('button, input, select')) setPosSeleccion(null); },
+    onDoubleClick: (e) => { if (e.target.closest('.agarrar-tarjeta')) setPosSeleccion(null); },
   });
   const botonPlegar = (<>
+    <span className="agarrar-tarjeta" role="button" tabIndex={-1} title="Arrastrá desde acá para mover la tarjeta (doble toque: a su lugar)" aria-label="Mover la tarjeta">⠿</span>
     {!seleccionPlegada && (
       <button type="button" className="btn-cerrar boton-completa" onClick={() => setSeleccionCompleta((v) => !v)} aria-expanded={seleccionCompleta}
         title={seleccionCompleta ? 'Ver solo lo de todos los días' : 'Ver todo (perfil, medidas, editar…)'}>{seleccionCompleta ? '−' : '⋯'}</button>
@@ -2264,11 +2271,14 @@ export default function LoftCanvas({
         arrastre.mallas.forEach(({ o, desde }) => o.position.set(desde.x + arrastre.mover[0], desde.y + arrastre.mover[1], desde.z + arrastre.mover[2]));
         if (arrastre.cartel) { grupo.remove(arrastre.cartel); arrastre.cartel.material.map.dispose(); arrastre.cartel.material.dispose(); }
         const cm = (v) => `${Math.round(v * 100)}`;
-        arrastre.cartel = cartel(arrastre.apoyo
+        // v1.161 (Leandro: "debería decirme la distancia a la cara más próxima del siguiente perfil"): a la vista mientras se arrastra.
+        const vecina = caraMasCercana(arrastre.pieza, arrastre.mover, piezasDeLaVistaRef.current, catalogoRef.current);
+        const aLaVecina = vecina ? ` · ${vecina.distancia < 0 ? 'pisa' : 'a'} ${(Math.abs(vecina.distancia) * 100).toFixed(1).replace('.', ',')} cm de ${(NOMBRE_TIPO_PIEZA[vecina.con.tipo] ?? 'otro perfil').toLowerCase()}` : '';
+        arrastre.cartel = cartel((arrastre.apoyo
           ? `sobre ${(NOMBRE_TIPO_PIEZA[arrastre.apoyo.apoyo.tipo] ?? 'el perfil').toLowerCase()}: ${cm(Math.hypot(...arrastre.mover))} cm`
-          : `↔ ${cm(Math.hypot(arrastre.mover[0], arrastre.mover[2]))} cm · ↕ ${cm(arrastre.mover[1])} cm`, false);
+          : `↔ ${cm(Math.hypot(arrastre.mover[0], arrastre.mover[2]))} cm · ↕ ${cm(arrastre.mover[1])} cm`) + aLaVecina, false);
         const k = Math.min(1, Math.max(0.12, camara.position.distanceTo(ahora) / 9));
-        arrastre.cartel.scale.set(2.4 * k, 0.45 * k, 1);
+        arrastre.cartel.scale.set((vecina ? 4.2 : 2.4) * k, 0.45 * k, 1);
         arrastre.cartel.position.copy(ahora).add(new THREE.Vector3(0, 0.35 * k + 0.08, 0));
         grupo.add(arrastre.cartel);
         pedirCuadro();
@@ -3756,10 +3766,20 @@ export default function LoftCanvas({
             {onMarcarAvance && (() => {
               const av = avancePiezas[piezaSeleccionada.id] ?? {};
               return (<>
-                <button type="button" className={`btn-ctrl${av.instalada ? ' activo' : ''}`} aria-pressed={Boolean(av.instalada)}
-                  onClick={() => onMarcarAvance([piezaSeleccionada.id], 'instalada', !av.instalada)}
-                  title={av.instalada ? 'Tocá para sacarle "puesta"' : 'La marca puesta hoy (el día se cambia más abajo)'}>
-                  {av.instalada ? `✓ Puesta${av.fecha ? ` ${av.fecha.split('-').reverse().slice(0, 2).join('/')}` : ''}` : '○ Marcar puesta'}</button>
+                {/* v1.161 (Leandro: "el botón de puesta debería dejarme cambiar la fecha ahí, más sencillo"): puesta = el día
+                    se cambia ahí mismo; ✕ le saca "puesta" (antes, tocar el botón la sacaba sin querer). */}
+                {av.instalada ? (
+                  <span className="btn-ctrl activo puesta-con-dia">
+                    ✓ Puesta
+                    <input type="date" aria-label="Día que se puso" value={av.fecha ?? ''} max={fechaDeHoy()}
+                      onChange={(e) => e.target.value && onMarcarAvance([piezaSeleccionada.id], 'fecha', e.target.value)} />
+                    <button type="button" className="btn-sacar-puesta" title='Sacarle "puesta"' aria-label='Sacarle "puesta"'
+                      onClick={() => onMarcarAvance([piezaSeleccionada.id], 'instalada', false)}>✕</button>
+                  </span>
+                ) : (
+                  <button type="button" className="btn-ctrl" aria-pressed={false} title="La marca puesta hoy (el día se cambia al lado)"
+                    onClick={() => onMarcarAvance([piezaSeleccionada.id], 'instalada', true)}>○ Marcar puesta</button>
+                )}
                 <button type="button" className={`btn-ctrl${av.verificada ? ' activo' : ''}`} aria-pressed={Boolean(av.verificada)}
                   onClick={() => onMarcarAvance([piezaSeleccionada.id], 'verificada', !av.verificada)}>
                   {av.verificada ? '✓ Medida ok' : '📏 Medida ok'}</button>
@@ -3794,11 +3814,24 @@ export default function LoftCanvas({
             {onRestaurarPiezas && (() => {
               const base = String(piezaSeleccionada.id).split('~')[0];
               const sacados = [...new Set((params.piezasEliminadas ?? []).filter((id) => id.startsWith(`${base}~`) && id !== piezaSeleccionada.id))];
-              return sacados.length > 0 && (
-                <p className="aviso-suelta">✂ Le sacaste {sacados.length === 1 ? 'un tramo' : `${sacados.length} tramos`}: por eso no llega hasta el final.
-                  <button type="button" className="btn-mini" onClick={() => onRestaurarPiezas(sacados)}>↩ Volver a poner{sacados.length === 1 ? 'lo' : 'los'}</button></p>
+              // v1.161 (Leandro: "no me deja editarla y quedó con un corte que no corresponde"): además de volver a poner el
+              // tramo, que pase ENTERA por sus cruces (sin cortes): queda una sola pieza que se puede estirar y mover.
+              const enTramos = String(piezaSeleccionada.id).includes('~');
+              if (!sacados.length && !enTramos) return null;
+              return (
+                <p className="aviso-suelta">✂ {sacados.length ? `Le sacaste ${sacados.length === 1 ? 'un tramo' : `${sacados.length} tramos`}: por eso no llega hasta el final.`
+                  : 'Está cortada en tramos en sus cruces.'}
+                  {sacados.length > 0 && <button type="button" className="btn-mini" onClick={() => onRestaurarPiezas(sacados)}>↩ Volver a poner{sacados.length === 1 ? 'lo' : 'los'}</button>}
+                  {onCruces && <button type="button" className="btn-mini" title="Pasa entera por los cruces: las otras se cortan contra ella"
+                    onClick={() => onCruces('entera', base, true)}>↔ Que pase entera (sin cortes)</button>}</p>
               );
             })()}
+            {/* v1.161 (Leandro: "una columna editada sobresale del techo"): si la pieza elegida atraviesa el revestimiento, acá
+                mismo, con "Meterla adentro" (se corre o se recorta lo justo; queda como pieza editada). */}
+            {asoman.filter((x) => x.pieza.id === piezaSeleccionada.id).map((x) => (
+              <p key={`asoma-${x.donde}`} className="aviso-suelta">⚠ Sobresale {(x.cuanto * 100).toFixed(1).replace('.', ',')} cm {x.donde === 'techo' ? 'del techo' : 'de la pared'}.
+                {onColocarAsoman && <button type="button" className="btn-mini" onClick={() => onColocarAsoman([x])}>Meterla adentro</button>}</p>
+            ))}
             {/* v1.150: si alguna punta de esta pieza no toca nada, se avisa acá mismo (con "Pegar" si hay con qué). */}
             {sueltas.filter((x) => x.pieza.id === piezaSeleccionada.id).map((x) => (
               <p key={x.extremo} className="aviso-suelta">⚠ {textoDeSuelta(x)}.

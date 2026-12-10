@@ -76,7 +76,7 @@ import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
-import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
+import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion, sinRefuerzosSueltos } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
@@ -517,13 +517,17 @@ export default function App() {
   // v1.21: cada uso con el nombre, la barra y el precio de su perfil (para el 3D y el editor de piezas).
   const catalogoResuelto = useMemo(() => resolverCatalogo(catalogoConPrecios), [catalogoConPrecios]);
   // v1.103: qué tan firme queda cada pared con viento fuerte (columnas, cruces y jabalcones; orientativo).
-  const rigidez = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1) : null),
+  // v1.161: los jabalcones y diagonales con una punta suelta no traban: no cuentan para la firmeza (y se avisa cuáles).
+  const correasApoyadasObra = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas' ? ['correa-techo'] : [];
+  const piezasQueTraban = (e) => sinRefuerzosSueltos(listarPiezas(e), catalogoResuelto, { apoyadas: correasApoyadasObra });
+  const refuerzosSueltos = useMemo(() => (esConstruccion ? piezasQueTraban(estructura).sueltos : []), [esConstruccion, estructura, catalogoResuelto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rigidez = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1) : null),
     [esConstruccion, estructura, catalogoResuelto, params.viento]);
   // v1.107 (Leandro: "tener en cuenta lo que falta instalar, qué firmeza quedaría con paneles y demás perfiles"):
   // hoy (solo lo puesto en obra) y terminada con los paneles atornillados (aproximado).
-  const rigidezHoy = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1, { avance: params.avancePiezas ?? {} }) : null),
+  const rigidezHoy = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { avance: params.avancePiezas ?? {} }) : null),
     [esConstruccion, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
-  const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, listarPiezas(estructura), catalogoResuelto, params.viento ?? 1, { panelesPorMetro: PANELES_POR_METRO_INICIAL }) : null),
+  const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { panelesPorMetro: PANELES_POR_METRO_INICIAL }) : null),
     [esConstruccion, estructura, catalogoResuelto, params.viento]);
   // v1.136 (Leandro: "siempre debe ir actualizando la rigidez… y alertar cuando cambia de nivel"): la firmeza se recalcula
   // sola con cada cambio (los useMemo de arriba); acá, si "terminada" u "hoy" pasa a otro color, se avisa unos segundos.
@@ -542,7 +546,7 @@ export default function App() {
   // Las sugerencias: se calculan al abrir el panel (regeneran la obra con cada refuerzo).
   const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
     const e = generarEstructura(variante, aberturasValidas, catalogo);
-    return rigidezDeLaObra(e, listarPiezas(e), catalogoResuelto, params.viento ?? 1);
+    return rigidezDeLaObra(e, piezasQueTraban(e).piezas, catalogoResuelto, params.viento ?? 1);
   }, (lado) => columnasDePared(paramsObra, lado).length, (lado) => {
     // v1.142 (Leandro: "o que sugiera jabalcones"): los jabalcones que entran en las columnas de esa pared sin chocar.
     const pared = (estructura.paredes ?? []).find((w) => w.lado === lado);
@@ -1922,6 +1926,8 @@ export default function App() {
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
+            asoman={asomanRevestimiento} onColocarAsoman={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+              return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
             onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onRestaurarPiezas={restaurarPiezas}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
@@ -1971,7 +1977,7 @@ export default function App() {
           <BarraPestanas pestanas={pestanas} activa={vistaMovil === '3d' ? '3d' : pestanaActiva} onElegir={elegirPestana} />
           {/* v1.106 (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en un rincón"). */}
           {esConstruccion && (
-            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles}
+            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles} refuerzosSueltos={refuerzosSueltos}
               calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => { setVistaPrevia(null); cambiarVarios(cambios); }} nombreDe={(l) => nombreDePared(l, params)}
               onVer={(cambios, texto) => {
                 // Las piezas que sumaría ese refuerzo: la obra con el cambio, menos las que ya están.

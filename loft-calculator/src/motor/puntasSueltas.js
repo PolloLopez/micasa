@@ -267,3 +267,16 @@ export function tramoDeUnion(suelta, insumo = null) {
   const r = (v) => Number(v.toFixed(4));
   return { tipo: p.tipo, grupos: [...(p.grupos ?? [])], desde: desde.map(r), hasta: hasta.map(r), ...(insumo ? { insumo } : {}) };
 }
+
+/**
+ * v1.161 (Leandro: "hay jabalcones en la pared del frente que no se unen a la solera superior y creo que eso me hace
+ * calcular mal la firmeza"): un jabalcón, diagonal o riostra con una punta suelta NO traba nada (no está soldado de
+ * los dos lados): para la firmeza se lo saca. Devuelve las piezas sin esos, y cuáles se sacaron.
+ * @returns { piezas, sueltos: [pieza] }
+ */
+export function sinRefuerzosSueltos(piezas = [], catalogo = [], opciones = {}) {
+  const REFUERZOS = new Set(['jabalcon', 'diagonal', 'riostra']);
+  const ids = new Set(puntasSueltas(piezas, catalogo, opciones).filter((x) => REFUERZOS.has(x.pieza.tipo)).map((x) => x.pieza.id));
+  if (!ids.size) return { piezas, sueltos: [] };
+  return { piezas: piezas.filter((p) => !ids.has(p.id)), sueltos: piezas.filter((p) => ids.has(p.id)) };
+}

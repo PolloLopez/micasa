@@ -1,6 +1,8 @@
 // Tests v1.136: sobre qué perfil apoya una pieza (para deslizarla arrastrando). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { apoyoDePieza, deslizarSobre, apoyosDePieza, moverConIman } from './apoyoDePieza.js';
+import { apoyoDePieza, deslizarSobre, apoyosDePieza, moverConIman, caraMasCercana } from './apoyoDePieza.js';
+import { CATALOGO_INICIAL } from './presupuesto.js';
+import { medidaVista } from './uniones.js';
 
 // Una pared en z = 0: columna en x = 0, piso (y = 0,45) y una faja a 1,60 m.
 const columna = { id: 'col', tipo: 'columna', desde: [0, 0.45, 0], hasta: [0, 2.6, 0] };
@@ -57,5 +59,23 @@ describe('v1.142: el imán elige el apoyo según hacia dónde se arrastra', () =
     expect(apoyos).toHaveLength(2);
     expect(moverConIman([0.4, 0.05, 0], apoyos).mover).toEqual([0.4, 0, 0]);
     expect(moverConIman([0.02, -0.3, 0], apoyos).mover).toEqual([0, -0.3, 0]);
+  });
+});
+
+describe('v1.161: la cara más cercana al arrastrar', () => {
+  it('dos columnas paralelas a 1 m (eje a eje): de cara a cara, 1 m menos medio caño de cada una; al acercarla, menos', () => {
+    const c1 = { id: 'c1', tipo: 'columna', desde: [0, 0.5, 0], hasta: [0, 3, 0] };
+    const c2 = { id: 'c2', tipo: 'columna', desde: [1, 0.5, 0], hasta: [1, 3, 0] };
+    const sin = caraMasCercana(c1, [0, 0, 0], [c1, c2], CATALOGO_INICIAL);
+    const medio = medidaVista(c1, CATALOGO_INICIAL);
+    expect(sin.con.id).toBe('c2');
+    expect(sin.distancia).toBeCloseTo(1 - medio, 3);
+    expect(caraMasCercana(c1, [0.3, 0, 0], [c1, c2], CATALOGO_INICIAL).distancia).toBeCloseTo(0.7 - medio, 3);
+    expect(caraMasCercana(c1, [1, 0, 0], [c1, c2], CATALOGO_INICIAL).distancia).toBeLessThan(0); // la pisa
+  });
+  it('una que no corre al lado (otra altura) no cuenta', () => {
+    const f1 = { id: 'f1', tipo: 'horizontal', desde: [0, 1, 0], hasta: [2, 1, 0] };
+    const f2 = { id: 'f2', tipo: 'horizontal', desde: [3, 1.2, 0], hasta: [5, 1.2, 0] };
+    expect(caraMasCercana(f1, [0, 0, 0], [f1, f2], CATALOGO_INICIAL)).toBe(null);
   });
 });

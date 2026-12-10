@@ -50,7 +50,7 @@ function Escenario({ titulo, detalle, r }) {
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
   nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null,
-  repetidos = [], onSacarRepetidos = null }) {
+  repetidos = [], onSacarRepetidos = null, refuerzosSueltos = [] }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
@@ -124,6 +124,13 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
             <p className="nota explicacion-firmeza">El % es <strong>cuánto aguanta la pared de lo que hace falta</strong> con viento fuerte:
               100 % o más está bien; menos de 100 % le falta. Para subirlo siempre se <strong>agrega</strong> (diagonales, jabalcones,
               caño más grueso, paneles atornillados): sacar piezas nunca la hace más firme. Orientativo: no reemplaza a un ingeniero.</p>
+            {/* v1.161: los jabalcones o diagonales con una punta suelta no se cuentan (no traban). */}
+            {refuerzosSueltos.length > 0 && (
+              <p className="aviso">⚠ {refuerzosSueltos.length === 1 ? '1 jabalcón o diagonal' : `${refuerzosSueltos.length} jabalcones o diagonales`} no
+                {refuerzosSueltos.length === 1 ? ' cuenta' : ' cuentan'} para la firmeza porque una punta no toca nada
+                ({[...new Set(refuerzosSueltos.map((p) => p.grupos?.[0]).filter(Boolean))].map(nombreDe).join(', ')}). Pegalos en
+                "⚠ sin soldar" del 3D y la firmeza sube.</p>
+            )}
             <h4 className="subtitulo-pared">Para mejorar</h4>
             {sugerencias.length === 0 && <p>Terminada, todas las paredes quedan 🟢 firmes. Nada que sumar.</p>}
             <ul className="sugerencias-firmeza">

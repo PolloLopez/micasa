@@ -11,6 +11,7 @@ const TOCA = 0.08; // m: la punta está a menos de esto del eje del otro perfil 
 const MINIMO_ANGULO = 20; // grados: más paralelos que esto no es "apoyar", es "seguir"
 
 const restar = (a, b) => a.map((v, i) => v - b[i]);
+import { medidaVista } from './uniones.js'; // v1.161: el ancho de cada perfil (para cara a cara)
 const punto = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const largoDe = (a) => Math.hypot(...a);
 const unitario = (a) => { const l = largoDe(a) || 1; return a.map((v) => v / l); };
@@ -91,4 +92,40 @@ export function moverConIman(mover, apoyos) {
   if (!(largo > 0) || !apoyos?.length) return { mover, apoyo: null };
   const mejor = apoyos.map((a) => ({ a, c: Math.abs(punto(mover, a.direccion)) / largo })).sort((x, z) => z.c - x.c)[0];
   return mejor.c >= 0.7 ? { mover: deslizarSobre(mover, mejor.a.direccion), apoyo: mejor.a } : { mover, apoyo: null };
+}
+
+/**
+ * v1.161 (Leandro: "cuando quiero mover un perfil… debería decirme la distancia a la cara más próxima del siguiente
+ * perfil"): mientras se arrastra, la pieza paralela más cercana (que corre al lado, en el mismo tramo) y cuánto hay de
+ * cara a cara. Negativo = se están pisando.
+ * @param mover [dx, dy, dz] lo que se corrió la pieza
+ * @returns { con: pieza, distancia (m, de cara a cara) } o null
+ */
+export function caraMasCercana(pieza, mover, piezas, catalogo = []) {
+  const a = pieza.desde.map((v, i) => v + mover[i]);
+  const b = pieza.hasta.map((v, i) => v + mover[i]);
+  const d = b.map((v, i) => v - a[i]);
+  const L = Math.hypot(...d);
+  if (!(L > 0)) return null;
+  const u = d.map((v) => v / L);
+  const base = String(pieza.id).split('~')[0];
+  const medio = medidaVista(pieza, catalogo) / 2;
+  let mejor = null;
+  piezas.forEach((q) => {
+    if (!q?.desde || !q?.hasta || String(q.id).split('~')[0] === base) return;
+    const e = q.hasta.map((v, i) => v - q.desde[i]);
+    const Lq = Math.hypot(...e);
+    if (!(Lq > 0) || Math.abs(punto(u, e) / Lq) < 0.985) return; // no son paralelas
+    // Que corran al lado: sus tramos se solapan a lo largo de la pieza.
+    const s1 = punto(q.desde.map((v, i) => v - a[i]), u);
+    const s2 = punto(q.hasta.map((v, i) => v - a[i]), u);
+    if (Math.max(s1, s2) < 0.02 || Math.min(s1, s2) > L - 0.02) return;
+    const w = q.desde.map((v, i) => v - a[i]);
+    const perp = w.map((v, i) => v - u[i] * punto(w, u));
+    const entreEjes = Math.hypot(...perp);
+    if (entreEjes > 1.5) return; // lejos: no es "la de al lado"
+    const distancia = entreEjes - medio - medidaVista(q, catalogo) / 2;
+    if (!mejor || distancia < mejor.distancia) mejor = { con: q, distancia: Math.round(distancia * 1000) / 1000 };
+  });
+  return mejor;
 }

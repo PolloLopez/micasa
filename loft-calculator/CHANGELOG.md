@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.161.0] - 2026-12-10
+### Arreglado
+- **La firmeza ya no cuenta jabalcones que no están unidos** (Leandro: "hay jabalcones en la pared del frente que no se
+  unen a la solera superior y creo que eso me hace calcular mal la firmeza"). Un jabalcón, diagonal o riostra con una
+  punta suelta no traba nada: se saca de la cuenta y el panel de firmeza avisa cuántos y de qué paredes ("Pegalos en
+  ⚠ sin soldar del 3D y la firmeza sube").
+### Cambiado
+- **En el celular se puede seleccionar el texto de la tarjeta** (Leandro: "al ser móvil no puedo seleccionar lo que
+  tiene escrito"): la tarjeta se arrastra solo desde la manija ⠿ (doble toque: a su lugar).
+- **"✓ Puesta" con el día ahí mismo** (Leandro: "debería dejarme cambiar la fecha ahí, más sencillo"): en la tarjeta de
+  una pieza, una abertura o un mueble, el día se cambia en el mismo botón; ✕ le saca "puesta" (antes, tocar el botón
+  la sacaba sin querer).
+### Agregado
+- **Al arrastrar un perfil, la distancia a la cara del de al lado** (Leandro: "debería decirme la distancia a la cara
+  más próxima del siguiente perfil"): en el cartel, "a 12,5 cm de columna" (o "pisa…" si se superponen).
+- **"↔ Que pase entera (sin cortes)"** en la tarjeta de una pieza cortada en tramos (Leandro: "no me deja editarla y quedó
+  con un corte que no corresponde"): queda una sola pieza que se estira y se mueve.
+- **"⚠ Sobresale X cm del techo/de la pared"** en la tarjeta de la pieza (Leandro: "una columna editada sobresale del
+  techo"), con "Meterla adentro".
+
 ## [1.160.0] - 2026-12-10
 ### Agregado
 - **Peldaños entre los largueros** (Leandro: "quiero los largueros al lateral de la escalera y los peldaños internos a
