@@ -8,6 +8,7 @@
 // Sale en la pestaña Planos y en el PDF. Los datos: motor/terreno.js.
 // ==========================================================
 
+import { useRotulo } from './Rotulo.jsx'; // v1.162
 import { TIPOS_ELEMENTO } from '../motor/terreno.js';
 
 const f2 = (n) => n.toFixed(2);
@@ -18,6 +19,7 @@ const f2 = (n) => n.toFixed(2);
  */
 export default function PlanoImplantacion({ imp, terreno, tapial = null }) {
   const { lote, casa, distancias } = imp;
+  const { marcar, barra } = useRotulo(); // v1.162: el lote, la casa y lo que hay en el terreno
   const T = Math.max(lote.frente, lote.fondo) / 45; // alto del texto, proporcional al lote
   const margen = T * 7;
   // y del dibujo: la línea municipal abajo (y = fondo) y el fondo del lote arriba (y = 0).
@@ -53,10 +55,13 @@ export default function PlanoImplantacion({ imp, terreno, tapial = null }) {
   const retiros = terreno.retiros ?? {};
 
   return (
+    <>
     <svg className="plano-implantacion" viewBox={`${-margen} ${-margen} ${ancho} ${alto}`} role="img"
       aria-label={`Implantación: lote de ${f2(lote.frente)} x ${f2(lote.fondo)} m`}>
       {/* Lote y línea municipal */}
-      <rect x={0} y={0} width={lote.frente} height={lote.fondo} className="lote" />
+      <g {...marcar(`El lote · ${f2(lote.frente)} m de frente × ${f2(lote.fondo)} m de fondo`)}>
+        <rect x={0} y={0} width={lote.frente} height={lote.fondo} className="lote" />
+      </g>
       <line x1={-margen * 0.6} y1={lote.fondo} x2={lote.frente + margen * 0.6} y2={lote.fondo} className="linea-municipal" />
       <text x={lote.frente / 2} y={lote.fondo + T * 2.6} fontSize={T * 1.1} textAnchor="middle" className="rotulo-lm">LÍNEA MUNICIPAL</text>
       <text x={lote.frente / 2} y={lote.fondo + T * 4.4} fontSize={T} textAnchor="middle" className="rotulo-calle">calle</text>
@@ -97,7 +102,7 @@ export default function PlanoImplantacion({ imp, terreno, tapial = null }) {
           </text>
         );
         return (
-          <g key={el.id} className={`elemento elemento-${el.tipo}`}>
+          <g key={el.id} {...marcar(`${el.nombre} · ${f2(c.ancho)} × ${f2(c.largo)} m`, `elemento elemento-${el.tipo}`)}>
             {tipo.forma === 'circulo'
               ? <circle cx={c.u + c.ancho / 2} cy={y(c.v + c.largo / 2)} r={el.diametro / 2} fill={tipo.color} />
               : <rect x={c.u} y={y(c.v + c.largo)} width={c.ancho} height={c.largo} fill={tipo.color} />}
@@ -107,7 +112,9 @@ export default function PlanoImplantacion({ imp, terreno, tapial = null }) {
       })}
 
       {/* La casa y sus 4 distancias */}
-      <rect x={casa.u} y={y(casa.v + casa.profundidad)} width={casa.ancho} height={casa.profundidad} className="casa" />
+      <g {...marcar(`La casa · ${f2(casa.ancho)} × ${f2(casa.profundidad)} m · a ${f2(distancias.frente)} m del frente, ${f2(distancias.fondo)} del fondo, ${f2(distancias.izquierda)} de la izquierda y ${f2(distancias.derecha)} de la derecha`)}>
+        <rect x={casa.u} y={y(casa.v + casa.profundidad)} width={casa.ancho} height={casa.profundidad} className="casa" />
+      </g>
       <text x={cx} y={cy} fontSize={T * 1.1} textAnchor="middle" dominantBaseline="middle" className="rotulo-casa">
         CASA {f2(casa.ancho)} x {f2(casa.profundidad)}
       </text>
@@ -127,5 +134,7 @@ export default function PlanoImplantacion({ imp, terreno, tapial = null }) {
         <text y={-r * 1.15} fontSize={T * 1.1} textAnchor="middle">N</text>
       </g>
     </svg>
+    {barra}
+    </>
   );
 }

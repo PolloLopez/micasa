@@ -81,6 +81,10 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Planos** (v1.162): cada tarjeta tiene sus partes plegadas (Dibujo, Piezas, Aberturas, Paneles, Plano de cada panel…):
+tocá el título para abrirla; se acuerda. En los dibujos, pasá el cursor (o tocá) una tira, placa, pilotín, mueble o
+escalón y abajo sale qué es y sus medidas.
+
 **Tarjeta de la pieza** (v1.161): se arrastra desde la manija ⠿ (el resto se puede seleccionar, también en el celular).
 "✓ Puesta" tiene el día al lado para cambiarlo y ✕ para sacarla. Si la pieza está cortada en tramos: "↔ Que pase entera";
 si sobresale del techo o de la pared: "Meterla adentro". Al arrastrarla con "Mover", el cartel dice a cuánto queda de la

@@ -58,6 +58,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.162) Rótulo (nombre y medidas) al pasar el cursor en todos los dibujos; tarjetas de planos por partes desplegables.
 0. ✅ (v1.161) Firmeza sin jabalcones sueltos; tarjeta seleccionable en el celular; fecha en Puesta; distancia al arrastrar; Que pase entera; Sobresale.
 0. ✅ (v1.160) Peldaños entre los largueros (largueros por afuera, a la altura de la madera).
 0. 🙋 (v1.160) Con tu piso 2 cargado con tirantes de madera, los largueros terminan arriba de la viga de cierre: pasá el piso 2 a lo real (fenólico, sin madera) y corré la escalera desde Vecino (hoy el larguero queda 9 cm metido en la pared).

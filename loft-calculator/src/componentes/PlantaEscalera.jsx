@@ -8,6 +8,7 @@
 // frente a la casa mirando el plano.
 // ==========================================================
 
+import { useRotulo } from './Rotulo.jsx'; // v1.162
 import { LADOS } from '../motor/constantes.js';
 import { nombreDePared } from '../motor/geometria.js';
 
@@ -34,6 +35,7 @@ function rectangulo(centro, f, l, a) {
 }
 
 export default function PlantaEscalera({ params, escalera, entrepiso }) {
+  const { marcar, barra } = useRotulo(); // v1.162: cada escalón y descanso (antes del "return null": los hooks van siempre)
   if (!escalera || !entrepiso) return null;
   const girar = rotador(params.ladoFrente);
   const enPantalla = ([x, z]) => girar([x, z]);
@@ -63,6 +65,7 @@ export default function PlantaEscalera({ params, escalera, entrepiso }) {
     return { lado, punto, deCostado };
   });
 
+  const cmE = (v) => `${Math.round(v * 100)} cm`;
   return (
     <figure className="planta-escalera">
       <svg viewBox={caja.map((v) => v.toFixed(3)).join(' ')} role="img"
@@ -75,11 +78,15 @@ export default function PlantaEscalera({ params, escalera, entrepiso }) {
         <polygon points={puntos(esquinasPlanta)} className="planta" />
         <polygon points={puntos(entrepiso.esquinas)} className="entrepiso" />
         {escalera.descansos.map((d) => (
-          <polygon key={d.numero} points={puntos(rectangulo(d.centro, d.direccion, d.lado, d.lado))} className="descanso" />
+          <g key={d.numero} {...marcar(`Descanso ${d.numero} · ${cmE(d.lado)} × ${cmE(d.lado)} · a ${(d.centro[1]).toFixed(2).replace('.', ',')} m`)}>
+            <polygon points={puntos(rectangulo(d.centro, d.direccion, d.lado, d.lado))} className="descanso" />
+          </g>
         ))}
         {escalones.map((s) => (
-          <polygon key={s.id} points={puntos(rectangulo(s.centro, s.direccion, s.huella, s.ancho))}
-            className={s === primero ? 'escalon primero' : s === ultimo ? 'escalon ultimo' : 'escalon'} />
+          <g key={s.id} {...marcar(`Escalón ${escalones.indexOf(s) + 1} de ${escalones.length} · pisada ${cmE(s.huella)} × ${cmE(s.ancho)}`)}>
+            <polygon points={puntos(rectangulo(s.centro, s.direccion, s.huella, s.ancho))}
+              className={s === primero ? 'escalon primero' : s === ultimo ? 'escalon ultimo' : 'escalon'} />
+          </g>
         ))}
         {recorrido.length > 1 && (
           <polyline points={recorrido.map((p) => p.map((v) => v.toFixed(3)).join(',')).join(' ')}
@@ -94,6 +101,7 @@ export default function PlantaEscalera({ params, escalera, entrepiso }) {
           </text>
         ))}
       </svg>
+      {barra}
       <figcaption>
         Vista desde arriba (el frente abajo). <strong className="txt-primero">1</strong> = escalón más bajo (arranque) ·{' '}
         <strong className="txt-ultimo">{escalones.length}</strong> = el más alto, llega al entrepiso (celeste). La flecha sube.

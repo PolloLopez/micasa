@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.162.0] - 2026-12-10
+### Agregado
+- **Qué es cada cosa en los dibujos** (Leandro: "en planos, al poner el cursor arriba debería marcar qué panel es…
+  nombre y medidas", y lo mismo en el resto de la app). Pasando el cursor (o tocando, en el celular) se resalta y abajo
+  del dibujo sale su nombre y medidas: cada tira de panel de las paredes y del techo (y los pedazos), las aberturas, cada
+  figura de "Plano de cada panel", las placas de OSB/fenólico del piso, pilotines, mesadas y muebles de las plantas, los
+  escalones y descansos de la escalera, y el lote, la casa y lo que hay en la implantación.
+- **Las tarjetas de planos por partes desplegables** (Leandro: "cada card plano debe tener sus distintas partes
+  desplegables"; en todas, arrancando cerradas): Dibujo, Piezas, Aberturas, Revestimiento, Paneles, Plano de cada panel;
+  en las plantas, el despiece de placas, la implantación y cada instalación. Se acuerda cómo quedó cada una. Al imprimir
+  salen todas abiertas.
+
 ## [1.161.0] - 2026-12-10
 ### Arreglado
 - **La firmeza ya no cuenta jabalcones que no están unidos** (Leandro: "hay jabalcones en la pared del frente que no se

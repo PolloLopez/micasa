@@ -1448,3 +1448,19 @@ option { background: var(--tarjeta); color: var(--texto); }
 .puesta-con-dia { display: inline-flex; align-items: center; gap: 4px; }
 .puesta-con-dia input[type='date'] { font-size: 0.75rem; padding: 0 2px; background: transparent; color: inherit; border: none; max-width: 118px; }
 .btn-sacar-puesta { background: none; border: none; color: inherit; cursor: pointer; padding: 0 2px; opacity: 0.7; }
+
+/* v1.162: rótulo de los dibujos (qué es lo que señalás) y partes desplegables de las tarjetas de planos. */
+.con-rotulo { cursor: pointer; outline: none; }
+.con-rotulo:hover > rect, .con-rotulo:hover > polygon, .con-rotulo:hover > circle,
+.con-rotulo:focus > rect, .con-rotulo:focus > polygon, .con-rotulo:focus > circle { fill: rgba(245, 158, 11, 0.35) !important; stroke: #f59e0b !important; }
+.tira-tocable { fill: transparent; stroke: none; }
+.rotulo-dibujo { margin: 2px 0 8px; font-size: 0.8rem; color: var(--texto-suave); min-height: 1.2em; }
+.rotulo-dibujo.con-texto { color: #f59e0b; font-weight: 600; }
+.panel-despiece:hover { outline: 2px solid #f59e0b; outline-offset: 2px; border-radius: 4px; }
+.parte-desplegable { border-top: 1px solid var(--borde); margin-top: 6px; }
+.parte-desplegable .titulo-parte { width: 100%; text-align: left; background: none; border: none; color: inherit; cursor: pointer;
+  font: inherit; font-weight: 600; padding: 6px 0; display: flex; gap: 6px; align-items: center; }
+.parte-desplegable .flecha { transition: transform 0.15s; display: inline-block; }
+.parte-desplegable:not(.cerrada) .flecha { transform: rotate(90deg); }
+.parte-desplegable.cerrada > .cuerpo-parte { display: none; }
+@media print { .parte-desplegable.cerrada > .cuerpo-parte { display: block; } .parte-desplegable .titulo-parte .flecha { display: none; } }

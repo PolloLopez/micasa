@@ -8,6 +8,8 @@
 // revestimiento. Los datos salen de motor/planos.js.
 // ==========================================================
 
+import { useRotulo } from './Rotulo.jsx'; // v1.162
+import ParteDesplegable from './ParteDesplegable.jsx'; // v1.162
 import DespieceOsb from './DespieceOsb.jsx';
 import { despiecesDeLaObra } from '../motor/despieceOsb.js';
 import { useId } from 'react';
@@ -109,7 +111,10 @@ function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida 
     ? redondo([0, ...reales.flatMap((a) => [a.antepecho, a.arriba]), h1])
     : redondo([0, ...vista.cotas.fajas, h1]);
   const posicionesAbajo = soloContorno ? redondo([0, vista.largo, ...reales.flatMap((a) => [a.desde, a.hasta])]) : vista.cotas.columnas;
+  // v1.162 (Leandro: "en planos, al poner el cursor arriba debería marcar qué panel es"): nombre y medidas de lo señalado.
+  const { marcar, barra } = useRotulo();
   return (
+    <>
     <svg className="dibujo-plano" viewBox={`${-margenIzq} -0.4 ${vista.largo + margenIzq + 0.4} ${alto + 0.4 + margenAbajo}`}
       role="img" aria-label={vista.esTecho ? 'Techo visto desde arriba' : `Pared ${vista.lado} vista desde afuera`}>
       <polygon className="contorno" points={`0,${y(0)} ${vista.largo},${y(0)} ${vista.largo},${y(h2)} 0,${y(h1)}`} />
@@ -117,7 +122,7 @@ function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida 
       {vista.huecos.map((h, i) => {
         const a = reales[i];
         return (
-          <g key={`h${i}`}>
+          <g key={`h${i}`} {...marcar(`Abertura #${a?.numero ?? ''} · ${f2(h.hasta - h.desde)} × ${f2(h.arriba - h.abajo)} m · antepecho ${f2(h.abajo)} · desde ${f2(h.desde)} m de la esquina izq.`)}>
             <rect className="hueco" x={h.desde} y={y(h.arriba)} width={h.hasta - h.desde} height={h.arriba - h.abajo} />
             <text x={(h.desde + h.hasta) / 2} y={y((h.abajo + h.arriba) / 2)} fontSize={TEXTO} textAnchor="middle" dominantBaseline="middle">
               #{a?.numero} {f2(h.hasta - h.desde)}×{f2(h.arriba - h.abajo)}
@@ -134,6 +139,13 @@ function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida 
         <g className="juntas-paneles" key={pn.offsetX ?? 0} transform={`translate(${pn.offsetX ?? 0} 0)`}>
           {/* Con los pedazos dibujados (tira entera) no hacen falta las juntas largas: los bordes de cada pedazo ya lo son
               (y así no cruzan las ventanas, igual que en el 3D). */}
+          {/* v1.162: cada tira, tocable: su nombre y medidas en el rótulo. */}
+          {!pn.pedazosTira && (pn.tiras ?? []).map((t) => (
+            <g key={`toca${t.n}`} {...marcar(`${pn.tipo?.nombre ?? 'Panel'} · tira ${t.n} · ${f2(t.ancho)} m de ancho · ${t.deRetazo ? `sale del retazo de ${t.deRetazo}` : `pedir ${(t.pedidos ?? []).map(f2).join(' + ')} m`}${t.cortes?.length ? ` · ${t.cortes.join(' · ')}` : ' · entera'}`)}>
+              <title>{`Tira ${t.n}`}</title>
+              <rect className="tira-tocable" x={t.x0} y={y(Math.max(pn.pano.h1, pn.pano.h2))} width={t.ancho} height={Math.max(pn.pano.h1, pn.pano.h2)} />
+            </g>
+          ))}
           {!pn.pedazosTira && pn.juntas.flatMap((x) => tramosSinHuecos(x, Math.max(pn.pano.h1, pn.pano.h2), pn.pano.huecos)
             .map(([a0, a1]) => <line key={`j${x}-${a0}`} x1={x} y1={y(a0)} x2={x} y2={y(a1)} className="junta-panel" />))}
           {/* v1.82: cuál queda arriba de cuál. Naranja: el tramo de arriba monta por fuera del de abajo. Verde: el
@@ -151,7 +163,7 @@ function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida 
           {/* v1.82.2: por tira entera, cada pedazo con la tira de donde sale (T3), igual que en el 3D y la hoja de corte;
               si no, el número de cada columna de tiras arriba. */}
           {pn.pedazosTira ? pn.pedazosTira.map((p) => (
-            <g key={p.id} className={`pedazo-plano${p.manual ? ' manual' : ''}`}>
+            <g key={p.id} {...marcar(`${pn.tipo?.nombre ?? 'Panel'} · pedazo de la tira ${p.n} · ${f2(p.x1 - p.x0)} × ${f2(p.largo)} m · desde ${f2(p.y0)} m de abajo`, `pedazo-plano${p.manual ? ' manual' : ''}`)}>
               <rect x={p.x0} y={y(p.y0 + p.largo)} width={p.x1 - p.x0} height={p.largo} />
               <text x={(p.x0 + p.x1) / 2} y={y(p.y0 + p.largo / 2)} fontSize={TEXTO * 0.7} textAnchor="middle" dominantBaseline="middle">T{p.n}</text>
             </g>
@@ -195,6 +207,8 @@ function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida 
       <CotasVerticales alturas={alturasCota} x={-0.4} alto={alto} />
       <CotasVerticales alturas={[0, h1]} x={-0.85} alto={alto} />
     </svg>
+    {barra}
+    </>
   );
 }
 
@@ -218,12 +232,15 @@ function CodigosDeCorte({ piezas, codigos, y }) {
 function DibujoPlanta({ vista, codigos = null }) {
   const { largo, ancho, nombres } = vista;
   const y = (v) => ancho - v;
+  const { marcar, barra } = useRotulo(); // v1.162: qué es cada cosa (pilotines, mesadas, muebles, tabiques)
+  const cm = (v) => `${Math.round(v * 100)} cm`;
   return (
+    <>
     <svg className="dibujo-plano" viewBox={`-0.9 -0.5 ${largo + 1.4} ${ancho + 1.5}`} role="img" aria-label={`${NOMBRE_PLANTA[vista.nivel]} vista desde arriba`}>
       <polygon className="contorno" points={vista.contorno.map(([px, py]) => `${px},${y(py)}`).join(' ')} />
       {/* v1.50: pilotines y zapatas debajo (punteados), después la estructura y arriba mesadas, muebles y tabiques. */}
       {(vista.pilotines ?? []).map((p, i) => (
-        <g key={`pil${i}`} className="fundacion-planta">
+        <g key={`pil${i}`} {...marcar(`Pilotín ${p.forma === 'cuadrado' ? 'cuadrado' : 'redondo'} de ${cm(p.medida)}${p.zapata > 0 ? ` · zapata de ${cm(p.zapata)}` : ''} · a ${f2(p.x)} m y ${f2(p.y)} m`, 'fundacion-planta')}>
           {p.zapata > 0 && <rect x={p.x - p.zapata / 2} y={y(p.y) - p.zapata / 2} width={p.zapata} height={p.zapata} className="zapata-planta" />}
           {p.forma === 'cuadrado'
             ? <rect x={p.x - p.medida / 2} y={y(p.y) - p.medida / 2} width={p.medida} height={p.medida} className="pilotin-planta" />
@@ -236,10 +253,12 @@ function DibujoPlanta({ vista, codigos = null }) {
       })}
       {codigos && <CodigosDeCorte piezas={vista.piezas} codigos={codigos} y={y} />}
       {(vista.mesadas ?? []).map((m, i) => (
-        <polygon key={`mes${i}`} className="mesada-planta" points={m.puntos.map(([px, py]) => `${px},${y(py)}`).join(' ')} />
+        <g key={`mes${i}`} {...marcar(`Mesada${m.nombre ? ` ${m.nombre}` : ''}`)}>
+          <polygon className="mesada-planta" points={m.puntos.map(([px, py]) => `${px},${y(py)}`).join(' ')} />
+        </g>
       ))}
       {(vista.muebles ?? []).map((m, i) => (
-        <g key={`mue${i}`}>
+        <g key={`mue${i}`} {...marcar(`${m.nombre ?? 'Mueble'}${m.colgado ? ' (colgado)' : ''}`)}>
           <polygon className={`mueble-planta${m.colgado ? ' colgado' : ''}`} points={m.puntos.map(([px, py]) => `${px},${y(py)}`).join(' ')} />
           <text x={m.medio[0]} y={y(m.medio[1]) + 0.06} fontSize={TEXTO * 0.7} textAnchor="middle" className="nombre-planta">{m.nombre}</text>
         </g>
@@ -261,6 +280,8 @@ function DibujoPlanta({ vista, codigos = null }) {
       <CotasHorizontales posiciones={[0, largo]} y={y(0) + 0.65} />
       <CotasVerticales alturas={[0, ancho]} x={-0.4} alto={ancho} />
     </svg>
+    {barra}
+    </>
   );
 }
 
@@ -331,7 +352,8 @@ function DespiecePaneles({ paneles: p, esTecho = false }) {
           const lado = d.superpone === 'derecha' ? d.ancho : 0;
           const inclinada = Math.abs(d.arriba[0] - d.arriba[1]) > 0.005;
           return (
-            <figure key={`${d.nombre}-${d.desde}`} className="panel-despiece">
+            <figure key={`${d.nombre}-${d.desde}`} className="panel-despiece"
+              title={`${d.nombre} · ${m(d.ancho)} × ${m(d.largo)} m${deRetazo.has(d.tira) ? ` · sale del retazo de ${deRetazo.get(d.tira)}` : ` · pedir ${m(d.largo)} m`}`}>
               <figcaption><strong>{d.nombre}</strong>{deRetazo.has(d.tira) ? <em> · sale del retazo de {deRetazo.get(d.tira)}</em> : ` · pedir ${m(d.largo)} m`}</figcaption>
               <svg width={ancho + margen.izq + margen.der} height={alto + margen.arriba + margen.abajo} role="img"
                 aria-label={`${d.nombre}: ${m(d.ancho)} por ${m(d.largo)} m, superpone a la ${d.superpone}`}>
@@ -384,7 +406,8 @@ function TablaPiezas({ lista }) {
  * Una pared completa: título, dibujo acotado, piezas, aberturas y revestimiento.
  * La usan la pestaña Planos y las hojas del PDF (v1.28).
  */
-export function PlanoDePared({ vista: v, params, soloContorno = false, codigos = null, tiraElegida = null }) {
+export function PlanoDePared({ vista: v, params, soloContorno = false, codigos = null, tiraElegida = null, plegable = false }) {
+  const clave = (parte) => `plano:${v.lado ?? 'techo'}:${parte}`; // v1.162: cada parte se acuerda si quedó abierta
   // v1.60: para el proveedor de paneles: solo lo que se corta en el panel (sin piezas ni aberturas a futuro).
   const aberturas = soloContorno ? v.aberturas.filter((a) => !a.futura) : v.aberturas;
   return (
@@ -401,9 +424,12 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
       </h3>
       )}
       {v.esTecho && <p className="nota">Visto desde arriba: abajo en el dibujo, el borde bajo (por donde cae el agua); las tiras van a lo largo del faldón.</p>}
-      <DibujoPared vista={v} soloContorno={soloContorno} codigos={codigos} tiraElegida={tiraElegida} />
-      {!soloContorno && <TablaPiezas lista={v.lista} />}
+      <ParteDesplegable clave={clave('dibujo')} titulo="Dibujo" plegable={plegable}>
+        <DibujoPared vista={v} soloContorno={soloContorno} codigos={codigos} tiraElegida={tiraElegida} />
+      </ParteDesplegable>
+      {!soloContorno && <ParteDesplegable clave={clave('piezas')} titulo={`Piezas (${v.lista?.length ?? 0})`} plegable={plegable}><TablaPiezas lista={v.lista} /></ParteDesplegable>}
       {aberturas.length > 0 && (
+        <ParteDesplegable clave={clave('aberturas')} titulo={`Aberturas (${aberturas.length})`} plegable={plegable}>
         <div className="table-wrap">
         <table className="tabla-plano">
           <thead><tr><th>Abertura</th><th className="num">Ancho</th><th className="num">Alto</th><th className="num">Antepecho</th><th className="num">Desde esq. izq.</th></tr></thead>
@@ -418,16 +444,27 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
           </tbody>
         </table>
         </div>
+        </ParteDesplegable>
       )}
-      {v.revestimiento.map((r) => (
-        <p key={r.cara} className="revestimiento-plano"><strong>Revestimiento {r.cara} ({r.nombre}):</strong> {r.detalle}</p>
-      ))}
+      {v.revestimiento.length > 0 && (
+        <ParteDesplegable clave={clave('revestimiento')} titulo="Revestimiento" plegable={plegable}>
+          {v.revestimiento.map((r) => (
+            <p key={r.cara} className="revestimiento-plano"><strong>Revestimiento {r.cara} ({r.nombre}):</strong> {r.detalle}</p>
+          ))}
+        </ParteDesplegable>
+      )}
       {/* v1.96: con tramos de panel, cada tramo con su tabla y su despiece. */}
       {(v.panelesTramos ?? (v.paneles ? [v.paneles] : [])).map((pn) => (
         <div key={pn.offsetX ?? 0}>
           {pn.tramo && <h4 className="subtitulo-pared">Tramo {pn.tramo}: {pn.tipo.nombre} · desde {f2(pn.offsetX)} m, {f2(pn.pano.largo)} m de largo</h4>}
-          <TablaPaneles paneles={pn} />
-          {pn.despiece?.length > 0 && <DespiecePaneles paneles={pn} esTecho={Boolean(v.esTecho)} />}
+          <ParteDesplegable clave={clave(`paneles:${pn.offsetX ?? 0}`)} titulo={`Paneles${pn.tipo?.nombre ? `: ${pn.tipo.nombre}` : ''} (${pn.tiras?.length ?? 0} tiras)`} plegable={plegable}>
+            <TablaPaneles paneles={pn} />
+          </ParteDesplegable>
+          {pn.despiece?.length > 0 && (
+            <ParteDesplegable clave={clave(`despiece:${pn.offsetX ?? 0}`)} titulo="Plano de cada panel" plegable={plegable}>
+              <DespiecePaneles paneles={pn} esTecho={Boolean(v.esTecho)} />
+            </ParteDesplegable>
+          )}
         </div>
       ))}
     </>
@@ -435,12 +472,12 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
 }
 
 /** Una planta completa: título, dibujo y piezas (pestaña y PDF). */
-export function PlanoDePlanta({ vista: p, codigos = null }) {
+export function PlanoDePlanta({ vista: p, codigos = null, plegable = false }) {
   return (
     <>
       <h3 className="subtitulo">{NOMBRE_PLANTA[p.nivel]} · vista desde arriba · {medidasDeContorno(p.contorno)}</h3>
-      <DibujoPlanta vista={p} codigos={codigos} />
-      <TablaPiezas lista={p.lista} />
+      <ParteDesplegable clave={`planta:${p.nivel}:dibujo`} titulo="Dibujo" plegable={plegable}><DibujoPlanta vista={p} codigos={codigos} /></ParteDesplegable>
+      <ParteDesplegable clave={`planta:${p.nivel}:piezas`} titulo={`Piezas (${p.lista?.length ?? 0})`} plegable={plegable}><TablaPiezas lista={p.lista} /></ParteDesplegable>
     </>
   );
 }
@@ -462,7 +499,9 @@ function PlanosInstalaciones({ params, estructura }) {
           </label>
         ))}
       </div>
-      {conPuntos.filter(([s]) => visibles[s] !== false).map(([s]) => <BloqueInstalacion key={s} params={params} estructura={estructura} sistema={s} />)}
+      {conPuntos.filter(([s]) => visibles[s] !== false).map(([s, nombre]) => (
+        <ParteDesplegable key={s} clave={`instalacion:${s}`} titulo={nombre}><BloqueInstalacion params={params} estructura={estructura} sistema={s} /></ParteDesplegable>
+      ))}
     </section>
   );
 }
@@ -524,18 +563,20 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
       {implantacion && params.terreno?.activo && !paraPaneles && (
         <section className="card plano">
           <h3 className="subtitulo">Implantación (vista desde arriba, la calle abajo)</h3>
-          <PlanoImplantacion imp={implantacion} terreno={params.terreno} tapial={dibujoDelTapial(params)} />
+          <ParteDesplegable clave="implantacion:dibujo" titulo="Dibujo">
+            <PlanoImplantacion imp={implantacion} terreno={params.terreno} tapial={dibujoDelTapial(params)} />
+          </ParteDesplegable>
         </section>
       )}
       {vistas.paredes.map((v) => (
-        <section key={v.lado} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} tiraElegida={tiraElegida} /></section>
+        <section key={v.lado} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} tiraElegida={tiraElegida} plegable /></section>
       ))}
       {/* v1.91: para el proveedor de paneles, el techo como un paño más; sin plantas ni instalaciones (son de hierro). */}
-      {paraPaneles && vistas.techo && <section className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno tiraElegida={tiraElegida} /></section>}
+      {paraPaneles && vistas.techo && <section className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno tiraElegida={tiraElegida} plegable /></section>}
       {/* v1.105: el OSB del piso (no para el proveedor de paneles). */}
       {!paraPaneles && estructura && <DespieceOsb despieces={despiecesDeLaObra(estructura)} nombreProyecto={params.nombre ?? ''} />}
       {!paraPaneles && vistas.plantas.map((p) => (
-        <section key={p.nivel} className="card plano"><PlanoDePlanta vista={p} codigos={verCodigos ? codigosCorte : null} /></section>
+        <section key={p.nivel} className="card plano"><PlanoDePlanta vista={p} codigos={verCodigos ? codigosCorte : null} plegable /></section>
       ))}
       {!paraPaneles && <PlanosInstalaciones params={params} estructura={estructura} />}
     </>

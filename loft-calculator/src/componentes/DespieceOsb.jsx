@@ -10,6 +10,8 @@
 // ==========================================================
 
 import BotonCopiar from './BotonCopiar.jsx';
+import { useRotulo } from './Rotulo.jsx'; // v1.162
+import ParteDesplegable from './ParteDesplegable.jsx'; // v1.162
 import { textoPedidoOsb } from '../motor/despieceOsb.js';
 
 const m = (n) => n.toFixed(2).replace('.', ',');
@@ -17,11 +19,14 @@ const m = (n) => n.toFixed(2).replace('.', ',');
 function DibujoOsb({ d }) {
   const margen = 0.35;
   const texto = Math.max(0.12, Math.min(d.largoA, d.largoB) / 22);
+  const { marcar, barra } = useRotulo(); // v1.162: cada placa, su número y medidas
   return (
+    <>
     <svg className="dibujo-plano dibujo-osb" viewBox={`${-margen} ${-margen} ${d.largoA + 2 * margen} ${d.largoB + 2 * margen}`}
       role="img" aria-label="Placas de OSB del piso, vistas desde arriba">
       {d.placas.map((p) => (
-        <g key={p.n} className={`placa-osb${p.entera ? ' entera' : ''}${p.recorte ? ' recorte' : ''}`}>
+        <g key={p.n} {...marcar(`Placa ${p.n} · ${m(p.largo)} × ${m(p.ancho)} m${p.entera ? ' (entera)' : ' (pedirla cortada así)'}${p.recorte ? ' · recortar en obra (hueco de la escalera)' : ''}`,
+          `placa-osb${p.entera ? ' entera' : ''}${p.recorte ? ' recorte' : ''}`)}>
           <rect x={p.a0} y={p.b0} width={p.a1 - p.a0} height={p.b1 - p.b0} />
           <text x={(p.a0 + p.a1) / 2} y={(p.b0 + p.b1) / 2} fontSize={texto} textAnchor="middle" dominantBaseline="middle">{p.n}</text>
           {!p.entera && (
@@ -35,6 +40,8 @@ function DibujoOsb({ d }) {
       {d.apoyos.map((a) => <line key={a} className="tirante-osb" x1={a} y1={-0.08} x2={a} y2={d.largoB + 0.08} />)}
       <text x={d.largoA / 2} y={d.largoB + margen * 0.75} fontSize={texto} textAnchor="middle">{m(d.largoA)} m (las placas cruzan los tirantes)</text>
     </svg>
+    {barra}
+    </>
   );
 }
 
@@ -52,7 +59,8 @@ export default function DespieceOsb({ despieces, nombreProyecto = '' }) {
         <div key={clave} className="osb-nivel">
           <h4 className="subtitulo-pared">{nombre} · {m(d.largoA)} × {m(d.largoB)} m · {d.compradas} placas ({d.enteras} enteras)</h4>
           {d.sinApoyo > 0 && <p className="falta">⚠ {d.sinApoyo} junta{d.sinApoyo > 1 ? 's' : ''} sin tirante abajo (hay más de 2,44 m entre tirantes): agregá un tirante o una transversal ahí.</p>}
-          <DibujoOsb d={d} />
+          <ParteDesplegable clave={`osb:${clave}:dibujo`} titulo="Dibujo de las placas"><DibujoOsb d={d} /></ParteDesplegable>
+          <ParteDesplegable clave={`osb:${clave}:cortes`} titulo={`Qué pedir (${d.cortes.length} medida${d.cortes.length === 1 ? '' : 's'})`}>
           <div className="table-wrap">
             <table className="tabla-plano">
               <thead><tr><th>Medida (largo × ancho)</th><th className="num">Cantidad</th><th>Placas n.º</th></tr></thead>
@@ -67,6 +75,7 @@ export default function DespieceOsb({ despieces, nombreProyecto = '' }) {
               </tbody>
             </table>
           </div>
+          </ParteDesplegable>
         </div>
       ))}
       <BotonCopiar etiqueta="Copiar el pedido para la maderera" ayuda="Las placas enteras y los cortes, en texto (WhatsApp o mail)"
