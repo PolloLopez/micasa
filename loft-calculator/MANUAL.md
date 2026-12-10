@@ -88,6 +88,9 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Piso 2 igual que el de abajo** (v1.166): en Estructura → Pisos y entrepiso, "Igual que la planta baja" copia al piso 2
+los tirantes, separaciones, cubierta, cómo se arma y el perfil del piso de abajo.
+
 **Qué agregar para que quede firme** (v1.165): tocá el semáforo (🔴/🟡) abajo a la derecha. Cada sugerencia lista las
 piezas que agrega con su lugar (desde la esquina izquierda mirando la pared desde afuera, y la altura desde el borde de
 piso). "La planta … vano por vano" te dice en cada tramo entre columnas si hay una abertura, si ya está trabado o si

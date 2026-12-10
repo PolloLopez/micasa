@@ -61,7 +61,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.162) Rótulo (nombre y medidas) al pasar el cursor en todos los dibujos; tarjetas de planos por partes desplegables.
 0. ✅ (v1.161) Firmeza sin jabalcones sueltos; tarjeta seleccionable en el celular; fecha en Puesta; distancia al arrastrar; Que pase entera; Sobresale.
 0. ✅ (v1.160) Peldaños entre los largueros (largueros por afuera, a la altura de la madera).
-0. 🙋 (v1.160) Con tu piso 2 cargado con tirantes de madera, los largueros terminan arriba de la viga de cierre: pasá el piso 2 a lo real (fenólico, sin madera) y corré la escalera desde Vecino (hoy el larguero queda 9 cm metido en la pared).
+0. 🙋 (v1.160) Con tu piso 2 cargado con tirantes de madera, los largueros terminan arriba de la viga de cierre: pasá el piso 2 a lo real (v1.166: "Igual que la planta baja") y corré la escalera desde Vecino (hoy el larguero queda 9 cm metido en la pared).
 0. ✅ (v1.159) Mensajes de firmeza más simples, con qué hacer y caño más grueso como opción.
 0. 🟡 (v1.159) Calle (planta de arriba) sigue floja: ni el caño de 100×100 alcanza; hace falta lugar para una diagonal arriba o paneles atornillados.
 0. ✅ (v1.158) Pegar con tramo de unión; qué tiene más cerca una punta suelta; volado de la madera; rearmar la escalera.
@@ -71,8 +71,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.156) Medir las aberturas desde la cara de un perfil (costados, antepecho y arriba).
 0. ✅ (v1.155) Ubicar la escalera desde una pared; piso terminado calculado (borde + tirantes apoyados + placa).
 0. ✅ (v1.154) Escalera de piso terminado a piso terminado (todos los escalones iguales) y calculadora con las alturas de los pisos.
-0. 🙋 (v1.155) En tu proyecto el piso 2 figura con tirantes de MADERA y OSB: pasalo a lo real (fenólico 18 mm, y tirantes de hierro o
-   solo transversales) en Estructura → Pisos y entrepiso; la escalera toma sola la altura del piso terminado.
+0. 🙋 (v1.155 → v1.166) El piso 2 figura con tirantes de MADERA cada 0,2 m; Leandro (10/12): "será igual que el de abajo".
+   Estructura → Pisos y entrepiso → "Igual que la planta baja" (hierro cada 0,6 m, transversales cada 1,2 m, al ras, mismo
+   perfil). Si arriba va fenólico, cambiar solo "Cubierta del piso 2". La escalera toma sola la altura del piso terminado.
 0. ✅ (v1.153) Escribir la base de la escalera la cambia sola (la opción más cómoda).
 0. ✅ (v1.152) Mover solo con "✥ Mover"; volver a poner tramos sacados; calcular la escalera por la base; la zanca termina contra la viga de cierre.
 0. ❓ (v1.152) Antepecho de las aberturas: el número guardado se cuenta desde el EJE del borde de piso. Desde la v1.156 se puede

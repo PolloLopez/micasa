@@ -129,6 +129,7 @@ import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas, volverAMe
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
 import { aberturasParaLaObra, aberturaCruda, REFERENCIAS_ANTEPECHO } from './motor/antepecho.js'; // v1.163
 import { cambiarParedesAMano } from './motor/paredesAMano.js'; // v1.164
+import { piso2IgualAlDeAbajo } from './motor/piso2Igual.js'; // v1.165
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
 import { codigosDeCorte } from './motor/hojaDeCorte.js';
 import { ahorroPorAberturas, SENTIDOS } from './motor/revestimientos.js'; // v1.99: SENTIDOS
@@ -913,6 +914,14 @@ export default function App() {
   };
   const separacionMontantesEstimada = (ruta) => separacionColumnas(ruta) / ((cantidades[ruta] ?? 0) + 1);
 
+  // v1.165: el piso 2 igual que la planta baja, de un toque (motor/piso2Igual.js).
+  const piso2Igual = useMemo(() => piso2IgualAlDeAbajo(params, catalogo), [params, catalogo]);
+  const igualarPiso2 = () => {
+    const error = piso2Igual.params.length ? cambiarVarios(piso2Igual.params) : null;
+    if (error) { setAviso({ tipo: 'error', texto: `No se pudo: ${error}` }); return; }
+    piso2Igual.perfiles.forEach(([id, cambios]) => actualizarInsumo(id, cambios));
+    setAviso({ tipo: 'ok', texto: `🪵 El piso 2 quedó igual que la planta baja (${piso2Igual.distintos} cambios). Revisá en el 3D y en Materiales.` });
+  };
   const cambiarInsumo = (id, campo, valor) =>
     setCatalogo((prev) => prev.map((p) => (p.id === id ? { ...p, [campo]: valor } : p)));
   /** Varios campos juntos (ej. el tipo de un perfil y sus medidas). */
@@ -2154,6 +2163,14 @@ export default function App() {
                   Las columnas del entrepiso terminan en el piso 2 (si no, suben hasta el techo)
                 </label>
               </div>
+            )}
+            {/* v1.165 (Leandro: "el piso del segundo piso me quedó de madera con tirantes y será igual que el de abajo"). */}
+            {params.anchoEntrepiso > 0 && piso2Igual.distintos > 0 && (
+              <p className="nota piso2-igual">El piso 2 hoy no es como el de abajo ({params.tirantesPiso2 === 'madera' ? 'tirantes de madera' : 'tirantes de hierro'}
+                {' '}cada {String(params.separacionPiso2).replace('.', ',')} m; abajo: {params.tirantesPiso === 'madera' ? 'madera' : 'hierro'} cada {String(params.separacionPiso).replace('.', ',')} m).{' '}
+                <button type="button" className="btn-mini" onClick={igualarPiso2}
+                  title="Tirantes, separaciones, cubierta, cómo se arma (Uniones) y el perfil: lo mismo que la planta baja">
+                  Igual que la planta baja ({piso2Igual.distintos} cambio{piso2Igual.distintos === 1 ? '' : 's'})</button></p>
             )}
             {params.anchoEntrepiso > 0 && (
               <div className="grid-params">

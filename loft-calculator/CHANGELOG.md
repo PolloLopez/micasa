@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.166.0] - 2026-12-10
+### Agregado
+- **Piso 2 "Igual que la planta baja"** (Leandro: "el piso del segundo piso me quedó de madera con tirantes y será igual
+  que el de abajo"). En Estructura → Pisos y entrepiso, si el piso 2 no es como el de abajo, un aviso dice en qué difiere
+  y un botón lo iguala de un toque: tirantes (hierro/madera), separación de tirantes y de transversales, cubierta y su
+  espesor, cómo se arma (qué queda entero, al ras o eje, borde con tirantes) y el perfil de tirantes y transversales.
+  No toca la altura del piso 2, dónde apoya ni sus columnas.
+### Notas
+- motor/piso2Igual.js (piso2IgualAlDeAbajo: cambios de params + perfiles del catálogo, solo lo distinto).
+
 ## [1.165.0] - 2026-12-10
 ### Agregado
 - **Las sugerencias de firmeza dicen qué agregar y dónde** (Leandro: "no veo claro qué debería agregar, ni vertical, ni
