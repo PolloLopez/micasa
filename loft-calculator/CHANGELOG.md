@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.167.0] - 2026-12-10
+### Cambiado
+- **Los paneles atornillados se cuentan con sus tornillos** (Leandro: "¿está calculando bien la resistencia de los paneles
+  atornillados?" · "estoy totalmente en desacuerdo que los paneles no le den más resistencia" · con la ficha del Cover LS:
+  tornillos en cada perfil que cruzan, una cresta sí y una no, sin costura, 30 mm · "los tornillos en la parte baja (no
+  cresta) sujetan mejor: en la cresta tendrían movimiento en ese espacio sin nada"). Antes era un número fijo (300 N/mm
+  por metro de pared). Ahora:
+  - cada tornillo es un resorte según lo que queda "en el aire": en el valle atraviesa 30 mm de espuma con la cabeza
+    apretada; en la cresta, 68 mm con la cabeza apoyada en la cresta hueca (como un voladizo): unas 20 veces más blando;
+  - cada panel (1 m) es una chapa que, cuando la planta se tuerce, hace correr sus tornillos sobre los perfiles (bordes de
+    piso, fajas, solera, dintel, alféizar, también la solera inclinada); las aberturas lo cortan; con costura, los
+    paneles de al lado trabajan juntos;
+  - planta por planta, sumado a la estructura de esa planta, y las plantas en serie.
+- En Paredes → "¿Qué tan firme queda?" → **Paneles atornillados**: cómo van (cresta o valle, tornillos por metro,
+  costura, espesor, alto de cresta, o el dato del fabricante) y una tabla por pared comparando "como los cargaste", "en
+  el valle" y "en el valle y con costura". "Terminada con paneles" del cartel usa esto y dice cómo van.
+### Notas
+- motor/panelesAtornillados.js (rigidezDeTornillo, rigidezDePanelesEnPlanta, filasDeTornillos); rigidezDeLaObra acepta
+  `{ paneles }` (sin eso, el número por metro de antes). params.panelesAtornillados.
+
 ## [1.166.0] - 2026-12-10
 ### Agregado
 - **Piso 2 "Igual que la planta baja"** (Leandro: "el piso del segundo piso me quedó de madera con tirantes y será igual

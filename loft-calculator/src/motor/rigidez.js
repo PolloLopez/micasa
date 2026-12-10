@@ -35,6 +35,7 @@
 import { LADOS } from './constantes.js';
 import { compraDePieza } from './resaltado.js';
 import { nivelesDePared, piezasEnLaPared } from './refuerzosPorPlanta.js'; // v1.124
+import { filasDeTornillos, rigidezDePanelesEnPlanta } from './panelesAtornillados.js'; // v1.167
 
 export const E_ACERO = 200000; // N/mm²
 export const FACTOR_UNION = 6; // 6·E·I/h³: entre articulada arriba (3) y empotrada en las dos puntas (12)
@@ -340,6 +341,29 @@ export function estadoDelMovimiento(desplazamiento, alto) {
 /** Lo puesto en obra (Obra → Armado): la pieza o la entera de la que es tramo. */
 const estaPuesta = (avance, p) => Boolean(avance?.[p.id]?.instalada || avance?.[idBase(p.id)]?.instalada);
 
+/**
+ * v1.167: cuánto aportan los paneles de una pared contando sus tornillos (motor/panelesAtornillados.js), planta por
+ * planta, y cómo queda la pared: cada planta suma su estructura y sus paneles, y las plantas van en serie.
+ * @returns { k (la pared con paneles), kPaneles (lo que suman), plantas: [{ desde, hasta, kPaneles, paneles, tornillos }] }
+ */
+function paredConPaneles(x, piezas, pared, config) {
+  const [a] = pared.esquinasEstructura ?? pared.esquinas ?? [];
+  if (!a || !pared.panel) return { k: x.k, kPaneles: 0, plantas: [] };
+  const filas = filasDeTornillos(piezas, pared);
+  if (!filas.length) return { k: x.k, kPaneles: 0, plantas: [] };
+  const huecos = pared.huecosEstructura ?? pared.huecos ?? [];
+  const caras = pared.panelInterior ? 2 : 1;
+  const plantasEstructura = (x.plantas ?? []).length ? x.plantas
+    : [{ desde: a[1] + Math.min(...filas.map((f) => Math.min(f.y, f.yHasta ?? f.y))), hasta: a[1] + Math.max(...filas.map((f) => Math.max(f.y, f.yHasta ?? f.y))), k: x.k }];
+  const plantas = plantasEstructura.map((p) => {
+    const r = rigidezDePanelesEnPlanta(filas, huecos, { desde: p.desde - a[1], hasta: p.hasta - a[1] }, pared.largo, config);
+    return { desde: p.desde, hasta: p.hasta, kEstructura: p.k, kPaneles: r.k * caras, paneles: r.paneles, tornillos: r.tornillos };
+  });
+  const conTodo = plantas.map((p) => p.kEstructura + p.kPaneles);
+  const k = conTodo.some((v) => !(v > 0)) ? 0 : 1 / conTodo.reduce((s, v) => s + 1 / v, 0);
+  return { k, kPaneles: Math.max(0, k - x.k), plantas };
+}
+
 /** Cuánto aportan los paneles de una pared: N/mm por metro de pared sin aberturas (dos caras = el doble). */
 function rigidezDePaneles(pared, porMetro) {
   if (!(porMetro > 0) || !pared.panel) return 0;
@@ -357,7 +381,7 @@ function rigidezDePaneles(pared, porMetro) {
  * @returns { viento, paredes, direcciones, peor } — cada pared y dirección con `firmeza`: % de la rigidez que hace falta
  *   para quedar en el límite (alto/300): 100 % = justo; 200 % = el doble de lo necesario.
  */
-export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_INICIAL, { avance = null, panelesPorMetro = 0 } = {}) {
+export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_INICIAL, { avance = null, panelesPorMetro = 0, paneles = null } = {}) {
   const paredes = Object.fromEntries((estructura.paredes ?? []).map((p) => [p.lado, p]));
   if (!LADOS.every((l) => paredes[l])) return null;
   const usadas = avance ? piezas.filter((p) => estaPuesta(avance, p)) : piezas;
@@ -379,6 +403,11 @@ export function rigidezDeLaObra(estructura, piezas, catalogo, viento = VIENTO_IN
     const niveles = nivelesDePared(l, piezas, paredes[l], catalogo);
     nivelesDe[l] = niveles;
     const x = rigidezDePared(l, usadas, catalogo, { pared: paredes[l], conFuturas: !avance, niveles }); // v1.121: hoy, solo las ventanas que ya están
+    // v1.167: con `paneles` (cómo van atornillados) se cuentan los tornillos; si no, el número fijo de antes (por metro).
+    if (paneles) {
+      const conPaneles = paredConPaneles(x, piezasEnLaPared(usadas, paredes[l]), paredes[l], paneles);
+      return [l, { ...x, kPaneles: conPaneles.kPaneles, panelesPorPlanta: conPaneles.plantas, k: conPaneles.k }];
+    }
     const kPaneles = rigidezDePaneles(paredes[l], panelesPorMetro);
     return [l, { ...x, kPaneles, k: x.k + kPaneles }];
   }));

@@ -10,7 +10,9 @@
 
 import CampoNumero from './CampoNumero.jsx';
 import NotaPlegable from './NotaPlegable.jsx';
+import { useMemo } from 'react';
 import { LIMITES_JABALCON, medidasJabalcon, largoJabalcon } from '../motor/jabalcones.js';
+import { completarPaneles, rigidezDeTornillo } from '../motor/panelesAtornillados.js'; // v1.167
 
 const SEMAFORO = { firme: ['🟢', 'Firme'], aceptable: ['🟡', 'Aceptable'], floja: ['🔴', 'Floja'] };
 const mm = (n) => (Number.isFinite(n) ? `${n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n)} mm` : 'sin nada que la sostenga');
@@ -30,11 +32,81 @@ function Estado({ estado }) {
   return <span className={`estado-rigidez estado-${estado}`}>{icono} {texto}</span>;
 }
 
+const cm = (n) => n.toString().replace('.', ',');
+const OPCION_PANEL = { cresta: 'En la cresta', valle: 'En el valle (la parte baja)' };
+
+/**
+ * v1.167 (Leandro, con la ficha del Cover LS: "los tornillos en cada perfil que encuentre… una cresta sí y una no… sin
+ * costura… tengo la teoría que los tornillos en la parte baja sujetan mejor"): cómo van atornillados los paneles y
+ * cuánto traban, pared por pared, comparado con atornillarlos en el valle y con costura en los solapes.
+ */
+function PanelesAtornillados({ params, cambiar, rigidez, rigidezConPaneles, nombreDe }) {
+  const config = completarPaneles(params.panelesAtornillados);
+  const campo = (clave) => (v) => cambiar('panelesAtornillados')({ ...config, [clave]: v });
+  const tornillo = rigidezDeTornillo(config);
+  // Lo cargado y dos variantes para comparar: en el valle y, además, con costura (lo que no cambia, no se repite).
+  const variantes = useMemo(() => {
+    if (!rigidezConPaneles) return [];
+    const lista = [['Como los cargaste', config]];
+    if (config.donde !== 'valle') lista.push(['En el valle', { ...config, donde: 'valle' }]);
+    if (!config.costura) lista.push(['En el valle y con costura', { ...config, donde: 'valle', costura: true }]);
+    return lista.map(([nombre, c]) => ({ nombre, k: rigidezDeTornillo(c).k, r: rigidezConPaneles(c) }));
+  }, [rigidezConPaneles, JSON.stringify(config)]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rigidez) return null;
+  return (
+    <details className="paneles-atornillados">
+      <summary><strong>Paneles atornillados</strong> <small>· cuánto traban según cómo van los tornillos</small></summary>
+      <div className="grid-params">
+        <label>Dónde va el tornillo
+          <select value={config.donde} onChange={(e) => campo('donde')(e.target.value)}>
+            {Object.entries(OPCION_PANEL).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </label>
+        <CampoNumero etiqueta="Tornillos por metro, en cada perfil que cruza" sufijo="por m" decimales={1} valor={config.tornillosPorMetro}
+          onCambio={(v) => { if (!(v > 0 && v <= 10)) return 'De 0,5 a 10'; campo('tornillosPorMetro')(v); return null; }} />
+        <label className="casilla-opcional"><input type="checkbox" checked={config.costura} onChange={(e) => campo('costura')(e.target.checked)} />
+          Costura en los solapes (chapa con chapa cada 30 a 50 cm)</label>
+        <CampoNumero etiqueta="Espesor del panel (en el valle)" sufijo="mm" decimales={0} valor={config.espesor}
+          onCambio={(v) => { if (!(v >= 5 && v <= 200)) return 'De 5 a 200 mm'; campo('espesor')(v); return null; }} />
+        <CampoNumero etiqueta="Alto de la cresta" sufijo="mm" decimales={0} valor={config.altoCresta}
+          onCambio={(v) => { if (!(v >= 0 && v <= 100)) return 'De 0 a 100 mm'; campo('altoCresta')(v); return null; }} />
+        <CampoNumero etiqueta="Cada tornillo frena (0 = calcularlo; el dato del fabricante, si lo hay)" sufijo="N/mm" decimales={0} valor={config.kTornillo}
+          onCambio={(v) => { if (!(v >= 0 && v <= 20000)) return 'De 0 a 20000'; campo('kTornillo')(v); return null; }} />
+      </div>
+      <small className="nota">Cada tornillo frena unos <strong>{Math.round(tornillo.k)} N</strong> por mm que se corre la chapa
+        {tornillo.manual ? ' (dato a mano)' : <> (le quedan {cm(tornillo.libre)} mm en el aire{config.donde === 'cresta' ? ', con la cabeza apoyada en la cresta hueca: se dobla como un voladizo' : ', con la cabeza apretada contra la chapa plana'})</>}.</small>
+      {variantes.length > 0 && (
+        <div className="table-wrap">
+          <table className="tabla-plano tabla-rigidez">
+            <thead><tr><th>Pared</th>{variantes.map((v) => <th key={v.nombre} className="num">{v.nombre}<br /><small>{Math.round(v.k)} N/mm por tornillo</small></th>)}</tr></thead>
+            <tbody>
+              {rigidez.paredes.map((p) => (
+                <tr key={p.lado}>
+                  <td><strong>{nombreDe(p.lado)}</strong><br /><small>sin paneles: {p.firmeza} %</small></td>
+                  {variantes.map((v) => {
+                    const x = v.r?.paredes.find((q) => q.lado === p.lado);
+                    return <td key={v.nombre} className="num">{x ? <>{SEMAFORO[x.estado][0]} <strong>{x.firmeza} %</strong><br /><small>los paneles suman {Math.round(x.kPaneles)} N/mm</small></> : '—'}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <small className="nota">Cómo se cuenta: cada panel es una chapa que no se deforma; cuando la planta se tuerce, la chapa se acomoda y sus
+        tornillos se corren sobre los perfiles (bordes de piso, fajas, solera, dintel y alféizar). Lo que traba es que haya tornillos
+        lejos entre sí, arriba y abajo: un panel con una sola fila de tornillos no traba nada. Sin costura, cada panel de 1 m trabaja
+        solo; con costura, los de al lado trabajan juntos (se toma la costura como firme: es lo más optimista). Las aberturas cortan el
+        panel. Planta por planta. Orientativo: lo que vale es el dato de un ensayo o del fabricante.</small>
+    </details>
+  );
+}
+
 /**
  * @param rigidez   rigidezDeLaObra(…) o null
  * @param nombreDe  (lado) => nombre de la pared
  */
-export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
+export default function PanelRigidez({ rigidez, params, nombreDe, cambiar, rigidezConPaneles = null }) {
   if (!rigidez) return null;
   const medidas = medidasJabalcon(params.jabalcon);
   const conLimites = (campo) => (v) => {
@@ -106,13 +178,15 @@ export default function PanelRigidez({ rigidez, params, nombreDe, cambiar }) {
         {/* v1.105: hasta dónde llega en el piso una diagonal larga (0 = a la columna de al lado). */}
         <CampoNumero etiqueta="Diagonal larga: llega al piso a (0 = la columna de al lado)" sufijo="m" decimales={2} valor={medidas.largaHorizontal} onCambio={conLimites('largaHorizontal')} />
       </div>
+      {/* v1.167: los paneles atornillados, contando los tornillos. */}
+      <PanelesAtornillados params={params} cambiar={cambiar} rigidez={rigidez} rigidezConPaneles={rigidezConPaneles} nombreDe={nombreDe} />
       <small className="nota">Cada jabalcón mide {String(largoJabalcon(medidas).toFixed(2)).replace('.', ',')} m. Los jabalcones y las diagonales largas se eligen en cada pared (abajo).</small>
       <NotaPlegable>
         Cuenta cuánto se movería arriba cada pared, de costado, con viento fuerte, si solo la sostuvieran sus <strong>columnas</strong>
         (que se doblan), sus <strong>cruces</strong> (que se estiran) y sus <strong>jabalcones</strong> (que traban la columna: la parte
         que se dobla es más corta y, como cuenta al cubo, la mitad de largo es 8 veces más dura). 🟢 hasta alto/500, 🟡 hasta
-        alto/300 (el límite usual), 🔴 más. <strong>No cuenta los paneles ni la chapa</strong> (ayudan mucho si están bien
-        atornillados), ni el entrepiso, las soldaduras o la fundación: es para comparar qué se gana, no reemplaza el cálculo
+        alto/300 (el límite usual), 🔴 más. Esta tabla <strong>no cuenta los paneles</strong>: se cuentan aparte, con sus tornillos, en
+        "Paneles atornillados" (y en "Terminada con paneles" del cartel de abajo); tampoco el entrepiso, las soldaduras o la fundación: es para comparar qué se gana, no reemplaza el cálculo
         de un ingeniero.
       </NotaPlegable>
     </details>

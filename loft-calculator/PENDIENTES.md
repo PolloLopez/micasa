@@ -98,6 +98,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.167) Paneles: con tu forma de hoy (cresta, 2,5 por m, sin costura) casi no traban (Calle 46 % → 47 %). En el
+  valle: Calle 70 %, Patio´ 106 %. En el valle y con costura: todas 🟢 (optimista). Decidir cómo atornillar y, si se puede,
+  pedirle a Arneg el dato de corte de la fijación (N/mm o kN por tornillo) y cargarlo en "Cada tornillo frena".
 - 🔴 [ ] (v1.165) Calle, planta de arriba (46 %): no tiene columna en el medio y la ventana va de 1,03 a 4,03 m. Lo que
   dice la app: una vertical en 1,03 m (de piso 2 a la solera) arma un vano de 0 a 1,03 m donde entra una diagonal, y
   arriba de la ventana entran jabalcones cortos. Patio´ (71 %): "Agregar jabalcones…" (2) la deja en 103 %.

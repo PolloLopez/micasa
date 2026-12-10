@@ -61,7 +61,8 @@ function Escenario({ titulo, detalle, r }) {
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
   nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null,
-  repetidos = [], onSacarRepetidos = null, refuerzosSueltos = [] }) {
+  repetidos = [], onSacarRepetidos = null, refuerzosSueltos = [],
+  detallePaneles = 'además, los paneles atornillados (aproximado)' }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
@@ -121,7 +122,7 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
               <tbody>
                 <Escenario titulo="Hoy" detalle="con lo que ya está puesto (Armado)" r={rigidezHoy} />
                 <Escenario titulo="Terminada" detalle="todo lo cargado: columnas, perfiles, cruces, jabalcones y diagonales" r={rigidez} />
-                <Escenario titulo="Terminada con paneles" detalle="además, los paneles atornillados (aproximado)" r={rigidezPaneles} />
+                <Escenario titulo="Terminada con paneles" detalle={detallePaneles} r={rigidezPaneles} />
               </tbody>
             </table>
             {/* v1.121: diagonales que van a quedar cortadas por una ventana o puerta (no se cuentan). */}

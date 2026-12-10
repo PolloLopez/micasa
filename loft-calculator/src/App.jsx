@@ -61,7 +61,8 @@ import { resumenDeCompras } from './motor/compras.js';
 import { filasDeLaLista, informeDeCompras } from './motor/listaCompras.js';
 import { usoDePerfiles } from './motor/usoDePerfiles.js';
 import { congelarPlano, volverALaDeLaApp, cuentaAMano, esCongelado, CAMPOS_A_MANO, sinPiezasDeAberturasBorradas } from './motor/limpiarProyecto.js';
-import { rigidezDeLaObra, PANELES_POR_METRO_INICIAL } from './motor/rigidez.js';
+import { rigidezDeLaObra } from './motor/rigidez.js';
+import { completarPaneles } from './motor/panelesAtornillados.js'; // v1.167
 import { sugerenciasDeFirmeza } from './motor/sugerenciasFirmeza.js';
 import { medidasJabalcon } from './motor/jabalcones.js';
 import JabalconesDePared from './componentes/JabalconesDePared.jsx';
@@ -534,8 +535,8 @@ export default function App() {
   // hoy (solo lo puesto en obra) y terminada con los paneles atornillados (aproximado).
   const rigidezHoy = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { avance: params.avancePiezas ?? {} }) : null),
     [esConstruccion, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
-  const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { panelesPorMetro: PANELES_POR_METRO_INICIAL }) : null),
-    [esConstruccion, estructura, catalogoResuelto, params.viento]);
+  const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { paneles: completarPaneles(params.panelesAtornillados) }) : null), // v1.167: contando los tornillos
+    [esConstruccion, estructura, catalogoResuelto, params.viento, params.panelesAtornillados]);
   // v1.136 (Leandro: "siempre debe ir actualizando la rigidez… y alertar cuando cambia de nivel"): la firmeza se recalcula
   // sola con cada cambio (los useMemo de arriba); acá, si "terminada" u "hoy" pasa a otro color, se avisa unos segundos.
   const [avisoFirmeza, setAvisoFirmeza] = useState(null);
@@ -2015,6 +2016,7 @@ export default function App() {
           {/* v1.106 (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en un rincón"). */}
           {esConstruccion && (
             <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles} refuerzosSueltos={refuerzosSueltos}
+              detallePaneles={(() => { const c = completarPaneles(params.panelesAtornillados); return `además, los paneles con sus tornillos: en ${c.donde === 'valle' ? 'el valle' : 'la cresta'}, ${String(c.tornillosPorMetro).replace('.', ',')} por m en cada perfil, ${c.costura ? 'con' : 'sin'} costura (Paredes → firmeza → Paneles atornillados)`; })()}
               calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => { setVistaPrevia(null); cambiarVarios(cambios); }} nombreDe={(l) => nombreDePared(l, params)}
               onVer={(cambios, texto) => {
                 // Las piezas que sumaría ese refuerzo: la obra con el cambio, menos las que ya están.
@@ -2491,7 +2493,8 @@ export default function App() {
           <PanelSub grupo="paredes" activa={subParedes} clave="paredes">
           <Tarjeta id="paredes" titulo="Paredes">
             {/* v1.103: qué tan firme queda (columnas, cruces y jabalcones; orientativo). */}
-            <PanelRigidez rigidez={rigidez} params={params} nombreDe={(l) => nombreDePared(l, params)} cambiar={cambiar} />
+            <PanelRigidez rigidez={rigidez} params={params} nombreDe={(l) => nombreDePared(l, params)} cambiar={cambiar}
+              rigidezConPaneles={(config) => rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { paneles: config })} />
             <NotaPlegable>
               <strong>Columnas</strong>: verticales principales a lo largo de la pared.{' '}
               <strong>Horizontales (fajas)</strong>: separación en altura.{' '}

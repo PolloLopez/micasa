@@ -88,6 +88,10 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Paneles atornillados** (v1.167): en Paredes → "¿Qué tan firme queda?" → Paneles atornillados, cargá cómo van los
+tornillos (cresta o valle, cuántos por metro en cada perfil, si los solapes llevan costura). La tabla compara cuánto
+traba cada pared como lo cargaste, atornillando en el valle y con costura. "Terminada con paneles" usa eso.
+
 **Piso 2 igual que el de abajo** (v1.166): en Estructura → Pisos y entrepiso, "Igual que la planta baja" copia al piso 2
 los tirantes, separaciones, cubierta, cómo se arma y el perfil del piso de abajo.
 

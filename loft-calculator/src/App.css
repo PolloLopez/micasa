@@ -1478,3 +1478,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .refuerzo-agrega { margin: 0.15rem 0 0.35rem 0.6rem; padding-left: 0.6rem; font-size: 0.82rem; list-style: none; }
 .refuerzo-agrega li { margin: 0.1rem 0; }
 .que-chocan { margin-top: 0.35rem; padding: 0.3rem 0.5rem; border-left: 3px solid #d97706; background: rgba(217, 119, 6, 0.08); }
+/* v1.167: paneles atornillados en la firmeza */
+.paneles-atornillados { margin: 0.6rem 0; }
+.paneles-atornillados > summary { cursor: pointer; }
