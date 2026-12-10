@@ -88,6 +88,11 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Qué agregar para que quede firme** (v1.165): tocá el semáforo (🔴/🟡) abajo a la derecha. Cada sugerencia lista las
+piezas que agrega con su lugar (desde la esquina izquierda mirando la pared desde afuera, y la altura desde el borde de
+piso). "La planta … vano por vano" te dice en cada tramo entre columnas si hay una abertura, si ya está trabado o si
+está libre, y qué vertical poner para hacerle lugar a una diagonal.
+
 **Paredes de varias piezas** (v1.164): elegí varias (☑ Varias o Shift + clic) y en la barra de abajo usá "Pared de
 las N…": ＋ sumarlas a una pared (quedan en las dos), − sacarlas de una o ↺ volver a como las arma la app. Cuenta para
 elegir por pared, la firmeza y los planos de esa pared.

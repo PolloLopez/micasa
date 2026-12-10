@@ -97,6 +97,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🔴 [ ] (v1.165) Calle, planta de arriba (46 %): no tiene columna en el medio y la ventana va de 1,03 a 4,03 m. Lo que
+  dice la app: una vertical en 1,03 m (de piso 2 a la solera) arma un vano de 0 a 1,03 m donde entra una diagonal, y
+  arriba de la ventana entran jabalcones cortos. Patio´ (71 %): "Agregar jabalcones…" (2) la deja en 103 %.
 - 🟡 [ ] (v1.164.1) Revisar los sostenes editados: `sost:horiz:C:1:1` (Vecino) quedó 1 m corrido hacia adentro y
   `sost:agr:26:1`/`:2` recortados; eran intentos que no se veían. Piezas a mano → Editadas → Deshacer si no van.
 - 🟡 [ ] (v1.163) Paredes → "El antepecho de las ventanas se mide desde": elegir **la cara de abajo del borde de piso**

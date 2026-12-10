@@ -552,7 +552,9 @@ export default function App() {
   // Las sugerencias: se calculan al abrir el panel (regeneran la obra con cada refuerzo).
   const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
     const e = generarEstructura(variante, aberturasObra, catalogo);
-    return rigidezDeLaObra(e, piezasQueTraban(e).piezas, catalogoResuelto, params.viento ?? 1);
+    const r = rigidezDeLaObra(e, piezasQueTraban(e).piezas, catalogoResuelto, params.viento ?? 1);
+    // v1.165: con las piezas de esa obra, para decir qué agrega cada sugerencia y dónde.
+    return r ? { ...r, piezasVariante: listarPiezas(e) } : r;
   }, (lado) => columnasDePared(paramsObra, lado).length, (lado) => {
     // v1.142 (Leandro: "o que sugiera jabalcones"): los jabalcones que entran en las columnas de esa pared sin chocar.
     const pared = (estructura.paredes ?? []).find((w) => w.lado === lado);
@@ -571,7 +573,7 @@ export default function App() {
     const conCano = canos.map((i) => ({ clave: `columnas:${i.id}`, corta: true, texto: `Columnas de ${nombrePerfil(i).replace('Caño estructural ', 'caño ')} en esta pared`,
       params: conValor(paramsObra, `paredes.${lado}.perfilColumnas`, i.id), cambios: [[`paredes.${lado}.perfilColumnas`, i.id]] }));
     return [...conJabalcones, ...conCano];
-  }), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
+  }, piezasDeLaEstructura, estructura.paredes ?? []), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;

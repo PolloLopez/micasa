@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.165.0] - 2026-12-10
+### Agregado
+- **Las sugerencias de firmeza dicen qué agregar y dónde** (Leandro: "no veo claro qué debería agregar, ni vertical, ni
+  horizontal ni jabalcón"). Debajo de cada opción, pieza por pieza: "＋ Jabalcón (diagonal corta) de 1,19 m · de 3,29 a
+  4,06 m de la esquina izquierda · de 0,20 a 1,11 m de alto" (medido como las aberturas: mirando la pared desde afuera).
+- **La planta floja, vano por vano** (entre columnas): qué tiene cada vano (abertura, ya trabado, libre) y qué se puede
+  hacer: "de 0,00 a 1,03 m está libre: con una vertical en 1,03 m queda un vano donde entra una diagonal", "arriba de
+  la abertura quedan 1,28 m: entran jabalcones cortos", o si la pared no tiene columnas en el medio.
+- **Lo que más ayudaría pero no entra**, con contra qué choca ("pasa por la abertura de 1,03 a 4,03 m") y "Ver".
+- Una nota de por qué: lo que traba es lo que va en diagonal; verticales y horizontales sirven para hacerle lugar.
+### Notas
+- motor/refuerzosEnPalabras.js (marcoDePared, lugarEnLaPared, describirTraba, trabasNuevas, refuerzoEnPalabras,
+  vanosDeLaPlanta). sugerenciasDeFirmeza recibe las piezas de hoy y estructura.paredes; App devuelve piezasVariante.
+
 ## [1.164.1] - 2026-12-10
 ### Arreglado
 - **Mover un sostén vertical no se guardaba** (Leandro: "al mover un Sostén vertical · 0,65 m · Perfil C… no lo guarda

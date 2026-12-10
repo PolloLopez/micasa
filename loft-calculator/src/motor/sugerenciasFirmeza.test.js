@@ -91,3 +91,16 @@ describe('v1.141: cuando no hay refuerzo, dice qué planta es la floja', () => {
     expect(r).toMatchObject({ lado: 'D', opciones: [], plantaFloja: { desde: 2.75, hasta: 5.29, arriba: true } });
   });
 });
+
+describe('v1.165: cada sugerencia dice qué agrega y dónde', () => {
+  it('con las piezas de hoy, las opciones traen la lista de piezas nuevas de esa pared; y la planta, vano por vano', () => {
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const r = rigidezDeLaObra(e, listarPiezas(e), cat, 1);
+    const rigCon = (p) => { const ev = generarEstructura(p, ABERTURAS_INICIALES, CATALOGO_INICIAL); return { ...rigidezDeLaObra(ev, listarPiezas(ev), cat, 1), piezasVariante: listarPiezas(ev) }; };
+    const s = sugerenciasDeFirmeza(P, r, rigCon, (lado) => columnasDePared(P, lado).length, () => [], listarPiezas(e), e.paredes);
+    const conPiezas = s.flatMap((x) => x.opciones).filter((o) => o.agrega.length);
+    expect(conPiezas.length).toBeGreaterThan(0);
+    expect(conPiezas[0].agrega[0]).toMatch(/de la esquina izquierda · de .* m de alto$/);
+    expect(s.every((x) => Array.isArray(x.vanos) && Array.isArray(x.queChocan))).toBe(true);
+  });
+});

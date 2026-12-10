@@ -1474,3 +1474,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.164: paredes de las piezas elegidas */
 .paredes-varias { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .paredes-varias select { max-width: 14rem; }
+/* v1.165: qué agrega cada sugerencia de firmeza y lo que choca */
+.refuerzo-agrega { margin: 0.15rem 0 0.35rem 0.6rem; padding-left: 0.6rem; font-size: 0.82rem; list-style: none; }
+.refuerzo-agrega li { margin: 0.1rem 0; }
+.que-chocan { margin-top: 0.35rem; padding: 0.3rem 0.5rem; border-left: 3px solid #d97706; background: rgba(217, 119, 6, 0.08); }

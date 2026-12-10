@@ -18,6 +18,7 @@
 // ==========================================================
 
 import { LADOS } from './constantes.js';
+import { refuerzoEnPalabras, vanosDeLaPlanta } from './refuerzosEnPalabras.js'; // v1.165
 
 const ORDEN = { firme: 0, aceptable: 1, floja: 2 };
 
@@ -56,18 +57,30 @@ function refuerzos(params, lado, columnas) {
  * @returns {{ lado, estado, firmeza, opciones: { clave, texto, estado, firmeza, desplazamiento, cambios, util }[] }[]}
  *   solo las paredes que no quedan firmes; las opciones de mejor a peor (las que no cambian nada, afuera)
  */
-export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe, extras = () => []) {
+export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe, extras = () => [], piezasHoy = null, paredes = []) {
   if (!rigidez) return [];
   return LADOS.map((lado) => rigidez.paredes.find((p) => p.lado === lado)).filter((p) => p && p.estado !== 'firme').map((p) => {
+    // v1.165: las que no se pueden usar (chocan con una abertura), con contra qué chocan y cuánto darían.
+    const descartadas = [];
     // v1.142: + las opciones que arma App con las piezas reales (jabalcones donde entran sin chocar).
     const opciones = [...refuerzos(params, p.lado, columnasDe(p.lado)), ...(extras(p.lado) ?? [])].map((o) => {
-      const r = rigidezCon(o.params)?.paredes.find((x) => x.lado === p.lado);
+      const obra = rigidezCon(o.params);
+      const r = obra?.paredes.find((x) => x.lado === p.lado);
+      if (!r) return null;
+      // v1.165 (Leandro: "no veo claro qué debería agregar"): pieza por pieza, qué agrega y dónde (si App pasó las piezas).
+      const pared = paredes.find((w) => w.lado === p.lado) ?? null;
+      const palabras = piezasHoy && obra.piezasVariante ? refuerzoEnPalabras(piezasHoy, obra.piezasVariante, p.lado, params, p, r, pared) : { agrega: [], choques: [] };
+      const sugerencia = { clave: o.clave, texto: o.texto, corta: Boolean(o.corta), cambios: o.cambios, estado: r.estado, firmeza: r.firmeza,
+        desplazamiento: r.desplazamiento, agrega: palabras.agrega, choques: palabras.choques };
       // (los jabalcones en uniones y las diagonales por planta ya saltan las ventanas y puertas: refuerzosPorPlanta.js)
       // v1.139: una sugerencia que pone una pieza pegada a una ventana (chocaría con el contramarco) no se ofrece.
       // Tampoco una que cruza una ventana o puerta (quedaría cortada por el marco).
       const yaPegadas = new Set([...(p.pegadas ?? []), ...(p.cortadas ?? []).map((c) => c.id)]);
-      if (r && [...(r.pegadas ?? []), ...(r.cortadas ?? []).map((c) => c.id)].some((id) => !yaPegadas.has(id))) return null;
-      return r ? { clave: o.clave, texto: o.texto, corta: Boolean(o.corta), cambios: o.cambios, estado: r.estado, firmeza: r.firmeza, desplazamiento: r.desplazamiento } : null;
+      if ([...(r.pegadas ?? []), ...(r.cortadas ?? []).map((c) => c.id)].some((id) => !yaPegadas.has(id))) {
+        descartadas.push(sugerencia);
+        return null;
+      }
+      return sugerencia;
     }).filter((o) => o && o.firmeza > p.firmeza)
       // Primero las que dejan la pared mejor (🟢 antes que 🟡); a igual estado, las cortas antes que las largas.
       .sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Number(b.corta) - Number(a.corta) || b.firmeza - a.firmeza);
@@ -75,6 +88,11 @@ export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe, ex
     const plantas = (p.plantas ?? []).filter((x) => x.k > 0);
     const floja = plantas.length > 1 ? [...plantas].sort((x, z) => x.k - z.k)[0] : null;
     const plantaFloja = floja ? { desde: floja.desde, hasta: floja.hasta, arriba: floja === plantas[plantas.length - 1] } : null;
-    return { lado: p.lado, estado: p.estado, firmeza: p.firmeza, desplazamiento: p.desplazamiento, opciones, plantaFloja };
+    // v1.165: de las que chocan, las que más ayudarían (para saber qué ventana o faja correr para hacerles lugar).
+    const queChocan = descartadas.filter((o) => o.firmeza > p.firmeza).sort((a, b) => b.firmeza - a.firmeza).slice(0, 2);
+    // v1.165: la planta floja (o la única), vano por vano: qué tiene y dónde entra una diagonal.
+    const plantaAMirar = floja ?? (plantas.length === 1 ? plantas[0] : null);
+    const vanos = piezasHoy && plantaAMirar ? vanosDeLaPlanta(piezasHoy, paredes.find((w) => w.lado === p.lado) ?? null, p.lado, params, plantaAMirar) : [];
+    return { lado: p.lado, estado: p.estado, firmeza: p.firmeza, desplazamiento: p.desplazamiento, opciones, plantaFloja, queChocan, vanos };
   });
 }

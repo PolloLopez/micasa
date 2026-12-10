@@ -29,6 +29,17 @@ const m = (n) => n.toFixed(2).replace('.', ',');
 /** Lo que se tolera que se corra lo alto de la pared (alto/300), sacado de su movimiento y su firmeza. */
 const tolerable = (desplazamiento, firmeza) => (firmeza > 0 ? (desplazamiento * firmeza) / 100 : null);
 
+/** v1.165: las piezas que agrega una sugerencia, con su lugar en la pared (hasta 6; el resto, contadas). */
+function QueAgrega({ lista = [] }) {
+  if (!lista.length) return null;
+  return (
+    <ul className="refuerzo-agrega">
+      {lista.slice(0, 6).map((t, i) => <li key={`${i}-${t}`}>＋ {t}</li>)}
+      {lista.length > 6 && <li>… y {lista.length - 6} más (tocá "Ver" para verlas todas en el 3D)</li>}
+    </ul>
+  );
+}
+
 /** Una fila de escenario: cómo queda la peor dirección. */
 function Escenario({ titulo, detalle, r }) {
   if (!r) return null;
@@ -124,6 +135,11 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
             <p className="nota explicacion-firmeza">El % es <strong>cuánto aguanta la pared de lo que hace falta</strong> con viento fuerte:
               100 % o más está bien; menos de 100 % le falta. Para subirlo siempre se <strong>agrega</strong> (diagonales, jabalcones,
               caño más grueso, paneles atornillados): sacar piezas nunca la hace más firme. Orientativo: no reemplaza a un ingeniero.</p>
+            {/* v1.165 (Leandro: "no veo claro qué debería agregar, ni vertical, ni horizontal ni jabalcón"). */}
+            <p className="nota">Lo que traba una pared contra el viento es lo que va <strong>en diagonal</strong> (diagonales, cruces y
+              jabalcones): un rectángulo de caños solo (verticales y horizontales) se deforma como un paralelogramo. Agregar verticales u
+              horizontales casi no suma; sirven para <strong>hacerle lugar</strong> a una diagonal (ej. una vertical al lado de una ventana
+              arma un vano nuevo donde entra un jabalcón).</p>
             {/* v1.161: los jabalcones o diagonales con una punta suelta no se cuentan (no traban). */}
             {refuerzosSueltos.length > 0 && (
               <p className="aviso">⚠ {refuerzosSueltos.length === 1 ? '1 jabalcón o diagonal' : `${refuerzosSueltos.length} jabalcones o diagonales`} no
@@ -150,7 +166,9 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                             <small> ({o.firmeza >= 100 ? 'alcanza' : `todavía ${falta(o.firmeza)}`})</small>
                             {/* v1.129: "Ver" muestra cómo quedaría en el 3D antes de aplicarlo. */}
                             {onVer && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVer(o.cambios, `${o.texto} (${nombreDe(s.lado)})`); }}>Ver</button></>}
-                            {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button></li>
+                            {' '}<button type="button" className="btn-mini" onClick={() => onAplicar(o.cambios)}>Aplicar</button>
+                            {/* v1.165 (Leandro: "no veo claro qué debería agregar"): pieza por pieza, qué y dónde. */}
+                            <QueAgrega lista={o.agrega} /></li>
                         ))}
                       </ol>
                       {s.opciones[0].firmeza < 100 && <small>Con eso solo no alcanza: sumá otra cosa (correr una faja o una ventana para hacer lugar a una
@@ -163,10 +181,33 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                         {conPaneles && <> (con paneles quedaría {SEMAFORO[conPaneles.estado]} <strong>{pct(conPaneles.firmeza)}</strong>)</>},
                         {' '}o un caño más grueso en sus columnas (cargá uno más grande que el de hoy en la lista de perfiles y la app lo prueba acá).</small></>
                     )}
+                    {/* v1.165: la planta floja vano por vano (entre columnas), para ver dónde entra una diagonal. */}
+                    {(s.vanos ?? []).length > 0 && (
+                      <details className="vanos-planta">
+                        <summary><small>La planta {s.plantaFloja ? (s.plantaFloja.arriba ? 'de arriba' : 'de abajo') : ''} vano por vano (entre columnas): dónde entra una diagonal</small></summary>
+                        <ul className="refuerzo-agrega">{s.vanos.map((v) => <li key={v.desde}>{v.texto}</li>)}</ul>
+                      </details>
+                    )}
+                    {/* v1.165: lo que más ayudaría pero choca con una ventana o puerta: qué pieza y contra qué (para saber qué correr). */}
+                    {(s.queChocan ?? []).length > 0 && (s.opciones.length === 0 || s.opciones[0].firmeza < 100) && (
+                      <div className="que-chocan">
+                        <small>Lo que más ayudaría, pero <strong>no entra</strong> como está hoy:</small>
+                        <ul>
+                          {s.queChocan.map((o) => (
+                            <li key={o.clave}>{o.texto} → {SEMAFORO[o.estado]} <strong>{pct(o.firmeza)}</strong>
+                              {onVer && <> <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onVer(o.cambios, `${o.texto} (${nombreDe(s.lado)})`); }}>Ver</button></>}
+                              <ul className="refuerzo-agrega">{o.choques.slice(0, 4).map((c) => <li key={c}>⛔ {c}</li>)}</ul></li>
+                          ))}
+                        </ul>
+                        <small>Si corrés esa abertura (o la achicás) para dejar libre ese lugar, la diagonal entra y la pared llega a ese %.</small>
+                      </div>
+                    )}
                   </li>
                 );
               })}
             </ul>
+            <p className="nota">Las medidas sobre la pared son desde la esquina izquierda <strong>mirándola desde afuera</strong> (como las
+              aberturas); las alturas, desde el eje del borde de piso. "Ver" te la muestra en el 3D antes de aplicarla.</p>
             <button type="button" className="btn-mini" onClick={() => { setAbierto(false); onIrFirmeza(); }}>Ver el detalle por pared</button>
           </>)}
         </div>
