@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.164.1] - 2026-12-10
+### Arreglado
+- **Mover un sostén vertical no se guardaba** (Leandro: "al mover un Sostén vertical · 0,65 m · Perfil C… no lo guarda
+  como lo moví"). Los sostenes se arman después de lo hecho a mano y su edición se guardaba pero no se aplicaba (tampoco
+  el perfil ni sacarlo). Ahora se aplica y se listan en Piezas a mano. Ojo: lo que guardaste mientras no andaba aparece
+  de golpe (en tu proyecto, `sost:horiz:C:1:1` queda 1 m corrido hacia adentro).
+
 ## [1.164.0] - 2026-12-10
 ### Agregado
 - **Elegir varias piezas y dejarlas como "Pared Frente"** (Leandro: "algunas van a coincidir en dos o más"; eligió que

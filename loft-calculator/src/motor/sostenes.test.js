@@ -70,3 +70,19 @@ describe('v1.135: el fondo de una mesada no es "la de abajo" del sostén', () =>
     expect(r.omitidos[0].motivo).toBe('no entra: la pieza de abajo (otra, a 1,54 m) está pegada');
   });
 });
+
+describe('v1.164: un sostén movido o sacado a mano queda así', () => {
+  it('su edición (moverlo) se aplica y se lista; si se saca, no está', () => {
+    const base = listarPiezas(armar({ [FAJA]: { cantidad: 2 } })).filter((p) => p.tipo === 'sosten');
+    expect(base.length).toBe(2);
+    const id = base[0].id;
+    const e = generarEstructura({ ...P, sostenes: { [FAJA]: { cantidad: 2 } }, piezasEditadas: { [id]: { moverX: 0.1 } } }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const movido = listarPiezas(e).find((p) => p.id === id);
+    expect(movido.desde[0]).toBeCloseTo(base[0].desde[0] + 0.1, 4);
+    expect(movido.editada).toBe(true);
+    expect(e.editadasEncontradas.map((p) => p.id)).toContain(id);
+    const sinEl = generarEstructura({ ...P, sostenes: { [FAJA]: { cantidad: 2 } }, piezasEliminadas: [id] }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    expect(listarPiezas(sinEl).some((p) => p.id === id)).toBe(false);
+    expect(sinEl.eliminadasEncontradas.map((p) => p.id)).toContain(id);
+  });
+});

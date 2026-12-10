@@ -1033,8 +1033,15 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas, y cortes entre las
   // mismas"): con la estructura ya unida (así miden cara a cara contra la faja y la de abajo).
   if (Object.keys(params.sostenes ?? {}).length) {
-    const { piezas: sostenes, omitidos } = generarSostenes(listarPiezas(conAgregadas), params.sostenes, catalogo ?? [], completarUniones(params.uniones).luz);
-    conAgregadas = { ...conAgregadas, sostenes, sostenesOmitidos: omitidos };
+    const { piezas: generados, omitidos } = generarSostenes(listarPiezas(conAgregadas), params.sostenes, catalogo ?? [], completarUniones(params.uniones).luz);
+    // v1.164 (Leandro: "al mover un sostén vertical no lo guarda como lo moví"): los sostenes se arman DESPUÉS de lo hecho
+    // a mano, así que su edición (moverlo, recortarlo, el perfil) y si se sacó se les aplica acá (antes se perdía).
+    const sacados = generados.filter((p) => eliminadas.includes(p.id));
+    const sostenes = generados.filter((p) => !eliminadas.includes(p.id))
+      .map((p) => (editadas[p.id] ? { ...aplicarEdicion(p, editadas[p.id]), editada: true } : p));
+    conAgregadas = { ...conAgregadas, sostenes, sostenesOmitidos: omitidos,
+      eliminadasEncontradas: [...(conAgregadas.eliminadasEncontradas ?? []), ...sacados],
+      editadasEncontradas: [...(conAgregadas.editadasEncontradas ?? []), ...generados.filter((p) => editadas[p.id] && !eliminadas.includes(p.id))] };
   }
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.

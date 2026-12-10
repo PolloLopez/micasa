@@ -97,6 +97,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.164.1) Revisar los sostenes editados: `sost:horiz:C:1:1` (Vecino) quedó 1 m corrido hacia adentro y
+  `sost:agr:26:1`/`:2` recortados; eran intentos que no se veían. Piezas a mano → Editadas → Deshacer si no van.
 - 🟡 [ ] (v1.163) Paredes → "El antepecho de las ventanas se mide desde": elegir **la cara de abajo del borde de piso**
   (así las mediste). Después mirar en el 3D/Planos que las ventanas queden donde están en la obra.
 - 🟡 [ ] (v1.163) Piezas a mano → tildar "Verlos en la lista" (plano congelado): `marco-piso2:3` (Frente) y
