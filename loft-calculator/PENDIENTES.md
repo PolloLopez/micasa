@@ -58,6 +58,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.160) Peldaños entre los largueros (largueros por afuera, a la altura de la madera).
+0. 🙋 (v1.160) Con tu piso 2 cargado con tirantes de madera, los largueros terminan arriba de la viga de cierre: pasá el piso 2 a lo real (fenólico, sin madera) y corré la escalera desde Vecino (hoy el larguero queda 9 cm metido en la pared).
 0. ✅ (v1.159) Mensajes de firmeza más simples, con qué hacer y caño más grueso como opción.
 0. 🟡 (v1.159) Calle (planta de arriba) sigue floja: ni el caño de 100×100 alcanza; hace falta lugar para una diagonal arriba o paneles atornillados.
 0. ✅ (v1.158) Pegar con tramo de unión; qué tiene más cerca una punta suelta; volado de la madera; rearmar la escalera.

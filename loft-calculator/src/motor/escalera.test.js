@@ -416,3 +416,27 @@ describe('v1.158: la madera que vuela más allá de los largueros', () => {
     expect(sep(z(0)) - sep(z(0.05))).toBeCloseTo(0.1, 6);
   });
 });
+
+describe('v1.160: los peldaños entre los largueros', () => {
+  const conEntre = (cambios = {}) => generarEstructura({ ...P, escalera: { ...P.escalera, largueros: 2, peldanos: 'entre', ...cambios } }, ABERTURAS_INICIALES).escalera;
+  const esc = conEntre();
+  const zancas = esc.piezas.filter((p) => p.tipo === 'zanca');
+  it('los largueros van por afuera del ancho (el ancho es el libre entre ellos) y cada apoyo va de uno al otro', () => {
+    const sep = Math.hypot(zancas[0].desde[0] - zancas[1].desde[0], zancas[0].desde[2] - zancas[1].desde[2]);
+    expect(sep).toBeCloseTo(P.escalera.ancho + 0.08, 6); // sin catálogo: caño de 8 cm de costado
+    esc.piezas.filter((p) => p.tipo === 'apoyo-escalon').forEach((a) => expect(a.largo).toBeCloseTo(P.escalera.ancho, 6));
+  });
+  it('el larguero va a la altura de la madera: más arriba que con los peldaños encima', () => {
+    const encima = generarEstructura({ ...P, escalera: { ...P.escalera, largueros: 2, peldanos: 'encima' } }, ABERTURAS_INICIALES).escalera
+      .piezas.find((p) => p.id === 'esc-zanca:1');
+    const arriba = (z) => Math.max(z.desde[1], z.hasta[1]);
+    expect(arriba(zancas[0]) - arriba(encima)).toBeCloseTo(0.1 + 0.025, 6); // los 10 cm de abajo y media madera de 5 cm
+  });
+  it('la calculadora coincide con lo armado (base ↔ larguero)', () => {
+    const r = esc.resumen;
+    const base = (r.contrahuellas - 1) * P.escalera.huella;
+    const op = escaleraPorBase(base, r.alturaTotal, P.escalera.contrahuellaObjetivo, 0.05, true).find((o) => o.contrahuellas === r.contrahuellas);
+    expect(op.larguero).toBeCloseTo(zancas[0].largo, 3);
+    expect(baseParaLarguero(op.larguero, r.alturaTotal, 0.05, true)).toBeCloseTo(base, 6);
+  });
+});

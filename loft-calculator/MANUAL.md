@@ -81,6 +81,10 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Peldaños entre los largueros** (v1.160): en Escalera → Estructura, con "2 a los costados", elegí "Los peldaños van:
+entre los largueros". El ancho es el libre entre los largueros; cada apoyo va de uno al otro y los largueros quedan a la
+altura de la madera.
+
 **La firmeza en palabras** (v1.159): el % es cuánto aguanta cada pared de lo que hace falta con viento fuerte: 100 % o
 más está bien. Si es menos, hay que AGREGAR (diagonales, jabalcones, caño más grueso, paneles): sacar no ayuda. Tocá el
 indicador de abajo a la derecha: cada pared dice cuánto le falta, qué planta es la floja y qué hacer, con Ver/Aplicar.

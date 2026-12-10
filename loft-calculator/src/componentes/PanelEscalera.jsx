@@ -50,7 +50,7 @@ function giroCompatible(bajaHacia, giroActual, ladoEntrepiso) {
  * la escalera con lo que se mide en la obra: desde la cara de adentro de una de las dos paredes de las puntas del borde
  * del entrepiso hasta el costado de la escalera (o su centro). Se pasa a "Posición sobre el borde".
  */
-function UbicarDesdePared({ esc, params, entrepiso, medioColumna, cambiar }) {
+function UbicarDesdePared({ esc, params, entrepiso, medioColumna, cambiar, anchoTotal = null }) {
   const borde = bordeEntrepiso(entrepiso);
   const lados = geometriaLados(params);
   const punto = (a, b) => a[0] * b[0] + a[1] * b[1];
@@ -62,7 +62,8 @@ function UbicarDesdePared({ esc, params, entrepiso, medioColumna, cambiar }) {
   if (paredes.length < 2) return null;
   // El punto de la escalera sobre el borde: bajando perpendicular, su centro; paralela, la última contrahuella.
   const perpendicular = Math.abs(punto(lados[esc.bajaHacia].direccion, borde.u)) > 0.99;
-  const medioAncho = perpendicular && hasta === 'costado' ? esc.ancho / 2 : 0;
+  // v1.160: con los peldaños entre los largueros, el costado es la cara de afuera del larguero.
+  const medioAncho = perpendicular && hasta === 'costado' ? (anchoTotal ?? esc.ancho) / 2 : 0;
   const distancia = (p) => Math.abs(esc.posicion - p.s) - medioColumna - medioAncho;
   const elegida = paredes.find((p) => p.lado === desde) ?? paredes[0];
   const m = (v) => v.toFixed(2).replace('.', ',');
@@ -82,7 +83,7 @@ function UbicarDesdePared({ esc, params, entrepiso, medioColumna, cambiar }) {
         {perpendicular && (
           <label>hasta
             <select value={hasta} onChange={(e) => setHasta(e.target.value)}>
-              <option value="costado">el costado de la escalera</option>
+              <option value="costado">el costado de la escalera (cara de afuera del larguero)</option>
               <option value="centro">el centro de la escalera</option>
             </select>
           </label>
@@ -111,7 +112,8 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   const [abajo, setAbajo] = useState(abajoModelo);
   const [arriba, setArriba] = useState(Number((abajoModelo + resumen.alturaTotal).toFixed(3)));
   const altura = arriba - abajo;
-  const opciones = escaleraPorBase(base ?? baseActual, altura, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
+  const entre = esc.largueros === 2 && esc.peldanos === 'entre'; // v1.160
+  const opciones = escaleraPorBase(base ?? baseActual, altura, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05, entre);
   const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
   const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
   const entra = (o) => o.pisada >= LIMITES_ESCALERA.huella.min && o.pisada <= LIMITES_ESCALERA.huella.max
@@ -125,7 +127,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   const aplicarBase = (v, h = altura) => {
     if (!(h >= 1 && h <= 6)) { setAplicada({ error: true, texto: 'El piso de arriba tiene que estar entre 1 y 6 m más alto que el de abajo.' }); return null; }
     setBase(v);
-    const op = escaleraPorBase(v, h, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05);
+    const op = escaleraPorBase(v, h, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05, entre);
     const mejor = op.find((o) => o.recomendada && entra(o)) ?? op.find((o) => o.comoda && entra(o));
     if (!mejor) {
       setAplicada({ error: true, texto: `Con ${m(v)} de base ninguna opción entra (la pisada tiene que ir de ${cm(LIMITES_ESCALERA.huella.min)} a ${cm(LIMITES_ESCALERA.huella.max)}): la escalera no se cambió.` });
@@ -147,7 +149,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
         <CampoNumero key={`larguero-${base ?? baseActual}-${altura}`} etiqueta="…o el largo del larguero (eje)" unidad="m"
           valor={Number((opciones.find((o) => o.contrahuellas === resumen.contrahuellas)?.larguero ?? 0).toFixed(3))}
           onCambio={(v) => {
-            const b = baseParaLarguero(v, altura, resumen.espesorPeldano ?? 0.05);
+            const b = baseParaLarguero(v, altura, resumen.espesorPeldano ?? 0.05, entre);
             return b === null ? `Con ${m(altura)} de altura el larguero tiene que medir más` : aplicarBase(Number(b.toFixed(3)));
           }} />
         <CampoNumero etiqueta="Piso de abajo (terminado)" unidad="m" valor={abajo}
@@ -183,6 +185,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
 }
 
 export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, onRearmar = null, piezasEscalera = [] }) {
+  const entre = params.escalera?.largueros === 2 && params.escalera?.peldanos === 'entre'; // v1.160: peldaños entre los largueros
   const esc = params.escalera;
   const [errorActiva, setErrorActiva] = useState(null);
   const medida = (campo, etiqueta) => (
@@ -239,11 +242,11 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             ))}
           </div>
 
-          {entrepiso && <UbicarDesdePared esc={esc} params={params} entrepiso={entrepiso} medioColumna={medioColumna} cambiar={cambiar} />}
+          {entrepiso && <UbicarDesdePared esc={esc} params={params} entrepiso={entrepiso} medioColumna={medioColumna} cambiar={cambiar} anchoTotal={resumen?.anchoTotal} />}
 
           <h3 className="subtitulo">Medidas</h3>
           <div className="grid-params">
-            {medida('ancho', 'Ancho')}
+            {medida('ancho', entre ? 'Ancho libre (entre los largueros)' : 'Ancho')}
             {medida('huella', 'Huella (profundidad)')}
             {medida('contrahuellaObjetivo', 'Contrahuella objetivo')}
             {/* Destildada = automática (piso 2 + espesor del piso); al tildar arranca de ese valor. */}
@@ -257,14 +260,20 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             {/* v1.157 (Leandro: "poniendo el largo total del larguero se mueve uno solo"): 1 zanca o 2 largueros, juntos. */}
             <CampoOpciones etiqueta="Largueros (zancas)" valor={String(esc.largueros ?? 1)} onCambio={(v) => cambiar('escalera.largueros')(Number(v))}
               opciones={[['1', '1 al centro'], ['2', '2 a los costados']]} />
+            {/* v1.160 (Leandro: "quiero los largueros al lateral y los peldaños internos a los largueros"). */}
             {esc.largueros === 2 && (
+              <CampoOpciones etiqueta="Los peldaños van" valor={esc.peldanos ?? 'encima'} onCambio={cambiar('escalera.peldanos')}
+                opciones={[['entre', 'entre los largueros (adentro)'], ['encima', 'encima de los largueros']]} />
+            )}
+            {esc.largueros === 2 && esc.peldanos !== 'entre' && (
               <CampoNumero etiqueta="La madera pasa de cada larguero (volado)" unidad={unidad} valor={esc.voladoPeldano ?? 0}
                 onCambio={cambiar('escalera.voladoPeldano')} />
             )}
             <CampoOpciones etiqueta="Apoyo de escalón" valor={esc.tipoApoyo} onCambio={cambiarTipoApoyo}
               opciones={[['angulos', 'Ángulos'], ['cano', 'Recorte de caño central']]} />
             {entero('apoyosPorEscalon', 'Apoyos por escalón')}
-            {medida('largoApoyo', 'Largo de cada apoyo')}
+            {entre ? <small className="nota">Cada apoyo va de un larguero al otro ({(esc.ancho * 100).toFixed(0)} cm, el ancho libre).</small>
+              : medida('largoApoyo', 'Largo de cada apoyo')}
             {entero('apoyosIntermedios', 'Parantes bajo la zanca (por tramo)')}
             <label className="capa casilla-campo">
               <input type="checkbox" checked={esc.riostras} aria-label="Riostras en cruz entre parantes"
@@ -319,7 +328,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           <small className="nota">Las pisadas quedan siempre a la misma altura (todas las contrahuellas iguales): la madera
             se mide para abajo y la estructura baja con ella. Cambia el largo de los largueros y la altura de los apoyos.</small>
           {resumen && zancas.length > 0 && (() => {
-            const tabla = largoDeLargueros(zancas, resumen.espesorPeldano ?? 0.05, (params.elevacion ?? 0) + ALTO_PISO_TERMINADO); // v1.154: desde el piso terminado
+            const tabla = largoDeLargueros(zancas, resumen.espesorPeldano ?? 0.05, resumen.pisoAbajo ?? (params.elevacion ?? 0) + ALTO_PISO_TERMINADO, undefined, entre ? 0.5 : 1); // v1.154: desde el piso terminado
             const m = (v) => v.toFixed(2).replace('.', ',');
             return (
               <table className="tabla-largueros">

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.160.0] - 2026-12-10
+### Agregado
+- **Peldaños entre los largueros** (Leandro: "quiero los largueros al lateral de la escalera y los peldaños internos a
+  los largueros"). Con 2 largueros, "Los peldaños van: entre los largueros (adentro) / encima". Entre: los largueros
+  van por afuera del ancho (el ancho pasa a ser el libre entre ellos), a la altura de la madera (su eje por el medio de
+  la madera) y cada apoyo va de un larguero al otro. La calculadora (base ↔ largo del larguero) y la tabla por madera
+  lo tienen en cuenta.
+### Cambiado
+- "Medida desde la pared" cuenta hasta la cara de afuera del larguero (con los peldaños entre los largueros).
+- El aviso de la unión con la viga de cierre sale una sola vez aunque haya 2 largueros.
+
 ## [1.159.0] - 2026-12-10
 ### Cambiado
 - **Firmeza: mensajes más simples y con sugerencias** (Leandro: "no entiendo: cuando dice floja 50 %, ¿hay que agregar

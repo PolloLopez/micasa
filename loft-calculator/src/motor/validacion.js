@@ -369,6 +369,7 @@ function validarEscalera(params, anotar) {
   if (!(esc.forma in DESCANSOS_POR_FORMA)) anotar('escalera.forma', 'Elegí recta, en L, en U o 3/4 de vuelta');
   if (!Array.isArray(esc.descansos) || !esc.descansos.every(Number.isInteger)) anotar('escalera.descansos', 'Lista de descansos inválida');
   if (!['angulos', 'cano'].includes(esc.tipoApoyo)) anotar('escalera.tipoApoyo', 'Elegí ángulos o caño');
+  if (esc.peldanos !== undefined && !['encima', 'entre'].includes(esc.peldanos)) anotar('escalera.peldanos', 'Elegí encima o entre los largueros'); // v1.160
   if (![1, 2, 4].includes(esc.columnasDescanso)) anotar('escalera.columnasDescanso', 'Elegí 1, 2 o 4');
   Object.entries(LIMITES_ESCALERA).forEach(([campo, limites]) =>
     anotar(`escalera.${campo}`, revisarNumero(esc[campo], limites)));

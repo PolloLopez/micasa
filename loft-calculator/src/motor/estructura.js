@@ -972,7 +972,7 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     techo,
     escalera: params.escalera?.activa && entrepiso ? generarEscalera(params, lados, entrepiso, catalogo ? {
       viga: { ancho: medidaVista({ tipo: 'viga-cierre' }, catalogo), alto: medidaAlto({ tipo: 'viga-cierre' }, catalogo) },
-      zanca: medidaAlto({ tipo: 'zanca' }, catalogo),
+      zanca: medidaAlto({ tipo: 'zanca' }, catalogo), anchoZanca: medidaVista({ tipo: 'zanca' }, catalogo), // v1.160
       pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion, params.escalera.grosorPisoAbajo ?? 0),
         arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) },
     } : null) : null,
