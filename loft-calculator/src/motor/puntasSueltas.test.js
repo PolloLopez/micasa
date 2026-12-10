@@ -1,6 +1,6 @@
 // Tests v1.150: puntas de perfiles que no tocan ningún otro (no hay dónde soldarlas). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { puntasSueltas, dondeSoldar, distanciaEntreTramos, nombreDePunta, subirHastaLaCara, opcionesParaPegar, edicionParaCorrerPunta, sigueSuelta } from './puntasSueltas.js';
+import { puntasSueltas, dondeSoldar, distanciaEntreTramos, nombreDePunta, subirHastaLaCara, opcionesParaPegar, edicionParaCorrerPunta, sigueSuelta, masCercana, tramoDeUnion } from './puntasSueltas.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
 
 // Una pared chica: dos columnas (sobre el piso, en y = 0,5), una solera arriba y una faja entre las columnas.
@@ -63,5 +63,26 @@ describe('v1.150: cómo pegarla', () => {
     expect(edicionParaCorrerPunta({ id: 'p', desde: [0, 0, 0], hasta: [1, 0, 0], largo: 1 }, 'desde', -0.05, {}).recorteInicio).toBe(-0.05);
     expect(opcionesParaPegar({ pieza: jab, extremo: 'hasta', arreglo: null }, {})).toEqual([]);
     expect(sigueSuelta([{ pieza: { id: 'a' }, extremo: 'hasta' }], 'a', 'hasta')).toBe(true);
+  });
+});
+
+describe('v1.158: lo más cercano y el tramo de unión', () => {
+  it('sin arreglo en línea, dice qué tiene más cerca, cuánto falta y para dónde', () => {
+    // Un transversal que termina 6 cm debajo de una solera que va de costado (no la cruza en su línea).
+    const solera = { id: 's', tipo: 'solera', desde: [0, 3, 1], hasta: [3, 3, 1], largo: 3 };
+    const tr = { id: 't', tipo: 'transv-piso2', desde: [1.5, 2.86, -1], hasta: [1.5, 2.86, 1], largo: 2 };
+    const c = masCercana(tr, 'hasta', [solera, tr], CATALOGO_INICIAL);
+    expect(c.con.id).toBe('s');
+    expect(c.hacia).toBe('arriba');
+    expect(c.falta).toBeGreaterThan(0);
+  });
+  it('el tramo de unión va de la punta hasta la cara de la otra, del mismo tipo y renglón', () => {
+    const r = puntasSueltas([...pared, jab], CATALOGO_INICIAL)[0];
+    const tramo = tramoDeUnion(r, 'jabalcon');
+    expect(tramo.tipo).toBe('jabalcon');
+    expect(tramo.insumo).toBe('jabalcon');
+    expect(tramo.desde).toEqual(jab.hasta.map((v) => Number(v.toFixed(4))));
+    expect(Math.hypot(...tramo.hasta.map((v, i) => v - tramo.desde[i]))).toBeCloseTo(r.arreglo.t, 3);
+    expect(tramoDeUnion({ ...r, arreglo: null })).toBe(null);
   });
 });

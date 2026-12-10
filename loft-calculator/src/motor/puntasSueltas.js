@@ -97,6 +97,31 @@ function estaSostenida(p, extremo, piezas, catalogo, pisoDeLaObra, contorno) {
 }
 
 /**
+ * v1.158 (Leandro: "una punta no toca nada (no hay con qué soldarla cerca)"): la pieza que queda más cerca de la punta,
+ * en cualquier dirección, y cuánto falta (de cara a cara) y para dónde: así se sabe qué hacer aunque no haya arreglo.
+ * @returns { con, falta (m), hacia: 'arriba' | 'abajo' | 'al costado' } o null
+ */
+export function masCercana(p, extremo, piezas, catalogo = []) {
+  const x = p[extremo];
+  const rp = radio(p, catalogo);
+  let mejor = null;
+  piezas.forEach((q) => {
+    if (q === p || base(q.id) === base(p.id) || !q.desde || !q.hasta) return;
+    const e = resta(q.hasta, q.desde);
+    const L2 = punto(e, e);
+    const t = L2 > 0 ? entre(punto(resta(x, q.desde), e) / L2, 0, 1) : 0;
+    const enQ = q.desde.map((v, i) => v + e[i] * t);
+    const falta = largoDe(resta(enQ, x)) - rp - radio(q, catalogo);
+    if (!mejor || falta < mejor.falta) {
+      const d = resta(enQ, x);
+      const hacia = Math.abs(d[1]) > Math.hypot(d[0], d[2]) ? (d[1] > 0 ? 'arriba' : 'abajo') : 'al costado';
+      mejor = { con: q, falta: r3(Math.max(0, falta)), hacia };
+    }
+  });
+  return mejor && mejor.falta <= 1 ? mejor : null;
+}
+
+/**
  * Con qué se puede soldar la punta suelta: la pieza que cruza la LÍNEA de la pieza más cerca de esa punta.
  * @returns { con: pieza, t (m: + = hacia "hasta"; lo que se corre la punta), texto } o null
  */
@@ -156,7 +181,7 @@ export function puntasSueltas(piezas = [], catalogo = [], { apoyadas = [] } = {}
   conEje.filter((p) => seSueldan(p) && !apoyada(p) && !deLaEscaleraSinTocar(p)).forEach((p) => {
     ['desde', 'hasta'].forEach((extremo) => {
       if (estaSostenida(p, extremo, contra, catalogo, pisoDeLaObra, contorno)) return;
-      sueltas.push({ pieza: p, extremo, arreglo: dondeSoldar(p, extremo, contra, catalogo) });
+      sueltas.push({ pieza: p, extremo, arreglo: dondeSoldar(p, extremo, contra, catalogo), cercana: masCercana(p, extremo, contra, catalogo) });
     });
   });
   return sueltas;
@@ -223,3 +248,22 @@ export function opcionesParaPegar(suelta, edicion, catalogo = []) {
 
 /** ¿Sigue suelta esa punta de esa pieza? (en la lista de puntas sueltas de la obra ya armada) */
 export const sigueSuelta = (sueltas, id, extremo) => sueltas.some((x) => x.pieza.id === id && x.extremo === extremo);
+
+/**
+ * v1.158 (Leandro: "no me permite unir a los hierros que lo rodean"): cuando alargar la pieza no se puede (la vuelve a
+ * cortar una abertura o un cruce), un TRAMO nuevo del mismo perfil, de la punta hasta la cara de la otra pieza, para
+ * guardar como pieza agregada (las agregadas no se cortan solas). Se suelda a las dos.
+ * @returns { tipo, grupos, desde, hasta, insumo } o null (si no hay arreglo o sería de menos de 1 cm)
+ */
+export function tramoDeUnion(suelta, insumo = null) {
+  const { pieza: p, extremo, arreglo } = suelta;
+  if (!arreglo) return null;
+  const L = p.largo ?? largoDe(resta(p.hasta, p.desde));
+  const d = resta(p.hasta, p.desde).map((v) => v / L);
+  const desde = p[extremo];
+  const hasta = desde.map((v, i) => v + d[i] * arreglo.t); // t: + hacia "hasta"
+  const alarga = (extremo === 'desde' ? -arreglo.t : arreglo.t) > 0;
+  if (!alarga || Math.abs(arreglo.t) < 0.01) return null; // acortar no se arregla con un tramo
+  const r = (v) => Number(v.toFixed(4));
+  return { tipo: p.tipo, grupos: [...(p.grupos ?? [])], desde: desde.map(r), hasta: hasta.map(r), ...(insumo ? { insumo } : {}) };
+}

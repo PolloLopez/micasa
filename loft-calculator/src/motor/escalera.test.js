@@ -407,3 +407,12 @@ describe('v1.157: largueros, medida real del larguero y grosor de piso a mano', 
     expect(r.alturaAutomatica - r0.alturaAutomatica).toBeGreaterThan(0);
   });
 });
+
+describe('v1.158: la madera que vuela más allá de los largueros', () => {
+  it('con 2 largueros y 5 cm de volado, los largueros van 5 cm más adentro de cada lado', () => {
+    const z = (volado) => generarEstructura({ ...P, escalera: { ...P.escalera, largueros: 2, voladoPeldano: volado } }, ABERTURAS_INICIALES)
+      .escalera.piezas.filter((p) => p.tipo === 'zanca');
+    const sep = (lista) => Math.hypot(lista[0].desde[0] - lista[1].desde[0], lista[0].desde[2] - lista[1].desde[2]);
+    expect(sep(z(0)) - sep(z(0.05))).toBeCloseTo(0.1, 6);
+  });
+});

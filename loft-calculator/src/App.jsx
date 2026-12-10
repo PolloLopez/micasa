@@ -45,7 +45,7 @@ import TablaPresupuesto from './componentes/TablaPresupuesto.jsx';
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARGO_MAXIMO_ETIQUETA } from './motor/validacion.js';
 import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './motor/edicionPiezas.js';
-import { duplicarPieza, PREFIJO_AGREGADA } from './motor/piezasAgregadas.js';
+import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared } from './motor/estructura.js';
 import { largoLado } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
@@ -76,7 +76,7 @@ import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
-import { puntasSueltas, opcionesParaPegar, sigueSuelta } from './motor/puntasSueltas.js'; // v1.150
+import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
@@ -316,6 +316,8 @@ export default function App() {
   const piezasDeLaEstructura = useMemo(() => listarPiezas(estructura), [estructura]); // v1.60: para las piezas editadas
   // v1.151: los largueros de la escalera (los de la app y los agregados a mano), para su largo según la madera.
   const zancasDeLaEscalera = useMemo(() => piezasDeLaEstructura.filter((p) => p.tipo === 'zanca'), [piezasDeLaEstructura]);
+  // v1.158: todos los hierros de la escalera (los de la app y los agregados a mano), para avisar si alguno quedó quieto.
+  const piezasDeLaEscalera = useMemo(() => piezasDeLaEstructura.filter((p) => p.grupos?.includes('escalera') || p.tipo === 'zanca'), [piezasDeLaEstructura]);
   // v1.106: el % de la estructura de hierro puesta (metros), para el indicador del rincón.
   const avanceDeLaEstructura = useMemo(() => {
     const r = resumenDeArmado(piezasDeLaEstructura, params.avancePiezas ?? {});
@@ -1175,6 +1177,13 @@ export default function App() {
       ...[...new Set(eliminadas.filter((id) => id.startsWith(`${base}~`) && id !== suelta.pieza.id))].map((tramo) => ({
         params: conValor(params, 'piezasEliminadas', eliminadas.filter((id) => id !== tramo)), ruta: 'piezasEliminadas', texto: 'unido otra vez (volvió el tramo que habías sacado) a' })),
     ];
+    // 3) v1.158: si nada de eso alcanza (la corta una abertura o un cruce), un tramo agregado del mismo perfil hasta la otra.
+    const tramo = tramoDeUnion(suelta, insumoDePieza(suelta.pieza));
+    if (tramo) {
+      const nueva = { id: idNuevaAgregada(params.piezasAgregadas ?? []), ...tramo };
+      opciones.push({ params: conValor(params, 'piezasAgregadas', [...(params.piezasAgregadas ?? []), nueva]), ruta: 'piezasAgregadas',
+        texto: `unido con un tramo nuevo de ${(Math.abs(suelta.arreglo.t) * 100).toFixed(1).replace('.', ',')} cm (pieza agregada, del mismo perfil) a` });
+    }
     for (const opcion of opciones) {
       const piezas = listarPiezas(generarEstructura(opcion.params, aberturasValidas, catalogo));
       const id = piezas.some((p) => p.id === suelta.pieza.id) ? suelta.pieza.id : null;
@@ -1187,6 +1196,29 @@ export default function App() {
     setAviso({ tipo: 'error', texto: `No la pude pegar sola: al armar la obra, la ${nombre} vuelve a quedar cortada ahí (la corta una abertura, un cruce `
       + 'o el lugar de una pieza que sacaste). A mano: arrastrá su punta, poné la pieza que falta (una jamba con "＋ Contramarco a mano", una '
       + 'columna) o, en "🔥 Soldaduras", elegí que en ese cruce pase entera.' });
+  };
+  /**
+   * v1.158 (Leandro: "me sigue moviendo solo una zanca… la otra no la mueve, ni cuando cambio la escalera" y "cuando
+   * cambio el tipo de escalera no se actualiza la columna y los largueros"): que la escalera se vuelva a armar sola.
+   * Saca lo que la dejaba quieta: sus hierros agregados a mano (largueros, columnas…), las ediciones de sus piezas
+   * (correrlas, recortarlas) y sus medidas reales. Con `dosLargueros`, además pasa a 2 largueros. Ctrl+Z lo vuelve.
+   */
+  const rearmarEscalera = (dosLargueros = false) => {
+    const esDeLaEscalera = (id) => id.startsWith('esc-');
+    const agregadas = (params.piezasAgregadas ?? []).filter((a) => !a.grupos?.includes('escalera') && a.tipo !== 'zanca');
+    const editadas = Object.fromEntries(Object.entries(params.piezasEditadas ?? {}).filter(([id]) => !esDeLaEscalera(id)));
+    const avance = Object.fromEntries(Object.entries(params.avancePiezas ?? {}).map(([id, v]) => {
+      if (!esDeLaEscalera(id) || !v.medidaReal) return [id, v];
+      const { medidaReal: _m, ...resto } = v; // eslint-disable-line no-unused-vars
+      return [id, resto];
+    }));
+    const sacadas = (params.piezasAgregadas ?? []).length - agregadas.length;
+    const cambios = [['piezasAgregadas', agregadas], ['piezasEditadas', editadas], ['avancePiezas', avance],
+      ...(dosLargueros ? [['escalera.largueros', 2]] : [])];
+    const error = cambiarVarios(cambios);
+    setAviso(error ? { tipo: 'error', texto: `No se pudo: ${error}` } : { tipo: 'ok', texto: `🪜 La escalera se arma sola otra vez${dosLargueros ? ', con 2 largueros parejos' : ''}`
+      + `${sacadas ? ` · saqué ${sacadas} pieza${sacadas === 1 ? '' : 's'} agregada${sacadas === 1 ? '' : 's'} a mano` : ''} (Ctrl+Z lo vuelve).`
+      + ' Si ya tenés el largo real del larguero, escribilo en "Calcular por la base → …o el largo del larguero".' });
   };
   const fijarLosJabalcones = () => {
     const r = fijarJabalcones(params, piezasDeLaEstructura);
@@ -2129,7 +2161,7 @@ export default function App() {
           {/* ESCALERA */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="escalera">
           <PanelEscalera params={params} resumen={estructura.escalera?.resumen} unidad={unidad}
-            escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera} medioColumna={medidaVista({ tipo: 'columna' }, catalogoResuelto) / 2}
+            escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera} onRearmar={rearmarEscalera} piezasEscalera={piezasDeLaEscalera} medioColumna={medidaVista({ tipo: 'columna' }, catalogoResuelto) / 2}
             cambiar={cambiar} cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })} />
           </PanelSub>
 

@@ -205,6 +205,7 @@ export const LIMITES_ESCALERA = {
   espesorPeldano: { min: 0.015, max: 0.1 }, // v1.151: la madera del peldaño, de 1,5 a 10 cm
   largueros: { min: 1, max: 2, entero: true }, // v1.157: 1 zanca central o 2 largueros a los costados
   grosorPisoAbajo: { min: 0.005, max: 0.2, opcional: true }, // v1.157: a mano (0 = el de la placa)
+  voladoPeldano: { min: 0, max: 0.2 }, // v1.158: la madera más allá de cada larguero
   grosorPisoArriba: { min: 0.005, max: 0.2, opcional: true },
 };
 

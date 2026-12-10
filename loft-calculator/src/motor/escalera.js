@@ -62,6 +62,7 @@ export const ESCALERA_INICIAL = {
   riostras: false, // cruz de San Andrés entre parantes consecutivos de cada tramo
   columnasDescanso: 1, // 1 central, 2 o 4
   largueros: 1, // v1.157: 1 zanca al centro o 2 largueros a los costados
+  voladoPeldano: 0, // v1.158: cuánto pasa la madera más allá de cada larguero (con 2 largueros)
   grosorPisoAbajo: 0, // v1.157: grosor del piso sobre la estructura, a mano (0 = el de la placa elegida)
   grosorPisoArriba: 0,
   espesorPeldano: 0.05, // v1.151: alto (espesor) de la madera del peldaño; 2" = 5 cm
@@ -216,7 +217,9 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
     const yTope = yTopeSinMadera - e;
     // v1.157 (Leandro: "poniendo el largo total del larguero se mueve uno solo"): 1 zanca al centro o 2 largueros a
     // los costados (lo que tiene su escalera). Con 2, los dos se arman juntos: cualquier cambio los mueve a los dos.
-    const separacion = esc.largueros === 2 ? esc.ancho / 2 - altoZanca / 2 : 0;
+    // v1.158 (Leandro, con una foto: "esta forma quiero que tengan los escalones"): la madera puede volar más allá de los
+    // largueros (voladoPeldano, de cada lado): los largueros van más adentro y el escalón apoya encima.
+    const separacion = esc.largueros === 2 ? Math.max(0.05, esc.ancho / 2 - (esc.voladoPeldano ?? 0) - altoZanca / 2) : 0;
     const costados = esc.largueros === 2 ? [[-separacion, ''], [separacion, ':2']] : [[0, '']];
     costados.forEach(([corrimiento, sufijo]) => {
       const al = (punto) => sumar(punto, w, corrimiento);

@@ -81,6 +81,12 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Escalera que no se mueve entera** (v1.158): si un larguero o una columna de la escalera la agregaste a mano, la
+editaste o le cargaste medida real, ya no sigue a la escalera. En Escalera aparece el aviso con "Que se arme sola otra
+vez" (o "… y con 2 largueros"). Para escalones como los de la foto: 2 largueros, "Recorte de caño" con 1 apoyo por
+escalón, la madera de 2" o más y el volado que quieras. "Pegar" en las puntas sin soldar ahora puede agregar un tramo
+del mismo perfil cuando la pieza no se puede alargar.
+
 **Largueros de la escalera** (v1.157): en Escalera → Estructura, "Largueros (zancas)": 1 al centro o 2 a los costados
 (se mueven juntos). Si el larguero ya está hecho, escribí su largo en "Calcular por la base → …o el largo del larguero":
 la escalera se acomoda a él. La medida real de un larguero corre su pie (arriba sigue contra la viga de cierre). El

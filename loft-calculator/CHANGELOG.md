@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.158.0] - 2026-12-09
+### Agregado
+- **"Pegar" con un tramo de unión** (Leandro: "no me permite unir a los hierros que lo rodean"). Si alargar la pieza no
+  alcanza (la vuelve a cortar una abertura o un cruce), "Pegar" agrega un tramo del mismo perfil desde la punta hasta la
+  cara de la otra pieza (como pieza agregada, que no se corta sola). En su obra: la faja de Frente (12,5 cm hasta la
+  columna) y el transversal del piso (27 cm) quedan unidos.
+- **Sin arreglo, dice qué tiene más cerca**: "no toca nada: lo más cerca es la solera, a 6,2 cm arriba (hay que
+  suplementarla o correr una de las dos)", en vez de "no hay con qué soldarla cerca".
+- **Escalones que vuelan más allá de los largueros** (Leandro, con una foto: "esta forma quiero que tengan los
+  escalones"): con 2 largueros, "La madera pasa de cada larguero (volado)": los largueros van más adentro y la madera
+  apoya encima y sobresale.
+- **"Que la escalera se arme sola otra vez"** (Leandro: "me sigue moviendo solo una zanca… la otra no la mueve, ni cuando
+  cambio la escalera"; "cuando cambio el tipo de escalera no se actualiza la columna y los largueros"). Si hay hierros de
+  la escalera agregados a mano, editados o con medida real (no se mueven con ella), la tarjeta lo avisa con un botón
+  que los saca, y otro que además pasa a 2 largueros parejos. Ctrl+Z lo vuelve.
+
 ## [1.157.0] - 2026-12-09
 ### Agregado
 - **1 zanca al centro o 2 largueros a los costados** (Leandro: "poniendo el largo total del larguero se mueve uno solo").

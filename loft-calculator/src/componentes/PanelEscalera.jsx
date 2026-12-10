@@ -182,7 +182,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   );
 }
 
-export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04 }) {
+export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, onRearmar = null, piezasEscalera = [] }) {
   const esc = params.escalera;
   const [errorActiva, setErrorActiva] = useState(null);
   const medida = (campo, etiqueta) => (
@@ -257,6 +257,10 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             {/* v1.157 (Leandro: "poniendo el largo total del larguero se mueve uno solo"): 1 zanca o 2 largueros, juntos. */}
             <CampoOpciones etiqueta="Largueros (zancas)" valor={String(esc.largueros ?? 1)} onCambio={(v) => cambiar('escalera.largueros')(Number(v))}
               opciones={[['1', '1 al centro'], ['2', '2 a los costados']]} />
+            {esc.largueros === 2 && (
+              <CampoNumero etiqueta="La madera pasa de cada larguero (volado)" unidad={unidad} valor={esc.voladoPeldano ?? 0}
+                onCambio={cambiar('escalera.voladoPeldano')} />
+            )}
             <CampoOpciones etiqueta="Apoyo de escalón" valor={esc.tipoApoyo} onCambio={cambiarTipoApoyo}
               opciones={[['angulos', 'Ángulos'], ['cano', 'Recorte de caño central']]} />
             {entero('apoyosPorEscalon', 'Apoyos por escalón')}
@@ -276,6 +280,20 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
           {/* v1.151 (Leandro: "necesito sacar el largo total de los largueros teniendo en cuenta que no sé el alto de la
               madera del peldaño"): el espesor de la madera y, para decidir sin saberlo, el largo de los largueros con cada uno. */}
+          {/* v1.158: hierros de la escalera que no se mueven con ella (agregados a mano, editados o con medida real). */}
+          {onRearmar && (() => {
+            const aMano = piezasEscalera.filter((z) => String(z.id).startsWith('agr:')).length;
+            const quietas = piezasEscalera.filter((z) => !String(z.id).startsWith('agr:') && (z.editada || z.medidaReal)).length;
+            if (!aMano && !quietas) return null;
+            return (
+              <p className="aviso-suelta">⚠ {[aMano ? `${aMano} hierro${aMano === 1 ? '' : 's'} de la escalera agregado${aMano === 1 ? '' : 's'} a mano` : null,
+                quietas ? `${quietas} editado${quietas === 1 ? '' : 's'} o con medida real` : null].filter(Boolean).join(' y ')}: no se
+                mueven cuando cambiás la escalera.
+                <button type="button" className="btn-mini" onClick={() => onRearmar(false)}>Que se arme sola otra vez</button>
+                {(esc.largueros ?? 1) === 1 && <button type="button" className="btn-mini" onClick={() => onRearmar(true)}>… y con 2 largueros</button>}</p>
+            );
+          })()}
+
           {/* v1.157 (Leandro: "debería descontar el grosor de piso (lo debo ingresar a mano)"). */}
           <h3 className="subtitulo">Grosor de los pisos (sobre la estructura)</h3>
           <div className="grid-params">

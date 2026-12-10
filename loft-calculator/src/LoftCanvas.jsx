@@ -3148,7 +3148,13 @@ export default function LoftCanvas({
   const pegarPunta = (x) => { if (x.arreglo) onPegarPunta?.(x); }; // App prueba cómo dejarla soldada (ver pegarPuntaSuelta)
   const textoDeSuelta = (x) => {
     const nombre = (q) => (NOMBRE_TIPO_PIEZA[q.tipo] ?? q.tipo).toLowerCase();
-    if (!x.arreglo) return `${nombreDePunta(x.pieza, x.extremo)} no toca nada (no hay con qué soldarla cerca)`;
+    if (!x.arreglo) {
+      // v1.158: aunque no se pueda pegar sola, que diga qué tiene más cerca y cuánto falta (y para dónde).
+      const c = x.cercana;
+      return c ? `${nombreDePunta(x.pieza, x.extremo)} no toca nada: lo más cerca es ${c.con.tipo === 'jabalcon' ? 'el' : 'la'} ${nombre(c.con)}, `
+        + `a ${(c.falta * 100).toFixed(1).replace('.', ',')} cm ${c.hacia} (hay que suplementarla o correr una de las dos)`
+        : `${nombreDePunta(x.pieza, x.extremo)} no toca nada (no hay nada a menos de 1 m)`;
+    }
     const cm = Math.abs(x.arreglo.t * 100).toFixed(1).replace('.', ',');
     const alarga = (x.extremo === 'desde' ? -x.arreglo.t : x.arreglo.t) > 0;
     return `${nombreDePunta(x.pieza, x.extremo)} no toca nada: ${alarga ? `le faltan ${cm} cm` : `sobran ${cm} cm`} hasta ${x.arreglo.con.tipo === 'jabalcon' ? 'el' : 'la'} ${nombre(x.arreglo.con)}`;
