@@ -23,6 +23,9 @@ import { nombreDePared } from '../motor/geometria.js';
  * @param perfiles      (v1.33) lista de perfiles para elegir el del marco de esta abertura (sin ella no se muestra)
  * @param perfilGeneral nombre del perfil general de "Marcos de aberturas" (para la opción vacía)
  */
+// v1.163: desde dónde se mide el antepecho (Paredes → "El antepecho de las ventanas se mide desde").
+const DESDE_DONDE = { abajo: ' (desde la cara de abajo del borde)', arriba: ' (desde la cara de arriba del borde)', eje: ' (desde el eje del borde)' };
+
 export function FilaAbertura({ abertura, numero, params, unidad, onActualizar, onQuitar, onDuplicar, conAcciones = true, perfiles = null, perfilGeneral = '', sugerencia = null }) {
   const [errorSelect, setErrorSelect] = useState(null);
 
@@ -79,7 +82,7 @@ export function FilaAbertura({ abertura, numero, params, unidad, onActualizar, o
         <CampoNumero etiqueta="Ancho" unidad={unidad} valor={abertura.ancho} onCambio={cambiar('ancho')} />
         <CampoNumero etiqueta="Alto" unidad={unidad} valor={abertura.alto} onCambio={cambiar('alto')} />
         {!esPuerta && (
-          <CampoNumero etiqueta="Antepecho" unidad={unidad} valor={abertura.alturaAntepecho} onCambio={cambiar('alturaAntepecho')} />
+          <CampoNumero etiqueta={`Antepecho${DESDE_DONDE[params.referenciaAntepecho] ?? ''}`} unidad={unidad} valor={abertura.alturaAntepecho} onCambio={cambiar('alturaAntepecho')} />
         )}
         {/* v1.34: qué queda entero en el marco de esta abertura (las uniones de la red, ver Materiales → Uniones). */}
         <CampoSelect etiqueta="En el marco quedan enteros" valor={abertura.marcoEntero ?? 'jambas'} onCambio={cambiarSelect('marcoEntero')}

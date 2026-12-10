@@ -81,6 +81,17 @@ También podés escribir la altura del piso de abajo y la del de arriba (termina
 la escalera sube exactamente esa diferencia, con todos los escalones iguales (v1.154). Sin escribirlas, la app calcula
 cada piso terminado con lo que tiene: borde, tirantes apoyados y placa (v1.155).
 
+**Antepecho** (v1.163): en Paredes, arriba de todo, elegí desde dónde mediste el antepecho de las ventanas (cara de
+abajo del borde de piso, eje o cara de arriba). Los números que escribiste no cambian: la ventana se ubica sola.
+En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también desde qué cara del borde medís.
+
+**Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
+por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
+
+**Soldar una punta** (v1.163): en la tarjeta de la pieza, "Cómo termina cada punta" te dice si la punta apoya en otra
+(va soldada) o te ofrece "🔥 Soldar a la …" (la alarga o la sube hasta la cara). En los jabalcones de la app, ahí
+mismo está "📌 Fijar los jabalcones como están".
+
 **Planos** (v1.162): cada tarjeta tiene sus partes plegadas (Dibujo, Piezas, Aberturas, Paneles, Plano de cada panel…):
 tocá el título para abrirla; se acuerda. En los dibujos, pasá el cursor (o tocá) una tira, placa, pilotín, mueble o
 escalón y abajo sale qué es y sus medidas.

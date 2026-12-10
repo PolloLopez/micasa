@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.163.0] - 2026-12-10
+### Agregado
+- **Desde dónde se mide el antepecho** (Leandro: "las ventanas están medidas desde la cara inferior del borde de piso,
+  para calcular revestimiento"). En Paredes, arriba de todo: "El antepecho de las ventanas se mide desde" la cara de
+  abajo del borde, el eje (como hasta ahora) o la cara de arriba. Lo escrito no se toca: la app lo cuenta desde el eje
+  solo para armar la obra (3D, huecos de los paneles, revestimiento). Las tablas e impresiones muestran el número medido;
+  el campo dice desde dónde ("Antepecho (desde la cara de abajo del borde)"). Las puertas no cambian.
+- **"Medidas para la obra" de una horizontal, desde la cara del borde que elijas** (Leandro: "los marcos de ventanas
+  están a 115 cm de la cara superior del borde de piso"): cara de arriba (queda elegida), eje o cara de abajo.
+- **Eliminadas por pared** (Leandro: "no veo cuál es la que eliminé; debería poder ver por pared las piezas
+  eliminadas"). En Piezas a mano las eliminadas van plegadas por Frente, Patio´, Vecino, Calle, Planta baja, Entrepiso,
+  Techo, Escalera…, con cuántas son y "Restaurar las N de …". Los bordes del piso 2 van en la pared contra la que están;
+  las que ya no existen, en la pared de su nombre.
+- **"🔥 Soldar" en "Cómo termina cada punta"** (Leandro: "debería poder seleccionar 'soldar' o algo similar… Punta
+  arriba: No toca otra pieza"). Si la punta apoya de costado en otra, lo dice ("va soldada ahí"); si le faltan o sobran
+  cm hasta una pieza que cruza su línea, botón "🔥 Soldar a la …"; si no, qué tiene más cerca y a cuántos cm. En un
+  jabalcón de la app, ahí mismo "📌 Fijar los jabalcones como están" (antes solo estaba en Estructura → Planta y altura).
+### Notas
+- motor/antepecho.js (corrimientoAntepecho, aberturasParaLaObra con `cruda` y `antepechoMedido`, aberturaCruda);
+  App usa `aberturasObra` para todo lo que arma la obra y guarda siempre la abertura cruda.
+- motor/gruposDeObra.js: grupoParaListar. motor/puntasSueltas.js: comoSoldarPunta.
+
 ## [1.162.0] - 2026-12-10
 ### Agregado
 - **Qué es cada cosa en los dibujos** (Leandro: "en planos, al poner el cursor arriba debería marcar qué panel es…

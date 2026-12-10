@@ -438,7 +438,7 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
               <tr key={a.numero}>
                 <td>#{a.numero} {a.tipo}{a.etiqueta ? ` · ${a.etiqueta}` : ''}{a.futura ? ' (a futuro: solo el marco)' : ''}</td>
                 <td className="num">{f2(a.ancho)}</td><td className="num">{f2(a.alto)}</td>
-                <td className="num">{f2(a.antepecho)}</td><td className="num">{f2(a.desde)}</td>
+                <td className="num">{f2(a.medido ?? a.antepecho)}</td><td className="num">{f2(a.desde)}</td>
               </tr>
             ))}
           </tbody>

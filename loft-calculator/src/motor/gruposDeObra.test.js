@@ -1,7 +1,7 @@
 // Tests v1.149: elegir por grupo (pared, piso, techo…), plomo y nivel por filas. Correr con: npm test
 import { describe, it, expect } from 'vitest';
 import { planosDeParedes, paredesDePieza, piezasDelGrupo, cuantasPorGrupo, claseDePieza, aplomar, filasDeNivel,
-  nivelarPorFilas, alinearTodo } from './gruposDeObra.js';
+  nivelarPorFilas, alinearTodo, grupoParaListar } from './gruposDeObra.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
 import { caraDeArriba } from './alinear.js';
 
@@ -96,5 +96,20 @@ describe('v1.149: nivel a la altura de la mayoría', () => {
     const r = nivelarPorFilas([t('f75', 2.7), t('f150', 2.68), t('f225', 2.68), t('agr:23', 2.72, { agregada: true })], CATALOGO_INICIAL);
     expect(r.mover.map((x) => [x.pieza.id, x.mover[1]])).toEqual([['agr:23', -0.04]]);
     expect(r.conDesnivel).toBe(1);
+  });
+});
+
+describe('v1.163: un grupo para listar cada pieza (las eliminadas, por pared)', () => {
+  it('su pared; si no tiene, la pared en cuyo plano está; si no, su grupo fijo', () => {
+    expect(grupoParaListar(piezas[0], planos)).toBe('A'); // columna de esquina: la primera de sus paredes
+    // un borde del piso 2 (grupo 'piso2') contra la pared Frente: es de Frente
+    expect(grupoParaListar({ id: 'marco-piso2:1', tipo: 'marco-piso2', grupos: ['piso2'], desde: [-3.6, 2.7, 2.19], hasta: [0.7, 2.7, 2.19] }, planos)).toBe('A');
+    expect(grupoParaListar(piezas[9], planos)).toBe('piso');
+    expect(grupoParaListar(piezas[11], planos)).toBe('techo');
+    // una correa del techo justo sobre la pared Frente sigue siendo del techo
+    expect(grupoParaListar({ id: 'c0', tipo: 'correa-techo', grupos: ['techo'], desde: [-3.7, 3.2, 2.2], hasta: [3.7, 3.2, 2.2] }, planos)).toBe('techo');
+    // la columna de esquina anotada en B y A: la primera que tiene anotada y está en su plano
+    expect(grupoParaListar({ id: 'j', tipo: 'jamba', grupos: ['B'], desde: [3.7, 0.5, 2.15], hasta: [3.7, 2, 2.15] }, planos)).toBe('B');
+    expect(grupoParaListar({ id: 'x', tipo: 'otra', grupos: [], desde: [0, 1, 0], hasta: [0, 2, 0] }, planos)).toBe('otras');
   });
 });

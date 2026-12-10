@@ -20,6 +20,7 @@ import { medidaVista, esEstructural, completarUniones } from '../motor/uniones.j
 import { orientacion, acostada } from '../motor/vecinosDePieza.js';
 import { FORMAS_DE_UNION } from '../motor/armado.js';
 import { aOpcion, deOpcion, idBase } from '../motor/crucesElegidos.js';
+import { comoSoldarPunta } from '../motor/puntasSueltas.js';
 import { comoTerminaCadaPunta, crucesDelMedio, cambiosDeLaPunta, cambioDeLaPunta, OPCIONES_PUNTA, apoyosPosibles, eleccionDeCruce } from '../motor/comoTermina.js';
 
 const metros = (n) => n.toFixed(2).replace('.', ',');
@@ -30,6 +31,8 @@ const centimetros = (m) => {
   return `${cm > 0 ? '+' : '−'}${Math.abs(cm).toLocaleString('es-AR')} cm`;
 };
 const nombreDe = (p) => (NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo).toLowerCase();
+// v1.163: "el jabalcón", "la solera" (los nombres de pieza que son masculinos).
+const articulo = (p) => (/^(jabalc|montante|travesa|tirante|transversal|borde|marco|larguero|pilot|apoyo|zócalo|sost)/.test(nombreDe(p)) ? 'el' : 'la');
 
 // v1.112: una pieza parada (columna, montante) se dibuja parada: el dibujo se gira 90° (la punta "desde" abajo).
 const GIRO = 'rotate(90 60 32)';
@@ -115,12 +118,34 @@ function DibujoDelCruce({ modo, medidaOtra, vertical = false }) {
 }
 
 /** Una punta: con qué choca, el dibujo y las tres opciones. */
-function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, marcadaEntera = false, bloqueos = {}, horizontal = false }) {
+function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, marcadaEntera = false, bloqueos = {}, horizontal = false,
+  soldar = null, onSoldar = null, onFijar = null }) {
   if (!info) {
+    // v1.163 (Leandro: "debería poder seleccionar 'soldar' o algo similar"): no la cruza ninguna, pero puede tocar
+    // otra de costado (ya va soldada), o tener una cerca para llevarla hasta ahí ("Soldar").
+    const cm = (m) => `${(Math.abs(m) * 100).toFixed(1).replace('.', ',')} cm`;
+    const toca = soldar?.toca;
+    const arreglo = soldar?.arreglo;
+    const cercana = soldar?.cercana;
+    const alarga = arreglo ? (punta === 'desde' ? -arreglo.t : arreglo.t) > 0 : false;
     return (
       <div className="punta-pieza">
         <strong>Punta {nombre}</strong>
-        <p className="nota">No toca otra pieza: termina donde está.</p>
+        {toca ? (
+          <p className="nota">🔥 Apoya de costado en {articulo(toca)} {nombreDe(toca)} <small>({idBase(toca.id)})</small>: va soldada ahí (no se corta ninguna).</p>
+        ) : arreglo ? (<>
+          <p className="nota">No toca otra pieza: {alarga ? `le faltan ${cm(arreglo.t)}` : `sobran ${cm(arreglo.t)}`} hasta {articulo(arreglo.con)} {nombreDe(arreglo.con)} <small>({idBase(arreglo.con.id)})</small>.</p>
+          {onSoldar && <button type="button" className="btn-mini btn-soldar" onClick={() => onSoldar(soldar)}
+            title="Se alarga, se acorta o se sube hasta la cara de la otra (queda como pieza editada; Ctrl+Z lo vuelve)">
+            🔥 Soldar a {articulo(arreglo.con)} {nombreDe(arreglo.con)}</button>}
+        </>) : (
+          <p className="nota">No toca otra pieza: termina donde está.
+            {cercana && <> Lo más cerca es {articulo(cercana.con)} {nombreDe(cercana.con)} <small>({idBase(cercana.con.id)})</small>, a {cm(cercana.falta)} {cercana.hacia}:
+              no hay cómo alargarla hasta ahí; corré una de las dos con ✥ Mover (o arrastrá la punta).</>}
+          </p>
+        )}
+        {!toca && onFijar && <p className="nota">Es un jabalcón que arma la app: si lo corrés, conviene fijarlo antes (si cambiás una medida vuelve a su lugar).{' '}
+          <button type="button" className="btn-mini" onClick={onFijar}>📌 Fijar los jabalcones como están</button></p>}
       </div>
     );
   }
@@ -222,7 +247,8 @@ function CruceDelMedio({ c, otra, base, elegido, activo, onActivar, onCambiar, m
  * @param onPuntas    (id, punta, modo) (solo agregadas)
  * @param detalle     lo avanzado (la lista vieja de cruces), para meter en "Más opciones"
  */
-export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, catalogo, nombres, largoBase, onCruces, onPuntas, detalle = null, cruceActivo = null, onActivar }) {
+export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, catalogo, nombres, largoBase, onCruces, onPuntas, detalle = null, cruceActivo = null, onActivar,
+  onSoldar = null, onFijar = null }) {
   const cruces = estructura.crucesDePiezas ?? {};
   const puntas = comoTerminaCadaPunta(pieza, { cruces, piezas }, params, catalogo);
   const base = idBase(pieza.id);
@@ -232,6 +258,12 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
   const pedazos = piezas.filter((p) => idBase(p.id) === base); // v1.111: si quedó en tramos, cuáles
   const parada = orientacion(pieza) === 'vertical'; // v1.112: los dibujos de una columna, parados
   const marcadaEntera = (params.piezasEnteras ?? []).includes(base);
+  // v1.163: los jabalcones y diagonales que arma la app (se llaman por su lugar: se corren al cambiar medidas).
+  const deLaApp = !pieza.agregada && /^(jab|jabu|jabc|diagp):/.test(String(pieza.id));
+  const soldarDesde = puntas.desde ? null : comoSoldarPunta(pieza, 'desde', piezas, catalogo);
+  const soldarHasta = puntas.hasta ? null : comoSoldarPunta(pieza, 'hasta', piezas, catalogo);
+  // "📌 Fijar" una sola vez: en la primera punta que no toca nada.
+  const fijarEn = !deLaApp || !onFijar ? null : soldarDesde && !soldarDesde.toca ? 'desde' : soldarHasta && !soldarHasta.toca ? 'hasta' : null;
   // v1.121: sobre qué horizontales puede ir apoyada (una correa sobre las vigas).
   const apoyos = pieza.agregada ? [] : apoyosPosibles(pieza, cruces, piezas, params.crucesElegidos ?? {}, acostada);
   // v1.112 (Leandro: "me corta algunos estructurales… se rompe la estructura"): lo que cortaría una estructural que pasa
@@ -303,8 +335,10 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
         <p className="nota apoyada-sobre">{pieza.sobreMarco ? 'Va apoyada encima del marco y de las vigas (Estructura → Techo).'
           : 'Va apoyada sobre las vigas: es la regla del techo (Estructura → Techo, "correas apoyadas").'}</p>
       )}
-      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')} />
-      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')} />
+      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')}
+        soldar={soldarDesde} onSoldar={onSoldar} onFijar={fijarEn === 'desde' ? onFijar : null} />
+      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')}
+        soldar={soldarHasta} onSoldar={onSoldar} onFijar={fijarEn === 'hasta' ? onFijar : null} />
 
       {medio.length > 0 && (
         <details className="cruces-medio" open={Boolean(pieza.agregada) || medio.length <= 2 || undefined}>

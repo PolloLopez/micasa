@@ -13,6 +13,7 @@
 import { esHorizontal, caraDeArriba } from './alinear.js';
 
 export const PAREDES = ['A', 'B', 'C', 'D'];
+const BORDES = new Set(['marco-piso', 'marco-piso2', 'viga-cierre']); // v1.163: los que van contra una pared
 /** Más corrida que esto no es "fuera de plomo": es otra cosa (una pieza interior, un error grande que hay que ver). */
 export const TOLERANCIA_PLOMO = 0.12;
 /** Dos horizontales con la cara de arriba a menos de esto son de la misma fila. */
@@ -87,6 +88,23 @@ export function paredesDePieza(p, planos) {
   const dondeEsta = PAREDES.filter((w) => enPlano(p, planos[w]));
   // En el plano de alguna pared: es de esa (o esas). En ninguna (ej. una solera interior anotada en "A"): la suya.
   return dondeEsta.length ? dondeEsta : propias;
+}
+
+/**
+ * v1.163 (Leandro: "no veo cuál es la que eliminé. Debería poder ver por pared las piezas eliminadas"): UN grupo para
+ * listar una pieza (en listas largas, como "Piezas a mano → Eliminadas"). Primero su pared; si no tiene, la pared en
+ * cuyo plano está (un borde del piso 2 que va contra la pared Frente es de Frente); si no, su grupo fijo (piso,
+ * techo, escalera…); si no, 'otras'.
+ * @returns 'A' | 'B' | 'C' | 'D' | clave de GRUPOS_FIJOS | 'otras'
+ */
+export function grupoParaListar(p, planos) {
+  const suyas = paredesDePieza(p, planos);
+  // Una jamba de Patio´ pegada a la esquina está en los dos planos: manda la pared que tiene anotada.
+  if (suyas.length) return suyas.find((w) => p.grupos?.includes(w)) ?? suyas[0];
+  // Solo los bordes (de piso, del piso 2, vigas de cierre) se ubican por el plano: una correa del techo es del techo.
+  const enLaPared = BORDES.has(p?.tipo) ? PAREDES.find((w) => enPlano(p, planos[w])) : null;
+  if (enLaPared) return enLaPared;
+  return GRUPOS_FIJOS.find((g) => g.grupos.some((x) => p?.grupos?.includes(x)))?.clave ?? 'otras';
 }
 
 /**

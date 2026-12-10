@@ -246,6 +246,21 @@ export function opcionesParaPegar(suelta, edicion, catalogo = []) {
   return opciones;
 }
 
+/**
+ * v1.163 (Leandro: "debería poder seleccionar 'soldar' o algo similar en Cómo termina cada punta… Punta arriba: No toca
+ * otra pieza: termina donde está"): para UNA punta, qué hay para soldarla.
+ *   - toca: la pieza que ya toca de costado (cara contra cara, sin cruzarse: un ángulo al costado de la zanca);
+ *   - arreglo: { con, t } si no toca y hay una pieza que cruza su línea (alargarla o acortarla la suelda; "Pegar");
+ *   - cercana: la más cercana en cualquier dirección y cuánto falta (para decir qué hacer a mano).
+ * @returns { pieza, extremo, toca: pieza | null, arreglo, cercana }
+ */
+export function comoSoldarPunta(p, extremo, piezas = [], catalogo = []) {
+  const contra = piezas.filter((q) => q?.desde && q?.hasta && !NO_SE_SUELDAN.has(q.tipo));
+  const cercana = masCercana(p, extremo, contra, catalogo);
+  if (cercana && cercana.falta <= TOLERANCIA_TOQUE) return { pieza: p, extremo, toca: cercana.con, arreglo: null, cercana };
+  return { pieza: p, extremo, toca: null, arreglo: dondeSoldar(p, extremo, contra, catalogo), cercana };
+}
+
 /** ¿Sigue suelta esa punta de esa pieza? (en la lista de puntas sueltas de la obra ya armada) */
 export const sigueSuelta = (sueltas, id, extremo) => sueltas.some((x) => x.pieza.id === id && x.extremo === extremo);
 

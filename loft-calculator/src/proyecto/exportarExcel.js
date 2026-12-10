@@ -45,7 +45,7 @@ function filasDePared(v, params, sinEstructura = false) {
     ]),
     ...(aberturas.length ? [
       { negrita: true, celdas: ['Abertura', 'Tipo', 'Ancho (m)', 'Alto (m)', 'Antepecho (m)', 'Desde esquina izq. (m)'] },
-      ...aberturas.map((a) => [`#${a.numero}${a.etiqueta ? ` ${a.etiqueta}` : ''}${a.futura ? ' (a futuro: solo el marco)' : ''}`, a.tipo, a.ancho, a.alto, a.antepecho, m(a.desde)]),
+      ...aberturas.map((a) => [`#${a.numero}${a.etiqueta ? ` ${a.etiqueta}` : ''}${a.futura ? ' (a futuro: solo el marco)' : ''}`, a.tipo, a.ancho, a.alto, a.medido ?? a.antepecho, m(a.desde)]),
     ] : []),
     ...(v.revestimiento.length ? [
       { negrita: true, celdas: ['Revestimiento', 'Tipo', 'Qué pedir'] },

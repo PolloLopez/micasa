@@ -16,7 +16,9 @@ import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { idBase } from '../motor/crucesElegidos.js';
 import { useState } from 'react';
 import { vecinosDePieza, fueraDeSuPared } from '../motor/vecinosDePieza.js';
-import { medidaVista } from '../motor/uniones.js';
+import { medidaVista, medidaAlto } from '../motor/uniones.js';
+import { useEstadoGuardado } from '../hooks/useEstadoGuardado.js';
+import { corrimientoAntepecho } from '../motor/antepecho.js';
 import CampoNumero from './CampoNumero.jsx';
 
 const metros = (n) => `${n.toFixed(2).replace('.', ',')} m`;
@@ -47,9 +49,13 @@ export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 
   // planta"): desde qué piso se mide, y la medida se escribe (la pieza sube o baja).
   const enPiso2 = alturaPiso2 !== null && pieza.desde[1] > alturaPiso2 + 0.05;
   const [desde, setDesde] = useState(enPiso2 ? 'piso2' : 'piso');
+  // v1.163 (Leandro: "los marcos de ventanas (horizontales) están a 115 cm de la cara superior del borde de piso"): desde
+  // qué cara del borde se mide (queda elegido para la próxima vez). Antes era siempre desde el eje del borde.
+  const [cara, setCara] = useEstadoGuardado('medidas.caraDelBorde', 'arriba', (x) => ['arriba', 'eje', 'abajo'].includes(x));
   const corrida = fueraDeSuPared(pieza, paredes);
   if (!v && !corrida) return null;
-  const base = desde === 'piso2' && alturaPiso2 !== null ? alturaPiso2 : elevacion;
+  const altoBorde = medidaAlto({ tipo: desde === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo);
+  const base = (desde === 'piso2' && alturaPiso2 !== null ? alturaPiso2 : elevacion) + corrimientoAntepecho(cara, altoBorde);
   const mitad = medidaVista(pieza, catalogo) / 2;
   const caraArriba = v?.tipo === 'horizontal' ? pieza.desde[1] + mitad - base : null;
   return (
@@ -69,6 +75,11 @@ export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 
               <option value="piso2">Desde el piso 2 (planta alta)</option>
             </select>
           )}
+          <select aria-label="Desde qué cara del borde de piso" value={cara} onChange={(e) => setCara(e.target.value)}>
+            <option value="arriba">desde la cara de arriba del borde</option>
+            <option value="eje">desde el eje del borde</option>
+            <option value="abajo">desde la cara de abajo del borde</option>
+          </select>
           {onMover ? (
             <CampoNumero key={`${pieza.id}-${desde}`} etiqueta={pieza.tipo === 'alfeizar' ? 'Antepecho (cara de arriba)' : 'Altura de la cara de arriba (antepecho)'}
               unidad={unidad} valor={Number(caraArriba.toFixed(4))}
@@ -76,7 +87,7 @@ export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 
           ) : (
             <p className="altura-pieza">Cara de arriba: <strong>{metros(caraArriba)}</strong></p>
           )}
-          <small className="detalle">al eje: {metros(pieza.desde[1] - base)} · {desde === 'piso2' ? 'desde el piso 2' : 'desde el piso'}</small>
+          <small className="detalle">al eje de esta pieza: {metros(pieza.desde[1] - base)} · {desde === 'piso2' ? 'desde el piso 2' : 'desde el piso'}, {cara === 'eje' ? 'eje del borde' : `cara de ${cara} del borde`}</small>
         </div>
         <ul className="vecinas">
           <FilaVecina etiqueta="Arriba:" v={v.arriba} onElegir={onElegir} />

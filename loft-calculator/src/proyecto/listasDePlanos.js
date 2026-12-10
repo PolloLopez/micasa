@@ -92,7 +92,7 @@ export function listaDeAberturas(aberturas, params) {
     pared: `${nombreDePared(op.lado, params)} (${op.lado})`,
     ancho: op.ancho,
     alto: op.alto,
-    antepecho: op.alturaAntepecho ?? 0,
+    antepecho: op.antepechoMedido ?? op.alturaAntepecho ?? 0, // v1.163: como lo midió
     ubicacion: `a ${op.offsetHorizontal.toFixed(2)} m de la esquina ${op.ladoReferencia === 'derecha' ? 'derecha' : 'izquierda'}${op.futura ? ' · A FUTURO: solo el marco, revestida' : ''}`,
   }));
 }

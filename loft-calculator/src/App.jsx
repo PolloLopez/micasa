@@ -35,7 +35,7 @@ import PanelMesadas from './componentes/PanelMesadas.jsx';
 import PanelMuebles from './componentes/PanelMuebles.jsx';
 import PanelTabiques from './componentes/PanelTabiques.jsx';
 import PanelPersonas from './componentes/PanelPersonas.jsx';
-import { FORMAS_TECHO, completarUniones, medidaVista } from './motor/uniones.js';
+import { FORMAS_TECHO, completarUniones, medidaVista, medidaAlto } from './motor/uniones.js';
 import { PILOTINES_CON_MODULO } from './motor/ejes.js';
 import { implantacion as calcularImplantacion } from './motor/terreno.js';
 import { moduloActivo } from './modulos.js';
@@ -75,7 +75,7 @@ import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
 import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
-import { alinearTodo, planosDeParedes } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
+import { alinearTodo, planosDeParedes, grupoParaListar, GRUPOS_FIJOS, PAREDES } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
 import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion, sinRefuerzosSueltos } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
@@ -127,6 +127,7 @@ import MisProyectos from './componentes/MisProyectos.jsx';
 import { historialVacio, registrarCambio, deshacer, rehacer } from './proyecto/historial.js';
 import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas, volverAMedir } from './motor/reubicarAvance.js'; // v1.114
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
+import { aberturasParaLaObra, aberturaCruda, REFERENCIAS_ANTEPECHO } from './motor/antepecho.js'; // v1.163
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
 import { codigosDeCorte } from './motor/hojaDeCorte.js';
 import { ahorroPorAberturas, SENTIDOS } from './motor/revestimientos.js'; // v1.99: SENTIDOS
@@ -311,8 +312,12 @@ export default function App() {
     () => aberturas.filter((op) => validarAbertura(op, paramsObra) === null),
     [aberturas, paramsObra]
   );
+  // v1.163 (Leandro: "las ventanas están medidas desde la cara inferior del borde de piso"): se guarda lo que él midió;
+  // para armar la obra se cuenta desde el eje del borde (ver motor/antepecho.js). Las puertas no cambian.
+  const aberturasObra = useMemo(() => aberturasParaLaObra(aberturasValidas, params.referenciaAntepecho ?? 'eje',
+    medidaAlto({ tipo: 'marco-piso' }, catalogo)), [aberturasValidas, params.referenciaAntepecho, catalogo]);
   // v1.33: con el catálogo, las piezas que se cruzan se cortan contra la que queda entera (uniones).
-  const estructura = useMemo(() => generarEstructura(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
+  const estructura = useMemo(() => generarEstructura(paramsObra, aberturasObra, catalogo), [paramsObra, aberturasObra, catalogo]);
   const piezasDeLaEstructura = useMemo(() => listarPiezas(estructura), [estructura]); // v1.60: para las piezas editadas
   // v1.151: los largueros de la escalera (los de la app y los agregados a mano), para su largo según la madera.
   const zancasDeLaEscalera = useMemo(() => piezasDeLaEstructura.filter((p) => p.tipo === 'zanca'), [piezasDeLaEstructura]);
@@ -336,7 +341,7 @@ export default function App() {
   const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
     [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);
   // v1.63: para cada abertura, cuánto correrla para que caiga en las juntas de los paneles (y cuánto se ahorra).
-  const sugerenciasPaneles = useMemo(() => sugerenciasDeAberturas(estructura, aberturasValidas, catalogo), [estructura, aberturasValidas, catalogo]);
+  const sugerenciasPaneles = useMemo(() => sugerenciasDeAberturas(estructura, aberturasObra, catalogo), [estructura, aberturasObra, catalogo]);
   const esGrada = params.tipoProyecto === 'grada'; // proyecto de grada: otra pantalla de datos
   const esMontaje = params.tipoProyecto === 'montaje'; // montaje industrial: mesas, tanques...
   const esConstruccion = !esGrada && !esMontaje;
@@ -545,7 +550,7 @@ export default function App() {
   }, [rigidez, rigidezHoy, nombreProyecto]);
   // Las sugerencias: se calculan al abrir el panel (regeneran la obra con cada refuerzo).
   const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
-    const e = generarEstructura(variante, aberturasValidas, catalogo);
+    const e = generarEstructura(variante, aberturasObra, catalogo);
     return rigidezDeLaObra(e, piezasQueTraban(e).piezas, catalogoResuelto, params.viento ?? 1);
   }, (lado) => columnasDePared(paramsObra, lado).length, (lado) => {
     // v1.142 (Leandro: "o que sugiera jabalcones"): los jabalcones que entran en las columnas de esa pared sin chocar.
@@ -565,12 +570,12 @@ export default function App() {
     const conCano = canos.map((i) => ({ clave: `columnas:${i.id}`, corta: true, texto: `Columnas de ${nombrePerfil(i).replace('Caño estructural ', 'caño ')} en esta pared`,
       params: conValor(paramsObra, `paredes.${lado}.perfilColumnas`, i.id), cambios: [[`paredes.${lado}.perfilColumnas`, i.id]] }));
     return [...conJabalcones, ...conCano];
-  }), [paramsObra, rigidez, aberturasValidas, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
+  }), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;
-  const vistas = useMemo(() => todasLasVistas(estructura, paramsObra, catalogoResuelto, aberturasValidas, { sinCortesAberturas }),
-    [estructura, paramsObra, catalogoResuelto, aberturasValidas, sinCortesAberturas]);
+  const vistas = useMemo(() => todasLasVistas(estructura, paramsObra, catalogoResuelto, aberturasObra, { sinCortesAberturas }),
+    [estructura, paramsObra, catalogoResuelto, aberturasObra, sinCortesAberturas]);
 
   // --- Pestañas del panel (v1.18) ---
   // La elegida se recuerda por navegador. En el celular hay una más, "3D" (vistaMovil):
@@ -850,7 +855,7 @@ export default function App() {
       return `Una ${aberturaQueNoEntra.tipo} (${nombreDePared(aberturaQueNoEntra.lado, nuevos)}) dejaría de entrar. Movela o quitala primero.`;
     }
     // v1.135: al pedir otra vez N columnas en una pared, las que se habían sacado a mano vuelven.
-    setParams(conAvanceAlDia(devolverColumnasDeLaPared(nuevos, ruta, aberturasValidas, catalogo), ruta));
+    setParams(conAvanceAlDia(devolverColumnasDeLaPared(nuevos, ruta, aberturasObra, catalogo), ruta));
     return null;
   };
   /**
@@ -1010,8 +1015,10 @@ export default function App() {
   });
 
   const agregarAbertura = (abertura) => setAberturas((prev) => [...prev, abertura]);
-  const actualizarAbertura = (abertura) =>
-    setAberturas((prev) => prev.map((op) => (op.id === abertura.id ? abertura : op)));
+  const actualizarAbertura = (abertura) => {
+    const cruda = aberturaCruda(abertura); // v1.163: nunca se guarda la traducida al eje
+    return setAberturas((prev) => prev.map((op) => (op.id === cruda.id ? cruda : op)));
+  };
   // v1.136: al borrar una ventana o puerta, también se olvida lo hecho a mano sobre su contramarco.
   const quitarAbertura = (id) => {
     const quedan = aberturas.filter((op) => op.id !== id);
@@ -1085,7 +1092,7 @@ export default function App() {
   };
   /** Pegar / duplicar una abertura (v1.16): al lado si entra. Devuelve la copia (o null). */
   const pegarAbertura = (abertura) => {
-    const copia = copiarAbertura(abertura, aberturasValidas, params, Date.now());
+    const copia = copiarAbertura(aberturaCruda(abertura), aberturasValidas, params, Date.now());
     if (validarAbertura(copia, params)) return null;
     agregarAbertura(copia);
     return copia;
@@ -1103,7 +1110,7 @@ export default function App() {
   // v1.84: las filas de "Piezas agregadas, eliminadas y editadas" (con su texto) y el buscador de esa lista.
   const [buscarPiezas, setBuscarPiezas] = useState('');
   // v1.135: por pared, las columnas sacadas a mano (las eliminadas que volverían al pedir otra vez sus columnas).
-  const columnasSacadas = useMemo(() => columnasSacadasPorPared(paramsObra, aberturasValidas, catalogo), [paramsObra, aberturasValidas, catalogo]);
+  const columnasSacadas = useMemo(() => columnasSacadasPorPared(paramsObra, aberturasObra, catalogo), [paramsObra, aberturasObra, catalogo]);
   // v1.144: los jabalcones que arma la app (se corren al cambiar medidas) y "Fijarlos como están".
   const jabalconesDeLaApp = useMemo(() => new Set(piezasDeLaEstructura.filter((p) => ['jabalcon', 'diagonal'].includes(p.tipo)
     && /^(jab|jabu|jabc|diagp):/.test(p.id)).map((p) => p.id.split('~')[0])).size, [piezasDeLaEstructura]);
@@ -1197,7 +1204,7 @@ export default function App() {
         texto: `unido con un tramo nuevo de ${(Math.abs(suelta.arreglo.t) * 100).toFixed(1).replace('.', ',')} cm (pieza agregada, del mismo perfil) a` });
     }
     for (const opcion of opciones) {
-      const piezas = listarPiezas(generarEstructura(opcion.params, aberturasValidas, catalogo));
+      const piezas = listarPiezas(generarEstructura(opcion.params, aberturasObra, catalogo));
       const id = piezas.some((p) => p.id === suelta.pieza.id) ? suelta.pieza.id : null;
       if (!id || sigueSuelta(puntasSueltas(piezas, catalogoResuelto, { apoyadas }), id, suelta.extremo)) continue;
       const error = cambiar(opcion.ruta)(opcion.params[opcion.ruta]);
@@ -1264,9 +1271,12 @@ export default function App() {
         titulo: original && actual ? `${describirPieza(original, params)} · ${original.largo.toFixed(2)} → ${actual.largo.toFixed(2)} m${cambioPerfil}` : 'Ya no existe en el modelo (cambió una medida)',
         detalles: original && actual ? detallesDePieza(original, perfilAhora) : [] };
     });
+    // v1.163 (Leandro: "no veo cuál es la que eliminé, debería poder ver por pared las piezas eliminadas"): cada una con su grupo.
+    const planos = planosDeParedes(piezasDeLaEstructura);
     const eliminadas = params.piezasEliminadas.map((id) => {
       const pieza = estructura.eliminadasEncontradas.find((p) => p.id === id);
-      return { id, titulo: pieza ? describirPieza(pieza, params) : 'Ya no existe en el modelo (cambió una medida)',
+      return { id, grupo: pieza ? grupoParaListar(pieza, planos) : (String(id).match(/^[^:]+:([ABCD])(?=[:~]|$)/)?.[1] ?? 'otras'), // si ya no existe: la pared de su nombre ("jabu:A:…")
+         titulo: pieza ? describirPieza(pieza, params) : 'Ya no existe en el modelo (cambió una medida)',
         detalles: pieza ? detallesDePieza(pieza, perfilDePieza(pieza, catalogoResuelto)) : [] };
     });
     // v1.86: lo elegido en los cruces y los empalmes (enteras, cómo se une, dónde se empalma).
@@ -1596,8 +1606,8 @@ export default function App() {
   const nombreProveedor = proveedorElegido === MAS_BARATO ? 'Lo más barato de cada material'
     : proveedores.find((p) => p.id === proveedorElegido)?.nombre ?? '';
   const textoPago = formaPago === 'tarjeta' ? 'con tarjeta' : 'en efectivo';
-  const resumen = useMemo(() => resumenDeObra({ params, estructura, aberturas: aberturasValidas, catalogo: catalogoResuelto }),
-    [params, estructura, aberturasValidas, catalogoResuelto]);
+  const resumen = useMemo(() => resumenDeObra({ params, estructura, aberturas: aberturasObra, catalogo: catalogoResuelto }),
+    [params, estructura, aberturasObra, catalogoResuelto]);
 
   /**
    * Saca las fotos del 3D y las deja en las hojas ANTES de abrir la ventana de imprimir.
@@ -1630,7 +1640,7 @@ export default function App() {
     const bytes = libroDeObra({
       nombre: nombreProyecto, params, vistas, items, total, gruposCortes,
       proveedor: nombreProveedor, pago: textoPago, resumen, medidas: medidasFijas,
-      plan: proveedores.length > 1 ? planCompra : null, materiales: listaMateriales, aberturas: aberturasValidas, cierre,
+      plan: proveedores.length > 1 ? planCompra : null, materiales: listaMateriales, aberturas: aberturasObra, cierre,
       seguimiento: informeDeSeguimiento(params.seguimiento, partesSeguimiento, params.finanzas),
       instalaciones, // v1.57
       compras: informeDeCompras(filasCompra, proveedores, params.seguimiento?.compras ?? [], opcionesImpresion.comprasSoloFalta), // v1.74
@@ -1915,7 +1925,7 @@ export default function App() {
               <button type="button" className="btn-mini" onClick={() => setVistaPrevia(null)}>Salir</button>
             </div>
           )}
-          <LoftCanvas params={paramsObra} estructura={vistaPrevia ? { ...estructura, vistaPrevia: vistaPrevia.piezas } : estructura} codigosCorte={codigosCorte} aberturas={aberturasValidas} paneles={paneles}
+          <LoftCanvas params={paramsObra} estructura={vistaPrevia ? { ...estructura, vistaPrevia: vistaPrevia.piezas } : estructura} codigosCorte={codigosCorte} aberturas={aberturasObra} paneles={paneles}
             colores={colores} catalogo={catalogoResuelto} unidad={unidad}
             opacidades={opacidades} onCambiarOpacidad={cambiarOpacidad} capturaRef={capturaRef} onMedidasFijas={setMedidasFijas}
             onCambiarColor={cambiarColor} onEliminarPieza={eliminarPieza} onEditarPieza={editarPieza} onElegir={elegirDesde3D}
@@ -1928,7 +1938,7 @@ export default function App() {
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
             asoman={asomanRevestimiento} onColocarAsoman={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
               return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
-            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onRestaurarPiezas={restaurarPiezas}
+            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onFijarJabalcones={jabalconesDeLaApp > 0 ? fijarLosJabalcones : null} onRestaurarPiezas={restaurarPiezas}
             onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
                 (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);
@@ -1983,7 +1993,7 @@ export default function App() {
                 // Las piezas que sumaría ese refuerzo: la obra con el cambio, menos las que ya están.
                 const variante = cambios.reduce((acc, [ruta, valor]) => conValor(acc, ruta, valor), paramsObra);
                 const ya = new Set(piezasDeLaEstructura.map((p) => p.id));
-                const conCambio = listarPiezas(generarEstructura(variante, aberturasValidas, catalogo));
+                const conCambio = listarPiezas(generarEstructura(variante, aberturasObra, catalogo));
                 setVistaPrevia({ texto, cambios, piezas: conCambio.filter((p) => !ya.has(p.id)) });
                 if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d');
               }}
@@ -2397,13 +2407,27 @@ export default function App() {
             )}
             {filasPiezasAMano.eliminadas.length > 0 && (
               <>
-                <ul className="opening-list">
-                  {/* v1.64: con el mouse encima se ve en el 3D como fantasma, con sus características, antes de restaurarla. */}
-                  {filasPiezasAMano.eliminadas.map((f) => (
-                    <FilaPiezaCambiada key={f.id} id={f.id} titulo={f.titulo} detalles={f.detalles}
-                      accion={{ texto: 'Restaurar', alHacer: () => restaurarPieza(f.id) }} />
-                  ))}
-                </ul>
+                {/* v1.163: por pared (Frente, Patio´…), después pisos, techo, escalera… Cada grupo plegado, con cuántas son. */}
+                {[...PAREDES, ...GRUPOS_FIJOS.map((g) => g.clave), 'otras'].map((grupo) => {
+                  const filas = filasPiezasAMano.eliminadas.filter((f) => f.grupo === grupo);
+                  if (!filas.length) return null;
+                  const nombre = PAREDES.includes(grupo) ? nombreDePared(grupo, params)
+                    : GRUPOS_FIJOS.find((g) => g.clave === grupo)?.nombre ?? 'Otras (ya no existen en el modelo o sueltas)';
+                  return (
+                    <details key={grupo} className="eliminadas-grupo" open={Boolean(buscarPiezas) || undefined}>
+                      <summary><strong>{nombre}</strong> · {filas.length} eliminada{filas.length === 1 ? '' : 's'}</summary>
+                      <ul className="opening-list">
+                        {/* v1.64: con el mouse encima se ve en el 3D como fantasma, con sus características, antes de restaurarla. */}
+                        {filas.map((f) => (
+                          <FilaPiezaCambiada key={f.id} id={f.id} titulo={f.titulo} detalles={f.detalles}
+                            accion={{ texto: 'Restaurar', alHacer: () => restaurarPieza(f.id) }} />
+                        ))}
+                      </ul>
+                      {filas.length > 1 && <button type="button" className="btn-mini no-print" onClick={() => restaurarPiezas(filas.map((f) => f.id))}>
+                        Restaurar las {filas.length} de {nombre}</button>}
+                    </details>
+                  );
+                })}
                 {!buscarPiezas && <button className="btn-sec no-print" onClick={restaurarTodas}>Restaurar todas</button>}
               </>
             )}
@@ -2440,6 +2464,15 @@ export default function App() {
               y abajo del antepecho). Cada pared tiene sus <strong>aberturas</strong>; las medidas se toman mirando la
               pared desde afuera y el <strong>antepecho</strong> es la altura del piso a la ventana.
             </NotaPlegable>
+            {/* v1.163 (Leandro: "las ventanas están medidas desde la cara inferior del borde de piso, para calcular
+                revestimiento"): desde dónde se cuenta el antepecho de TODAS las ventanas. Lo escrito no cambia. */}
+            <label className="referencia-antepecho">El antepecho de las ventanas se mide desde
+              <select value={params.referenciaAntepecho ?? 'eje'} onChange={(e) => cambiar('referenciaAntepecho')(e.target.value)}>
+                {REFERENCIAS_ANTEPECHO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+              <small className="nota">Con el metro, hasta la cara de abajo de la ventana (el vano). Cambiarlo no toca los números que
+                escribiste: la ventana sube o baja {(medidaAlto({ tipo: 'marco-piso' }, catalogo) * 50).toFixed(1).replace('.', ',')} cm (medio borde de piso).</small>
+            </label>
             {LADOS.map((lado) => {
               const [h1, h2] = alturasPared(lados[lado], params);
               return (
@@ -2586,7 +2619,7 @@ export default function App() {
             resumenTotal={resumenTotal} nombresAFuturo={nombresAFuturo} tapialSinPrecio={tapialAFuturo.sinPrecio} onIrAPartes={irAPartes} />
           {/* v1.59: la obra con cada panel en las 4 paredes, para elegir el revestimiento. */}
           {esConstruccion && (
-            <ComparativaRevestimientos params={paramsObra} aberturas={aberturasValidas} catalogo={catalogo} cambiarVarios={cambiarVarios}
+            <ComparativaRevestimientos params={paramsObra} aberturas={aberturasObra} catalogo={catalogo} cambiarVarios={cambiarVarios}
               opciones={{ ...opcionesPresupuesto, proveedor: proveedorElegido, pago: formaPago }} />
           )}
           </section>
@@ -2636,7 +2669,7 @@ export default function App() {
         subtitulo={`${new Date().toLocaleDateString('es-AR')} · ${nombreProveedor ? `${nombreProveedor} ${textoPago}` : textoPago} · Pollo Calculator v${VERSION_APP}`}
         leyenda3D={cartelResaltado ? `Resaltado en rosa — ${cartelResaltado.replace(' (fijado)', '')}` : null}
         resumen={resumen} items={items} total={total} gruposCortes={gruposCortes} vistas={vistas} params={params}
-        plan={proveedores.length > 1 ? planCompra : null} materiales={listaMateriales} implantacion={implantacion} aberturas={aberturasValidas} cierre={cierre}
+        plan={proveedores.length > 1 ? planCompra : null} materiales={listaMateriales} implantacion={implantacion} aberturas={aberturasObra} cierre={cierre}
         seguimiento={informeDeSeguimiento(params.seguimiento, partesSeguimiento, params.finanzas)} estructura={estructura}
         compras={opcionesImpresion.compras ? informeDeCompras(filasCompra, proveedores, params.seguimiento?.compras ?? [], opcionesImpresion.comprasSoloFalta) : null} />
     </div>

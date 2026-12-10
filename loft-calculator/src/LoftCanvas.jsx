@@ -65,6 +65,7 @@ import { posicionDelSol, salidaYPuesta, diaDelAnio, direccionDelSol, aberturasCo
 import PanelSol from './componentes/PanelSol.jsx';
 import CrucesDePieza from './componentes/CrucesDePieza.jsx'; // v1.88
 import ComoTerminaLaPieza from './componentes/ComoTerminaLaPieza.jsx'; // v1.110
+import { aberturaCruda } from './motor/antepecho.js'; // v1.163: la abertura tal como se guardó
 import { buscarPiezas, recorridoDeLaPared } from './motor/irAPieza.js'; // v1.115
 import { nombrePerfil } from './motor/perfiles.js'; // v1.118
 import { hoy as fechaDeHoy } from './motor/seguimiento.js'; // v1.115 ("hoy" ya es otra cosa en este archivo)
@@ -1558,6 +1559,7 @@ export default function LoftCanvas({
   onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
   asoman = [], onColocarAsoman = null, // v1.161: las que atraviesan el techo o la pared (para avisar en la tarjeta)
   onPegarPunta = null, // v1.150: ({ pieza, extremo, arreglo }) pega una punta suelta a la pieza más cercana
+  onFijarJabalcones = null, // v1.163: "📌 Fijar los jabalcones como están" desde la tarjeta del jabalcón
   onRestaurarPiezas = null, // v1.152: (ids) vuelve a poner piezas sacadas (los tramos de al lado de la elegida)
   piezaPedida = null, // v1.123: { id, vez } la pieza que se pidió ver desde afuera (el "ver" de las que asoman): se elige y se centra
 }) {
@@ -3458,7 +3460,7 @@ export default function LoftCanvas({
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => setAberturaSeleccionada(null)} aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
           <ul className="opening-list">
-            <FilaAbertura abertura={aberturaElegida} numero={aberturas.indexOf(aberturaElegida) + 1} params={params}
+            <FilaAbertura abertura={aberturaCruda(aberturaElegida)} numero={aberturas.indexOf(aberturaElegida) + 1} params={params}
               unidad={unidad} onActualizar={onActualizarAbertura} conAcciones={false}
               perfiles={catalogo?.filter((i) => i.categoria === 'hierro') ?? null}
               perfilGeneral={catalogo?.find((i) => i.id === INSUMO.MARCO_ABERTURA)?.perfil ?? ''} />
@@ -3980,6 +3982,7 @@ export default function LoftCanvas({
                   catalogo={catalogo} nombres={nombresExtremos(piezaSeleccionada, { ladoFrente: params.ladoFrente, paredes: params.paredes })}
                   largoBase={[...piezasPorId.values()].filter((p) => p.id.split('~')[0] === base).reduce((a, p) => a + p.largo, 0)}
                   onCruces={onCruces} onPuntas={onPuntas} cruceActivo={cruceActivo} onActivar={setCruceActivo}
+                  onSoldar={onPegarPunta ? pegarPunta : null} onFijar={onFijarJabalcones}
                   detalle={(
                     <details className="detalle-cruces">
                       <summary>Cada cruce, con todas sus opciones</summary>

@@ -1,6 +1,6 @@
 // Tests v1.150: puntas de perfiles que no tocan ningún otro (no hay dónde soldarlas). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { puntasSueltas, dondeSoldar, distanciaEntreTramos, nombreDePunta, subirHastaLaCara, opcionesParaPegar, edicionParaCorrerPunta, sigueSuelta, masCercana, tramoDeUnion, sinRefuerzosSueltos } from './puntasSueltas.js';
+import { puntasSueltas, dondeSoldar, distanciaEntreTramos, nombreDePunta, subirHastaLaCara, opcionesParaPegar, edicionParaCorrerPunta, sigueSuelta, masCercana, tramoDeUnion, sinRefuerzosSueltos, comoSoldarPunta } from './puntasSueltas.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
 
 // Una pared chica: dos columnas (sobre el piso, en y = 0,5), una solera arriba y una faja entre las columnas.
@@ -93,5 +93,23 @@ describe('v1.161: los refuerzos con una punta suelta no cuentan para la firmeza'
     expect(sueltos.map((p) => p.id)).toEqual(['agr:5']);
     expect(piezas.map((p) => p.id)).toEqual(pared.map((p) => p.id));
     expect(sinRefuerzosSueltos(pared, CATALOGO_INICIAL).sueltos).toEqual([]);
+  });
+});
+
+describe('v1.163: "Soldar" desde Cómo termina cada punta', () => {
+  it('la punta que no llega: hay arreglo hasta la solera (no toca nada)', () => {
+    const r = comoSoldarPunta(jab, 'hasta', [...pared, jab], CATALOGO_INICIAL);
+    expect(r.toca).toBeNull();
+    expect(r.arreglo.con.id).toBe('sol');
+  });
+  it('la punta apoyada de costado en la columna: ya toca (va soldada ahí)', () => {
+    const r = comoSoldarPunta(jab, 'desde', [...pared, jab], CATALOGO_INICIAL);
+    expect(r.toca.id).toBe('c1');
+    expect(r.arreglo).toBeNull();
+  });
+  it('los muebles no cuentan para soldar', () => {
+    const mesada = { id: 'me', tipo: 'mesada', desde: [0.6, 2.85, -1], hasta: [0.6, 2.85, 1], largo: 2 };
+    const r = comoSoldarPunta(jab, 'hasta', [...pared, jab, mesada], CATALOGO_INICIAL);
+    expect(r.toca).toBeNull();
   });
 });

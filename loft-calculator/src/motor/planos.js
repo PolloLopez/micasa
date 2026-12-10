@@ -169,7 +169,8 @@ export function vistaDePared(e, params, lado, catalogo, aberturas = [], opciones
       const desde = inicioAbertura(op, params);
       const antepecho = op.alturaAntepecho ?? 0;
       return { numero: numeroDe(op), tipo: op.tipo, etiqueta: op.etiqueta ?? '', ancho: op.ancho, alto: op.alto, antepecho, desde,
-        hasta: desde + op.ancho, arriba: antepecho + op.alto, futura: op.futura === true };
+        hasta: desde + op.ancho, arriba: antepecho + op.alto, futura: op.futura === true,
+        medido: op.antepechoMedido ?? antepecho }; // v1.163: el antepecho como lo midió Leandro (para las tablas)
     }),
     cotas: {
       columnas: unicos([0, geo.largo, ...verticales.map((p) => p.x1)]), // posiciones a lo largo

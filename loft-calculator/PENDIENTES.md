@@ -97,6 +97,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.163) Paredes → "El antepecho de las ventanas se mide desde": elegir **la cara de abajo del borde de piso**
+  (así las mediste). Después mirar en el 3D/Planos que las ventanas queden donde están en la obra.
+- 🟡 [ ] (v1.163) Piezas a mano → tildar "Verlos en la lista" (plano congelado): `marco-piso2:3` (Frente) y
+  `marco-piso2:1` (Vecino) son los bordes del piso 2 que sacaste y reemplazaste por `agr:9` y `agr:8`.
 - 🔴 [ ] `C:\Users\LLopez\loft-calculator\.git-token.txt` sigue ahí (1/12): borrarlo y revocar el token `claude-micasa`.
 - 🟡 [ ] Revestimiento por capas (v1.102): cargar precios de chapa (por metro = por m²), lana, membrana, listones, tacos
   y fenólico, y la mano de obra por m² de cada sistema; mirar Presupuesto → Comparar revestimientos.
@@ -141,6 +145,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   puerta, dintel, barras de 2,60 m).
 
 ## 👀 Para mirar en pantalla (probado con tests, no visto)
+- [ ] v1.163: con "cara de abajo", tus marcos de ventana (agregados a mano: agr:38, agr:41…) NO se mueven solos; solo el
+  vano (huecos de paneles, ventana del 3D). Revisá con "Medidas para la obra" (cara de arriba) que estén a 1,15 m.
 - [ ] 🟢 v1.130: si a un jabalcón se le cambia el perfil por uno de otro ancho, el "lado largo" sigue calculado con 80 mm.
 - [ ] v1.130: el link ☁ dio "otra versión guardada antes": abrí el link de editar de nuevo (trae la de la nube) o creá uno
   nuevo desde Compartir. Tus cambios están en Mis proyectos.
