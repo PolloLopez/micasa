@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import SelectorLado from './SelectorLado.jsx';
-import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso, baseParaLarguero } from '../motor/escalera.js';
+import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso } from '../motor/escalera.js';
 import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
 import { LADOS } from '../motor/constantes.js';
@@ -101,85 +101,50 @@ function UbicarDesdePared({ esc, params, entrepiso, medioColumna, cambiar, ancho
  * v1.152: escribís la BASE (del arranque de la escalera a la cara de afuera del borde del piso 2) y ves, para cada
  * cantidad de escalones cercana, la alzada, la pisada, si es cómoda y el largo del larguero. "Usar esta" la aplica.
  */
-function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
+function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
+  // v1.171 (Leandro: "esto no es claro: Calcular por la base… base, largo del larguero, piso de abajo, piso de arriba"):
+  // queda UNA pregunta, cuánto lugar hay en el piso; la altura es la de arriba ("Termina"), no se escribe acá otra vez.
   const baseActual = Number(((resumen.contrahuellas - 1) * esc.huella).toFixed(2));
   const [base, setBase] = useState(null); // null = la de la escalera de ahora
-  // v1.154 (Leandro: "debería ingresar distancia de larguero, altura del piso de abajo, altura final del piso superior y
-  // la calculadora me tiene que mostrar cuántos escalones y qué alzada y pisada tendrían"). Las dos alturas son las del
-  // PISO TERMINADO, medidas desde la misma referencia (el terreno, un nivel de obra…): lo que importa es la diferencia.
-  const abajoModelo = Number((resumen.pisoAbajo ?? (params.elevacion ?? 0) + ALTO_PISO_TERMINADO).toFixed(3));
-  const automatica = resumen.alturaAutomatica ?? params.alturaPiso2; // v1.155: la del modelo, de piso terminado a piso terminado
-  const [abajo, setAbajo] = useState(abajoModelo);
-  const [arriba, setArriba] = useState(Number((abajoModelo + resumen.alturaTotal).toFixed(3)));
-  const altura = arriba - abajo;
-  const entre = esc.largueros === 2 && esc.peldanos === 'entre'; // v1.160
+  const altura = resumen.alturaTotal;
+  const entre = esc.largueros === 2 && (esc.peldanos === 'entre' || esc.peldanos === 'soportes');
   const opciones = escaleraPorBase(base ?? baseActual, altura, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05, entre);
   const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
   const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
   const entra = (o) => o.pisada >= LIMITES_ESCALERA.huella.min && o.pisada <= LIMITES_ESCALERA.huella.max
     && o.alzada >= LIMITES_ESCALERA.contrahuellaObjetivo.min && o.alzada <= LIMITES_ESCALERA.contrahuellaObjetivo.max;
-  // v1.153 (Leandro: "ingreso la base y no cambia la escalera"): al escribir la base, la escalera se arma sola con la
-  // opción más cómoda (★). La tabla queda para elegir otra con "Usar esta".
   const [aplicada, setAplicada] = useState(null);
-  // La altura: si es la del piso 2 del modelo, automática (0); si no, la escrita (la que mediste).
-  const alturaParaGuardar = (h) => (Math.abs(h - (automatica ?? h)) < 0.005 ? 0 : Number(h.toFixed(3)));
-  const usar = (o, h = altura) => cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)), alturaTotal: alturaParaGuardar(h) });
-  const aplicarBase = (v, h = altura) => {
-    if (!(h >= 1 && h <= 6)) { setAplicada({ error: true, texto: 'El piso de arriba tiene que estar entre 1 y 6 m más alto que el de abajo.' }); return null; }
-    setBase(v);
-    const op = escaleraPorBase(v, h, esc.contrahuellaObjetivo, resumen.espesorPeldano ?? 0.05, entre);
-    const mejor = op.find((o) => o.recomendada && entra(o)) ?? op.find((o) => o.comoda && entra(o));
-    if (!mejor) {
-      setAplicada({ error: true, texto: `Con ${m(v)} de base ninguna opción entra (la pisada tiene que ir de ${cm(LIMITES_ESCALERA.huella.min)} a ${cm(LIMITES_ESCALERA.huella.max)}): la escalera no se cambió.` });
-      return null;
-    }
-    const error = usar(mejor, h);
-    if (error) { setAplicada({ error: true, texto: `No se pudo aplicar: ${error}` }); return null; }
-    setAplicada({ texto: `✓ Escalera cambiada: ${mejor.contrahuellas} alzadas de ${cm(mejor.alzada)} y ${mejor.contrahuellas - 1} pisadas de ${cm(mejor.pisada)}`
-      + ` (larguero ${m(mejor.larguero)})${mejor.comoda ? '' : ' · ojo: no es cómoda'}. Si preferís otra, tocá "Usar esta" abajo.` });
-    setBase(null); // ya es la de la escalera
-    return null;
+  const usar = (o) => {
+    const error = cambiarEscalera({ huella: Number(o.pisada.toFixed(3)), contrahuellaObjetivo: Number(o.alzada.toFixed(4)) });
+    setAplicada(error ? { error: true, texto: `No se pudo: ${error}` }
+      : { texto: `✓ Listo: ${o.contrahuellas} alzadas de ${cm(o.alzada)} y ${o.contrahuellas - 1} pisadas de ${cm(o.pisada)}${o.comoda ? '' : ' · ojo: no es cómoda'}.` });
+    setBase(null);
   };
   return (
     <>
-      <h3 className="subtitulo">Calcular por la base</h3>
+      <h3 className="subtitulo">¿Cuánto lugar tenés en el piso?</h3>
       <div className="grid-params">
-        <CampoNumero etiqueta="Base (lo que ocupa el larguero en el piso): del arranque a la cara de afuera del borde del piso 2" unidad="m" valor={base ?? baseActual}
-          onCambio={(v) => (v < 0.5 || v > 15 ? 'Entre 0,5 y 15 m' : aplicarBase(v))} />
-        <CampoNumero key={`larguero-${base ?? baseActual}-${altura}`} etiqueta="…o el largo del larguero (eje)" unidad="m"
-          valor={Number((opciones.find((o) => o.contrahuellas === resumen.contrahuellas)?.larguero ?? 0).toFixed(3))}
-          onCambio={(v) => {
-            const b = baseParaLarguero(v, altura, resumen.espesorPeldano ?? 0.05, entre);
-            return b === null ? `Con ${m(altura)} de altura el larguero tiene que medir más` : aplicarBase(Number(b.toFixed(3)));
-          }} />
-        <CampoNumero etiqueta="Piso de abajo (terminado)" unidad="m" valor={abajo}
-          onCambio={(v) => { setAbajo(v); return aplicarBase(base ?? baseActual, arriba - v); }} />
-        <CampoNumero etiqueta="Piso de arriba (terminado)" unidad="m" valor={arriba}
-          onCambio={(v) => { setArriba(v); return aplicarBase(base ?? baseActual, v - abajo); }} />
+        <CampoNumero etiqueta="Lugar en el piso: desde el borde del piso 2 hasta donde puede arrancar la escalera" unidad="m" valor={base ?? baseActual}
+          onCambio={(v) => { if (v < 0.5 || v > 15) return 'Entre 0,5 y 15 m'; setBase(v); setAplicada(null); return null; }} />
       </div>
-      <p className="nota">Altura a subir: <strong>{m(altura)}</strong> (piso terminado a piso terminado; medí las dos alturas desde la misma
-        referencia).{Math.abs(altura - (automatica ?? altura)) >= 0.005 && <> En el modelo hay {m(automatica)} de piso terminado a piso terminado:
-        la escalera usa tu medida ({((altura - automatica) * 100).toFixed(1).replace('.', ',')} cm de diferencia).</>}</p>
+      <p className="nota">Con {m(altura)} a subir (lo de "Termina", arriba), estas son las escaleras que entran en {m(base ?? baseActual)}.
+        Tocá <strong>Usar esta</strong> en la que quieras: cambia la alzada y la pisada de arriba.</p>
       {aplicada && <p className={aplicada.error ? 'error' : 'nota ok'}>{aplicada.texto}</p>}
       <table className="tabla-largueros">
-        <caption>Altura a subir {m(altura)} · con madera de {cm(resumen.espesorPeldano ?? 0.05)} (la última contrahuella al ras del borde)</caption>
-        <thead><tr><th>Escalones</th><th>Alzada</th><th>Pisada</th><th>2 alz. + pis.</th><th>Larguero</th><th /></tr></thead>
+        <thead><tr><th>Escalones</th><th>Alzada</th><th>Pisada</th><th>¿Cómoda?</th><th /></tr></thead>
         <tbody>
           {opciones.map((o) => (
             <tr key={o.contrahuellas} className={o.contrahuellas === resumen.contrahuellas && Math.abs(o.pisada - esc.huella) < 0.0005 ? 'elegida' : ''}>
               <td>{o.contrahuellas} alzadas · {o.contrahuellas - 1} pisadas{o.recomendada ? ' ★' : ''}</td>
               <td>{cm(o.alzada)}</td>
               <td>{cm(o.pisada)}</td>
-              <td className={o.comoda ? 'ok' : 'falta'}>{cm(o.blondel)} {o.comoda ? '✓' : '✗'}</td>
-              <td>{m(o.larguero)} <small>({o.angulo}°)</small></td>
-              <td>{entra(o) && <button type="button" className="btn-mini"
-                onClick={() => { usar(o); setBase(null); setAplicada({ texto: `✓ Escalera cambiada: ${o.contrahuellas} alzadas de ${cm(o.alzada)} y ${o.contrahuellas - 1} pisadas de ${cm(o.pisada)}.` }); }}>Usar esta</button>}</td>
+              <td className={o.comoda ? 'ok' : 'falta'}>{o.comoda ? '✓ sí' : '✗ no'}</td>
+              <td>{entra(o) ? <button type="button" className="btn-mini" onClick={() => usar(o)}>Usar esta</button> : <small>fuera de medida</small>}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <small className="nota">★ la más cómoda (2 alzadas + 1 pisada entre 60 y 65 cm, pisada de 22 cm o más, alzada de 20 cm o menos).
-        El larguero es uno; multiplicalo por la cantidad que lleves. Cada cm menos de base achica la pisada (más empinada).</small>
+      <small className="nota">★ la más cómoda (2 alzadas + 1 pisada entre 60 y 65 cm). Con más lugar, pisadas más largas y escalera más tendida.</small>
     </>
   );
 }
@@ -219,6 +184,9 @@ function ArmarSimple({ esc, resumen, params, cambiar, cambiarEscalera, cambiarFo
           onCambio={(v) => (v >= 12 && v <= 25 ? cambiar('escalera.contrahuellaObjetivo')(Number((v / 100).toFixed(4))) : 'Entre 12 y 25 cm')} />
         <CampoNumero etiqueta="Pisada (profundidad)" sufijo="cm" decimales={1} valor={Number((esc.huella * 100).toFixed(1))}
           onCambio={(v) => (v >= 18 && v <= 40 ? cambiar('escalera.huella')(Number((v / 100).toFixed(4))) : 'Entre 18 y 40 cm')} />
+        {/* v1.171 (Leandro: "¿en la alzada ya calcula el alto de la madera?"): sí; la madera se escribe acá también. */}
+        <CampoNumero etiqueta="Espesor de la madera del peldaño" sufijo="cm" decimales={1} valor={Number(((esc.espesorPeldano ?? 0.05) * 100).toFixed(1))}
+          onCambio={(v) => (v >= 1 && v <= 12 ? cambiar('escalera.espesorPeldano')(Number((v / 100).toFixed(4))) : 'De 1 a 12 cm')} />
         <label>Termina
           <select value={aMano ? 'altura' : 'borde'} onChange={(e) => cambiar('escalera.alturaTotal')(e.target.value === 'borde' ? 0
             : Number((resumen.alturaTotal ?? resumen.alturaAutomatica).toFixed(3)))}>
@@ -242,6 +210,8 @@ function ArmarSimple({ esc, resumen, params, cambiar, cambiarEscalera, cambiarFo
         {Math.abs(resumen.contrahuella - esc.contrahuellaObjetivo) > 0.0005 && <> (pediste {cm(esc.contrahuellaObjetivo)}: la altura se reparte en partes iguales)</>}
         {' · '}{comoda ? '✓ cómoda' : `✗ incómoda (2 alzadas + 1 pisada = ${cm(resumen.blondel)}; lo cómodo es de 60 a 65 cm, alzada hasta 20 y pisada desde 25)`}
       </p>
+      <small className="nota">La alzada se mide de arriba de una madera a arriba de la siguiente (y del piso terminado al primer escalón):
+        el espesor de la madera <strong>no la cambia</strong>, hace bajar los hierros. Por eso el largo del larguero sí cambia con la madera.</small>
       {entra.entra ? (
         <p className="nota ok">✓ Entra en la casa{esc.forma === 'recta' ? ` (ocupa ${m((resumen.contrahuellas - 1) * esc.huella)} desde el borde del piso 2)` : ''}.</p>
       ) : (
@@ -534,8 +504,10 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
                 <thead><tr><th>Madera</th>{zancas.length > 1 && zancas.map((z, i) => <th key={z.id}>Larguero {i + 1}{tabla[0].igualA[i] !== null ? ` (igual al ${tabla[0].igualA[i] + 1})` : ''}</th>)}<th>Total</th></tr></thead>
                 <tbody>
                   {tabla.map((t) => (
-                    <tr key={t.nombre} className={Math.abs(t.espesor - (resumen.espesorPeldano ?? 0.05)) < 0.0005 ? 'elegida' : ''}>
-                      <td>{t.nombre} ({(t.espesor * 100).toFixed(1).replace('.', ',')} cm)</td>
+                    <tr key={t.nombre} className={`fila-elegible${Math.abs(t.espesor - (resumen.espesorPeldano ?? 0.05)) < 0.0005 ? ' elegida' : ''}`}
+                      onClick={() => cambiar('escalera.espesorPeldano')(t.espesor)} title="Usar esta madera">
+                      {/* v1.171 (Leandro: "en la tabla de largueros, al seleccionar distintos no los cambia"): tocar la fila elige esa madera. */}
+                      <td><button type="button" className="btn-link">{t.nombre} ({(t.espesor * 100).toFixed(1).replace('.', ',')} cm)</button></td>
                       {zancas.length > 1 && t.largos.map((l, i) => <td key={zancas[i].id}>{m(l)} m</td>)}
                       <td><strong>{m(t.total)} m</strong></td>
                     </tr>
@@ -544,7 +516,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
                 {zancas.some((z) => z.medidaReal) && (
                   <tfoot><tr><td colSpan={zancas.length > 1 ? zancas.length + 2 : 2}>
                     <small>Medida real cargada: {zancas.map((z, i) => (z.medidaReal ? `larguero ${i + 1} ${m(z.largo)} m` : null)).filter(Boolean).join(' · ')}
-                      {' '}(la tabla muestra la del cálculo). Para que la escalera se acomode a ese largo, escribilo en "Calcular por la base → largo del larguero".</small>
+                      {' '}(la tabla muestra la del cálculo). Para que se acomode a la escalera, "Rearmar escalera".</small>
                   </td></tr></tfoot>
                 )}
               </table>
@@ -553,7 +525,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
           {/* v1.152 (Leandro: "ingresando la base de la escalera con la distancia al exterior del borde de piso, que me dé
               el largo de los largueros y cómo cambia la medida de pisada y alzada"). */}
-          {!soportes && resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} params={params} />}
+          {!soportes && resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} />}
 
           {/* v1.169 (Leandro: "si es necesario los primeros se deben doblar… lo debo decidir en el plano"): arriba del
               dibujo, para ir probando y ver cómo queda. */}

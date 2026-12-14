@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.171.0] - 2026-12-13
+### Cambiado
+- **"Calcular por la base" pasa a ser "¿Cuánto lugar tenés en el piso?"** (Leandro: "esto no es claro: base, largo del
+  larguero, piso de abajo, piso de arriba…"): una sola medida, el lugar en el piso desde el borde del piso 2; la altura
+  es la de "Termina" (arriba). La tabla dice alzada, pisada y si es cómoda; "Usar esta" cambia la alzada y la pisada.
+- En "Armar la escalera", el **espesor de la madera** y una nota: la alzada va de arriba de una madera a arriba de la
+  siguiente, la madera no la cambia (baja los hierros y cambia el largo del larguero) (Leandro: "¿en la alzada ya
+  calcula el alto de la madera?").
+### Arreglado
+- **La tabla "Largo de los largueros según la madera"** (Leandro: "al seleccionar distintos no los cambia"): tocar una
+  fila elige esa madera.
+- **El cartel de avance y firmeza tapaba lo de abajo del panel** (Leandro: "me queda tapado por el indicador, creo que
+  también tapa otras funciones"): el panel deja lugar abajo para que lo último se pueda subir por encima del cartel.
+
 ## [1.170.0] - 2026-12-13
 ### Cambiado
 - **Armar la escalera, simple** (Leandro: "la escalera me deja poner muchos datos… es confuso y no se arma como quiero.

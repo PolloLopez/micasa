@@ -1490,3 +1490,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .opciones-dobleces { list-style: none; padding-left: 0; }
 .opciones-dobleces li { margin: 0.25rem 0; }
 .mas-opciones-escalera > summary { cursor: pointer; margin: 0.6rem 0; }
+/* v1.171: el cartel de avance y firmeza (fijo abajo a la derecha) no tapa lo último del panel */
+.columna-panel { padding-bottom: 84px; scroll-padding-bottom: 84px; }
+.tabla-largueros tr.fila-elegible { cursor: pointer; }
+.tabla-largueros tr.fila-elegible:hover { background: rgba(148, 163, 184, 0.12); }
