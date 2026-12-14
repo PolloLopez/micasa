@@ -184,6 +184,90 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   );
 }
 
+const FORMAS_DOBLECES = [['recta', 'Sin doblez (recta)'], ['L', '1 doblez (en L)'], ['U', '2 dobleces (en U)'], ['3/4', '3 dobleces (en espiral)']];
+
+/**
+ * v1.170 (Leandro: "la escalera me deja poner muchos datos… es confuso y no se arma como quiero. Debe ser más sencillo
+ * ingresar alto de alzada y largo de pisada, y dónde termina la escalera (piso 2, pegada al borde del piso, o
+ * ingresando altura); también para qué lado baja, y si no entra, la misma app me avisa que no entra y pregunta cuántos
+ * dobleces le quiero dar: 1 en L, 2 en U, 3 en espiral").
+ */
+function ArmarSimple({ esc, resumen, params, cambiar, cambiarEscalera, cambiarForma, cambiarBajaHacia, probarEscalera }) {
+  const [probadas, setProbadas] = useState(null); // las formas probadas (al tocar "¿cuántos dobleces?")
+  if (!resumen) return null;
+  const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
+  const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
+  const aMano = esc.alturaTotal > 0;
+  const entra = resumen.entra ?? { entra: true, falta: 0 };
+  const comoda = resumen.blondel >= 0.6 && resumen.blondel <= 0.65 && resumen.contrahuella <= 0.2 && esc.huella >= 0.25;
+  const nombre = (l) => (l ? nombreDePared(l, params) : '');
+  // Cada forma, armada de verdad (con sus descansos repartidos), para ver si entra antes de elegirla.
+  const probar = () => {
+    if (!probarEscalera) return;
+    setProbadas(FORMAS_DOBLECES.filter(([f]) => f !== esc.forma).map(([forma, texto]) => {
+      const k = DESCANSOS_POR_FORMA[forma];
+      const descansos = k === 0 ? esc.descansos : repartirDescansos(k, resumen.contrahuellas);
+      const r = probarEscalera({ forma, descansos, giroHacia: giroCompatible(esc.bajaHacia, esc.giroHacia, params.ladoEntrepiso) });
+      return { forma, texto, entra: r?.entra?.entra ?? false, falta: r?.entra?.falta ?? 0, avisos: (r?.avisos ?? []).filter((a) => /Paso libre/.test(a)) };
+    }));
+  };
+  return (
+    <div className="armar-simple">
+      <h3 className="subtitulo">Armar la escalera</h3>
+      <div className="grid-params">
+        <CampoNumero etiqueta="Alzada (alto de cada escalón)" sufijo="cm" decimales={1} valor={Number((esc.contrahuellaObjetivo * 100).toFixed(1))}
+          onCambio={(v) => (v >= 12 && v <= 25 ? cambiar('escalera.contrahuellaObjetivo')(Number((v / 100).toFixed(4))) : 'Entre 12 y 25 cm')} />
+        <CampoNumero etiqueta="Pisada (profundidad)" sufijo="cm" decimales={1} valor={Number((esc.huella * 100).toFixed(1))}
+          onCambio={(v) => (v >= 18 && v <= 40 ? cambiar('escalera.huella')(Number((v / 100).toFixed(4))) : 'Entre 18 y 40 cm')} />
+        <label>Termina
+          <select value={aMano ? 'altura' : 'borde'} onChange={(e) => cambiar('escalera.alturaTotal')(e.target.value === 'borde' ? 0
+            : Number((resumen.alturaTotal ?? resumen.alturaAutomatica).toFixed(3)))}>
+            <option value="borde">pegada al borde del piso 2 ({m(resumen.alturaAutomatica ?? resumen.alturaTotal)} de piso a piso)</option>
+            <option value="altura">a una altura que escribo</option>
+          </select>
+        </label>
+        {aMano && (
+          <CampoNumero etiqueta="Altura a subir (de piso terminado a piso terminado)" sufijo="m" decimales={2} valor={esc.alturaTotal}
+            onCambio={(v) => (v >= 1 && v <= 6 ? cambiar('escalera.alturaTotal')(v) : 'Entre 1 y 6 m')} />
+        )}
+        <SelectorLado etiqueta="Baja hacia (el lado del primer escalón)" valor={esc.bajaHacia} params={params} onCambio={cambiarBajaHacia} />
+        <label>Dobleces
+          <select value={esc.forma} onChange={(e) => { setProbadas(null); return cambiarForma(e.target.value); }}>
+            {FORMAS_DOBLECES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className={`nota resultado-escalera ${comoda ? 'ok' : ''}`}>
+        <strong>{resumen.contrahuellas} alzadas de {cm(resumen.contrahuella)}</strong> y <strong>{resumen.contrahuellas - 1} pisadas de {cm(esc.huella)}</strong>
+        {Math.abs(resumen.contrahuella - esc.contrahuellaObjetivo) > 0.0005 && <> (pediste {cm(esc.contrahuellaObjetivo)}: la altura se reparte en partes iguales)</>}
+        {' · '}{comoda ? '✓ cómoda' : `✗ incómoda (2 alzadas + 1 pisada = ${cm(resumen.blondel)}; lo cómodo es de 60 a 65 cm, alzada hasta 20 y pisada desde 25)`}
+      </p>
+      {entra.entra ? (
+        <p className="nota ok">✓ Entra en la casa{esc.forma === 'recta' ? ` (ocupa ${m((resumen.contrahuellas - 1) * esc.huella)} desde el borde del piso 2)` : ''}.</p>
+      ) : (
+        <div className="no-entra">
+          <p className="aviso-suelta">⚠ <strong>No entra:</strong> se pasa {m(entra.falta)} de la pared {nombre(entra.pared)}. ¿Cuántos dobleces le querés dar?</p>
+          {!probadas && probarEscalera && <button type="button" className="btn-mini" onClick={probar}>Probar con dobleces</button>}
+          {probadas && (
+            <ul className="opciones-dobleces">
+              {probadas.map((o) => (
+                <li key={o.forma}>
+                  <button type="button" className="btn-mini" onClick={() => { setProbadas(null); cambiarForma(o.forma); }}>{o.texto}</button>
+                  {' '}{o.entra ? <span className="ok">✓ entra</span> : <span className="falta">✗ se pasa {m(o.falta)}</span>}
+                  {o.avisos.length > 0 && <small> · {o.avisos[0]}</small>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <small className="nota">También podés achicar la pisada, subir la alzada, cambiar hacia dónde baja o doblar los primeros escalones
+            (Más opciones → compensada).</small>
+        </div>
+      )}
+      {esc.forma !== 'recta' && <small className="nota">Con dobleces, en "Más opciones" elegís hacia dónde gira y en qué escalón va cada descanso.</small>}
+    </div>
+  );
+}
+
 /**
  * v1.169 (Leandro: "si es necesario los primeros se deben doblar", con la foto de una escalera compensada; "cuántos,
  * hacia dónde y el lado angosto lo debo decidir en el plano"): los controles van pegados al dibujo de la planta.
@@ -284,7 +368,7 @@ function LargueroConSoportes({ esc, resumen, params, cambiar }) {
   );
 }
 
-export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, onRearmar = null, piezasEscalera = [] }) {
+export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, onRearmar = null, piezasEscalera = [], probarEscalera = null }) {
   // v1.168: 'soportes' también va entre los largueros (con soportes a lo largo en vez de apoyos de lado a lado).
   const soportes = params.escalera?.largueros === 2 && params.escalera?.peldanos === 'soportes';
   const entre = params.escalera?.largueros === 2 && (params.escalera?.peldanos === 'entre' || soportes); // v1.160: peldaños entre los largueros
@@ -328,6 +412,14 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
       {esc.activa && (
         <>
+          {/* v1.170 (Leandro: "es confuso y no se arma como quiero. Debe ser más sencillo: alzada, pisada, dónde termina,
+              para qué lado baja, y si no entra la app me avisa y pregunta cuántos dobleces"): lo de siempre, arriba y simple. */}
+          <ArmarSimple esc={esc} resumen={resumen} params={params} cambiar={cambiar} cambiarEscalera={cambiarEscalera}
+            cambiarForma={cambiarForma} cambiarBajaHacia={cambiarBajaHacia} probarEscalera={probarEscalera} />
+          <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />
+
+          <details className="mas-opciones-escalera">
+          <summary><strong>Más opciones</strong> <small>· ubicación exacta, descansos, estructura, madera, compensada, calcular por la base</small></summary>
           <h3 className="subtitulo">Ubicación y forma</h3>
           <div className="grid-params">
             <CampoOpciones etiqueta="Forma" valor={esc.forma} onCambio={cambiarForma}
@@ -339,7 +431,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             )}
             {/* Un campo por descanso: en qué contrahuella va, contando desde el piso. */}
             {esc.descansos.slice(0, cantidadDescansos).map((m, i) => (
-              <CampoNumero key={`descanso-${i}`} etiqueta={cantidadDescansos === 1 ? 'Contrahuellas hasta el descanso' : `Descanso ${i + 1}: en la contrahuella`}
+              <CampoNumero key={`descanso-${i}`} etiqueta={cantidadDescansos === 1 ? 'Alzadas hasta el descanso' : `Descanso ${i + 1}: en la alzada nº`}
                 sufijo="nº" decimales={0} valor={m} onCambio={cambiar(`escalera.descansos.${i}`)} />
             ))}
           </div>
@@ -349,8 +441,8 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           <h3 className="subtitulo">Medidas</h3>
           <div className="grid-params">
             {medida('ancho', entre ? 'Ancho libre (entre los largueros)' : 'Ancho')}
-            {medida('huella', 'Huella (profundidad)')}
-            {medida('contrahuellaObjetivo', 'Contrahuella objetivo')}
+            {medida('huella', 'Pisada (profundidad)')} {/* v1.170: Leandro dice pisada y alzada */}
+            {medida('contrahuellaObjetivo', 'Alzada (la que querés; se reparte en partes iguales)')}
             {/* Destildada = automática (piso 2 + espesor del piso); al tildar arranca de ese valor. */}
             <CampoOpcional casilla="Altura total a mano, de piso terminado a piso terminado (si no, la del piso 2)" etiqueta="Altura total" unidad={unidad}
               valorPorDefecto={Number((resumen?.alturaAutomatica ?? calcularEscalones({ ...esc, alturaTotal: 0 }, params.alturaPiso2).alturaTotal).toFixed(2))}
@@ -466,12 +558,11 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           {/* v1.169 (Leandro: "si es necesario los primeros se deben doblar… lo debo decidir en el plano"): arriba del
               dibujo, para ir probando y ver cómo queda. */}
           {esc.forma === 'recta' && <Compensada esc={esc} resumen={resumen} params={params} cambiar={cambiar} />}
-          {/* Planta vista desde arriba (v1.16): escalón 1 (arranque) y el último (llega al entrepiso). */}
-          <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />
+          </details>
 
           {resumen && (
             <div className="resumen-escalera" role="status">
-              <strong>{resumen.contrahuellas} contrahuellas de {cm(resumen.contrahuella)}</strong>
+              <strong>{resumen.contrahuellas} alzadas de {cm(resumen.contrahuella)}</strong>
               {/* v1.154: de piso terminado a piso terminado: la primera y la última también. */}
               <span className="ok"> · todas iguales (la primera y la última también)</span>
               {' · '}{resumen.pisadas} pisadas de {cm(resumen.huella)}

@@ -50,3 +50,18 @@ describe('v1.168: soportes a lo largo de la pisada', () => {
     expect(mas.escalera.resumen.larguero.largoEje).toBeLessThan(r.larguero.largoEje);
   });
 });
+
+describe('v1.170: los 2 largueros se mueven juntos', () => {
+  it('lo hecho a mano en uno vale para el gemelo', async () => {
+    const { gemeloDeLarguero, conLarguerosGemelos } = await import('./estructura.js');
+    expect(gemeloDeLarguero('esc-zanca:1')).toBe('esc-zanca:1:2');
+    expect(gemeloDeLarguero('esc-zanca:1:2')).toBe('esc-zanca:1');
+    expect(gemeloDeLarguero('agr:13')).toBeNull();
+    expect(conLarguerosGemelos({ 'esc-zanca:1': { moverZ: -0.25 } })['esc-zanca:1:2']).toEqual({ moverZ: -0.25 });
+  });
+  it('en la obra: con medida real en uno, los dos miden lo mismo', () => {
+    const p = { ...params, avancePiezas: { 'esc-zanca:1': { medidaReal: 3.5 } } };
+    const z = listarPiezas(generarEstructura(p, ABERTURAS_INICIALES, CATALOGO_INICIAL)).filter((x) => x.tipo === 'zanca');
+    expect(z.map((x) => x.largo.toFixed(3))).toEqual(['3.500', '3.500']);
+  });
+});

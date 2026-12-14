@@ -378,7 +378,8 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
     uniones, // v1.152: dónde se suelda la escalera a la viga de cierre (para "🔥 Soldaduras")
     // v1.160: el ancho de afuera a afuera (con los peldaños entre los largueros, suma los dos largueros).
     resumen: { ...datos, perpendicular, espesorPeldano: e, pisoAbajo, alturaAutomatica, larguero, altoApoyo, /* v1.168 */
-      compensada: infoCompensada ? { ...infoCompensada, escalones: undefined } : null, /* v1.169 */ anchoTotal: entre ? esc.ancho + 2 * anchoZanca : esc.ancho, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
+      compensada: infoCompensada ? { ...infoCompensada, escalones: undefined } : null, /* v1.169 */
+      entra: cuantoSeSale(huellasEnPlanta, infoCompensada?.escalones ?? [], params, medioColumna), /* v1.170 */ anchoTotal: entre ? esc.ancho + 2 * anchoZanca : esc.ancho, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
       ...[...new Set(uniones.filter((u) => u.solape < SOLAPE_MINIMO).map((u) => `La zanca toca la viga de cierre solo ${Math.max(0, u.solape * 100).toFixed(1).replace('.', ',')} cm `
         + 'de alto: soldale un taco del mismo caño o una chapa entre las dos'))]] }, // v1.160: una vez aunque sean 2 largueros
   };
@@ -495,6 +496,26 @@ export function huecoEnElEntrepiso(rectangulos, entrepiso) {
 function esquinasRect({ centro, f, largo, ancho }) {
   const w = lateral(f);
   return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => sumar(sumar(centro, f, a * largo / 2), w, b * ancho / 2));
+}
+
+/**
+ * v1.170 (Leandro: "si no entra, la misma app me avisa que no entra y pregunta cuántos dobleces le quiero dar"):
+ * cuánto se pasa la escalera (escalones, descansos y compensados) de la cara de adentro de las paredes, y de cuál.
+ * @returns { entra, falta (m, 0 si entra), pared ('A'…'D' o null) }
+ */
+export function cuantoSeSale(rectangulos, compensados, params, medioColumna = 0.04) {
+  const x = params.largo / 2 - medioColumna;
+  const z = params.ancho / 2 - medioColumna;
+  const puntos = [...rectangulos.flatMap(esquinasRect), ...compensados.flatMap((s) => s.poligono ?? [])];
+  let falta = 0;
+  let pared = null;
+  puntos.forEach(([px, pz]) => {
+    // A: z+ · B: x+ · C: z− · D: x−
+    [[pz - z, 'A'], [px - x, 'B'], [-pz - z, 'C'], [-px - x, 'D']].forEach(([se, lado]) => { if (se > falta) { falta = se; pared = lado; } });
+  });
+  // Hasta 2 cm se toma como que entra (el revestimiento, una medida redondeada): si no, todo "se pasa 1 cm".
+  const MARGEN = 0.02;
+  return { entra: falta <= MARGEN, falta: Number(falta.toFixed(3)), pared: falta > MARGEN ? pared : null };
 }
 
 /** Caja en planta (x, z) de un rectángulo. Los tramos siempre van paralelos a las paredes. */

@@ -88,6 +88,10 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Escalera simple** (v1.170): en Escalera, arriba: alzada, pisada, dónde termina (pegada al borde del piso 2 o a una
+altura que escribís), hacia dónde baja y cuántos dobleces. Si no entra, te avisa cuánto se pasa y con "Probar con
+dobleces" te muestra cuál entra. Lo demás está en "Más opciones".
+
 **Escalera compensada** (v1.169): en Escalera, arriba del dibujo de la planta, tildá "Doblar los primeros escalones" y
 probá hacia qué pared, cuántos y el lado angosto mirando el dibujo. Abajo te dice la pisada en el medio y si entra.
 

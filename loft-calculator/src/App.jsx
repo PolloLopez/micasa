@@ -2223,7 +2223,8 @@ export default function App() {
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="escalera">
           <PanelEscalera params={params} resumen={estructura.escalera?.resumen} unidad={unidad}
             escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera} onRearmar={rearmarEscalera} piezasEscalera={piezasDeLaEscalera} medioColumna={medidaVista({ tipo: 'columna' }, catalogoResuelto) / 2}
-            cambiar={cambiar} cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })} />
+            cambiar={cambiar} cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })}
+            probarEscalera={(cambios) => generarEstructura({ ...paramsObra, escalera: { ...paramsObra.escalera, ...cambios } }, aberturasObra, catalogo).escalera?.resumen ?? null} />
           </PanelSub>
 
           {/* TECHO */}

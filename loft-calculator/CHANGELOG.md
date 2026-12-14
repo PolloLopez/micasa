@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.170.0] - 2026-12-13
+### Cambiado
+- **Armar la escalera, simple** (Leandro: "la escalera me deja poner muchos datos… es confuso y no se arma como quiero.
+  Debe ser más sencillo ingresar alto de alzada y largo de pisada, y dónde termina (piso 2, pegada al borde o
+  ingresando altura), para qué lado baja, y si no entra la app me avisa y pregunta cuántos dobleces: 1 en L, 2 en U,
+  3 en espiral"). Arriba de la tarjeta: alzada, pisada, termina (pegada al borde del piso 2 o a una altura que se
+  escribe), baja hacia y dobleces; abajo, cuántas alzadas y pisadas salen, si es cómoda y si entra. Si no entra: "se
+  pasa X m de la pared …" y "Probar con dobleces" arma la escalera con 1, 2 y 3 dobleces y dice cuál entra (y si
+  queda poco paso libre); un toque la elige. Lo demás (ubicación exacta, descansos, estructura, madera, compensada,
+  calcular por la base) quedó en "Más opciones", cerrado. El dibujo de la planta va arriba.
+- "Huella" y "Contrahuella objetivo" pasan a llamarse **Pisada** y **Alzada**.
+### Arreglado
+- **Mover la escalera acortaba un solo larguero** (Leandro: "cuando selecciono mover la escalera, solo acorta un
+  larguero"): con 2 largueros, lo hecho a mano en uno (correrlo, recortarlo, su medida real) vale también para el otro,
+  salvo que el otro tenga lo suyo.
+### Notas
+- escalera.cuantoSeSale (resumen.entra; 2 cm de margen); estructura: gemeloDeLarguero, conLarguerosGemelos,
+  medidasRealesGemelas. App pasa probarEscalera(cambios) al panel.
+
 ## [1.169.0] - 2026-12-13
 ### Agregado
 - **Escalera compensada, decidida en el plano** (Leandro: "si es necesario los primeros se deben doblar", con la foto de

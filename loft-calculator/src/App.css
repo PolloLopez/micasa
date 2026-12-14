@@ -1484,3 +1484,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.169: escalera compensada */
 .compensada { margin: 0.5rem 0; }
 .botones-cantidad { display: flex; align-items: center; gap: 0.5rem; }
+/* v1.170: escalera simple */
+.armar-simple { margin-bottom: 0.75rem; }
+.resultado-escalera.ok, .nota.ok { color: var(--ok, #16a34a); }
+.opciones-dobleces { list-style: none; padding-left: 0; }
+.opciones-dobleces li { margin: 0.25rem 0; }
+.mas-opciones-escalera > summary { cursor: pointer; margin: 0.6rem 0; }

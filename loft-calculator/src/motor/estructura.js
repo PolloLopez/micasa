@@ -932,6 +932,28 @@ export function pisoTerminado(params, catalogo, nivel, y, grosorAMano = 0) {
   return Number((y + borde + tirante + placa).toFixed(4));
 }
 
+/** v1.170: el gemelo de un larguero de la escalera ("esc-zanca:1" ↔ "esc-zanca:1:2"), o null. */
+export function gemeloDeLarguero(id) {
+  const m = /^esc-zanca:(\d+)(:2)?$/.exec(String(id));
+  if (!m) return null;
+  return m[2] ? `esc-zanca:${m[1]}` : `esc-zanca:${m[1]}:2`;
+}
+/** v1.170: las ediciones de un larguero, copiadas a su gemelo si el gemelo no tiene las suyas. */
+export function conLarguerosGemelos(editadas = {}) {
+  const copia = { ...editadas };
+  Object.entries(editadas).forEach(([id, ed]) => { const g = gemeloDeLarguero(id); if (g && !editadas[g]) copia[g] = ed; });
+  return copia;
+}
+/** v1.170: la medida real de un larguero, también para su gemelo (si no tiene la suya). Solo la medida, no lo demás. */
+function medidasRealesGemelas(avance = {}) {
+  const copia = { ...avance };
+  Object.entries(avance).forEach(([id, v]) => {
+    const g = gemeloDeLarguero(id);
+    if (g && v?.medidaReal && !avance[g]?.medidaReal) copia[g] = { ...(avance[g] ?? {}), medidaReal: v.medidaReal };
+  });
+  return copia;
+}
+
 /**
  * v1.168: lo alto de la ESTRUCTURA del piso (sin la placa ni el piso terminado): el borde y, si van apoyados encima, los
  * tirantes. Ahí apoya el pie del larguero de la escalera.
@@ -1021,7 +1043,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // solera que cruzaba esa columna vuelve a quedar entera. Lo hecho sobre un tramo ya cortado ("…~2") va después.
   const esTramo = (id) => id.includes('~');
   const eliminadas = params.piezasEliminadas ?? [];
-  const editadas = params.piezasEditadas ?? {};
+  // v1.170 (Leandro: "cuando selecciono mover la escalera, solo acorta un larguero"): con 2 largueros, lo hecho a mano
+  // en uno (correrlo, recortarlo, su medida real) vale también para su gemelo, salvo que el gemelo tenga lo suyo.
+  const editadas = conLarguerosGemelos(params.piezasEditadas ?? {});
   const soloDe = (filtro) => [new Set(eliminadas.filter(filtro)),
     Object.fromEntries(Object.entries(editadas).filter(([id]) => filtro(id)))];
   const antes = aplicarCambiosManuales(marcarPerfilesDePared(completa, params), ...soloDe((id) => !esTramo(id)));
@@ -1061,7 +1085,7 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   }
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
-  const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, params.avancePiezas), params.empalmesPieza), params);
+  const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, medidasRealesGemelas(params.avancePiezas)), params.empalmesPieza), params);
   // v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"): con las piezas reales de
   // cada pared (después de todo lo hecho a mano), los jabalcones en sus uniones y las diagonales por planta que pidió.
   const pideRefuerzos = LADOS.some((l) => params.paredes?.[l]?.jabalconesUniones || ['extremos', 'todos'].includes(params.paredes?.[l]?.diagonalesPorPlanta));
