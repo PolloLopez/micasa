@@ -184,8 +184,58 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
   );
 }
 
+/**
+ * v1.168 (Leandro: "los soportes de los peldaños los soldaré sobre el larguero con la profundidad de la pisada; el
+ * peldaño apoya sobre todo el lateral. Yo debo ingresar el espesor de la madera, la alzada y la pisada; el sistema
+ * calcula el largo del larguero (desde la estructura del piso) y dónde inicia el larguero" · "desde una pared"):
+ * lo que se escribe arriba de todo y, abajo, las medidas para cortar el larguero y marcar en el piso dónde arranca.
+ */
+function LargueroConSoportes({ esc, resumen, params, cambiar }) {
+  const l = resumen.larguero;
+  const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
+  const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
+  const pared = l.pared ? nombreDePared(l.pared, params) : null;
+  return (
+    <div className="larguero-soportes">
+      <h3 className="subtitulo">El larguero (con soportes a lo largo)</h3>
+      <div className="grid-params">
+        <CampoNumero etiqueta="Espesor de la madera" sufijo="cm" decimales={1} valor={Number(((esc.espesorPeldano ?? 0.05) * 100).toFixed(1))}
+          onCambio={(v) => (v >= 1 && v <= 12 ? cambiar('escalera.espesorPeldano')(Number((v / 100).toFixed(4))) : 'De 1 a 12 cm')} />
+        <CampoNumero etiqueta="Alzada" sufijo="cm" decimales={1} valor={Number((esc.contrahuellaObjetivo * 100).toFixed(1))}
+          onCambio={(v) => cambiar('escalera.contrahuellaObjetivo')(Number((v / 100).toFixed(4)))} />
+        <CampoNumero etiqueta="Pisada (profundidad del soporte)" sufijo="cm" decimales={1} valor={Number((esc.huella * 100).toFixed(1))}
+          onCambio={(v) => cambiar('escalera.huella')(Number((v / 100).toFixed(4)))} />
+      </div>
+      <p className="nota">Con {m(resumen.alturaTotal)} de piso terminado a piso terminado: <strong>{resumen.contrahuellas} alzadas de {cm(resumen.contrahuella)}</strong>
+        {Math.abs(resumen.contrahuella - esc.contrahuellaObjetivo) > 0.0005 && <> (escribiste {cm(esc.contrahuellaObjetivo)}: se reparte la altura en partes iguales)</>}
+        {' '}y {resumen.contrahuellas - 1} pisadas de {cm(esc.huella)}. Soporte de {cm(resumen.altoApoyo)} de alto debajo de la madera.</p>
+      <table className="tabla-largueros">
+        <caption>Cada larguero (son 2 iguales) · {l.angulo}°</caption>
+        <tbody>
+          <tr><td>Largo por la cara de arriba (punta larga)</td><td><strong>{m(l.largoArriba)}</strong></td></tr>
+          <tr><td>Largo por la cara de abajo</td><td>{m(l.largoAbajo)}</td></tr>
+          <tr><td>Largo por el eje</td><td>{m(l.largoEje)}</td></tr>
+          <tr><td>Cortes</td><td>abajo <strong>horizontal</strong> (apoya sobre la estructura del piso, sin la placa) · arriba <strong>a plomo</strong> contra la cara de la viga de cierre</td></tr>
+          <tr><td>Dónde arranca (en planta)</td><td>la punta toca el piso a <strong>{m(l.puntaEnPlanta)}</strong> de la cara de la viga de cierre
+            {pared && l.distanciaPared !== null && <> y a <strong>{m(Math.max(0, l.distanciaPared))}</strong> de la cara de adentro de {pared}</>}</td></tr>
+        </tbody>
+      </table>
+      {pared && l.distanciaPared !== null && l.distanciaPared < 0 && (
+        <p className="aviso-suelta">⚠ No entra recta: el larguero se pasa {m(-l.distanciaPared)} de la pared {pared}. Habría que doblar los primeros
+          escalones (escalera compensada) o achicar la pisada o subir la alzada.</p>
+      )}
+      {pared && l.distanciaPared !== null && l.distanciaPared >= 0 && l.distanciaPared < 0.6 && (
+        <p className="aviso-suelta">⚠ Entra, pero quedan solo {m(l.distanciaPared)} entre el arranque y {pared}: para llegar al primer escalón hay
+          que entrar de costado. Si querés más lugar, se pueden doblar los primeros escalones (compensada).</p>
+      )}
+    </div>
+  );
+}
+
 export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, onRearmar = null, piezasEscalera = [] }) {
-  const entre = params.escalera?.largueros === 2 && params.escalera?.peldanos === 'entre'; // v1.160: peldaños entre los largueros
+  // v1.168: 'soportes' también va entre los largueros (con soportes a lo largo en vez de apoyos de lado a lado).
+  const soportes = params.escalera?.largueros === 2 && params.escalera?.peldanos === 'soportes';
+  const entre = params.escalera?.largueros === 2 && (params.escalera?.peldanos === 'entre' || soportes); // v1.160: peldaños entre los largueros
   const esc = params.escalera;
   const [errorActiva, setErrorActiva] = useState(null);
   const medida = (campo, etiqueta) => (
@@ -263,17 +313,19 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
             {/* v1.160 (Leandro: "quiero los largueros al lateral y los peldaños internos a los largueros"). */}
             {esc.largueros === 2 && (
               <CampoOpciones etiqueta="Los peldaños van" valor={esc.peldanos ?? 'encima'} onCambio={cambiar('escalera.peldanos')}
-                opciones={[['entre', 'entre los largueros (adentro)'], ['encima', 'encima de los largueros']]} />
+                opciones={[['soportes', 'entre los largueros, sobre soportes a lo largo (de la pisada)'], ['entre', 'entre los largueros, sobre apoyos de lado a lado'], ['encima', 'encima de los largueros']]} />
             )}
-            {esc.largueros === 2 && esc.peldanos !== 'entre' && (
+            {esc.largueros === 2 && esc.peldanos === 'encima' && (
               <CampoNumero etiqueta="La madera pasa de cada larguero (volado)" unidad={unidad} valor={esc.voladoPeldano ?? 0}
                 onCambio={cambiar('escalera.voladoPeldano')} />
             )}
             <CampoOpciones etiqueta="Apoyo de escalón" valor={esc.tipoApoyo} onCambio={cambiarTipoApoyo}
               opciones={[['angulos', 'Ángulos'], ['cano', 'Recorte de caño central']]} />
-            {entero('apoyosPorEscalon', 'Apoyos por escalón')}
-            {entre ? <small className="nota">Cada apoyo va de un larguero al otro ({(esc.ancho * 100).toFixed(0)} cm, el ancho libre).</small>
-              : medida('largoApoyo', 'Largo de cada apoyo')}
+            {soportes ? <small className="nota">Dos soportes por escalón, uno contra cada larguero, de {(esc.huella * 100).toFixed(0)} cm (la pisada).</small> : (<>
+              {entero('apoyosPorEscalon', 'Apoyos por escalón')}
+              {entre ? <small className="nota">Cada apoyo va de un larguero al otro ({(esc.ancho * 100).toFixed(0)} cm, el ancho libre).</small>
+                : medida('largoApoyo', 'Largo de cada apoyo')}
+            </>)}
             {entero('apoyosIntermedios', 'Parantes bajo la zanca (por tramo)')}
             <label className="capa casilla-campo">
               <input type="checkbox" checked={esc.riostras} aria-label="Riostras en cruz entre parantes"
@@ -327,7 +379,9 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           </div>
           <small className="nota">Las pisadas quedan siempre a la misma altura (todas las contrahuellas iguales): la madera
             se mide para abajo y la estructura baja con ella. Cambia el largo de los largueros y la altura de los apoyos.</small>
-          {resumen && zancas.length > 0 && (() => {
+          {/* v1.168: con soportes, las medidas del larguero para cortarlo y ubicarlo (con lo que escribís arriba). */}
+          {soportes && resumen?.larguero && <LargueroConSoportes esc={esc} resumen={resumen} params={params} cambiar={cambiar} />}
+          {!soportes && resumen && zancas.length > 0 && (() => {
             const tabla = largoDeLargueros(zancas, resumen.espesorPeldano ?? 0.05, resumen.pisoAbajo ?? (params.elevacion ?? 0) + ALTO_PISO_TERMINADO, undefined, entre ? 0.5 : 1); // v1.154: desde el piso terminado
             const m = (v) => v.toFixed(2).replace('.', ',');
             return (
@@ -355,7 +409,7 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
 
           {/* v1.152 (Leandro: "ingresando la base de la escalera con la distancia al exterior del borde de piso, que me dé
               el largo de los largueros y cómo cambia la medida de pisada y alzada"). */}
-          {resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} params={params} />}
+          {!soportes && resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} params={params} />}
 
           {/* Planta vista desde arriba (v1.16): escalón 1 (arranque) y el último (llega al entrepiso). */}
           <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />

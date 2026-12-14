@@ -931,6 +931,18 @@ export function pisoTerminado(params, catalogo, nivel, y, grosorAMano = 0) {
   return Number((y + borde + tirante + placa).toFixed(4));
 }
 
+/**
+ * v1.168: lo alto de la ESTRUCTURA del piso (sin la placa ni el piso terminado): el borde y, si van apoyados encima, los
+ * tirantes. Ahí apoya el pie del larguero de la escalera.
+ */
+export function estructuraDePiso(params, catalogo, nivel, y) {
+  const dos = nivel === 'piso2' ? '2' : '';
+  const borde = medidaAlto({ tipo: nivel === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo) / 2;
+  const apoyados = completarUniones(params.uniones).enteras[`tirantesTransversales${dos}`] === 'apoyados' || params[`tirantesPiso${dos}`] === 'madera';
+  const tirante = apoyados ? medidaAlto({ tipo: nivel, madera: params[`tirantesPiso${dos}`] === 'madera' }, catalogo) : 0;
+  return Number((y + borde + tirante).toFixed(4));
+}
+
 export function generarEstructura(params, aberturas, catalogo = null) {
   if (params.tipoProyecto === 'grada') return generarEstructuraSuelta(params, { grada: generarGrada(params.grada) });
   if (params.tipoProyecto === 'montaje') return generarEstructuraSuelta(params, { montaje: generarMontaje(params.montaje) });
@@ -974,7 +986,10 @@ export function generarEstructura(params, aberturas, catalogo = null) {
     escalera: params.escalera?.activa && entrepiso ? generarEscalera(params, lados, entrepiso, catalogo ? {
       viga: { ancho: medidaVista({ tipo: 'viga-cierre' }, catalogo), alto: medidaAlto({ tipo: 'viga-cierre' }, catalogo) },
       zanca: medidaAlto({ tipo: 'zanca' }, catalogo), anchoZanca: medidaVista({ tipo: 'zanca' }, catalogo), // v1.160
+      apoyo: { alto: medidaAlto({ tipo: 'apoyo-escalon' }, catalogo), ancho: medidaVista({ tipo: 'apoyo-escalon' }, catalogo) }, // v1.168
+      medioColumna: medidaVista({ tipo: 'columna' }, catalogo) / 2, // v1.168: para medir desde la cara de adentro de una pared
       pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion, params.escalera.grosorPisoAbajo ?? 0),
+        estructuraAbajo: estructuraDePiso(params, catalogo, 'piso', params.elevacion), // v1.168: donde apoya el larguero
         arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) },
     } : null) : null,
     paredes,

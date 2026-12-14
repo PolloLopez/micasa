@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.168.0] - 2026-12-13
+### Agregado
+- **Escalera con soportes a lo largo de la pisada** (Leandro: "los soportes de los peldaños los soldaré sobre el larguero
+  con la profundidad de la pisada; el peldaño apoya sobre todo el lateral. Yo debo ingresar el espesor de la madera,
+  alzada y pisada; el sistema calcula el largo del larguero (desde la estructura del piso) y dónde inicia el larguero",
+  "desde una pared"; con fotos de una escalera de 2 largueros de caño y tablones). Con 2 largueros, "Los peldaños van" →
+  "entre los largueros, sobre soportes a lo largo (de la pisada)":
+  - cada escalón apoya en 2 soportes horizontales de la profundidad de la pisada, uno contra la cara de adentro de cada
+    larguero, que lo cruza por el medio; la cara de arriba del soporte queda justo debajo de la madera;
+  - el larguero apoya abajo sobre la ESTRUCTURA del piso (sin la placa), con corte horizontal, y arriba termina a plomo
+    contra la cara de la viga de cierre;
+  - "El larguero (con soportes a lo largo)": se escribe espesor de la madera, alzada y pisada; muestra las alzadas reales
+    (la altura repartida en partes iguales), el largo por la cara de arriba (punta larga), por abajo y por el eje, el
+    ángulo, y dónde arranca: a cuánto de la viga de cierre y de la cara de adentro de la pared hacia la que baja.
+    Avisa si no entra recta o si queda poco lugar al pie.
+### Notas
+- escalera.js: peldanos 'soportes', medidasDelLarguero; estructura.js: estructuraDePiso y medidas apoyo/medioColumna.
+- Pendiente: escalera compensada (los primeros escalones doblados), como la foto de Leandro.
+
 ## [1.167.0] - 2026-12-10
 ### Cambiado
 - **Los paneles atornillados se cuentan con sus tornillos** (Leandro: "¿está calculando bien la resistencia de los paneles

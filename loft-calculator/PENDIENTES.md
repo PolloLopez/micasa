@@ -58,6 +58,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. 🔴 (v1.168, Leandro 13/12) Escalera **compensada**: "si es necesario los primeros se deben doblar", como la foto (los
+   primeros escalones en abanico en la esquina, sin descanso). Falta definir: cuántos se doblan, hacia qué lado y el ancho
+   mínimo del lado angosto.
 0. ✅ (v1.162) Rótulo (nombre y medidas) al pasar el cursor en todos los dibujos; tarjetas de planos por partes desplegables.
 0. ✅ (v1.161) Firmeza sin jabalcones sueltos; tarjeta seleccionable en el celular; fecha en Puesta; distancia al arrastrar; Que pase entera; Sobresale.
 0. ✅ (v1.160) Peldaños entre los largueros (largueros por afuera, a la altura de la madera).
@@ -98,6 +101,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.168) Escalera: elegir 2 largueros y "sobre soportes a lo largo". En tu archivo del 08-12 la zanca 1 tiene
+  medida real (3,96) y una edición, y agr:13 es un larguero a mano: no se mueven con la escalera. "Rearmar escalera… con 2
+  largueros" para que los dos sigan las medidas nuevas.
 - 🟡 [ ] (v1.167) Paneles: con tu forma de hoy (cresta, 2,5 por m, sin costura) casi no traban (Calle 46 % → 47 %). En el
   valle: Calle 70 %, Patio´ 106 %. En el valle y con costura: todas 🟢 (optimista). Decidir cómo atornillar y, si se puede,
   pedirle a Arneg el dato de corte de la fijación (N/mm o kN por tornillo) y cargarlo en "Cada tornillo frena".
