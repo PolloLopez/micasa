@@ -371,6 +371,13 @@ function validarEscalera(params, anotar) {
   if (!['angulos', 'cano'].includes(esc.tipoApoyo)) anotar('escalera.tipoApoyo', 'Elegí ángulos o caño');
   if (esc.peldanos !== undefined && !['encima', 'entre', 'soportes'].includes(esc.peldanos)) anotar('escalera.peldanos', 'Elegí encima, entre los largueros o sobre soportes'); // v1.160; v1.168
   if (![1, 2, 4].includes(esc.columnasDescanso)) anotar('escalera.columnasDescanso', 'Elegí 1, 2 o 4');
+  // v1.169: escalera compensada (los primeros escalones doblados).
+  if (esc.compensada?.activa) {
+    const c = esc.compensada;
+    if (!Number.isInteger(c.escalones) || c.escalones < 2 || c.escalones > 8) anotar('escalera.compensada.escalones', 'De 2 a 8 escalones');
+    if (!(c.angosto >= 0.05 && c.angosto <= 0.4)) anotar('escalera.compensada.angosto', 'Entre 5 y 40 cm');
+    if (c.giroHacia !== null && c.giroHacia !== undefined && !LADOS.includes(c.giroHacia)) anotar('escalera.compensada.giroHacia', 'Elegí una pared');
+  }
   Object.entries(LIMITES_ESCALERA).forEach(([campo, limites]) =>
     anotar(`escalera.${campo}`, revisarNumero(esc[campo], limites)));
   ['bajaHacia', 'giroHacia'].forEach((campo) => {

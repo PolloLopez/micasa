@@ -58,9 +58,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
-0. 🔴 (v1.168, Leandro 13/12) Escalera **compensada**: "si es necesario los primeros se deben doblar", como la foto (los
-   primeros escalones en abanico en la esquina, sin descanso). Falta definir: cuántos se doblan, hacia qué lado y el ancho
-   mínimo del lado angosto.
+0. 🟡 (v1.169) Escalera compensada: ya se decide en el plano (hacia dónde, cuántos, lado angosto). Falta la ESTRUCTURA de
+   los compensados (dónde apoya cada uno: marco en L, soportes en los bordes de cada madera) y sus cortes.
 0. ✅ (v1.162) Rótulo (nombre y medidas) al pasar el cursor en todos los dibujos; tarjetas de planos por partes desplegables.
 0. ✅ (v1.161) Firmeza sin jabalcones sueltos; tarjeta seleccionable en el celular; fecha en Puesta; distancia al arrastrar; Que pase entera; Sobresale.
 0. ✅ (v1.160) Peldaños entre los largueros (largueros por afuera, a la altura de la madera).

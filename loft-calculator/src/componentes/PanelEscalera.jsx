@@ -185,6 +185,58 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera, params }) {
 }
 
 /**
+ * v1.169 (Leandro: "si es necesario los primeros se deben doblar", con la foto de una escalera compensada; "cuántos,
+ * hacia dónde y el lado angosto lo debo decidir en el plano"): los controles van pegados al dibujo de la planta.
+ */
+function Compensada({ esc, resumen, params, cambiar }) {
+  const c = { activa: false, escalones: 3, giroHacia: null, angosto: 0.12, ...(esc.compensada ?? {}) };
+  const i = LADOS.indexOf(esc.bajaHacia);
+  const costados = [LADOS[(i + 1) % 4], LADOS[(i + 3) % 4]];
+  const giro = costados.includes(c.giroHacia) ? c.giroHacia : costados[0];
+  const poner = (cambios) => cambiar('escalera.compensada')({ ...c, giroHacia: giro, ...cambios });
+  const maximo = Math.min(8, (resumen?.contrahuellas ?? 4) - 2);
+  const info = resumen?.compensada;
+  const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
+  const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
+  return (
+    <div className="compensada">
+      <label className="casilla-opcional"><input type="checkbox" checked={c.activa} onChange={(e) => poner({ activa: e.target.checked })} />
+        Doblar los primeros escalones (escalera compensada, sin descanso)</label>
+      {c.activa && (<>
+        <div className="grid-params">
+          <label>Dobla hacia
+            <select value={giro} onChange={(e) => poner({ giroHacia: e.target.value })}>
+              {costados.map((l) => <option key={l} value={l}>{nombreDePared(l, params)} ({l})</option>)}
+            </select>
+          </label>
+          <div className="group">
+            <span>Escalones doblados</span>
+            <div className="botones-cantidad">
+              <button type="button" className="btn-mini" disabled={c.escalones <= 2} onClick={() => poner({ escalones: c.escalones - 1 })}>−</button>
+              <strong>{c.escalones}</strong>
+              <button type="button" className="btn-mini" disabled={c.escalones >= maximo} onClick={() => poner({ escalones: c.escalones + 1 })}>＋</button>
+            </div>
+          </div>
+          <CampoNumero etiqueta="Lado angosto de cada uno" sufijo="cm" decimales={1} valor={Number((c.angosto * 100).toFixed(1))}
+            onCambio={(v) => (v >= 5 && v <= 40 ? poner({ angosto: Number((v / 100).toFixed(4)) }) : 'Entre 5 y 40 cm')} />
+        </div>
+        {info && (
+          <p className="nota">Cada compensado: <strong>{cm(info.angosto)}</strong> del lado de {nombreDePared(info.pared, params)}, <strong>{cm(info.afuera)}</strong> del
+            otro lado y <strong>{cm(info.pisadaEnElMedio)}</strong> en el medio (por donde se camina; la recta tiene {cm(esc.huella)}).
+            {' '}El primer escalón queda a <strong>{m(Math.max(0, info.distanciaPared))}</strong> de {nombreDePared(info.pared, params)}.
+            {resumen?.larguero?.hastaCompensados && <> El larguero recto termina donde empiezan los compensados: {m(resumen.larguero.largoArriba)} por arriba.</>}</p>
+        )}
+        {info && info.distanciaPared < 0 && <p className="aviso-suelta">⚠ Los compensados se pasan {m(-info.distanciaPared)} de la pared {nombreDePared(info.pared, params)}: doblá menos escalones o achicá el lado angosto.</p>}
+        {info && info.pisadaEnElMedio < 0.22 && <p className="aviso-suelta">⚠ En el medio la pisada queda de {cm(info.pisadaEnElMedio)}: es incómoda (menos de 22 cm). Agrandá el lado angosto o doblá más escalones.</p>}
+        {!info && <p className="aviso-suelta">⚠ Así no se puede doblar (hace falta una pared de costado y al menos 2 escalones rectos arriba).</p>}
+        <small className="nota">Probá en el dibujo de abajo: cambiá hacia dónde dobla, cuántos y el lado angosto hasta que te cierre. La estructura de los
+          compensados (dónde apoya cada uno) todavía no se arma: por ahora se ven las maderas.</small>
+      </>)}
+    </div>
+  );
+}
+
+/**
  * v1.168 (Leandro: "los soportes de los peldaños los soldaré sobre el larguero con la profundidad de la pisada; el
  * peldaño apoya sobre todo el lateral. Yo debo ingresar el espesor de la madera, la alzada y la pisada; el sistema
  * calcula el largo del larguero (desde la estructura del piso) y dónde inicia el larguero" · "desde una pared"):
@@ -411,6 +463,9 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
               el largo de los largueros y cómo cambia la medida de pisada y alzada"). */}
           {!soportes && resumen && esc.forma === 'recta' && <CalcularPorBase esc={esc} resumen={resumen} cambiarEscalera={cambiarEscalera} params={params} />}
 
+          {/* v1.169 (Leandro: "si es necesario los primeros se deben doblar… lo debo decidir en el plano"): arriba del
+              dibujo, para ir probando y ver cómo queda. */}
+          {esc.forma === 'recta' && <Compensada esc={esc} resumen={resumen} params={params} cambiar={cambiar} />}
           {/* Planta vista desde arriba (v1.16): escalón 1 (arranque) y el último (llega al entrepiso). */}
           <PlantaEscalera params={params} escalera={escalera} entrepiso={entrepiso} />
 

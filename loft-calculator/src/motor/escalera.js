@@ -67,6 +67,9 @@ export const ESCALERA_INICIAL = {
   grosorPisoAbajo: 0, // v1.157: grosor del piso sobre la estructura, a mano (0 = el de la placa elegida)
   grosorPisoArriba: 0,
   espesorPeldano: 0.05, // v1.151: alto (espesor) de la madera del peldaño; 2" = 5 cm
+  // v1.169 (Leandro: "si es necesario los primeros se deben doblar", con la foto de una escalera compensada; "lo debo
+  // decidir en el plano"): los primeros escalones en abanico, girando 90° hacia una pared de costado (solo recta).
+  compensada: { activa: false, escalones: 3, giroHacia: null, angosto: 0.12 },
 };
 
 /**
@@ -204,6 +207,13 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
   const yEstructuraAbajo = medidas?.pisos?.estructuraAbajo ?? y0 - 0.02;
   const medioColumna = medidas?.medioColumna ?? 0.04;
   let larguero = null; // v1.168: las medidas para cortar y ubicar el larguero (con soportes)
+  // v1.169: escalera compensada (solo recta, girando hacia una pared de costado de la bajada).
+  const pedida = esc.compensada?.activa && esc.forma === 'recta' ? esc.compensada : null;
+  const gCompensada = pedida && LADOS_ESC.includes(pedida.giroHacia) ? dirHacia(lados, pedida.giroHacia) : null;
+  const compensada = gCompensada && Math.abs(gCompensada[0] * f1[0] + gCompensada[1] * f1[1]) < 1e-6
+    && pedida.escalones >= 2 && pedida.escalones <= datos.contrahuellas - 2
+    ? { ...pedida, g: gCompensada, angosto: Math.max(0.05, pedida.angosto ?? 0.12) } : null;
+  let infoCompensada = null;
   /** Un tramo: pisadas `desde`..`hasta` (alturas), bajando desde `tope` en dirección `f`. */
   const tramo = (numero, tope, f, desde, hasta) => {
     const w = lateral(f);
@@ -255,6 +265,10 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
         corrida = ((yTope - yPie) * h) / C;
       } else yPie = yTope - (C / h) * corrida;
       if (enElPiso) larguero = medidasDelLarguero({ corrida, yTope, yPie, C, h, altoZanca, tope, f, lados, medioColumna });
+      // v1.169: con compensada, el larguero recto termina donde empiezan los compensados (ahí apoya en su estructura).
+      else if (compensada && desde === compensada.escalones + 1) {
+        larguero = { ...medidasDelLarguero({ corrida, yTope, yPie, C, h, altoZanca, tope, f, lados, medioColumna }), hastaCompensados: true, pared: null, distanciaPared: null };
+      }
     }
     const pie = sumar(tope, f, corrida);
     // v1.157 (Leandro: "poniendo el largo total del larguero se mueve uno solo"): 1 zanca al centro o 2 largueros a
@@ -345,6 +359,13 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
       hasta = m;
     }
     tramo(1, tope, f, 1, hasta);
+  } else if (compensada) {
+    // v1.169: el tramo recto llega hasta el primer compensado; abajo, los compensados en abanico.
+    tramo(1, arriba, f1, compensada.escalones + 1, n);
+    infoCompensada = escalonesCompensados({ tope: arriba, f: f1, g: compensada.g, n, N: compensada.escalones, h, C, y0,
+      ancho: esc.ancho, angosto: compensada.angosto, lados, giro: compensada.giroHacia, medioColumna })
+      ?? null;
+    if (infoCompensada) escalones.push(...infoCompensada.escalones);
   } else {
     tramo(1, arriba, f1, 1, n);
   }
@@ -356,10 +377,65 @@ export function generarEscalera(params, lados, entrepiso, medidas = null) {
     huecoEntrepiso: huecoEnElEntrepiso(huellasEnPlanta, entrepiso), // v1.76
     uniones, // v1.152: dónde se suelda la escalera a la viga de cierre (para "🔥 Soldaduras")
     // v1.160: el ancho de afuera a afuera (con los peldaños entre los largueros, suma los dos largueros).
-    resumen: { ...datos, perpendicular, espesorPeldano: e, pisoAbajo, alturaAutomatica, larguero, altoApoyo, /* v1.168 */ anchoTotal: entre ? esc.ancho + 2 * anchoZanca : esc.ancho, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
+    resumen: { ...datos, perpendicular, espesorPeldano: e, pisoAbajo, alturaAutomatica, larguero, altoApoyo, /* v1.168 */
+      compensada: infoCompensada ? { ...infoCompensada, escalones: undefined } : null, /* v1.169 */ anchoTotal: entre ? esc.ancho + 2 * anchoZanca : esc.ancho, avisos: [...avisosEscalera(params, datos, huellasEnPlanta, entrepiso),
       ...[...new Set(uniones.filter((u) => u.solape < SOLAPE_MINIMO).map((u) => `La zanca toca la viga de cierre solo ${Math.max(0, u.solape * 100).toFixed(1).replace('.', ',')} cm `
         + 'de alto: soldale un taco del mismo caño o una chapa entre las dos'))]] }, // v1.160: una vez aunque sean 2 largueros
   };
+}
+
+const LADOS_ESC = ['A', 'B', 'C', 'D'];
+
+/**
+ * v1.169 (Leandro: "si es necesario los primeros se deben doblar", con la foto de una escalera compensada; "lo debo
+ * decidir en el plano"): los N primeros escalones en abanico, girando 90° hacia la pared `giro` (de costado).
+ *
+ * Cómo se reparten (compensación "por los bordes", la de los herreros):
+ *   - del lado de ADENTRO del giro (el de la pared hacia la que dobla) cada escalón tiene `angosto` de ancho, marcado
+ *     a lo largo del borde de adentro antes y después de la esquina;
+ *   - del lado de AFUERA se reparte parejo todo el borde de afuera (que da la vuelta a la esquina de afuera);
+ *   - cada línea de escalón une la marca de adentro con la de afuera.
+ * Así, en la línea por donde se camina (el medio) la pisada queda cerca de la del tramo recto.
+ * @param tope   punto de arriba de la escalera (en planta, en el eje), f la bajada, g la dirección del giro
+ * @returns { escalones: [{ id, centro, direccion, ancho, huella, poligono }], pisadaEnElMedio, afuera, angosto,
+ *   pared (hacia la que dobla), distanciaPared (m del primer escalón a esa pared) } o null
+ */
+export function escalonesCompensados({ tope, f, g, n, N, h, C, y0, ancho, angosto, lados, giro, medioColumna = 0.04 }) {
+  const d0 = (n - 1 - N) * h; // de la viga al borde del primer compensado (el de más arriba)
+  const P0 = sumar(sumar(tope, f, d0), g, ancho / 2); // borde de adentro (del lado del giro)
+  const Q0 = sumar(P0, g, -ancho); // borde de afuera
+  const mitad = (N / 2) * angosto;
+  const K = sumar(P0, f, mitad); // esquina de adentro
+  const Kf = sumar(Q0, f, mitad + ancho); // esquina de afuera
+  const largoAfuera = 2 * (mitad + ancho);
+  const adentro = (i) => { const t = i * angosto; return t <= mitad ? sumar(P0, f, t) : sumar(K, g, t - mitad); };
+  const afuera = (i) => { const t = (i * largoAfuera) / N; return t <= mitad + ancho ? sumar(Q0, f, t) : sumar(Kf, g, t - mitad - ancho); };
+  const escalones = [];
+  for (let j = 1; j <= N; j++) {
+    const i = N - j; // la línea de atrás del escalón j (la de adelante es i + 1)
+    const poligono = [adentro(i)];
+    if (i * angosto < mitad && (i + 1) * angosto > mitad) poligono.push(K);
+    poligono.push(adentro(i + 1), afuera(i + 1));
+    const ta = (i * largoAfuera) / N;
+    const tb = ((i + 1) * largoAfuera) / N;
+    if (ta < mitad + ancho && tb > mitad + ancho) poligono.push(Kf);
+    poligono.push(afuera(i));
+    const cx = poligono.reduce((a, p) => a + p[0], 0) / poligono.length;
+    const cz = poligono.reduce((a, p) => a + p[1], 0) / poligono.length;
+    // Hacia dónde baja este escalón: del medio de su línea de atrás al de su línea de adelante.
+    const atras = [(adentro(i)[0] + afuera(i)[0]) / 2, (adentro(i)[1] + afuera(i)[1]) / 2];
+    const adelante = [(adentro(i + 1)[0] + afuera(i + 1)[0]) / 2, (adentro(i + 1)[1] + afuera(i + 1)[1]) / 2];
+    const largo = Math.hypot(adelante[0] - atras[0], adelante[1] - atras[1]) || h;
+    escalones.push({ id: `esc-escalon:${j}`, centro: [cx, y0 + j * C, cz], direccion: [(adelante[0] - atras[0]) / largo, (adelante[1] - atras[1]) / largo],
+      ancho, huella: largo, poligono, compensado: true });
+  }
+  // La pared hacia la que dobla: distancia del borde del primer escalón (P_N–Q_N) a su cara de adentro.
+  const l = lados[giro];
+  const borde = [adentro(N), afuera(N)];
+  const distancias = borde.map((p) => Math.abs((p[0] - l.p1[0]) * l.direccion[1] - (p[1] - l.p1[1]) * l.direccion[0]) - medioColumna);
+  const r = (v) => Number(v.toFixed(3));
+  return { escalones, pisadaEnElMedio: r((angosto + largoAfuera / N) / 2), afuera: r(largoAfuera / N), angosto: r(angosto),
+    pared: giro, distanciaPared: r(Math.min(...distancias)), cantidad: N };
 }
 
 /**

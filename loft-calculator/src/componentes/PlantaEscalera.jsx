@@ -83,8 +83,8 @@ export default function PlantaEscalera({ params, escalera, entrepiso }) {
           </g>
         ))}
         {escalones.map((s) => (
-          <g key={s.id} {...marcar(`Escalón ${escalones.indexOf(s) + 1} de ${escalones.length} · pisada ${cmE(s.huella)} × ${cmE(s.ancho)}`)}>
-            <polygon points={puntos(rectangulo(s.centro, s.direccion, s.huella, s.ancho))}
+          <g key={s.id} {...marcar(`Escalón ${escalones.indexOf(s) + 1} de ${escalones.length}${s.compensado ? ' (compensado)' : ''} · pisada ${cmE(s.huella)} en el medio × ${cmE(s.ancho)}`)}>
+            <polygon points={puntos(s.poligono ?? rectangulo(s.centro, s.direccion, s.huella, s.ancho))}
               className={s === primero ? 'escalon primero' : s === ultimo ? 'escalon ultimo' : 'escalon'} />
           </g>
         ))}

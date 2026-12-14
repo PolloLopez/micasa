@@ -88,6 +88,9 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Escalera compensada** (v1.169): en Escalera, arriba del dibujo de la planta, tildá "Doblar los primeros escalones" y
+probá hacia qué pared, cuántos y el lado angosto mirando el dibujo. Abajo te dice la pisada en el medio y si entra.
+
 **Escalera con soportes** (v1.168): con 2 largueros, en "Los peldaños van" elegí "sobre soportes a lo largo". En "El
 larguero" escribís la madera, la alzada y la pisada, y te da el largo para cortar (por arriba, por abajo y por el eje),
 el ángulo y dónde arranca: a cuánto de la viga de cierre y de la pared.

@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.169.0] - 2026-12-13
+### Agregado
+- **Escalera compensada, decidida en el plano** (Leandro: "si es necesario los primeros se deben doblar", con la foto de
+  una escalera compensada; "cuántos, hacia dónde y el lado angosto lo debo decidir en el plano"). Arriba del dibujo de
+  la planta: "Doblar los primeros escalones", hacia qué pared de costado, cuántos (− / ＋) y el lado angosto de cada uno.
+  Los compensados se reparten como lo hace el herrero: el lado angosto parejo del lado del giro, el de afuera parejo
+  dando la vuelta a la esquina, y una línea de una marca a la otra. Muestra la pisada en el medio (por donde se camina),
+  el lado de afuera y a cuánto queda el primer escalón de la pared; avisa si se pasa de la pared o la pisada queda
+  incómoda. En la planta y en el 3D se ven las maderas en abanico; el larguero recto termina donde empiezan.
+  La estructura de los compensados (dónde apoya cada uno) queda para después.
+### Arreglado
+- **Los bordes son también de su pared** (Leandro: "el borde de piso también es parte de la pared del patio… eso pasa en
+  varias paredes, al igual que los pisos / techo"): el borde de piso, el del piso 2, la viga de cierre, el borde del
+  techo y la viga o correa de la punta se eligen con la pared contra la que van (y siguen en su piso o techo); la solera
+  de cada pared también es del techo.
+- **Piezas anotadas en la pared equivocada** (Leandro: "tengo horizontales (fajas) en la pared del frente y me figuran
+  como que son de la pared del vecino"): una pieza que está en el plano de otra pared pasa a ser de esa pared en todo
+  (nombre, elegir por pared, firmeza, planos). En su proyecto: agr:9, agr:16, agr:26, agr:32 y los sostenes de agr:16 y
+  agr:26 (anotados en Vecino, están en el Frente) y agr:14 (de Frente a Patio´).
+
 ## [1.168.0] - 2026-12-13
 ### Agregado
 - **Escalera con soportes a lo largo de la pisada** (Leandro: "los soportes de los peldaños los soldaré sobre el larguero

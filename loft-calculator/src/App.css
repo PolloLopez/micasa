@@ -1481,3 +1481,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.167: paneles atornillados en la firmeza */
 .paneles-atornillados { margin: 0.6rem 0; }
 .paneles-atornillados > summary { cursor: pointer; }
+/* v1.169: escalera compensada */
+.compensada { margin: 0.5rem 0; }
+.botones-cantidad { display: flex; align-items: center; gap: 0.5rem; }

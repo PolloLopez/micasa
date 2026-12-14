@@ -37,7 +37,8 @@ describe('v1.149: grupos de la obra', () => {
     expect(piezasDelGrupo(piezas, 'A', planos, 'columnas')).toHaveLength(3);
     expect(piezasDelGrupo(piezas, 'C', planos).map((p) => p.id)).toEqual(['col:370,-220', 'col:-370,-220']);
     expect(piezasDelGrupo(piezas, 'piso', planos).map((p) => p.id)).toEqual(['t1', 't2']);
-    expect(cuantasPorGrupo(piezas, planos)).toMatchObject({ A: 7, B: 2, C: 2, D: 2, piso: 2, techo: 1, escalera: 0 });
+    // v1.169: la solera (agr:12) también cuenta en el techo
+    expect(cuantasPorGrupo(piezas, planos)).toMatchObject({ A: 7, B: 2, C: 2, D: 2, piso: 2, techo: 2, escalera: 0 });
     expect(claseDePieza(piezas[8])).toBe('jabalcones');
   });
 });
@@ -111,5 +112,39 @@ describe('v1.163: un grupo para listar cada pieza (las eliminadas, por pared)', 
     // la columna de esquina anotada en B y A: la primera que tiene anotada y está en su plano
     expect(grupoParaListar({ id: 'j', tipo: 'jamba', grupos: ['B'], desde: [3.7, 0.5, 2.15], hasta: [3.7, 2, 2.15] }, planos)).toBe('B');
     expect(grupoParaListar({ id: 'x', tipo: 'otra', grupos: [], desde: [0, 1, 0], hasta: [0, 2, 0] }, planos)).toBe('otras');
+  });
+});
+
+describe('v1.169: el borde de piso es de la pared contra la que va', () => {
+  it('se elige con su pared (y sigue en el piso)', () => {
+    const borde = { id: 'marco-piso:B', tipo: 'marco-piso', grupos: ['piso'], desde: [3.7, 0.45, 2.2], hasta: [3.7, 0.45, -2.2] };
+    const todas = [...piezas, borde];
+    expect(paredesDePieza(borde, planos)).toEqual(['B']);
+    expect(piezasDelGrupo(todas, 'B', planos).map((p) => p.id)).toContain('marco-piso:B');
+    expect(piezasDelGrupo(todas, 'piso', planos).map((p) => p.id)).toContain('marco-piso:B');
+  });
+  it('un tirante del piso (no es borde) no pasa a ninguna pared', () => {
+    expect(paredesDePieza({ id: 'piso:60', tipo: 'piso', grupos: ['piso'], desde: [0.6, 0.45, 2.2], hasta: [0.6, 0.45, -2.2] }, planos)).toEqual([]);
+  });
+});
+
+describe('v1.169: techo y paredes', () => {
+  it('la solera de una pared también es del techo; la viga del techo de la punta, de su pared', () => {
+    const solera = { id: 'solera:A', tipo: 'solera', grupos: ['A'], desde: [-3.7, 3, 2.2], hasta: [3.7, 3, 2.2] };
+    const viga = { id: 'viga-techo:370', tipo: 'viga-techo', grupos: ['techo'], desde: [3.7, 3.1, 2.2], hasta: [3.7, 3.4, -2.2] };
+    const todas = [...piezas, solera, viga];
+    expect(piezasDelGrupo(todas, 'techo', planos).map((p) => p.id)).toEqual(expect.arrayContaining(['solera:A', 'viga-techo:370']));
+    expect(piezasDelGrupo(todas, 'A', planos).map((p) => p.id)).toContain('solera:A');
+    expect(piezasDelGrupo(todas, 'B', planos).map((p) => p.id)).toContain('viga-techo:370');
+  });
+});
+
+describe('v1.169: la pieza anotada en otra pared pasa a la pared donde está', () => {
+  it('una faja anotada en Vecino que está en el Frente queda del Frente; las bien anotadas no cambian', async () => {
+    const { conParedDondeEsta } = await import('./gruposDeObra.js');
+    const mal = { id: 'agr:26', tipo: 'horizontal', grupos: ['C'], desde: [-3.6, 2, 2.21], hasta: [0, 2, 2.21] };
+    expect(conParedDondeEsta(mal, planos).grupos).toEqual(['A']);
+    expect(conParedDondeEsta(piezas[0], planos)).toBe(piezas[0]); // columna de esquina
+    expect(conParedDondeEsta(piezas[7], planos)).toBe(piezas[7]); // solera interior: en ningún plano
   });
 });

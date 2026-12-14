@@ -13,7 +13,11 @@
 import { esHorizontal, caraDeArriba } from './alinear.js';
 
 export const PAREDES = ['A', 'B', 'C', 'D'];
-const BORDES = new Set(['marco-piso', 'marco-piso2', 'viga-cierre']); // v1.163: los que van contra una pared
+// v1.163: los que van contra una pared. v1.169 (Leandro: "eso pasa en varias paredes, al igual que los pisos / techo"):
+// también los del techo que caen en el plano de una pared (el borde del techo, la viga o correa de la punta).
+const BORDES = new Set(['marco-piso', 'marco-piso2', 'viga-cierre', 'borde-techo', 'viga-techo', 'correa-techo']);
+/** v1.169: piezas de pared que también son de un grupo fijo (la solera de cada pared es también del techo). */
+const TAMBIEN_DE = { techo: new Set(['solera']) };
 /** Más corrida que esto no es "fuera de plomo": es otra cosa (una pieza interior, un error grande que hay que ver). */
 export const TOLERANCIA_PLOMO = 0.12;
 /** Dos horizontales con la cara de arriba a menos de esto son de la misma fila. */
@@ -84,7 +88,13 @@ function enPlano(p, plano, tolerancia = TOLERANCIA_PLOMO) {
  */
 export function paredesDePieza(p, planos) {
   const propias = PAREDES.filter((w) => p.grupos?.includes(w));
-  if (!propias.length) return [];
+  // v1.169 (Leandro: "el borde de piso también es parte de la pared del patio, necesito agregarlo"): los bordes (de
+  // piso, del piso 2, vigas de cierre) se anotan en "piso", pero el que va contra una pared también es de esa pared.
+  if (!propias.length && BORDES.has(p?.tipo)) {
+    const sacadas = p.paredSacada ?? [];
+    return PAREDES.filter((w) => (enPlano(p, planos[w]) && !sacadas.includes(w)) || (p.paredManual ?? []).includes(w));
+  }
+  if (!propias.length) return PAREDES.filter((w) => (p.paredManual ?? []).includes(w));
   // v1.164: lo elegido a mano manda: las sacadas no vuelven por estar en el plano y las sumadas quedan aunque no esté.
   const sacadas = p.paredSacada ?? [];
   const dondeEsta = PAREDES.filter((w) => enPlano(p, planos[w]) && !sacadas.includes(w));
@@ -101,6 +111,8 @@ export function paredesDePieza(p, planos) {
  * @returns 'A' | 'B' | 'C' | 'D' | clave de GRUPOS_FIJOS | 'otras'
  */
 export function grupoParaListar(p, planos) {
+  // v1.169: lo del techo se lista en el techo (aunque la viga de la punta también sea de su pared).
+  if (p?.grupos?.includes('techo')) return 'techo';
   const suyas = paredesDePieza(p, planos);
   // Una jamba de Patio´ pegada a la esquina está en los dos planos: manda la pared que tiene anotada.
   if (suyas.length) return suyas.find((w) => p.grupos?.includes(w)) ?? suyas[0];
@@ -111,12 +123,27 @@ export function grupoParaListar(p, planos) {
 }
 
 /**
+ * v1.169 (Leandro: "tengo horizontales (fajas) en la pared del frente y me figuran como que son de la pared del vecino"):
+ * una pieza anotada en una pared pero que está en el plano de OTRA (una agregada copiada de Vecino y llevada al Frente)
+ * pasa a ser de la pared donde está, en todo (firmeza, planos, nombre). Las que están en el plano de alguna de las suyas
+ * (o de ninguna, como una solera interior) no cambian.
+ * @returns la pieza con los grupos corregidos (o la misma)
+ */
+export function conParedDondeEsta(p, planos) {
+  const propias = PAREDES.filter((w) => p.grupos?.includes(w));
+  if (!propias.length || !p.desde || !p.hasta) return p;
+  const dondeEsta = PAREDES.filter((w) => enPlano(p, planos[w]));
+  if (!dondeEsta.length || dondeEsta.some((w) => propias.includes(w))) return p;
+  return { ...p, grupos: [...p.grupos.filter((g) => !PAREDES.includes(g)), ...dondeEsta], paredCorregida: propias };
+}
+
+/**
  * Las piezas de un grupo ('A'…'D' o una clave de GRUPOS_FIJOS), opcionalmente de una sola clase.
  */
 export function piezasDelGrupo(piezas = [], grupo, planos = planosDeParedes(piezas), clase = null) {
   const fijo = GRUPOS_FIJOS.find((g) => g.clave === grupo);
   const del = piezas.filter((p) => (PAREDES.includes(grupo) ? paredesDePieza(p, planos).includes(grupo)
-    : fijo ? fijo.grupos.some((g) => p.grupos?.includes(g)) : false));
+    : fijo ? fijo.grupos.some((g) => p.grupos?.includes(g)) || Boolean(TAMBIEN_DE[grupo]?.has(p.tipo)) : false));
   return clase ? del.filter((p) => claseDePieza(p) === clase) : del;
 }
 

@@ -738,7 +738,16 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       malla.rotation.y = Math.atan2(direccion[0], direccion[1]); // el largo (z local) va a lo largo del tramo
       grupo.add(malla);
     };
-    e.escalera.escalones.forEach((s) => tabla({ ...s, largo: s.huella }));
+    // v1.169: los compensados no son rectángulos: su madera es el polígono de la planta, con el espesor para abajo.
+    const tablaPoligono = (s) => {
+      const forma = new THREE.Shape(s.poligono.map(([x, z]) => new THREE.Vector2(x, z)));
+      const geometria = new THREE.ExtrudeGeometry(forma, { depth: espesor, bevelEnabled: false });
+      const malla = new THREE.Mesh(geometria, materiales.escalones);
+      malla.rotation.x = Math.PI / 2; // el polígono (x, z) queda acostado; la extrusión va para abajo
+      malla.position.set(0, s.centro[1], 0);
+      grupo.add(malla);
+    };
+    e.escalera.escalones.forEach((s) => (s.poligono ? tablaPoligono(s) : tabla({ ...s, largo: s.huella })));
     e.escalera.descansos.forEach((d) => tabla({ centro: d.centro, direccion: d.direccion, ancho: d.lado, largo: d.lado }));
   }
 

@@ -19,6 +19,7 @@
 // ==========================================================
 
 import { conParedesAMano } from './paredesAMano.js'; // v1.164
+import { planosDeParedes, conParedDondeEsta } from './gruposDeObra.js'; // v1.169
 import { materialesDeDurlock, completarDurlock } from './durlock.js';
 import { cuentasDeObraCivil, completarObraCivil } from './obraCivil.js';
 import { ALTURA_PISO_2, LADOS } from './constantes.js';
@@ -1100,6 +1101,9 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   if (catalogo && params.revestirTodo !== false) Object.assign(final, revestirParedes(final, listarPiezas(final), catalogo, opcionesRevestimiento));
   // v1.164 (Leandro: "seleccionar varias piezas y dejarlas como 'Pared Frente'"): las paredes corregidas a mano, al final
   // de todo (así valen también para los jabalcones automáticos y los tramos).
+  // v1.169: antes, la que está en el plano de otra pared (anotada mal) pasa a ser de esa pared.
+  const planos = planosDeParedes(listarPiezas(final));
+  Object.assign(final, transformarPiezas(final, (p) => conParedDondeEsta(p, planos)));
   const conParedes = Object.keys(params.paredesAMano ?? {}).length
     ? { ...final, ...transformarPiezas(final, (p) => conParedesAMano(p, params.paredesAMano)) } : final;
   if (conParedes !== final) Object.assign(final, conParedes);
