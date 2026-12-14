@@ -272,6 +272,37 @@ function DibujoPlanta({ vista, codigos = null }) {
       {(vista.mesadas ?? []).filter((m, i, l) => l.findIndex((x) => x.nombre === m.nombre) === i).map((m, i) => (
         <text key={`nm${i}`} x={m.medio[0]} y={y(m.medio[1]) + 0.06} fontSize={TEXTO * 0.7} textAnchor="middle" className="nombre-planta">{m.nombre}</text>
       ))}
+      {/* v1.172 (Leandro: "falta el plano con las cotas de dónde empieza la escalera, la mesada y el baño"): la escalera
+          (el escalón 1 marcado) y las cotas de replanteo a la cara de adentro de las paredes. */}
+      {vista.escalera && (
+        <g className="escalera-planta">
+          {vista.escalera.descansos.map((d, i) => <polygon key={`des${i}`} className="descanso-planta" points={d.puntos.map(([px, py]) => `${px},${y(py)}`).join(' ')} />)}
+          {vista.escalera.escalones.map((s) => (
+            <g key={`esc${s.numero}`} {...marcar(`Escalón ${s.numero}${s.numero === 1 ? ' (arranque)' : ''}`)}>
+              <polygon className={`escalon-planta${s.numero === 1 ? ' arranque' : ''}`} points={s.puntos.map(([px, py]) => `${px},${y(py)}`).join(' ')} />
+            </g>
+          ))}
+          {(() => {
+            const p = vista.escalera.escalones[0]?.puntos;
+            if (!p) return null;
+            const c = [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
+            return <text x={c[0]} y={y(c[1]) + 0.05} fontSize={TEXTO * 0.75} textAnchor="middle" className="nombre-planta">1</text>;
+          })()}
+        </g>
+      )}
+      {(vista.replanteo ?? []).map((c, i) => {
+        const [a, b] = [[c.desde[0], y(c.desde[1])], [c.hasta[0], y(c.hasta[1])]];
+        const medio = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const tick = c.eje === 'x' ? [[0, -0.06], [0, 0.06]] : [[-0.06, 0], [0.06, 0]];
+        return c.distancia > 0.005 && (
+          <g key={`rep${i}`} className="cota replanteo" {...marcar(`${c.objeto}: a ${f2(c.distancia)} m de ${c.pared} (cara de adentro)`)}>
+            <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
+            {[a, b].map((q, k) => <line key={k} x1={q[0] + tick[0][0]} y1={q[1] + tick[0][1]} x2={q[0] + tick[1][0]} y2={q[1] + tick[1][1]} />)}
+            <text x={medio[0] + (c.eje === 'y' ? -0.04 : 0)} y={medio[1] - (c.eje === 'x' ? 0.04 : 0)} fontSize={TEXTO * 0.7} textAnchor="middle"
+              transform={c.eje === 'y' ? `rotate(-90 ${medio[0] - 0.04} ${medio[1]})` : undefined}>{f2(c.distancia)}</text>
+          </g>
+        );
+      })}
       {/* v1.52: el nombre de cada pared (su etiqueta, ej. "Patio"), con la letra. */}
       <text x={largo / 2} y={y(0) + 0.32} fontSize={TEXTO} textAnchor="middle" className="lado-planta">{nombres?.A ?? 'lado A'}</text>
       <text x={largo / 2} y={y(ancho) - 0.15} fontSize={TEXTO} textAnchor="middle" className="lado-planta">{nombres?.C ?? 'lado C'}</text>
@@ -471,12 +502,38 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
   );
 }
 
+/** v1.172: el replanteo en tabla: cada cosa, a cuánto de qué pared (cara de adentro), a lo largo y a lo ancho. */
+function TablaReplanteo({ cotas }) {
+  const objetos = [...new Set(cotas.map((c) => c.objeto))];
+  return (
+    <div className="table-wrap">
+      <table className="tabla-plano">
+        <thead><tr><th>Qué</th><th>A lo largo</th><th>A lo ancho</th></tr></thead>
+        <tbody>
+          {objetos.map((o) => {
+            const de = (eje) => cotas.find((c) => c.objeto === o && c.eje === eje);
+            const texto = (c) => (c ? `${f2(c.distancia)} m de ${c.pared}` : '—');
+            return <tr key={o}><td>{o}</td><td>{texto(de('x'))}</td><td>{texto(de('y'))}</td></tr>;
+          })}
+        </tbody>
+      </table>
+      <p className="nota">Medido con el metro desde la <strong>cara de adentro</strong> de la pared (la cara de la columna) hasta lo más cercano de cada cosa.
+        En la escalera, hasta su borde (el escalón 1 está marcado). Las mismas cotas están en el dibujo, en verde.</p>
+    </div>
+  );
+}
+
 /** Una planta completa: título, dibujo y piezas (pestaña y PDF). */
 export function PlanoDePlanta({ vista: p, codigos = null, plegable = false }) {
   return (
     <>
       <h3 className="subtitulo">{NOMBRE_PLANTA[p.nivel]} · vista desde arriba · {medidasDeContorno(p.contorno)}</h3>
       <ParteDesplegable clave={`planta:${p.nivel}:dibujo`} titulo="Dibujo" plegable={plegable}><DibujoPlanta vista={p} codigos={codigos} /></ParteDesplegable>
+      {(p.replanteo ?? []).length > 0 && (
+        <ParteDesplegable clave={`planta:${p.nivel}:replanteo`} titulo={`Replanteo: dónde va cada cosa (${new Set(p.replanteo.map((c) => c.objeto)).size})`} plegable={plegable}>
+          <TablaReplanteo cotas={p.replanteo} />
+        </ParteDesplegable>
+      )}
       <ParteDesplegable clave={`planta:${p.nivel}:piezas`} titulo={`Piezas (${p.lista?.length ?? 0})`} plegable={plegable}><TablaPiezas lista={p.lista} /></ParteDesplegable>
     </>
   );

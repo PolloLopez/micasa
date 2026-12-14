@@ -20,6 +20,7 @@ import { inicioAbertura } from './validacion.js';
 import { cortesDeTiras, retazosEntreParedes, pedazosDeLaTira, rellenosDeLaObra } from './cortesPaneles.js';
 import { geometriaLados, nombreDePared } from './geometria.js';
 import { listarPiezas, NOMBRE_TIPO_PIEZA } from './estructura.js';
+import { medidaVista } from './uniones.js'; // v1.172
 import { INSUMO_DE_TIPO } from './piezasAgregadas.js';
 import { nombrePerfil } from './perfiles.js';
 import { tirasDePano, placasDePano, resumirLargos, REVESTIMIENTO_POR_DEFECTO, encimadosDePano, juntasDePano, tiraDeCadaPedazo, tipoEnPano } from './revestimientos.js';
@@ -257,7 +258,64 @@ export function vistaDePlanta(e, params, nivel, catalogo) {
     : [[0, 0], [largo, 0], [largo, ancho], [0, ancho]];
   // v1.52: el nombre de cada pared (su etiqueta o el automático) para escribirlo alrededor de la planta.
   const nombres = Object.fromEntries(LADOS.map((l) => [l, `${nombreDePared(l, params)} (${l})`]));
-  return { nivel, largo, ancho, contorno, piezas, nombres, lista: listaDePiezas(piezasReales, catalogo), ...extrasDePlanta(e, params, nivel, enPlanta) };
+  const extras = extrasDePlanta(e, params, nivel, enPlanta);
+  // v1.172 (Leandro: "falta el plano con las cotas de dónde empieza la escalera, la mesada y el baño"): la escalera en la
+  // planta (en la de abajo) y las cotas de replanteo de cada cosa a la cara de adentro de las paredes.
+  const escalera = nivel === 'piso' ? escaleraEnPlanta(e, enPlanta) : null;
+  const medioColumna = catalogo ? medidaVista({ tipo: 'columna' }, catalogo) / 2 : 0.04;
+  const objetos = [
+    ...(escalera ? [{ nombre: 'Escalera', puntos: escalera.escalones.flatMap((x) => x.puntos).concat(escalera.descansos.flatMap((x) => x.puntos)) }] : []),
+    ...(extras.mesadas ?? []).map((m) => ({ nombre: conPrefijo('Mesada', m.nombre), puntos: m.puntos })),
+    ...(extras.tabiques ?? []).map((t) => ({ nombre: conPrefijo('Tabique', t.nombre), puntos: t.tramos.flat() })),
+    ...(extras.muebles ?? []).filter((m) => !m.colgado).map((m) => ({ nombre: m.nombre ?? 'Mueble', puntos: m.puntos })),
+  ];
+  const replanteo = cotasDeReplanteo(objetos, largo, ancho, medioColumna, nombres);
+  return { nivel, largo, ancho, contorno, piezas, nombres, lista: listaDePiezas(piezasReales, catalogo), ...extras, escalera, replanteo, medioColumna };
+}
+
+/** v1.172: "Mesada Cocina", pero no "Mesada Mesada Baño". */
+const conPrefijo = (tipo, nombre) => (!nombre ? tipo : nombre.toLowerCase().startsWith(tipo.toLowerCase()) ? nombre : `${tipo} ${nombre}`);
+
+/**
+ * v1.172: la escalera vista desde arriba (cada escalón, compensados y descansos), en coordenadas de la planta, y cuál es
+ * el primero (el arranque).
+ */
+function escaleraEnPlanta(e, enPlanta) {
+  if (!e.escalera) return null;
+  const rect = (c, f, l, a) => { const w = [-f[1], f[0]]; return [[1, 1], [1, -1], [-1, -1], [-1, 1]]
+    .map(([s, t]) => enPlanta([c[0] + f[0] * (l / 2) * s + w[0] * (a / 2) * t, 0, c[2] + f[1] * (l / 2) * s + w[1] * (a / 2) * t])); };
+  const escalones = [...e.escalera.escalones].sort((a, b) => a.centro[1] - b.centro[1]).map((s, i) => ({
+    numero: i + 1, puntos: s.poligono ? s.poligono.map(([x, z]) => enPlanta([x, 0, z])) : rect(s.centro, s.direccion, s.huella, s.ancho) }));
+  const descansos = (e.escalera.descansos ?? []).map((d) => ({ puntos: rect(d.centro, d.direccion, d.lado, d.lado) }));
+  return { escalones, descansos };
+}
+
+/**
+ * v1.172: las cotas de replanteo: de cada cosa (escalera, mesada, tabique, mueble) a la cara de adentro de la pared más
+ * cercana, a lo largo y a lo ancho. Es lo que se mide con el metro en la obra para marcar dónde va.
+ * @param objetos [{ nombre, puntos: [[x, y]] }] en coordenadas de la planta (x de D a B, y de A a C)
+ * @returns [{ objeto, pared, distancia, desde: [x, y], hasta: [x, y], eje: 'x' | 'y' }]
+ */
+export function cotasDeReplanteo(objetos, largo, ancho, medioColumna = 0.04, nombres = {}) {
+  const m = medioColumna;
+  const cotas = [];
+  objetos.filter((o) => o.puntos?.length).forEach((o) => {
+    const xs = o.puntos.map((p) => p[0]);
+    const ys = o.puntos.map((p) => p[1]);
+    const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
+    // A lo largo: a la pared D (x = 0) o a la B (x = largo), la más cercana.
+    const aD = x1 - m;
+    const aB = largo - m - x2;
+    if (aD <= aB) cotas.push({ objeto: o.nombre, pared: nombres.D ?? 'D', distancia: aD, desde: [m, my], hasta: [x1, my], eje: 'x' });
+    else cotas.push({ objeto: o.nombre, pared: nombres.B ?? 'B', distancia: aB, desde: [x2, my], hasta: [largo - m, my], eje: 'x' });
+    // A lo ancho: a la pared A (y = 0) o a la C (y = ancho).
+    const aA = y1 - m;
+    const aC = ancho - m - y2;
+    if (aA <= aC) cotas.push({ objeto: o.nombre, pared: nombres.A ?? 'A', distancia: aA, desde: [mx, m], hasta: [mx, y1], eje: 'y' });
+    else cotas.push({ objeto: o.nombre, pared: nombres.C ?? 'C', distancia: aC, desde: [mx, y2], hasta: [mx, ancho - m], eje: 'y' });
+  });
+  return cotas.map((c) => ({ ...c, distancia: Number(Math.max(0, c.distancia).toFixed(3)) }));
 }
 
 /**

@@ -1494,3 +1494,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 .columna-panel { padding-bottom: 84px; scroll-padding-bottom: 84px; }
 .tabla-largueros tr.fila-elegible { cursor: pointer; }
 .tabla-largueros tr.fila-elegible:hover { background: rgba(148, 163, 184, 0.12); }
+/* v1.172: la escalera y el replanteo en la planta */
+.dibujo-plano .escalon-planta { fill: rgba(180, 120, 60, 0.35); stroke: #b45309; stroke-width: 0.015; }
+.dibujo-plano .escalon-planta.arranque { fill: rgba(34, 197, 94, 0.45); stroke: #15803d; }
+.dibujo-plano .descanso-planta { fill: rgba(180, 120, 60, 0.25); stroke: #b45309; stroke-width: 0.015; }
+.dibujo-plano .cota.replanteo line { stroke: #16a34a; stroke-width: 0.012; }
+.dibujo-plano .cota.replanteo text { fill: #16a34a; }

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.172.0] - 2026-12-13
+### Agregado
+- **Plano de replanteo** (Leandro: "falta el plano con las cotas de dónde empieza la escalera, la mesada y el baño"). En
+  Planos → la planta baja (y la del piso 2), el dibujo trae la escalera (escalones, compensados y descansos, con el
+  escalón 1 en verde) y, en verde, las cotas de cada cosa a la cara de adentro de la pared más cercana, a lo largo y a lo
+  ancho: escalera, mesadas, tabiques (el baño) y muebles apoyados en el piso (inodoro, ducha, heladera…). Abajo, la
+  parte "Replanteo: dónde va cada cosa" lo pone en una tabla para llevar a la obra. También sale al imprimir.
+### Notas
+- planos.js: escaleraEnPlanta, cotasDeReplanteo (a la pared más cercana en x y en y, desde la cara de adentro =
+  medio ancho de columna); vista de planta con `escalera` y `replanteo`. Planos.jsx: TablaReplanteo.
+
 ## [1.171.0] - 2026-12-13
 ### Cambiado
 - **"Calcular por la base" pasa a ser "¿Cuánto lugar tenés en el piso?"** (Leandro: "esto no es claro: base, largo del

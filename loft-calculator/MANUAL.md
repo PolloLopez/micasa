@@ -88,6 +88,10 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Replanteo** (v1.172): en Planos, la planta baja tiene la escalera dibujada (escalón 1 en verde) y, en verde, a cuánto
+está cada cosa (escalera, mesada, tabiques del baño, muebles) de la cara de adentro de la pared más cercana. Abajo,
+"Replanteo: dónde va cada cosa", en tabla para llevar a la obra.
+
 **Escalera simple** (v1.170): en Escalera, arriba: alzada, pisada, dónde termina (pegada al borde del piso 2 o a una
 altura que escribís), hacia dónde baja y cuántos dobleces. Si no entra, te avisa cuánto se pasa y con "Probar con
 dobleces" te muestra cuál entra. Lo demás está en "Más opciones".
