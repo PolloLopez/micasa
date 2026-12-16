@@ -100,6 +100,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.175) Paneles: cargar en Materiales → "Panel Ch - Fo" → "cobra el largo en múltiplos de" = 0,50 (con tu
+  archivo del 08-12 el pedido pasa de 150,59 a 158,00 m², +5 %), y su precio con el proveedor elegido para ver el total.
+  La tira 1 de Patio´ (0,40) ya no es todo desperdicio: lo que le sobra (0,60) va a la tira 5 de Calle; quedan 0,20.
 - 🟡 [ ] (v1.168) Escalera: elegir 2 largueros y "sobre soportes a lo largo". En tu archivo del 08-12 la zanca 1 tiene
   medida real (3,96) y una edición, y agr:13 es un larguero a mano: no se mueven con la escalera. "Rearmar escalera… con 2
   largueros" para que los dos sigan las medidas nuevas.

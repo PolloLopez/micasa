@@ -19,7 +19,7 @@
 // Las cuentas de compra siguen en revestimientos.js (tirasDePano).
 // ==========================================================
 
-import { pedazosDeTira, cortarEnTramos, tirasDePano, intervalosDeTira, rellenosDeTira, parteLaTira, franjasDeTiras, costadoEfectivo, REVESTIMIENTO_POR_DEFECTO, tipoEnPano, esDeRecortes } from './revestimientos.js';
+import { pedazosDeTira, cortarEnTramos, tirasDePano, intervalosDeTira, rellenosDeTira, parteLaTira, franjasDeTiras, costadoEfectivo, REVESTIMIENTO_POR_DEFECTO, tipoEnPano, esDeRecortes, largoACobrar } from './revestimientos.js';
 
 const EPS = 1e-6;
 const m2 = (n) => n.toFixed(2).replace('.', ',');
@@ -50,7 +50,8 @@ export function cortesDeTiras(pano, tipo) {
     const alto = Math.max(a0, a1);
     // v1.173: una tira más angosta que "angostaDeRecortes" no se compra: sale de recortes.
     const deRecortes = esDeRecortes(ancho, t);
-    const pedidos = deRecortes ? [] : pedazosDeTira(x0, x1, alto, pano.huecos ?? [], costado).flatMap((p) => cortarEnTramos(p, t.largoMaximo, t.solape));
+    const pedidos = deRecortes ? [] : pedazosDeTira(x0, x1, alto, pano.huecos ?? [], costado).flatMap((p) => cortarEnTramos(p, t.largoMaximo, t.solape))
+      .map((l) => (t.cobro === 'tira' ? l : largoACobrar(l, t))); // v1.175: redondeado al múltiplo del proveedor
     const cortes = deRecortes ? [`de recortes: ${m2(ancho)} m de ancho, no se compra (sale de lo que sobra de otras tiras)`] : [];
     if (ancho < u - 0.005 && !deRecortes) cortes.push(`cortar a lo largo: queda de ${m2(ancho)} m de ancho`);
     if (Math.abs(a0 - a1) > 0.005) cortes.push(`corte inclinado arriba: de ${m2(a0)} a ${m2(a1)} m`);

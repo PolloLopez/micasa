@@ -245,6 +245,7 @@ function datosDeRevestimiento(p) {
     interior: typeof p.interior === 'string' && p.interior.length <= 60 && p.interior !== p.id ? p.interior : '', // v1.102
     manoDeObraM2: numero('manoDeObraM2'), // v1.102
     angostaDeRecortes: numero('angostaDeRecortes'), // v1.173: más angosto que esto, de recortes
+    multiploLargo: numero('multiploLargo'), // v1.175: el proveedor cobra múltiplos de este largo
   };
 }
 

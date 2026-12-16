@@ -103,6 +103,8 @@ function CotasVerticales({ alturas, x, alto }) {
  * la pared (o un panel en "Plano de cada panel") la marca en el 3D. (lado, x a lo largo de la pared, h de alto) o null.
  */
 export const ElegirTiraContexto = createContext(null);
+// v1.175: para el botón "montala al revés" (cambia params.paredes.<lado>.sentidoPanel o sentidoPanelTecho).
+export const CambiarSentidoContexto = createContext(null);
 /** Una altura dentro de la tira [x0, x1] que no caiga en una abertura (para que el 3D encuentre el pedazo). */
 function alturaLibre(x0, x1, alto, huecos = []) {
   for (let h = 0.15; h < alto; h += 0.1) {
@@ -333,8 +335,19 @@ function DibujoPlanta({ vista, codigos = null }) {
 }
 
 /** v1.63: los tamaños y cortes de cada tira de panel de la pared (de izquierda a derecha, vista desde afuera). */
-function TablaPaneles({ paneles: p }) {
+/** v1.175: adónde va lo que le sobra a lo ancho a una tira (la angosta de otra pared sale de ahí). */
+export function textoRetazoPara(t, anchoUtil, m) {
+  if (!t.retazoPara?.length) return '';
+  const sobra = Math.max(0, anchoUtil - t.ancho); // lo que queda del panel entero al cortarla a lo largo
+  const queda = Math.max(0, sobra - t.retazoPara.reduce((a, x) => a + x.ancho, 0));
+  return `lo que sobra (${m(sobra)} m) va a ${t.retazoPara.map((x) => `${x.para} (${m(x.ancho)} m)`).join(' y ')}`
+    + (queda > 0.005 ? `; quedan ${m(queda)} m` : '');
+}
+
+function TablaPaneles({ paneles: p, lado = null }) {
   const m = (n) => n.toFixed(2).replace('.', ',');
+  const cambiarSentido = useContext(CambiarSentidoContexto);
+  const mejor = p.mejorSentido;
   return (
     <div className="table-wrap">
       <table className="tabla-plano tabla-paneles">
@@ -349,14 +362,21 @@ function TablaPaneles({ paneles: p }) {
                 // v1.68: a cada relleno, de dónde sale (un recorte de otra tira, o se compra).
                 const r = (t.rellenos ?? []).find((x) => c.startsWith(`relleno al costado ${x.lado}`));
                 return r && r.de !== undefined ? `${c} (${r.de ? `del ${r.de}` : 'se compra'})` : c;
-              }).join(' · ') : 'entera'}{t.aberturasEnObra > 0 ? ` (la abertura se corta en obra)` : ''}</td>
+              }).join(' · ') : 'entera'}{t.aberturasEnObra > 0 ? ` (la abertura se corta en obra)` : ''}
+                {t.retazoPara?.length > 0 && <><br /><em className="retazo-para">♻ {textoRetazoPara(t, p.anchoUtil, m)}</em></>}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="nota">{p.nombre}: tiras de {m(p.anchoUtil)} m de ancho útil, desde la esquina izquierda. Se compran {m(p.comprado)} m², se usan
-        {' '}{m(p.usado)} m² y se tiran {m(p.desperdicio)} m² ({p.comprado > 0 ? Math.round((p.desperdicio / p.comprado) * 100) : 0} %).
+        {' '}{m(p.usado)} m²{p.deRetazosM2 > 0 ? ` (${m(p.deRetazosM2)} m² salen del retazo de otra pared)` : ''} y se tiran {m(p.desperdicio)} m² ({p.comprado > 0 ? Math.round((p.desperdicio / p.comprado) * 100) : 0} %).
         Correr una ventana para que su borde caiga en una junta (punteada) achica los recortes.</p>
+      {/* v1.175 (Leandro: "esa tira cortada me genera mucho desperdicio"): si montándola al revés se tira menos, decirlo. */}
+      {mejor && (
+        <p className="nota aviso-sentido no-print">💡 Montando esta {lado === 'techo' ? 'cubierta' : 'pared'} al revés ({mejor.sentido === 'derIzq' ? 'de derecha a izquierda' : 'de izquierda a derecha'})
+          {' '}se compran {m(mejor.ahorroM2)} m² menos (se tirarían {m(mejor.desperdicio)} m²).
+          {cambiarSentido && lado && <>{' '}<button type="button" className="btn-sec" onClick={() => cambiarSentido(lado, mejor.sentido)}>Montarla al revés</button></>}</p>
+      )}
     </div>
   );
 }
@@ -408,7 +428,8 @@ function DespiecePaneles({ paneles: p, esTecho = false, lado = null }) {
           return (
             <figure key={`${d.nombre}-${d.desde}`} className={`panel-despiece${elegirTira ? ' elegible' : ''}`} onClick={() => marcarEn3D(d)}
               title={`${d.nombre} · ${m(d.ancho)} × ${m(d.largo)} m${deRetazo.has(d.tira) ? ` · sale del retazo de ${deRetazo.get(d.tira)}` : ` · pedir ${m(d.largo)} m`}`}>
-              <figcaption><strong>{d.nombre}</strong>{deRetazo.has(d.tira) ? <em> · sale del retazo de {deRetazo.get(d.tira)}</em> : ` · pedir ${m(d.largo)} m`}</figcaption>
+              <figcaption><strong>{d.nombre}</strong>{deRetazo.has(d.tira) ? <em> · sale del retazo de {deRetazo.get(d.tira)}</em> : ` · pedir ${m(d.largo)} m`}
+                {tiraPorNumero.get(d.tira)?.retazoPara?.length > 0 && <em className="retazo-para"> · ♻ {textoRetazoPara(tiraPorNumero.get(d.tira), p.anchoUtil, m)}</em>}</figcaption>
               <svg width={ancho + margen.izq + margen.der} height={alto + margen.arriba + margen.abajo} role="img"
                 aria-label={`${d.nombre}: ${m(d.ancho)} por ${m(d.largo)} m, superpone a la ${d.superpone}`}>
                 <polygon className="contorno-panel" points={`${X(0)},${Y(0)} ${X(d.ancho)},${Y(0)} ${X(d.ancho)},${Y(d.arriba[1])} ${X(0)},${Y(d.arriba[0])}`} />
@@ -512,7 +533,7 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
         <div key={pn.offsetX ?? 0}>
           {pn.tramo && <h4 className="subtitulo-pared">Tramo {pn.tramo}: {pn.tipo.nombre} · desde {f2(pn.offsetX)} m, {f2(pn.pano.largo)} m de largo</h4>}
           <ParteDesplegable clave={clave(`paneles:${pn.offsetX ?? 0}`)} titulo={`Paneles${pn.tipo?.nombre ? `: ${pn.tipo.nombre}` : ''} (${pn.tiras?.length ?? 0} tiras)`} plegable={plegable}>
-            <TablaPaneles paneles={pn} />
+            <TablaPaneles paneles={pn} lado={v.esTecho ? 'techo' : v.lado} />
           </ParteDesplegable>
           {pn.despiece?.length > 0 && (
             <ParteDesplegable clave={clave(`despiece:${pn.offsetX ?? 0}`)} titulo="Plano de cada panel" plegable={plegable}>
@@ -542,8 +563,14 @@ export function PedidoDePaneles({ pedido = [] }) {
             <tbody>
               {p.filas.map((f) => <tr key={f.largo}><td className="num">{m(f.largo)} m</td><td className="num">{f.cantidad}</td><td className="num">{m(f.m2)}</td></tr>)}
             </tbody>
-            <tfoot><tr><td><strong>Total</strong></td><td className="num"><strong>{p.tiras} tiras</strong></td><td className="num"><strong>{m(p.m2)} m²</strong></td></tr></tfoot>
+            <tfoot><tr><td><strong>Total</strong> ({m(p.metros)} m lineales)</td><td className="num"><strong>{p.tiras} tiras</strong></td><td className="num"><strong>{m(p.m2)} m²</strong></td></tr></tfoot>
           </table>
+          {/* v1.175: cómo cobra el proveedor y cuánto sale. */}
+          <p className="nota total-pedido">
+            {p.multiploLargo > 0 ? <>Cada largo ya está redondeado hacia arriba a múltiplos de <strong>{m(p.multiploLargo)} m</strong> (como cobra el proveedor). </>
+              : <>Largos al cm (si el proveedor cobra en múltiplos, ponelo en Materiales → el panel → “cobra el largo en múltiplos de”). </>}
+            {p.total != null ? <>Total: <strong>{m(p.m2)} m² × ${p.precio.toLocaleString('es-AR')} = ${p.total.toLocaleString('es-AR')}</strong>.</> : 'Sin precio para este panel con el proveedor elegido (cargalo en Materiales para ver el total en pesos).'}
+          </p>
           {p.unidad === 'tiras' && <p className="nota">Se cobra por tira entera{p.largoTira ? ` de ${m(p.largoTira)} m` : ''}: son <strong>{p.cantidad} tiras enteras</strong> (los pedazos de arriba salen de ellas).</p>}
           {p.deRecortes.length > 0 && (
             <p className="nota">No se compran {p.deRecortes.length} tira{p.deRecortes.length === 1 ? '' : 's'} angosta{p.deRecortes.length === 1 ? '' : 's'} (salen de recortes):{' '}
@@ -682,10 +709,10 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
       {/* v1.173: el pedido de paneles (cantidades), arriba de los planos de cada paño. */}
       {paraPaneles && (vistas.pedidoPaneles ?? []).length > 0 && <section className="card plano"><PedidoDePaneles pedido={vistas.pedidoPaneles} /></section>}
       {vistas.paredes.map((v) => (
-        <section key={v.lado} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} tiraElegida={tiraElegida} plegable /></section>
+        <section key={v.lado} id={`plano-${v.lado}`} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} tiraElegida={tiraElegida} plegable /></section>
       ))}
       {/* v1.91: para el proveedor de paneles, el techo como un paño más; sin plantas ni instalaciones (son de hierro). */}
-      {paraPaneles && vistas.techo && <section className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno tiraElegida={tiraElegida} plegable /></section>}
+      {paraPaneles && vistas.techo && <section id="plano-techo" className="card plano"><PlanoDePared vista={vistas.techo} params={params} soloContorno tiraElegida={tiraElegida} plegable /></section>}
       {/* v1.105: el OSB del piso (no para el proveedor de paneles). */}
       {!paraPaneles && estructura && <DespieceOsb despieces={despiecesDeLaObra(estructura)} nombreProyecto={params.nombre ?? ''} />}
       {!paraPaneles && vistas.plantas.map((p) => (

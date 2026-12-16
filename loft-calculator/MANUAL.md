@@ -94,6 +94,11 @@ imprimís, sacás el Excel o volvés a elegir qué sale. En Planos, tocar una ti
 **Pedido de paneles** (v1.173): Imprimir / Exportar → "Para quien cotiza paneles" → Imprimir / PDF. Sale primero el
 pedido (cuántas tiras de cada largo y los m²) y después cada pared y el techo con sus tiras y el plano de cada panel.
 Las tiras o rellenos de menos de 15 cm (el lado fino del caño) no se piden: salen de recortes (se cambia en Materiales).
+Si el proveedor cobra el largo en múltiplos (ej. de 0,50 m), cargalo en Materiales → el panel → "El proveedor cobra el
+largo en múltiplos de": todos los largos se piden redondeados para arriba y el pedido muestra el total (metros, m² y
+pesos si el panel tiene precio). En la tabla de cada pared, "♻" te dice adónde va lo que sobra de una tira cortada a lo
+largo, y "💡 Montando esta pared al revés…" aparece cuando montarla desde el otro lado gasta menos (con un botón).
+En "Ver antes", tocar una tira te lleva a esa pared en Planos y la marca en el 3D.
 
 **Replanteo** (v1.172): en Planos, la planta baja tiene la escalera dibujada (escalón 1 en verde) y, en verde, a cuánto
 está cada cosa (escalera, mesada, tabiques del baño, muebles) de la cara de adentro de la pared más cercana. Abajo,

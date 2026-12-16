@@ -172,6 +172,8 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
           <CampoSelect etiqueta="Se cobra" valor={tipo.cobro ?? 'm2'} onCambio={cambiar('cobro')}
             opciones={[['m2', 'Por m² (cortada a medida)'], ['tira', 'Por tira entera (de largo fijo)']]} />
           {tipo.cobro === 'tira' && medida('largoTira', 'Largo de la tira entera (0 = el máximo)')}
+          {/* v1.175 (Leandro: "el proveedor me cobra múltiplo de 0,5 metro"). */}
+          {tipo.cobro !== 'tira' && medida('multiploLargo', 'El proveedor cobra el largo en múltiplos de (ej. 0,50; 0 = al cm)')}
           <CampoOpcional casilla="Tiras en tramos encimados (solo si la pared pasa el largo máximo; si no, a tope)" etiqueta="Encimado entre tramos"
             unidad={unidad} valor={tipo.solape} valorPorDefecto={0.15}
             onCambio={conLimites({ ...LIMITES_REVESTIMIENTO.solape, max: Math.min(LIMITES_REVESTIMIENTO.solape.max, tipo.largoMaximo - 0.01) }, cambiar('solape'))} />

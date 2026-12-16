@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.175.0] - 2026-12-16
+### Agregado
+- **El proveedor cobra en múltiplos de 0,5 m** (Leandro: "el proveedor me cobra múltiplo de 0.5 metro"). En Materiales →
+  el panel → "El proveedor cobra el largo en múltiplos de": cada pedazo se pide redondeado hacia arriba (4,57 → 5,00 m)
+  en las tablas de cada pared, en el plano de cada panel y en el pedido. Lo de más cuenta como desperdicio.
+- **Total del pedido de paneles** (Leandro: "también necesito el cálculo del total"): metros lineales, m² y, si el panel
+  tiene precio con el proveedor elegido, el total en pesos.
+- **Adónde va lo que sobra de una tira cortada a lo largo** (Leandro: "esa tira cortada me genera mucho desperdicio"):
+  la tira que da su retazo dice "♻ lo que sobra (0,60 m) va a Calle, tira 5 (0,40 m); quedan 0,20 m", en la tabla y en
+  el plano de cada panel.
+- **"Montala al revés"**: si montando una pared (o el techo) desde el otro lado se compra menos, la tabla de paneles lo
+  sugiere con un botón que lo cambia.
+- **Desde "Ver antes" a la tira** (Leandro: "tampoco lo veo fácil para llegar desde imprimir / exportar"): tocar una
+  tira o un panel en la vista previa cierra la vista previa, va a Planos, abre esa pared (dibujo y paneles), baja
+  hasta ella y la marca en el 3D.
+### Corregido
+- Las cuentas de cada pared con retazos entre paredes: la tira que sale de un retazo ya no se cuenta como comprada, y
+  lo que se usa del retazo ya no se cuenta como tirado ("se tiran X m²" ahora es lo que de verdad se tira).
+
 ## [1.174.0] - 2026-12-16
 ### Agregado
 - **Ver antes de imprimir o mandar** (Leandro: "quiero verlo para chequear antes de enviar / exportar"). En Imprimir /

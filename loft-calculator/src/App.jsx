@@ -99,7 +99,7 @@ import { sugerenciasDeAberturas } from './motor/cortesPaneles.js';
 import PanelEquipos from './componentes/PanelEquipos.jsx';
 import ComparativaRevestimientos from './componentes/ComparativaRevestimientos.jsx';
 import SelectorPerfil from './componentes/SelectorPerfil.jsx';
-import Planos from './componentes/Planos.jsx';
+import Planos, { ElegirTiraContexto, CambiarSentidoContexto } from './componentes/Planos.jsx';
 import { todasLasVistas } from './motor/planos.js';
 import { libroDeObra } from './proyecto/exportarExcel.js';
 import { resumenDeObra } from './proyecto/resumenObra.js';
@@ -837,6 +837,22 @@ export default function App() {
    * mensaje de error (y no guarda); si está bien, guarda y devuelve null.
    */
   const cambiar = (ruta) => (valor) => aplicarSiValido(conValor(params, ruta, valor), ruta);
+  // v1.175: "montala al revés" desde los planos de paneles (cada pared tiene su sentido; el techo, el suyo).
+  const cambiarSentidoPanel = (lado, sentido) => cambiar(lado === 'techo' ? 'sentidoPanelTecho' : `paredes.${lado}.sentidoPanel`)(sentido);
+  // v1.175: desde la vista previa de las hojas, ir a la tira en Planos (y marcarla en el 3D).
+  const irATiraDesdeHojas = (lado, x, h) => {
+    setViendoHojas(false);
+    elegirPestana('planos');
+    setTiraPedida({ lado, cara: 'exterior', x, h, cuando: Date.now() });
+    // Después de que se dibuje la pestaña: abrir el dibujo y los paneles de esa pared, y bajar hasta ella.
+    setTimeout(() => {
+      const seccion = document.getElementById(`plano-${lado}`);
+      seccion?.querySelectorAll('.titulo-parte[aria-expanded="false"]').forEach((b) => {
+        if (/^\W*(Dibujo|Paneles|Plano de cada panel)/.test(b.textContent)) b.click();
+      });
+      (seccion ?? document.getElementById('planos'))?.scrollIntoView({ block: 'start' });
+    }, 80);
+  };
   /** v1.54: varios cambios juntos (ej. quitar un acreedor toca las finanzas y los pagos de la obra). [[ruta, valor], …] */
   const cambiarVarios = (cambios) => aplicarSiValido(cambios.reduce((p, [ruta, valor]) => conValor(p, ruta, valor), params), cambios[0][0]);
   /**
@@ -2694,9 +2710,11 @@ export default function App() {
           {/* v1.26: planos de cada pared y planta (en pantalla y en el PDF) + Excel. */}
           <section id="pestana-planos" role="tabpanel" aria-labelledby="boton-planos"
             className={`pestana${pestanaActiva === 'planos' ? '' : ' oculta'}`}>
+            <CambiarSentidoContexto.Provider value={cambiarSentidoPanel}>
             <Planos vistas={vistas} params={params} estructura={estructura} implantacion={implantacion} tiraElegida={tiraElegida} codigosCorte={codigosCorte} onExportar={() => setDialogoImprimir(true)}
               onElegirTira={(lado, x, h) => setTiraPedida({ lado, cara: 'exterior', x, h, cuando: Date.now() })}
               sinCortesAberturas={sinCortesAberturas} onSinCortesAberturas={(v) => setOpcionesImpresion({ ...opcionesImpresion, panelesSinCortesAberturas: v })} />
+            </CambiarSentidoContexto.Provider>
           </section>
           <section id="pestana-instalaciones" role="tabpanel" aria-labelledby="boton-instalaciones"
             className={`pestana${pestanaActiva === 'instalaciones' ? '' : ' oculta'}`}>
@@ -2734,6 +2752,10 @@ export default function App() {
         </div>
       </main>
       {/* v1.28: lo que sale en el PDF (en pantalla no se ve). */}
+      {/* v1.175 (Leandro: "tampoco lo veo fácil para llegar desde imprimir / exportar"): en "Ver antes", tocar una tira
+          o un panel cierra la vista previa, va a Planos a esa pared y la marca en el 3D. */}
+      <ElegirTiraContexto.Provider value={viendoHojas ? irATiraDesdeHojas : null}>
+      <CambiarSentidoContexto.Provider value={cambiarSentidoPanel}>
       <HojasImpresion opciones={opcionesImpresion} capturas={capturas} nombre={nombreProyecto}
         subtitulo={`${new Date().toLocaleDateString('es-AR')} · ${nombreProveedor ? `${nombreProveedor} ${textoPago}` : textoPago} · Pollo Calculator v${VERSION_APP}`}
         leyenda3D={cartelResaltado ? `Resaltado en rosa — ${cartelResaltado.replace(' (fijado)', '')}` : null}
@@ -2741,6 +2763,8 @@ export default function App() {
         plan={proveedores.length > 1 ? planCompra : null} materiales={listaMateriales} implantacion={implantacion} aberturas={aberturasObra} cierre={cierre}
         seguimiento={informeDeSeguimiento(params.seguimiento, partesSeguimiento, params.finanzas)} estructura={estructura}
         compras={opcionesImpresion.compras ? informeDeCompras(filasCompra, proveedores, params.seguimiento?.compras ?? [], opcionesImpresion.comprasSoloFalta) : null} />
+      </CambiarSentidoContexto.Provider>
+      </ElegirTiraContexto.Provider>
     </div>
     </ContextoFoco>
     </ContextoResaltado>

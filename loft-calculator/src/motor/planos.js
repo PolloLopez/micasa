@@ -109,6 +109,18 @@ function revestimientoDePared(pared, idTipo, cara, catalogo) {
  * v1.63: los paneles del exterior de una pared (a medida): cada tira con su ancho, lo que se pide y sus cortes, y
  * dónde caen las juntas (para dibujarlas y acomodar las aberturas). null si el revestimiento es de placas o no hay.
  */
+/**
+ * v1.175: si montando el paño al revés (la tira angosta del otro lado) se compra menos, cuánto. null si no conviene
+ * (menos de 0,1 m² de diferencia) o si la angosta va repartida (da igual el lado).
+ */
+export function mejorSentidoDelPano(pano, t, c = cortesDeTiras(pano, t)) {
+  if (t.tiraAngosta === 'repartida') return null;
+  const otro = pano.sentido === 'derIzq' ? 'izqDer' : 'derIzq';
+  const alReves = cortesDeTiras({ ...pano, sentido: otro }, t);
+  return alReves.comprado < c.comprado - 0.1
+    ? { sentido: otro, ahorroM2: Number((c.comprado - alReves.comprado).toFixed(2)), desperdicio: Number(alReves.desperdicio.toFixed(2)) } : null;
+}
+
 function panelesDePared(pared, catalogo, donde, e = null, claveTiras = `lado ${pared.lado}`, opciones = {}) {
   const tipo = catalogo.find((i) => i.id === pared.panel);
   if (!tipo) return null;
@@ -118,6 +130,9 @@ function panelesDePared(pared, catalogo, donde, e = null, claveTiras = `lado ${p
   if (t.venta === 'estandar') return null;
   const pano = { largo: pared.largo, h1: pared.alturas[0], h2: pared.alturas[1], huecos: pared.huecos ?? [], donde, sentido: pared.sentido }; // v1.99
   const c = cortesDeTiras(pano, t);
+  // v1.175 (Leandro: "esa tira cortada a lo largo me genera mucho desperdicio"): ¿montando al revés (la angosta del
+  // otro lado) se tira menos? Solo en esta pared (sin contar los retazos entre paredes).
+  const mejorSentido = mejorSentidoDelPano(pano, t, c);
   // v1.67: el plano de cada pedazo a pedir (medidas, recortes, lado que superpone).
   let despiece = c.tiras.flatMap((tira) => pedazosDeLaTira(pano, t, tira).map((p) => ({ ...p, tira: tira.n })));
   // v1.91: tiras enteras para el proveedor: sin los recortes de las aberturas (se hacen en obra; el dibujo de la pared
@@ -133,7 +148,7 @@ function panelesDePared(pared, catalogo, donde, e = null, claveTiras = `lado ${p
   const { horizontales } = juntasDePano(pano, t);
   // v1.82.2: por tira entera, cada pedazo con la tira de donde sale (lo mismo que el 3D y la hoja de corte).
   const porTira = e ? tiraDeCadaPedazo(t, panosPorRevestimiento(e)[tipo.id]) : null; // (con `t`: lo mismo que se dibuja)
-  return { nombre: tipo.nombre, anchoUtil: t.anchoUtil, ...c, juntas: c.tiras.slice(1).map((x) => x.x0), pano, tipo: tipoEnPano(t, pano), tipoBase: t, despiece,
+  return { nombre: tipo.nombre, anchoUtil: t.anchoUtil, ...c, mejorSentido, juntas: c.tiras.slice(1).map((x) => x.x0), pano, tipo: tipoEnPano(t, pano), tipoBase: t, despiece,
     horizontales, encimados: encimadosDePano(pano, t), pedazosTira: porTira ? porTira.pedazosDe(claveTiras) : null };
 }
 
@@ -382,8 +397,13 @@ export function pedidoDePaneles(e, catalogo, opciones = {}) {
     const filas = [...porLargo.entries()].sort((a, b) => Number(b[0]) - Number(a[0]))
       .map(([largo, cantidad]) => ({ largo: Number(largo), cantidad, m2: Number((Number(largo) * cantidad * t.anchoUtil).toFixed(2)) }));
     const deRecortes = panos.flatMap((p) => cortesDeTiras(p, t).tiras.filter((x) => x.deRecortes).map((x) => ({ donde: p.donde, ancho: x.ancho, alto: x.alto })));
+    const m2 = Number(filas.reduce((a, f) => a + f.m2, 0).toFixed(2));
+    // v1.175 (Leandro: "también necesito el cálculo del total"): metros lineales a pedir y la plata (al precio del panel).
+    const metros = Number(filas.reduce((a, f) => a + f.largo * f.cantidad, 0).toFixed(2));
+    const precio = Number(tipo.precio) > 0 ? Number(tipo.precio) : 0;
+    const total = precio > 0 ? Math.round((r.unidad === 'tiras' ? r.cantidad * (r.largoTira ?? 0) * t.anchoUtil : m2) * precio) : null;
     return { nombre: tipo.nombre, unidad: r.unidad, cantidad: r.cantidad, anchoUtil: t.anchoUtil, filas, tiras: r.piezas.length,
-      m2: Number(filas.reduce((a, f) => a + f.m2, 0).toFixed(2)), deRecortes, detalle: r.detalle, largoTira: r.largoTira ?? null };
+      m2, metros, precio, total, multiploLargo: t.multiploLargo ?? 0, deRecortes, detalle: r.detalle, largoTira: r.largoTira ?? null };
   }).filter(Boolean);
 }
 
@@ -404,8 +424,22 @@ export function todasLasVistas(e, params, catalogo, aberturas, opciones = {}) {
       const r = retazosEntreParedes(panos, tipo);
       sobrantes = r.sobrantes;
       r.reusos.forEach((x) => vistas.forEach((v) => v.paneles.tiras.forEach((t) => {
-        if (`${v.paneles.pano.donde}, tira ${t.n}` === x.para) t.deRetazo = x.de;
+        const esta = `${v.paneles.pano.donde}, tira ${t.n}`;
+        if (esta === x.para) t.deRetazo = x.de;
+        // v1.175 (Leandro: "esa tira cortada me genera mucho desperdicio"): la que da el retazo dice adónde va lo que le sobra.
+        if (esta === x.de) t.retazoPara = [...(t.retazoPara ?? []), { para: x.para, ancho: x.ancho, alto: x.alto }];
       })));
+      // v1.175: las cuentas de cada pared con eso: la que sale de un retazo no se compra, y lo que se usa de un retazo no se tira.
+      vistas.forEach((v) => {
+        v.paneles.tiras.forEach((t) => {
+          if (t.deRetazo) { t.comprado = 0; t.desperdicio = 0; }
+          if (t.retazoPara) t.desperdicio = Math.max(0, t.desperdicio - t.retazoPara.reduce((a, x) => a + x.ancho * x.alto, 0));
+        });
+        const suma = (k) => v.paneles.tiras.reduce((a, t) => a + t[k], 0);
+        v.paneles.comprado = suma('comprado');
+        v.paneles.desperdicio = suma('desperdicio');
+        v.paneles.deRetazosM2 = v.paneles.tiras.filter((t) => t.deRetazo).reduce((a, t) => a + t.usado, 0); // lo que pone otra pared
+      });
     }
     // v1.68: de dónde sale cada relleno al costado de una abertura (un recorte, o se compra).
     const { rellenos } = rellenosDeLaObra(panos, tipo, sobrantes);

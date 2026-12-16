@@ -74,7 +74,17 @@ export const REVESTIMIENTO_POR_DEFECTO = {
   // v1.173 (Leandro: "muchos paneles tienen un lado fino de 8 cm, que es la parte donde va el caño estructural; eso lo
   // puedo hacer con recortes"): una tira (o un relleno) más angosta que esto no se compra: sale de recortes.
   angostaDeRecortes: 0.15,
+  // v1.175 (Leandro: "el proveedor me cobra múltiplo de 0,5 metro"): cada pedazo pedido se redondea hacia arriba a
+  // este múltiplo (0 = al cm, cortado a medida). Lo que sobra del redondeo cuenta como desperdicio.
+  multiploLargo: 0,
 };
+
+/** v1.175: el largo que se paga, redondeado hacia arriba al múltiplo del proveedor (0 = sin redondear). */
+export function largoACobrar(largo, tipo) {
+  const paso = tipo?.multiploLargo ?? 0;
+  if (!(paso > 0)) return largo;
+  return Number((Math.ceil(largo / paso - 1e-6) * paso).toFixed(2));
+}
 
 /** v1.173: ¿esta tira (o relleno) es tan angosta que sale de recortes (no se compra)? */
 export const esDeRecortes = (ancho, tipo) => ancho > 1e-6 && ancho < (tipo?.angostaDeRecortes ?? REVESTIMIENTO_POR_DEFECTO.angostaDeRecortes) - 1e-6;
@@ -233,6 +243,7 @@ export const LIMITES_REVESTIMIENTO = {
   largoTira: { min: 0, max: 20 }, // v1.81 (0 = el largo máximo)
   manoDeObraM2: { min: 0, max: 1e9 }, // v1.102
   angostaDeRecortes: { min: 0, max: 0.5 }, // v1.173 (0 = se compran todas)
+  multiploLargo: { min: 0, max: 3 }, // v1.175 (0 = al cm)
 };
 export const TIRA_ANGOSTA = ['derecha', 'izquierda', 'repartida'];
 
@@ -463,10 +474,11 @@ export function cuentaRevestimiento(tipo, panos) {
     const { reusos, ahorroPedidos, sobrantes: quedan } = retazosEntreParedes(panos, t);
     sobrantes = quedan;
     ahorroPedidos.forEach((largo) => {
-      const i = piezas.findIndex((l) => Math.abs(l - largo) < 1e-6);
+      const igual = (l) => Math.abs(largoACobrar(l, t) - largo) < 1e-6; // v1.175: los pedidos ya vienen redondeados
+      const i = piezas.findIndex(igual);
       if (i >= 0) piezas = [...piezas.slice(0, i), ...piezas.slice(i + 1)];
-      const g = porPano.find((x) => x.piezas.some((pz) => Math.abs(pz.largo - largo) < 1e-6)); // v1.81: también de su pared
-      if (g) { const k = g.piezas.findIndex((pz) => Math.abs(pz.largo - largo) < 1e-6); g.piezas = [...g.piezas.slice(0, k), ...g.piezas.slice(k + 1)]; }
+      const g = porPano.find((x) => x.piezas.some((pz) => igual(pz.largo))); // v1.81: también de su pared
+      if (g) { const k = g.piezas.findIndex((pz) => igual(pz.largo)); g.piezas = [...g.piezas.slice(0, k), ...g.piezas.slice(k + 1)]; }
     });
     if (reusos.length) retazos = ` · ${reusos.length} tira${reusos.length > 1 ? 's' : ''} angosta${reusos.length > 1 ? 's' : ''} sale${reusos.length > 1 ? 'n' : ''} de retazos`;
   }
@@ -504,6 +516,8 @@ export function cuentaRevestimiento(tipo, panos) {
         + ` · ${comoRecortes}${t.recortes === 'pared' || !t.recortes ? ahorro : ''}${retazos}${textoAberturas} · ${donde}`,
     };
   }
+  // v1.175: cortada a medida, cada pedazo se paga redondeado al múltiplo del proveedor (ej. 0,5 m).
+  piezas = piezas.map((l) => largoACobrar(l, t));
   const m2 = Math.ceil(piezas.reduce((acc, l) => acc + l, 0) * t.anchoUtil * 100 - 1e-6) / 100;
   return {
     cantidad: m2,
