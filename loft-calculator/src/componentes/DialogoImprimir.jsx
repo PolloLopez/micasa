@@ -42,7 +42,7 @@ const GRUPOS = [
   { titulo: 'Además', partes: [['formularios', 'Todos los formularios (como antes: muchas hojas)', true]] },
 ];
 
-export default function DialogoImprimir({ opciones, onCambiar, cantidadMedidas, esConstruccion, onImprimir, onExcel, onCerrar }) {
+export default function DialogoImprimir({ opciones, onCambiar, cantidadMedidas, esConstruccion, onImprimir, onExcel, onCerrar, onVer = null }) {
   const ventanaRef = useRef(null);
   useEffect(() => {
     const ventana = ventanaRef.current;
@@ -88,6 +88,8 @@ export default function DialogoImprimir({ opciones, onCambiar, cantidadMedidas, 
       <div className="dialogo-botones">
         <button type="button" className="btn-sec" onClick={onCerrar}>Cancelar</button>
         <button type="button" className="btn-sec" onClick={onExcel} disabled={!algoParaExcel}>Excel</button>
+        {/* v1.174 (Leandro: "quiero verlo para chequear antes de enviar / exportar"): las hojas en pantalla, tal cual salen. */}
+        {onVer && <button type="button" className="btn-sec" onClick={onVer} disabled={!algoParaPdf}>👁 Ver antes</button>}
         <button type="button" className="btn-print" onClick={onImprimir} disabled={!algoParaPdf} autoFocus>Imprimir / PDF</button>
       </div>
     </dialog>

@@ -12,7 +12,7 @@ import { useRotulo } from './Rotulo.jsx'; // v1.162
 import ParteDesplegable from './ParteDesplegable.jsx'; // v1.162
 import DespieceOsb from './DespieceOsb.jsx';
 import { despiecesDeLaObra } from '../motor/despieceOsb.js';
-import { useId } from 'react';
+import { useId, createContext, useContext } from 'react';
 import { textoDeCodigo } from '../motor/hojaDeCorte.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlanoImplantacion from './PlanoImplantacion.jsx';
@@ -98,7 +98,21 @@ function CotasVerticales({ alturas, x, alto }) {
  * @param soloContorno v1.60 (para el proveedor de paneles): sin la estructura ni sus cotas; quedan el contorno, las
  *        aberturas que se cortan (las "a futuro" no: la pared va entera) y las cotas de cada abertura.
  */
+/**
+ * v1.174 (Leandro: "y al editar, que me marque sobre el 3D en qué panel estoy editando"): tocar una tira en el dibujo de
+ * la pared (o un panel en "Plano de cada panel") la marca en el 3D. (lado, x a lo largo de la pared, h de alto) o null.
+ */
+export const ElegirTiraContexto = createContext(null);
+/** Una altura dentro de la tira [x0, x1] que no caiga en una abertura (para que el 3D encuentre el pedazo). */
+function alturaLibre(x0, x1, alto, huecos = []) {
+  for (let h = 0.15; h < alto; h += 0.1) {
+    if (!huecos.some((hh) => hh.desde < x1 && hh.hasta > x0 && h > hh.abajo && h < hh.arriba)) return h;
+  }
+  return alto / 2;
+}
+
 function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida = null }) {
+  const elegirTira = useContext(ElegirTiraContexto);
   const [h1, h2] = vista.alturas;
   const alto = Math.max(h1, h2);
   const margenIzq = 1.1;
@@ -143,7 +157,9 @@ function DibujoPared({ vista, soloContorno = false, codigos = null, tiraElegida 
           {!pn.pedazosTira && (pn.tiras ?? []).map((t) => (
             <g key={`toca${t.n}`} {...marcar(`${pn.tipo?.nombre ?? 'Panel'} · tira ${t.n} · ${f2(t.ancho)} m de ancho · ${t.deRetazo ? `sale del retazo de ${t.deRetazo}` : `pedir ${(t.pedidos ?? []).map(f2).join(' + ')} m`}${t.cortes?.length ? ` · ${t.cortes.join(' · ')}` : ' · entera'}`)}>
               <title>{`Tira ${t.n}`}</title>
-              <rect className="tira-tocable" x={t.x0} y={y(Math.max(pn.pano.h1, pn.pano.h2))} width={t.ancho} height={Math.max(pn.pano.h1, pn.pano.h2)} />
+              <rect className="tira-tocable" x={t.x0} y={y(Math.max(pn.pano.h1, pn.pano.h2))} width={t.ancho} height={Math.max(pn.pano.h1, pn.pano.h2)}
+                onClick={elegirTira ? () => elegirTira(vista.esTecho ? 'techo' : vista.lado, (pn.offsetX ?? 0) + t.x0 + t.ancho / 2,
+                  alturaLibre(t.x0, t.x0 + t.ancho, Math.max(pn.pano.h1, pn.pano.h2), pn.pano.huecos)) : undefined} />
             </g>
           ))}
           {!pn.pedazosTira && pn.juntas.flatMap((x) => tramosSinHuecos(x, Math.max(pn.pano.h1, pn.pano.h2), pn.pano.huecos)
@@ -351,8 +367,15 @@ function TablaPaneles({ paneles: p }) {
  * su ancho y largo, el corte inclinado de arriba, los recortes de las aberturas (rayados) y, en color, el costado
  * que superpone sobre la tira de al lado. Abajo, los rellenos que salen de retazos.
  */
-function DespiecePaneles({ paneles: p, esTecho = false }) {
+function DespiecePaneles({ paneles: p, esTecho = false, lado = null }) {
   const m = (n) => n.toFixed(2).replace('.', ',');
+  const elegirTira = useContext(ElegirTiraContexto); // v1.174: tocar un panel lo marca en el 3D
+  const tiraPorNumero = new Map(p.tiras.map((t) => [t.n, t]));
+  const marcarEn3D = (d) => {
+    const t = tiraPorNumero.get(d.tira);
+    if (!elegirTira || !t || !lado) return;
+    elegirTira(esTecho ? 'techo' : lado, (p.offsetX ?? 0) + t.x0 + t.ancho / 2, (d.desde ?? 0) + 0.1);
+  };
   const deRetazo = new Map(p.tiras.filter((t) => t.deRetazo).map((t) => [t.n, t.deRetazo]));
   const rellenos = p.tiras.flatMap((t) => (t.rellenos ?? []).map((r) => ({ ...r, tira: t.n })));
   const superpone = p.tipo.ladoSolape === 'derecha' ? 'derecho' : 'izquierdo';
@@ -383,7 +406,7 @@ function DespiecePaneles({ paneles: p, esTecho = false }) {
           const lado = d.superpone === 'derecha' ? d.ancho : 0;
           const inclinada = Math.abs(d.arriba[0] - d.arriba[1]) > 0.005;
           return (
-            <figure key={`${d.nombre}-${d.desde}`} className="panel-despiece"
+            <figure key={`${d.nombre}-${d.desde}`} className={`panel-despiece${elegirTira ? ' elegible' : ''}`} onClick={() => marcarEn3D(d)}
               title={`${d.nombre} · ${m(d.ancho)} × ${m(d.largo)} m${deRetazo.has(d.tira) ? ` · sale del retazo de ${deRetazo.get(d.tira)}` : ` · pedir ${m(d.largo)} m`}`}>
               <figcaption><strong>{d.nombre}</strong>{deRetazo.has(d.tira) ? <em> · sale del retazo de {deRetazo.get(d.tira)}</em> : ` · pedir ${m(d.largo)} m`}</figcaption>
               <svg width={ancho + margen.izq + margen.der} height={alto + margen.arriba + margen.abajo} role="img"
@@ -493,7 +516,7 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
           </ParteDesplegable>
           {pn.despiece?.length > 0 && (
             <ParteDesplegable clave={clave(`despiece:${pn.offsetX ?? 0}`)} titulo="Plano de cada panel" plegable={plegable}>
-              <DespiecePaneles paneles={pn} esTecho={Boolean(v.esTecho)} />
+              <DespiecePaneles paneles={pn} esTecho={Boolean(v.esTecho)} lado={v.lado} />
             </ParteDesplegable>
           )}
         </div>
@@ -604,7 +627,7 @@ function tramosSinHuecos(x, alto, huecos = []) {
   return tramos;
 }
 
-export default function Planos({ vistas, params, estructura = null, onExportar, implantacion = null, codigosCorte = null, sinCortesAberturas = false, onSinCortesAberturas = null, tiraElegida = null }) {
+export default function Planos({ vistas, params, estructura = null, onExportar, implantacion = null, codigosCorte = null, sinCortesAberturas = false, onSinCortesAberturas = null, tiraElegida = null, onElegirTira = null }) {
   // v1.60: las paredes como las ve el proveedor de paneles (contorno y aberturas, sin la estructura ni sus medidas).
   const [paraPaneles, setParaPaneles] = useEstadoGuardado('planosParaPaneles', false, (v) => typeof v === 'boolean');
   // v1.68: el código de la hoja de corte en cada pieza (el mismo de Presupuesto → Cortes y del 3D).
@@ -618,7 +641,7 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
     );
   }
   return (
-    <>
+    <ElegirTiraContexto.Provider value={onElegirTira}>
       <Tarjeta id="planos" titulo="Planos">
         <p className="nota">
           Cada pared vista <strong>desde afuera</strong>: medidas desde la esquina izquierda y desde el piso. Las cotas
@@ -669,6 +692,6 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
         <section key={p.nivel} className="card plano"><PlanoDePlanta vista={p} codigos={verCodigos ? codigosCorte : null} plegable /></section>
       ))}
       {!paraPaneles && <PlanosInstalaciones params={params} estructura={estructura} />}
-    </>
+    </ElegirTiraContexto.Provider>
   );
 }

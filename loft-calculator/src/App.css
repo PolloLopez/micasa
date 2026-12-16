@@ -1500,3 +1500,32 @@ option { background: var(--tarjeta); color: var(--texto); }
 .dibujo-plano .descanso-planta { fill: rgba(180, 120, 60, 0.25); stroke: #b45309; stroke-width: 0.015; }
 .dibujo-plano .cota.replanteo line { stroke: #16a34a; stroke-width: 0.012; }
 .dibujo-plano .cota.replanteo text { fill: #16a34a; }
+/* v1.174: vista previa de las hojas en pantalla (como hojas A4 blancas), antes de imprimir o mandar */
+@media screen {
+  .app.viendo-hojas > *:not(.hojas-impresion):not(.barra-vista-hojas):not(dialog):not(.aviso-flotante) { display: none !important; }
+  .app.viendo-hojas .hojas-impresion { display: block !important; background: #9aa4b2; padding: 64px 12px 40px; min-height: 100vh; color: #000; font-size: 11px; }
+  .app.viendo-hojas .hoja-impresion { width: min(210mm, 100%); margin: 0 auto 16px; padding: 10mm; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
+  .app.viendo-hojas .hojas-impresion h1, .app.viendo-hojas .hojas-impresion h2, .app.viendo-hojas .hojas-impresion h3,
+  .app.viendo-hojas .hojas-impresion h4, .app.viendo-hojas .hojas-impresion td, .app.viendo-hojas .hojas-impresion th,
+  .app.viendo-hojas .hojas-impresion p, .app.viendo-hojas .hojas-impresion caption, .app.viendo-hojas .hojas-impresion small { color: #000; }
+  .app.viendo-hojas .hojas-impresion h2 { font-size: 13px; text-transform: uppercase; margin: 6px 0 4px; }
+  .app.viendo-hojas .cabecera-impresion { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #999; margin-bottom: 8px; background: none; padding: 0; }
+  .app.viendo-hojas .cabecera-impresion h1, .app.viendo-hojas .cabecera-impresion p { color: #000; }
+  .app.viendo-hojas .grilla-planos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .app.viendo-hojas .grilla-plantas { grid-template-columns: repeat(3, 1fr); }
+  .app.viendo-hojas .tabla-impresion, .app.viendo-hojas .tabla-plano { width: 100%; border-collapse: collapse; font-size: 10px; }
+  .app.viendo-hojas .tabla-impresion th, .app.viendo-hojas .tabla-impresion td,
+  .app.viendo-hojas .tabla-plano th, .app.viendo-hojas .tabla-plano td { border-bottom: 1px solid #ccc; padding: 2px 4px; text-align: left; }
+  .app.viendo-hojas .num { text-align: right; white-space: nowrap; }
+  .app.viendo-hojas .dibujo-plano { background: #fff; max-height: 220px; }
+  .app.viendo-hojas .foto-3d img, .app.viendo-hojas .vistas-fijas img { max-width: 100%; }
+  .app.viendo-hojas .vistas-fijas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .app.viendo-hojas .no-print { display: none; }
+  .app.viendo-hojas .barra-vista-hojas { display: flex; }
+}
+.barra-vista-hojas { position: fixed; top: 0; left: 0; right: 0; z-index: 200; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; background: #0f172a; color: #e2e8f0; border-bottom: 1px solid #334155; }
+.barra-vista-hojas .espacio { flex: 1; }
+/* v1.174: tocar una tira o un panel en Planos lo marca en el 3D */
+.dibujo-plano .tira-tocable { cursor: pointer; }
+.panel-despiece.elegible { cursor: pointer; }

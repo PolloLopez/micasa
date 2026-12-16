@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.174.0] - 2026-12-16
+### Agregado
+- **Ver antes de imprimir o mandar** (Leandro: "quiero verlo para chequear antes de enviar / exportar"). En Imprimir /
+  Exportar, el botón "👁 Ver antes" muestra en pantalla las hojas tal cual salen (como hojas A4 blancas), con una barra
+  arriba: "Cambiar qué sale", "Excel", "Imprimir / PDF" y ✕ (o Esc) para volver.
+- **Tocar un panel en Planos lo marca en el 3D** (Leandro: "y al editar, que me marque sobre el 3D en qué panel estoy
+  editando"): tocando una tira en el dibujo de la pared, o un panel en "Plano de cada panel", el 3D la marca y abre su
+  tarjeta (tipo, tira n de N, medidas, cortes). Si los paneles estaban apagados, se prenden.
+
 ## [1.173.0] - 2026-12-16
 ### Agregado
 - **Pedido de paneles con cantidades** (Leandro: "¿cómo puedo exportar solo los paneles de revestimiento y sus planos?…

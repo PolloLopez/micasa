@@ -1556,6 +1556,7 @@ export default function LoftCanvas({
   onCambiarParam = null, // v1.37: (ruta, valor) para el norte desde el panel del sol
   onCambiarInsumo = null, // v1.90: (id, campo, valor) para elegir de qué tira sale un pedazo tocándolo
   onTiraElegida = null, // v1.103: avisa la tira tocada (para marcarla también en Planos)
+  tiraPedida = null, // v1.174: una tira tocada en Planos: se marca acá (con los paneles a la vista)
   onPuntas = null, // v1.109: (id, 'desde' | 'hasta', 'cara' | 'eje' | 'afuera') dónde llega cada punta de una agregada
   onIrArmado = null, // v1.130: ir a Obra → Armado (el listado de lo puesto)
   onSobreFaja = null, // v1.130: (ids, sí/no) jabalcones que arrancan sobre la faja que cruzan
@@ -1679,6 +1680,13 @@ export default function LoftCanvas({
   const [tiraElegida, setTiraElegida] = useState(null); // v1.65: { lado, cara, x, h } la tira de panel tocada
   // v1.103 (Leandro: "no muestra bien cuál es el seleccionado… en el 3D, las listas y los planos"): App la sabe para los planos.
   useEffect(() => { onTiraElegida?.(tiraElegida); }, [tiraElegida]); // eslint-disable-line react-hooks/exhaustive-deps
+  // v1.174: la tira tocada en Planos se elige acá (se ve su contorno y su tarjeta); se prenden los paneles si estaban apagados.
+  useEffect(() => {
+    if (!tiraPedida) return;
+    const { cuando: _c, ...tira } = tiraPedida; // eslint-disable-line no-unused-vars
+    setTiraElegida(tira);
+    setCapas((c) => (c.paneles ? c : { ...c, paneles: true }));
+  }, [tiraPedida]); // eslint-disable-line react-hooks/exhaustive-deps
   // v1.67 (Leandro: "el cartel de selección me tapa mucho el 3D"): más chico y se puede plegar a solo su título.
   const [seleccionPlegada, setSeleccionPlegada] = useEstadoGuardado('seleccionPlegada', false, (v) => typeof v === 'boolean');
   // v1.135: la barra de las piezas elegidas (Varias) se puede plegar a una línea.

@@ -223,6 +223,8 @@ export default function App() {
   const capturaRef = useRef(null);
   const [opcionesImpresion, setOpcionesImpresion] = useEstadoGuardado('impresion', OPCIONES_IMPRESION_INICIALES, opcionesImpresionValidas, completarOpcionesImpresion);
   const [dialogoImprimir, setDialogoImprimir] = useState(false);
+  // v1.174 (Leandro: "quiero verlo para chequear antes de enviar / exportar"): las hojas en pantalla antes de imprimir.
+  const [viendoHojas, setViendoHojas] = useState(false);
   const [capturas, setCapturas] = useState(null); // fotos del 3D para las hojas del PDF
   const [medidasFijas, setMedidasFijas] = useState([]); // las de LoftCanvas, en texto (para el PDF y el Excel)
   const [nombreProyecto, setNombreProyecto] = useEstadoGuardado('nombre', 'Loft', (n) => typeof n === 'string');
@@ -588,6 +590,8 @@ export default function App() {
   const [pestanaGuardada, setPestanaGuardada] = useEstadoGuardado('pestana', 'estructura', (v) => typeof v === 'string');
   const [vistaMovil, setVistaMovil] = useState('datos');
   const [tiraElegida, setTiraElegida] = useState(null); // v1.103: la tira tocada en el 3D (para marcarla en Planos)
+  // v1.174 (Leandro: "al editar, que me marque sobre el 3D en qué panel estoy editando"): la tira tocada en Planos.
+  const [tiraPedida, setTiraPedida] = useState(null);
   // v1.62: el ancho del panel de datos en la compu (el 3D usa el resto). Se arrastra el borde entre los dos.
   const [anchoPanel, setAnchoPanel] = useEstadoGuardado('anchoPanel', ANCHO_PANEL_INICIAL,
     (v) => Number.isFinite(v) && v >= ANCHO_PANEL_MINIMO && v <= ANCHO_PANEL_MAXIMO);
@@ -1649,6 +1653,7 @@ export default function App() {
   const imprimiendoRef = useRef(false); // para no sacar las fotos dos veces (botón + "beforeprint")
   const imprimir = async () => {
     setDialogoImprimir(false);
+    setViendoHojas(false);
     prepararImpresion(opcionesImpresion);
     // Esperar a que las fotos estén listas para dibujarse (si no, alguna puede salir en blanco).
     await Promise.all([...document.querySelectorAll('.hojas-impresion img')].map((img) => img.decode?.().catch(() => {})));
@@ -1656,6 +1661,19 @@ export default function App() {
     window.print();
     imprimiendoRef.current = false;
   };
+  /** v1.174: ver las hojas en pantalla, con lo elegido (y las fotos del 3D), antes de imprimir o mandar. */
+  const verHojas = () => {
+    setDialogoImprimir(false);
+    prepararImpresion(opcionesImpresion);
+    setViendoHojas(true);
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    if (!viendoHojas) return undefined;
+    const alTeclear = (ev) => { if (ev.key === 'Escape') setViendoHojas(false); };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [viendoHojas]);
   // Ctrl+P (sin pasar por el botón): se imprime con lo último elegido.
   useEffect(() => {
     const alImprimir = () => { if (!imprimiendoRef.current) prepararImpresion(opcionesImpresion); };
@@ -1856,7 +1874,18 @@ export default function App() {
   return (
     <ContextoResaltado value={contextoResaltado}>
     <ContextoFoco value={foco}>
-    <div className={`app${opcionesImpresion.formularios ? '' : ' imprimir-sin-formularios'}`}>
+    <div className={`app${opcionesImpresion.formularios ? '' : ' imprimir-sin-formularios'}${viendoHojas ? ' viendo-hojas' : ''}`}>
+      {/* v1.174: la barra de la vista previa de las hojas (no sale al imprimir). */}
+      {viendoHojas && (
+        <div className="barra-vista-hojas no-print" role="toolbar" aria-label="Vista previa de lo que se imprime">
+          <strong>👁 Así sale</strong> <small>(revisalo antes de imprimir o mandar)</small>
+          <span className="espacio" />
+          <button type="button" className="btn-sec" onClick={() => { setViendoHojas(false); setDialogoImprimir(true); }}>Cambiar qué sale</button>
+          <button type="button" className="btn-sec" onClick={exportarExcel}>Excel</button>
+          <button type="button" className="btn-print" onClick={imprimir}>Imprimir / PDF</button>
+          <button type="button" className="btn-cerrar" onClick={() => setViendoHojas(false)} aria-label="Cerrar la vista previa" title="Cerrar (Esc)">✕</button>
+        </div>
+      )}
       <header>
         <div className="titulo">
           <h1 title={`Pollo Calculator v${VERSION_APP}`}>🐤 <span className="nombre-app">Pollo Calculator</span> <small className="version" title="Versión de la app">v{VERSION_APP}</small></h1>
@@ -1925,7 +1954,7 @@ export default function App() {
       )}
       {dialogoImprimir && (
         <DialogoImprimir opciones={opcionesImpresion} onCambiar={setOpcionesImpresion} cantidadMedidas={medidasFijas.length}
-          esConstruccion={esConstruccion} onImprimir={imprimir} onExcel={exportarExcel} onCerrar={() => setDialogoImprimir(false)} />
+          esConstruccion={esConstruccion} onImprimir={imprimir} onExcel={exportarExcel} onCerrar={() => setDialogoImprimir(false)} onVer={verHojas} />
       )}
 
       {/* v1.136: la firmeza cambió de nivel (se va sola a los 9 segundos). */}
@@ -1999,7 +2028,7 @@ export default function App() {
               return cambiar('jabalconesSobreFaja')([...ya]); }}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
             pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
-            onTiraElegida={setTiraElegida} onPuntas={cambiarPuntaAgregada} />
+            onTiraElegida={setTiraElegida} onPuntas={cambiarPuntaAgregada} tiraPedida={tiraPedida} />
         </div>
 
         {/* v1.62: arrastrando este borde se cambia el ancho del 3D y del panel (en la compu). */}
@@ -2666,6 +2695,7 @@ export default function App() {
           <section id="pestana-planos" role="tabpanel" aria-labelledby="boton-planos"
             className={`pestana${pestanaActiva === 'planos' ? '' : ' oculta'}`}>
             <Planos vistas={vistas} params={params} estructura={estructura} implantacion={implantacion} tiraElegida={tiraElegida} codigosCorte={codigosCorte} onExportar={() => setDialogoImprimir(true)}
+              onElegirTira={(lado, x, h) => setTiraPedida({ lado, cara: 'exterior', x, h, cuando: Date.now() })}
               sinCortesAberturas={sinCortesAberturas} onSinCortesAberturas={(v) => setOpcionesImpresion({ ...opcionesImpresion, panelesSinCortesAberturas: v })} />
           </section>
           <section id="pestana-instalaciones" role="tabpanel" aria-labelledby="boton-instalaciones"
