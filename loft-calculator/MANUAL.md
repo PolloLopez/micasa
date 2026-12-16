@@ -88,6 +88,10 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**También de una pared** (v1.176): si elegís un borde de piso, de piso 2 o una viga de cierre que va contra una pared,
+la tarjeta dice "también de Patio´" (o la que sea): cuenta en esa pared para la firmeza, su plano y "elegir por pared".
+Si no querés que cuente, en "Varias" → "− Patio´".
+
 **Ver antes** (v1.174): en Imprimir / Exportar, "👁 Ver antes" te muestra las hojas como van a salir. Desde ahí
 imprimís, sacás el Excel o volvés a elegir qué sale. En Planos, tocar una tira o un panel lo marca en el 3D.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.176.0] - 2026-12-16
+### Agregado
+- **La tarjeta de una pieza dice de qué pared también es** (Leandro: "Borde de piso 2 · 4,30 m … también es parte de
+  la pared Patio"). Un borde anotado en el piso (o piso 2, o una viga de cierre) que va en el plano de una pared ya
+  contaba como de esa pared (firmeza, plano de la pared, elegir por pared), pero la tarjeta solo decía "Piso 2". Ahora
+  dice "Piso 2 · también de Patio´".
+
 ## [1.175.0] - 2026-12-16
 ### Agregado
 - **El proveedor cobra en múltiplos de 0,5 m** (Leandro: "el proveedor me cobra múltiplo de 0.5 metro"). En Materiales →

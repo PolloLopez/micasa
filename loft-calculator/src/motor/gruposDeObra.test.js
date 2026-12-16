@@ -105,6 +105,9 @@ describe('v1.163: un grupo para listar cada pieza (las eliminadas, por pared)', 
     expect(grupoParaListar(piezas[0], planos)).toBe('A'); // columna de esquina: la primera de sus paredes
     // un borde del piso 2 (grupo 'piso2') contra la pared Frente: es de Frente
     expect(grupoParaListar({ id: 'marco-piso2:1', tipo: 'marco-piso2', grupos: ['piso2'], desde: [-3.6, 2.7, 2.19], hasta: [0.7, 2.7, 2.19] }, planos)).toBe('A');
+    // v1.176: y paredesDePieza (lo que muestra la tarjeta "también de …") lo da como de Frente, aunque esté recortado
+    const recortado = { id: 'marco-piso2:1', tipo: 'marco-piso2', grupos: ['piso2'], editada: true, desde: [-3.55, 2.7, 2.17], hasta: [0.6, 2.7, 2.17] };
+    expect(paredesDePieza(recortado, planos)).toEqual(['A']);
     expect(grupoParaListar(piezas[9], planos)).toBe('piso');
     expect(grupoParaListar(piezas[11], planos)).toBe('techo');
     // una correa del techo justo sobre la pared Frente sigue siendo del techo

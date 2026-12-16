@@ -3799,6 +3799,12 @@ export default function LoftCanvas({
               <strong>{NOMBRE_TIPO_PIEZA[piezaSeleccionada.tipo] ?? piezaSeleccionada.tipo} · {piezaSeleccionada.largo.toFixed(2).replace('.', ',')} m</strong>
               {' · '}{perfilDePieza(piezaSeleccionada, catalogo)}
               <small className="detalle"> · {describirPieza(piezaSeleccionada, params).split(' · ').slice(1, -1).join(' · ')}</small>
+              {/* v1.176 (Leandro: "el borde de piso 2 también es parte de la pared Patio´"): un borde anotado en el piso que va
+                  en el plano de una pared también es de esa pared (ya contaba así en firmeza y en "elegir por pared"; ahora se ve). */}
+              {(() => {
+                const tambien = paredesDePieza(piezaSeleccionada, planosParedes).filter((w) => !piezaSeleccionada.grupos?.includes(w));
+                return tambien.length > 0 && <small className="detalle tambien-de-pared"> · también de {tambien.map((w) => nombreZonaDe(w)).join(' y ')}</small>;
+              })()}
               {/* v1.68: su código en la hoja de corte (Presupuesto → Cortes): "2.3b" = grupo 2, barra 3, pieza b. */}
               {codigosCorte?.get(piezaSeleccionada.id) && <span className="codigo-corte"> · corte {textoDeCodigo(codigosCorte.get(piezaSeleccionada.id))}</span>}
               {/* v1.126: el jabalcón va cortado en ángulo contra la columna y contra el piso o la viga. */}
