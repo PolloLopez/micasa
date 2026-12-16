@@ -502,6 +502,37 @@ export function PlanoDePared({ vista: v, params, soloContorno = false, codigos =
   );
 }
 
+/**
+ * v1.173 (Leandro: "exportar solo los paneles de revestimiento y sus planos, detallando cantidades"): cuántas tiras de
+ * cada largo pedir, por tipo de panel, con los m²; y lo que no se compra (sale de retazos o de recortes).
+ */
+export function PedidoDePaneles({ pedido = [] }) {
+  const m = (v) => v.toFixed(2).replace('.', ',');
+  return (
+    <div className="pedido-paneles">
+      <h3 className="subtitulo">Pedido de paneles (paredes y techo)</h3>
+      {pedido.map((p) => (
+        <div key={p.nombre} className="table-wrap">
+          <table className="tabla-plano">
+            <caption>{p.nombre} · ancho útil {m(p.anchoUtil)} m</caption>
+            <thead><tr><th className="num">Largo de la tira</th><th className="num">Cantidad</th><th className="num">m²</th></tr></thead>
+            <tbody>
+              {p.filas.map((f) => <tr key={f.largo}><td className="num">{m(f.largo)} m</td><td className="num">{f.cantidad}</td><td className="num">{m(f.m2)}</td></tr>)}
+            </tbody>
+            <tfoot><tr><td><strong>Total</strong></td><td className="num"><strong>{p.tiras} tiras</strong></td><td className="num"><strong>{m(p.m2)} m²</strong></td></tr></tfoot>
+          </table>
+          {p.unidad === 'tiras' && <p className="nota">Se cobra por tira entera{p.largoTira ? ` de ${m(p.largoTira)} m` : ''}: son <strong>{p.cantidad} tiras enteras</strong> (los pedazos de arriba salen de ellas).</p>}
+          {p.deRecortes.length > 0 && (
+            <p className="nota">No se compran {p.deRecortes.length} tira{p.deRecortes.length === 1 ? '' : 's'} angosta{p.deRecortes.length === 1 ? '' : 's'} (salen de recortes):{' '}
+              {p.deRecortes.map((x) => `${x.donde} ${m(x.ancho)} × ${m(x.alto)} m`).join(' · ')}.</p>
+          )}
+          <p className="nota">{p.detalle}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** v1.172: el replanteo en tabla: cada cosa, a cuánto de qué pared (cara de adentro), a lo largo y a lo ancho. */
 function TablaReplanteo({ cotas }) {
   const objetos = [...new Set(cotas.map((c) => c.objeto))];
@@ -625,6 +656,8 @@ export default function Planos({ vistas, params, estructura = null, onExportar, 
           </ParteDesplegable>
         </section>
       )}
+      {/* v1.173: el pedido de paneles (cantidades), arriba de los planos de cada paño. */}
+      {paraPaneles && (vistas.pedidoPaneles ?? []).length > 0 && <section className="card plano"><PedidoDePaneles pedido={vistas.pedidoPaneles} /></section>}
       {vistas.paredes.map((v) => (
         <section key={v.lado} className="card plano"><PlanoDePared vista={v} params={params} soloContorno={paraPaneles} codigos={verCodigos ? codigosCorte : null} tiraElegida={tiraElegida} plegable /></section>
       ))}

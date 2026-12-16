@@ -13,7 +13,7 @@
 // ==========================================================
 
 import { cantidadPedida } from '../motor/proveedores.js';
-import { PlanoDePared, PlanoDePlanta } from './Planos.jsx';
+import { PlanoDePared, PlanoDePlanta, PedidoDePaneles } from './Planos.jsx';
 import PlanoImplantacion from './PlanoImplantacion.jsx';
 import { agruparBarras, textoBarra } from '../proyecto/cortesAgrupados.js';
 import { listaDePerfiles, listaDeAberturas, resumenDeAberturas, plantasElegidas } from '../proyecto/listasDePlanos.js';
@@ -370,6 +370,8 @@ export default function HojasImpresion({
           {primera === 3 && cabecera}
           <h2>{opciones.techoPaneles && vistas.techo ? 'Paños a revestir: paredes (vistas desde afuera) y techo' : 'Paredes (vistas desde afuera)'}
             {opciones.panelesSinCortesAberturas ? ' · tiras enteras: las aberturas se cortan en obra' : ''}</h2>
+          {/* v1.173: para el proveedor de paneles, el pedido (cuántas tiras de cada largo) antes de los planos. */}
+          {(opciones.paredesSinEstructura || opciones.techoPaneles) && (vistas.pedidoPaneles ?? []).length > 0 && <PedidoDePaneles pedido={vistas.pedidoPaneles} />}
           <div className="grilla-planos">
             {vistas.paredes.map((v) => <div key={v.lado} className="plano-impresion"><PlanoDePared vista={v} params={params} soloContorno={opciones.paredesSinEstructura === true} /></div>)}
             {/* v1.91: el techo como un paño más (para el proveedor de paneles). */}

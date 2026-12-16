@@ -126,9 +126,28 @@ describe('v1.68: costado mínimo, dónde va la tira angosta y de dónde salen lo
       ['Frente, tira 8 (costado derecho)', 'recorte de Frente, tira 3'], ['Frente, tira 7 (costado izquierdo)', 'recorte de Frente, tira 3']]);
     expect(comprar).toEqual([]);
     // Sin puerta, ningún recorte: se compra un pedazo de 0,80 para los dos (entran uno al lado del otro).
-    const sinPuerta = rellenosDeLaObra([pano], panel);
+    // (v1.173: acá sin la regla de los angostos, para ver la compra)
+    const sinPuerta = rellenosDeLaObra([pano], { ...panel, angostaDeRecortes: 0 });
     expect(sinPuerta.rellenos.every((r) => r.de === null)).toBe(true);
     expect(sinPuerta.comprar).toEqual([0.8]);
+  });
+  it('v1.173: el relleno angosto (el lado fino donde va el caño) sale de recortes y no se compra', () => {
+    const angosto = { ...pano, huecos: [{ desde: 1.08, hasta: 2, abajo: 1, arriba: 2 }] }; // deja 8 cm al costado
+    const r = rellenosDeLaObra([angosto], { ...panel, costadoMinimo: 0.3 });
+    const fino = r.rellenos.find((x) => x.ancho < 0.1);
+    if (fino) { expect(fino.de).toMatch(/recortes/); expect(r.comprar).toEqual([]); }
+    // Sin la regla (0), se compra
+    const sinRegla = rellenosDeLaObra([angosto], { ...panel, costadoMinimo: 0.3, angostaDeRecortes: 0 });
+    if (fino) expect(sinRegla.comprar.length).toBeGreaterThan(0);
+  });
+  it('v1.173: la tira angosta (menos de 15 cm) no se compra: sale de recortes', () => {
+    const c = cortesDeTiras({ largo: 4.08, h1: 3, h2: 3, huecos: [], donde: 'X' }, panel);
+    const ult = c.tiras[c.tiras.length - 1];
+    expect(ult.ancho).toBeCloseTo(0.08, 6);
+    expect(ult.deRecortes).toBe(true);
+    expect(ult.pedidos).toEqual([]);
+    expect(ult.cortes[0]).toMatch(/de recortes: 0,08 m/);
+    expect(cortesDeTiras({ largo: 4.08, h1: 3, h2: 3, huecos: [] }, { ...panel, angostaDeRecortes: 0 }).tiras[4].pedidos).toEqual([3]);
   });
 });
 
@@ -149,5 +168,22 @@ describe('v1.71: descontar o no las aberturas', () => {
     expect(a.ahorro).toBeGreaterThan(0);
     expect(a.conDescuento + a.ahorro).toBeCloseTo(a.sinDescuento);
     expect(a.unidad).toBe('m²');
+  });
+});
+
+describe('v1.173: pedido de paneles', () => {
+  it('cuántas tiras de cada largo, m², y las angostas que salen de recortes', async () => {
+    const { pedidoDePaneles } = await import('./planos.js');
+    const { generarEstructura } = await import('./estructura.js');
+    const { CATALOGO_INICIAL } = await import('./presupuesto.js');
+    const { PARAMS_INICIALES, ABERTURAS_INICIALES } = await import('./parametrosIniciales.js');
+    const e = generarEstructura(PARAMS_INICIALES, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const p = pedidoDePaneles(e, CATALOGO_INICIAL);
+    expect(p.length).toBeGreaterThan(0);
+    p.forEach((x) => {
+      expect(x.filas.reduce((a, f) => a + f.cantidad, 0)).toBe(x.tiras);
+      expect(x.m2).toBeCloseTo(x.filas.reduce((a, f) => a + f.m2, 0), 2);
+      expect(Array.isArray(x.deRecortes)).toBe(true);
+    });
   });
 });

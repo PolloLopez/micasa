@@ -179,6 +179,8 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
           <CampoSelect etiqueta="La tira angosta (cortada a lo largo) va" valor={tipo.tiraAngosta ?? 'derecha'} onCambio={cambiar('tiraAngosta')}
             opciones={[['derecha', 'A la derecha (vista desde afuera)'], ['izquierda', 'A la izquierda'], ['repartida', 'Repartida: media en cada punta']]} />
           {medida('costadoMinimo', 'Costado mínimo al lado de una abertura (menos: la tira se parte)')}
+          {/* v1.173 (Leandro: "muchos paneles tienen un lado fino de 8 cm… eso lo puedo hacer con recortes"). */}
+          {medida('angostaDeRecortes', 'Tira o relleno más angosto que esto: sale de recortes, no se compra (0 = se compra todo)')}
           {/* v1.67: para el plano de cada panel: qué costado encastra encima de la tira de al lado. */}
           <CampoSelect etiqueta="Lado que superpone (vista desde afuera)" valor={tipo.ladoSolape ?? 'izquierda'} onCambio={cambiar('ladoSolape')}
             opciones={[['izquierda', 'Izquierdo: se coloca de izquierda a derecha'], ['derecha', 'Derecho: se coloca de derecha a izquierda']]} />

@@ -71,7 +71,13 @@ export const REVESTIMIENTO_POR_DEFECTO = {
   largoTira: 0, // v1.81: largo de la tira entera (0 = el largo máximo)
   interior: '', // v1.102: el revestimiento interior que va con este (ej. fenólico con la chapa); '' = ninguno
   manoDeObraM2: 0, // v1.102: mano de obra de colocarlo, $ por m² de pared (para comparar sistemas)
+  // v1.173 (Leandro: "muchos paneles tienen un lado fino de 8 cm, que es la parte donde va el caño estructural; eso lo
+  // puedo hacer con recortes"): una tira (o un relleno) más angosta que esto no se compra: sale de recortes.
+  angostaDeRecortes: 0.15,
 };
+
+/** v1.173: ¿esta tira (o relleno) es tan angosta que sale de recortes (no se compra)? */
+export const esDeRecortes = (ancho, tipo) => ancho > 1e-6 && ancho < (tipo?.angostaDeRecortes ?? REVESTIMIENTO_POR_DEFECTO.angostaDeRecortes) - 1e-6;
 
 /**
  * v1.99 (Leandro: "que el revestimiento pueda elegir el sentido en las distintas paredes: en el frente monto de izquierda
@@ -226,6 +232,7 @@ export const LIMITES_REVESTIMIENTO = {
   anchoTotal: { min: 0, max: 3.5 },
   largoTira: { min: 0, max: 20 }, // v1.81 (0 = el largo máximo)
   manoDeObraM2: { min: 0, max: 1e9 }, // v1.102
+  angostaDeRecortes: { min: 0, max: 0.5 }, // v1.173 (0 = se compran todas)
 };
 export const TIRA_ANGOSTA = ['derecha', 'izquierda', 'repartida'];
 
@@ -349,6 +356,7 @@ export function rellenosDeTira(x0, x1, alto, huecos = [], costado = COSTADO_MINI
 export function pedazosConLugar(pano, tipo) {
   const lista = [];
   franjasDeTiras(pano.largo, tipoEnPano(tipo, pano)).forEach(({ x0, x1 }) => {
+    if (esDeRecortes(x1 - x0, tipo)) return; // v1.173: sale de recortes
     const alto = Math.max(altoEn(pano, x0), altoEn(pano, x1));
     intervalosDeTira(x0, x1, alto, pano.huecos, costadoEfectivo(tipo)).forEach(({ y0, y1 }) => {
       const avance = tipo.largoMaximo - (tipo.solape ?? 0);
@@ -363,6 +371,7 @@ export function pedazosConLugar(pano, tipo) {
 export function tirasDePano(pano, tipo) {
   const largos = [];
   franjasDeTiras(pano.largo, tipoEnPano(tipo, pano)).forEach(({ x0, x1 }) => {
+    if (esDeRecortes(x1 - x0, tipo)) return; // v1.173: sale de recortes
     const alto = Math.max(altoEn(pano, x0), altoEn(pano, x1));
     pedazosDeTira(x0, x1, alto, pano.huecos, costadoEfectivo(tipo)).forEach((pedazo) => {
       largos.push(...cortarEnTramos(pedazo, tipo.largoMaximo, tipo.solape));

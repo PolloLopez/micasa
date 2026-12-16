@@ -19,7 +19,7 @@
 // Las cuentas de compra siguen en revestimientos.js (tirasDePano).
 // ==========================================================
 
-import { pedazosDeTira, cortarEnTramos, tirasDePano, intervalosDeTira, rellenosDeTira, parteLaTira, franjasDeTiras, costadoEfectivo, REVESTIMIENTO_POR_DEFECTO, tipoEnPano } from './revestimientos.js';
+import { pedazosDeTira, cortarEnTramos, tirasDePano, intervalosDeTira, rellenosDeTira, parteLaTira, franjasDeTiras, costadoEfectivo, REVESTIMIENTO_POR_DEFECTO, tipoEnPano, esDeRecortes } from './revestimientos.js';
 
 const EPS = 1e-6;
 const m2 = (n) => n.toFixed(2).replace('.', ',');
@@ -48,9 +48,11 @@ export function cortesDeTiras(pano, tipo) {
     const ancho = x1 - x0;
     const [a0, a1] = [altoEn(pano, x0), altoEn(pano, x1)];
     const alto = Math.max(a0, a1);
-    const pedidos = pedazosDeTira(x0, x1, alto, pano.huecos ?? [], costado).flatMap((p) => cortarEnTramos(p, t.largoMaximo, t.solape));
-    const cortes = [];
-    if (ancho < u - 0.005) cortes.push(`cortar a lo largo: queda de ${m2(ancho)} m de ancho`);
+    // v1.173: una tira más angosta que "angostaDeRecortes" no se compra: sale de recortes.
+    const deRecortes = esDeRecortes(ancho, t);
+    const pedidos = deRecortes ? [] : pedazosDeTira(x0, x1, alto, pano.huecos ?? [], costado).flatMap((p) => cortarEnTramos(p, t.largoMaximo, t.solape));
+    const cortes = deRecortes ? [`de recortes: ${m2(ancho)} m de ancho, no se compra (sale de lo que sobra de otras tiras)`] : [];
+    if (ancho < u - 0.005 && !deRecortes) cortes.push(`cortar a lo largo: queda de ${m2(ancho)} m de ancho`);
     if (Math.abs(a0 - a1) > 0.005) cortes.push(`corte inclinado arriba: de ${m2(a0)} a ${m2(a1)} m`);
     // La que la parte (de lado a lado, o dejándole un costado de menos de 30 cm, v1.67): ya va en pedazos.
     const entera = (h) => parteLaTira(h, x0, x1, costado);
@@ -71,7 +73,7 @@ export function cortesDeTiras(pano, tipo) {
     });
     const usado = Math.max(0, (ancho * (a0 + a1)) / 2 - huecos);
     const comprado = pedidos.reduce((a, l) => a + l, 0) * u;
-    tiras.push({ n: i + 1, x0, ancho, alto, a0, a1, pedidos, cortes, rellenos, usado, comprado, desperdicio: Math.max(0, comprado - usado) });
+    tiras.push({ n: i + 1, x0, ancho, alto, a0, a1, pedidos, cortes, rellenos, usado, comprado, desperdicio: Math.max(0, comprado - usado), deRecortes });
   });
   const suma = (k) => tiras.reduce((a, x) => a + x[k], 0);
   return { tiras, comprado: suma('comprado'), usado: suma('usado'), desperdicio: suma('desperdicio') };
@@ -260,6 +262,8 @@ export function rellenosDeLaObra(panos, tipo, sobrantes = []) {
   const sinFuente = [];
   const rellenos = pedidos.map((p) => {
     const f = fuentes.filter((s) => s.ancho >= p.ancho - EPS && s.alto >= p.alto - EPS).sort((a, b) => a.ancho * a.alto - b.ancho * b.alto)[0];
+    // v1.173: un relleno angosto (el lado fino donde va el caño) sale de cualquier recorte: no se compra.
+    if (!f && esDeRecortes(p.ancho, t)) return { ...p, de: 'recortes sueltos (angosto)' };
     if (!f) { sinFuente.push(p); return { ...p, de: null }; }
     f.ancho -= p.ancho; // lo que queda de ese pedazo (cortado a lo largo)
     return { ...p, de: f.de };

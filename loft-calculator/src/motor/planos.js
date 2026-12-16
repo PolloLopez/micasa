@@ -25,6 +25,7 @@ import { INSUMO_DE_TIPO } from './piezasAgregadas.js';
 import { nombrePerfil } from './perfiles.js';
 import { tirasDePano, placasDePano, resumirLargos, REVESTIMIENTO_POR_DEFECTO, encimadosDePano, juntasDePano, tiraDeCadaPedazo, tipoEnPano } from './revestimientos.js';
 import { panosPorRevestimiento } from './presupuesto.js';
+import { cuentaRevestimiento } from './revestimientos.js'; // v1.173
 import { ubicarMueble, tramosDeMesada, TIPOS_MUEBLE } from './interiores.js';
 import { ubicarTabique, inicioDePuerta, MEDIO_ESPESOR_TABIQUE } from './tabiques.js';
 
@@ -360,6 +361,32 @@ function extrasDePlanta(e, params, nivel, enPlanta) {
   return { pilotines, tabiques, mesadas, muebles };
 }
 
+/**
+ * v1.173 (Leandro: "exportar solo los paneles de revestimiento y sus planos… detallando cantidades"): el pedido de
+ * paneles del revestimiento de afuera (paredes y techo), por tipo de panel: cuántas tiras de cada largo, los m², y
+ * cuántas salen de retazos o de recortes (no se compran). Es la misma cuenta que el presupuesto.
+ * @returns [{ nombre, unidad, cantidad, anchoUtil, filas: [{ largo, cantidad, m2 }], tiras, m2, deRecortes, detalle }]
+ */
+export function pedidoDePaneles(e, catalogo, opciones = {}) {
+  const porTipo = {};
+  (e.paredes ?? []).forEach((p) => panosDeLaPared(p).forEach(({ panel, ...pano }) => { if (panel) (porTipo[panel] ??= []).push(pano); }));
+  panosDelTecho(e.techo).forEach(({ panel, ...pano }) => { if (panel) (porTipo[panel] ??= []).push(pano); });
+  return Object.entries(porTipo).map(([id, panos]) => {
+    const tipo = catalogo.find((i) => i.id === id);
+    if (!tipo) return null;
+    const t = { ...REVESTIMIENTO_POR_DEFECTO, ...tipo, ...(opciones.sinCortesAberturas ? { descontarAberturas: false } : {}) };
+    if (t.venta === 'estandar') return null;
+    const r = cuentaRevestimiento(t, panos);
+    const porLargo = new Map();
+    r.piezas.forEach((l) => porLargo.set(l.toFixed(2), (porLargo.get(l.toFixed(2)) ?? 0) + 1));
+    const filas = [...porLargo.entries()].sort((a, b) => Number(b[0]) - Number(a[0]))
+      .map(([largo, cantidad]) => ({ largo: Number(largo), cantidad, m2: Number((Number(largo) * cantidad * t.anchoUtil).toFixed(2)) }));
+    const deRecortes = panos.flatMap((p) => cortesDeTiras(p, t).tiras.filter((x) => x.deRecortes).map((x) => ({ donde: p.donde, ancho: x.ancho, alto: x.alto })));
+    return { nombre: tipo.nombre, unidad: r.unidad, cantidad: r.cantidad, anchoUtil: t.anchoUtil, filas, tiras: r.piezas.length,
+      m2: Number(filas.reduce((a, f) => a + f.m2, 0).toFixed(2)), deRecortes, detalle: r.detalle, largoTira: r.largoTira ?? null };
+  }).filter(Boolean);
+}
+
 /** Todas las vistas de una construcción (para imprimir y para el Excel). */
 /** @param opciones v1.91: { sinCortesAberturas } las tiras enteras, para el proveedor de paneles */
 export function todasLasVistas(e, params, catalogo, aberturas, opciones = {}) {
@@ -389,6 +416,7 @@ export function todasLasVistas(e, params, catalogo, aberturas, opciones = {}) {
   });
   return {
     paredes,
+    pedidoPaneles: pedidoDePaneles(e, catalogo, opciones), // v1.173
     plantas: ['piso', 'piso2', 'techo'].map((nivel) => vistaDePlanta(e, params, nivel, catalogo)).filter(Boolean),
     techo: vistaDelTecho(e, params, catalogo), // v1.91: el panel del techo, para el proveedor de paneles
   };

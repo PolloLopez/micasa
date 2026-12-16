@@ -88,6 +88,10 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Pedido de paneles** (v1.173): Imprimir / Exportar → "Para quien cotiza paneles" → Imprimir / PDF. Sale primero el
+pedido (cuántas tiras de cada largo y los m²) y después cada pared y el techo con sus tiras y el plano de cada panel.
+Las tiras o rellenos de menos de 15 cm (el lado fino del caño) no se piden: salen de recortes (se cambia en Materiales).
+
 **Replanteo** (v1.172): en Planos, la planta baja tiene la escalera dibujada (escalón 1 en verde) y, en verde, a cuánto
 está cada cosa (escalera, mesada, tabiques del baño, muebles) de la cara de adentro de la pared más cercana. Abajo,
 "Replanteo: dónde va cada cosa", en tabla para llevar a la obra.

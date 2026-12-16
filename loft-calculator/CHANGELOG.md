@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.173.0] - 2026-12-16
+### Agregado
+- **Pedido de paneles con cantidades** (Leandro: "¿cómo puedo exportar solo los paneles de revestimiento y sus planos?…
+  detallando cantidades"). En Imprimir / Exportar → "Para quien cotiza paneles" (y en Planos con "Para el proveedor de
+  paneles"), antes de los planos de cada paño sale el pedido por tipo de panel: cuántas tiras de cada largo, sus m², el
+  total, si se cobra por tira entera cuántas tiras enteras, y qué no se compra (sale de retazos o de recortes).
+### Cambiado
+- **Lo angosto sale de recortes** (Leandro: "muchos paneles tienen un lado fino de 8 cm, que es la parte que va el caño
+  estructural; eso lo puedo hacer con recortes"): una tira cortada a lo largo o un relleno al costado de una abertura
+  más angosto que 15 cm no se compra: dice "de recortes". Se cambia en Materiales → el panel → "Tira o relleno más
+  angosto que esto" (0 = se compra todo). Baja el pedido y el presupuesto.
+
 ## [1.172.0] - 2026-12-13
 ### Agregado
 - **Plano de replanteo** (Leandro: "falta el plano con las cotas de dónde empieza la escalera, la mesada y el baño"). En
