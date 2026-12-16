@@ -88,6 +88,11 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Pared de una pieza** (v1.177): al elegir una pieza, debajo del nombre dice en qué pared está y "Cambiar…" la suma a
+otra, la saca o la vuelve a como la arma la app (para varias a la vez, sigue estando en "Varias").
+**Piezas de piso en el entrepiso** (v1.177): si copiás una transversal de la planta baja y la subís al entrepiso, pasa
+sola a "Transversal de piso 2". Una pieza con perfil de hierro elegido a mano no se marca de madera.
+
 **También de una pared** (v1.176): si elegís un borde de piso, de piso 2 o una viga de cierre que va contra una pared,
 la tarjeta dice "también de Patio´" (o la que sea): cuenta en esa pared para la firmeza, su plano y "elegir por pared".
 Si no querés que cuente, en "Varias" → "− Patio´".

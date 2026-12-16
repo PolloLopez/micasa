@@ -3815,6 +3815,37 @@ export default function LoftCanvas({
             {botonPlegar}<button type="button" className="btn-cerrar" onClick={() => { setSeleccionada(null); setEditandoId(null); }}
               aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
           </div>
+          {/* v1.177 (Leandro: "hay otras piezas así que no puedo agregar a otro grupo, como el borde de techo en pared
+              Vecino"): la pared de ESTA pieza, sin tener que pasar por "Varias". Sumar = queda también en la suya. */}
+          {onParedesVarias && (() => {
+            const p = piezaSeleccionada;
+            const estaEn = paredesDePieza(p, planosParedes);
+            const aMano = Boolean(p.paredManual?.length || p.paredSacada?.length);
+            return (
+              <div className="paredes-de-pieza">
+                <small>Pared: {estaEn.length ? estaEn.map((w) => nombreZonaDe(w)).join(' y ') : 'ninguna'}</small>
+                <select aria-label="Pared de esta pieza" value="" onChange={(e) => {
+                  const [accion, lado] = e.target.value.split(':');
+                  if (accion) onParedesVarias([p.id], lado, accion);
+                }}>
+                  <option value="">Cambiar…</option>
+                  <optgroup label="Sumarla (queda también donde está)">
+                    {PAREDES.filter((w) => !estaEn.includes(w)).map((w) => <option key={w} value={`sumar:${w}`}>＋ {nombreZonaDe(w)}</option>)}
+                  </optgroup>
+                  {estaEn.length > 0 && (
+                    <optgroup label="Sacarla de">
+                      {estaEn.map((w) => <option key={w} value={`sacar:${w}`}>− {nombreZonaDe(w)}</option>)}
+                    </optgroup>
+                  )}
+                  {aMano && (
+                    <optgroup label="Volver a como la arma la app">
+                      {PAREDES.map((w) => <option key={w} value={`app:${w}`}>↺ {nombreZonaDe(w)}</option>)}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            );
+          })()}
           {/* v1.138 (Leandro: "el selector de instalada está lejos, debe estar más sencillo"): lo de todos los días, arriba de
               todo y de un toque: puesta, medida verificada e imán. El día y la medida real siguen más abajo. */}
           <div className="acciones-rapidas">

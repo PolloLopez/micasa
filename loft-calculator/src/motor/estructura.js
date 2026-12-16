@@ -33,7 +33,7 @@ import { generarEscalera } from './escalera.js';
 import { generarGrada } from './grada.js';
 import { generarMontaje } from './montaje.js';
 import { aplicarEdicion } from './edicionPiezas.js';
-import { piezasDeAgregadas } from './piezasAgregadas.js';
+import { piezasDeAgregadas, INSUMO_DE_TIPO } from './piezasAgregadas.js';
 import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
@@ -1085,7 +1085,7 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   }
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
-  const final = marcarPerfilesDePared(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, medidasRealesGemelas(params.avancePiezas)), params.empalmesPieza), params);
+  const final = marcarPerfilesDePared(agregadasEnSuPiso(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, medidasRealesGemelas(params.avancePiezas)), params.empalmesPieza)), params);
   // v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"): con las piezas reales de
   // cada pared (después de todo lo hecho a mano), los jabalcones en sus uniones y las diagonales por planta que pidió.
   const pideRefuerzos = LADOS.some((l) => params.paredes?.[l]?.jabalconesUniones || ['extremos', 'todos'].includes(params.paredes?.[l]?.diagonalesPorPlanta));
@@ -1189,12 +1189,38 @@ const CAMPO_DE_TIPO = {
   montante: 'perfilMontantes', sosten: 'perfilMontantes', 'montante-dintel': 'perfilMontantes', 'montante-antepecho': 'perfilMontantes',
   solera: 'perfilMarcos', 'marco-piso': 'perfilMarcos',
 };
+/**
+ * v1.177 (Leandro: "los pisos los veo unificados y en el segundo piso no pude poner: Transversal de piso · 0,55 m ·
+ * Perfil C"): una pieza de piso agregada a mano (copiada de la planta baja) que quedó a la altura del entrepiso es del
+ * piso 2: "Transversal de piso 2", en el grupo Piso 2 y en su renglón. Sigue de hierro (no toma la madera del piso 2).
+ */
+const DEL_PISO_2 = { piso: 'piso2', 'transv-piso': 'transv-piso2', 'marco-piso': 'marco-piso2' };
+export const MARGEN_PISO_2 = 0.4; // m por debajo del entrepiso que todavía cuentan como "del piso 2"
+export function agregadasEnSuPiso(e) {
+  const y = e.entrepiso?.y;
+  if (!(y > 0)) return e;
+  return { ...e, ...transformarPiezas(e, (p) => {
+    const nuevo = DEL_PISO_2[p.tipo];
+    if (!p.agregada || !nuevo || !p.grupos?.includes('piso')) return p;
+    if ((p.desde[1] + p.hasta[1]) / 2 < y - MARGEN_PISO_2) return p;
+    // El renglón: el del tipo nuevo si tenía el de siempre (un tirante de hierro sigue en el de hierro).
+    const insumo = p.insumo === INSUMO_DE_TIPO[p.tipo] && nuevo !== 'piso2' ? INSUMO_DE_TIPO[nuevo] : p.insumo;
+    return { ...p, tipo: nuevo, grupos: p.grupos.map((g) => (g === 'piso' ? 'piso2' : g)), insumo, deOtroPiso: true };
+  }) };
+}
+
 function marcarPerfilesDePared(e, params) {
   const mesadas = new Map((params.mesadas ?? []).map((m) => [String(m.id), m]));
   return transformarPiezas(e, (p) => {
     // v1.38: la pieza de una mesada lleva el perfil de su mesada (también después de editarla a mano).
     // v1.42.1: tirantes de madera (van al presupuesto por metro y se dibujan de madera).
-    if ((p.tipo === 'piso' && params.tirantesPiso === 'madera') || (p.tipo === 'piso2' && params.tirantesPiso2 === 'madera')) return { ...p, madera: true };
+    // v1.177 (Leandro: "al figurar que es de madera (no es así) me lo quita"): no es de madera la que tiene un perfil
+    // elegido a mano, la que se pasó a otro renglón (no el de tirantes) ni la agregada que vino del otro piso.
+    const esTirante = (p.tipo === 'piso' && params.tirantesPiso === 'madera') || (p.tipo === 'piso2' && params.tirantesPiso2 === 'madera');
+    const deHierroAMano = p.ladoPared === 'editada a mano' || p.deOtroPiso
+      || (p.insumo && ![INSUMO_DE_TIPO.piso, INSUMO_DE_TIPO.piso2].includes(p.insumo));
+    if (esTirante && !deHierroAMano) return { ...p, madera: true };
+    if (p.madera) p = { ...p, madera: false }; // la marcó una pasada anterior (antes de su edición)
     if (p.tipo === 'tabique') { // v1.41: el perfil elegido para ese tabique
       const t = (params.tabiques ?? []).find((x) => String(x.id) === p.id.split(':')[1]);
       const nivel = t?.nivel ?? 'piso';

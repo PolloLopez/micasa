@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.177.0] - 2026-12-16
+### Agregado
+- **La pared de una pieza, en su tarjeta** (Leandro: "hay otras piezas así que no puedo agregar a otro grupo, como el
+  borde de techo en pared Vecino"). Al elegir una sola pieza, debajo del nombre: "Pared: Vecino" y "Cambiar…" para
+  sumarla a otra pared, sacarla de una o volver a como la arma la app. Antes solo se podía desde "Varias". Se ve también
+  con la tarjeta achicada.
+### Corregido
+- **Piezas de piso agregadas a la altura del entrepiso** (Leandro: "los pisos los veo unificados y en el segundo piso no
+  pude poner: Transversal de piso · 0,55 m · Perfil C"): una transversal, tirante o borde de piso copiado de la planta
+  baja y subido al entrepiso pasa solo a ser del piso 2 ("Transversal de piso 2", grupo Piso 2, su renglón), y sigue de
+  hierro.
+- **"Es de madera" cuando no lo es** (Leandro: "al figurar que es de madera (no es así) me lo quita"): con tirantes de
+  madera en el piso 2, una pieza de piso con perfil elegido a mano, pasada a otro renglón o traída de la planta baja ya
+  no se marca de madera (antes se dibujaba de madera y "Solo hierro" la sacaba).
+
 ## [1.176.0] - 2026-12-16
 ### Agregado
 - **La tarjeta de una pieza dice de qué pared también es** (Leandro: "Borde de piso 2 · 4,30 m … también es parte de
