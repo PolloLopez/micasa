@@ -276,7 +276,10 @@ export function planDeCompra(items, catalogo, pago = 'efectivo', asignaciones = 
   const elegido = (i) => asignaciones?.[i.id];
   // Cada renglón con lo que cuesta en cada proveedor (null = no lo vende).
   // v1.48: los consumibles estimados sin ningún precio cargado no entran al plan (se ven en la lista de materiales).
-  const renglones = items.filter((i) => i.cantidad > 0 && i.categoria !== 'flete' && !i.sinPrecioCargado && elegido(i) !== NINGUNO && elegido(i) !== A_FUTURO).map((i) => {
+  // v1.178: lo presupuestado aparte (un total, ej. el aplicador del poliuretano) no se reparte entre proveedores.
+  const usaPlan = (i) => i.cantidad > 0 && i.categoria !== 'flete' && elegido(i) !== NINGUNO && elegido(i) !== A_FUTURO;
+  const aparte = items.filter((i) => usaPlan(i) && i.precioDesdeTotal && i.precio > 0);
+  const renglones = items.filter((i) => usaPlan(i) && !i.precioDesdeTotal && !i.sinPrecioCargado).map((i) => {
     const material = materialDe(i, catalogo);
     const fijo = elegido(i);
     const precios = proveedores.map((p) => (material && llevaPrecios(material) && (!fijo || fijo === p.id) ? precioEn(material, p, pago) : null));
@@ -310,6 +313,13 @@ export function planDeCompra(items, catalogo, pago = 'efectivo', asignaciones = 
     const flete = costoFlete(p, subtotal);
     return { proveedor: { id: p.id, nombre: p.nombre }, renglones: suyos, materiales: materialesDeCompra(suyos), subtotal, flete, total: subtotal + flete };
   }).filter((c) => c.renglones.length > 0);
+  if (aparte.length) {
+    const suyos = aparte.map((i) => ({ id: i.id, nombre: i.nombre, cantidad: i.cantidad, unidad: i.unidad, precio: i.precio,
+      subtotal: i.cantidad * i.precio, perfil: i.perfil, detalle: i.detalle, ficha: fichaDeMaterial(i, catalogo) }));
+    const subtotal = suyos.reduce((a, r) => a + r.subtotal, 0);
+    compras.push({ proveedor: { id: 'aparte', nombre: 'Presupuestado aparte' }, renglones: suyos, materiales: materialesDeCompra(suyos), subtotal, flete: 0, total: subtotal });
+    mejor.total += subtotal;
+  }
   return {
     compras,
     total: Math.round(mejor.total),

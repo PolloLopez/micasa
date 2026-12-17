@@ -103,8 +103,39 @@ function ComparativaDeTiras({ tipo, comparativa, precioUnitario, cambiar = null 
   );
 }
 
+/**
+ * v1.178 (Leandro: "ingresar el valor de la chapa y el del poliuretano proyectado: me debe pedir por metro, o el total
+ * presupuestado"): cómo se paga este material. Por m² (o unidad): el precio de cada proveedor, como siempre. Total
+ * presupuestado: un monto por todo (el presupuesto lo reparte en la cantidad para mostrar cuánto sale el m²).
+ * @param cambiar (campo) => (valor) => error | null
+ */
+/** v1.178: con total presupuestado, el encabezado dice el total (no "sin precio" por los proveedores). */
+const precioDelEncabezado = (material, precio) => (material.precioComo !== 'total' ? precio
+  : material.totalPresupuestado > 0
+    ? { texto: `total presupuestado ${Math.round(material.totalPresupuestado).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })}` }
+    : { texto: 'falta el total presupuestado', falta: true });
+
+function FormaDePrecio({ material, unidad, cantidad = 0, cambiar }) {
+  const porTotal = material.precioComo === 'total';
+  const total = material.totalPresupuestado ?? 0;
+  const pesos = (v) => Math.round(v).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  return (
+    <div className="forma-de-precio grid-params">
+      <CampoSelect etiqueta="Cómo lo pagás" valor={porTotal ? 'total' : 'unidad'} onCambio={cambiar('precioComo')}
+        opciones={[['unidad', `Por ${unidad} (precio en cada proveedor)`], ['total', 'Total presupuestado (un monto por todo)']]} />
+      {porTotal && (<>
+        <CampoNumero etiqueta="Total presupuestado" sufijo="$" decimales={0} valor={total}
+          onCambio={(v) => (v >= 0 && v <= 1e12 ? cambiar('totalPresupuestado')(v) : 'Tiene que ser un monto positivo')} />
+        <p className="nota" role="status">{total > 0 && cantidad > 0
+          ? <>Son <strong>{cantidad.toLocaleString('es-AR')} {unidad}</strong> en esta obra: sale <strong>{pesos(total / cantidad)} por {unidad}</strong>.</>
+          : total > 0 ? 'Esta obra todavía no lo usa.' : 'Cargá el monto que te presupuestaron (con mano de obra, si la incluye).'}</p>
+      </>)}
+    </div>
+  );
+}
+
 function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nuevo, onCambiar, onQuitar, onCambiarPrecio, ahorro = null, precioUnitario = null, onDuplicar = null,
-  otrosRevestimientos = [], capas = null, onAgregarCapa = null }) {
+  otrosRevestimientos = [], capas = null, onAgregarCapa = null, cantidadEnObra = 0 }) {
   const cambiar = (campo) => (valor) => onCambiar(tipo.id, campo, valor);
   const medida = (campo, etiqueta) => (
     <CampoNumero key={campo} etiqueta={etiqueta} unidad={unidad} valor={tipo[campo]}
@@ -131,7 +162,7 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
         <small>{tipo.venta === 'estandar' ? 'placa fija' : tipo.cobro === 'tira' ? 'tira entera' : 'a medida'} · {tipo.espesor} mm</small>
         {/* v1.103 (Leandro: "no muestra bien cuál es el seleccionado"): dónde se usa, a la vista (antes "en 3 lugares"). */}
         <span className={`chip-uso${usos.length ? ' en-uso' : ''}`} title={usos.join(', ')}>{usos.length > 0 ? `✓ ${usos.join(', ')}` : 'sin uso'}</span>
-        <PrecioCorto precio={precio} /></>}>
+        <PrecioCorto precio={precioDelEncabezado(tipo, precio)} /></>}>
       <div className="abertura-titulo">
         {/* Dos colores: la cara de afuera y la de adentro (se ven distintas en el 3D). */}
         <label className="color-cara" title="Color exterior">
@@ -231,9 +262,10 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
         </p>
       )}
       {ahorro?.comparativa && <ComparativaDeTiras tipo={tipo} comparativa={ahorro.comparativa} precioUnitario={precioUnitario} cambiar={cambiar} />}
+      <FormaDePrecio material={tipo} unidad={unidadDePrecio(tipo)} cantidad={cantidadEnObra} cambiar={cambiar} />
       {/* v1.25: precio en cada proveedor. A medida se cobra por m²; placa fija, por placa. */}
-      <PreciosProveedores material={tipo} proveedores={proveedores} unidad={unidadDePrecio(tipo)}
-        onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(tipo.id, idProveedor, campo, valor)} />
+      {tipo.precioComo !== 'total' && <PreciosProveedores material={tipo} proveedores={proveedores} unidad={unidadDePrecio(tipo)}
+        onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(tipo.id, idProveedor, campo, valor)} />}
       {/* v1.27: Eliminar en el pie (antes un ✕ al lado del nombre, que parecía "cerrar"). */}
       <small className="detalle">{usos.length > 0 ? `Usado en: ${usos.join(', ')}` : 'Sin uso'}</small>
       <div className="pie-acciones no-print">
@@ -275,7 +307,7 @@ function Accesorio({ accesorio: a, calculado, proveedores, precio, nuevo, onCamb
     <FichaPlegable clave={`accesorio:${a.id}`} className="rubro accesorio" abiertaAlInicio={nuevo}
       encabezado={<><strong>{a.nombre || 'Sin nombre'}</strong>
         <small className={cantidad > 0 ? '' : 'falta'}>{cantidad > 0 ? `${cantidad} ${a.unidad}${estimado ? ' (estimada)' : ''}` : 'cantidad 0: no entra al presupuesto'}</small>
-        <PrecioCorto precio={precio} /></>}>
+        <PrecioCorto precio={precioDelEncabezado(a, precio)} /></>}>
       <div className="grid-params">
         <div className="group">
           <label htmlFor={`acc-nombre-${a.id}`}>Nombre</label>
@@ -307,8 +339,9 @@ function Accesorio({ accesorio: a, calculado, proveedores, precio, nuevo, onCamb
           {ESTIMACION_DE_FABRICA[a.id] && <small> · de fábrica: {ESTIMACION_DE_FABRICA[a.id].ayuda} (orientativo, validalo con el herrero)</small>}
         </p>
       )}
-      <PreciosProveedores material={a} proveedores={proveedores} unidad={a.unidad}
-        onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(a.id, idProveedor, campo, valor)} />
+      <FormaDePrecio material={a} unidad={a.unidad || 'u'} cantidad={cantidad} cambiar={(campo) => (valor) => onCambiar(a.id, { [campo]: valor })} />
+      {a.precioComo !== 'total' && <PreciosProveedores material={a} proveedores={proveedores} unidad={a.unidad}
+        onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(a.id, idProveedor, campo, valor)} />}
       <div className="pie-acciones no-print">
         <button className="btn-del eliminar-aparte" onClick={() => onQuitar(a.id)} aria-label={`Eliminar ${a.nombre}`}>Eliminar</button>
       </div>
@@ -328,6 +361,7 @@ export default function TarjetaMateriales({
   items, catalogo, revestimientos, unidad, usosDeRevestimiento, excedenteBarras,
   onCambiarExcedente, onCambiarInsumo, onAgregarRevestimiento, onQuitarRevestimiento, onDuplicarRevestimiento = null,
   onAgregarSistemaPorCapas = null, onAgregarCapa = null, // v1.102
+  onAgregarChapaPoliuretano = null, // v1.178
   compartirCortes, onCambiarCompartir, onActualizarPerfil, onAgregarPerfil, onQuitarPerfil,
   proveedor, pago, onCambiarPrecio, onActualizarProveedor, onAgregarProveedor, onQuitarProveedor,
   onAgregarAccesorio, onQuitarAccesorio, mermaCorte = 3, retazoMinimo = 0.3, empalmesSobreApoyo = true, onCambiarCorte = null, ahorrosAberturas = {},
@@ -526,6 +560,7 @@ export default function TarjetaMateriales({
                 proveedores={proveedores} precio={precioDe(tipo)} nuevo={esNuevo(tipo.id)} onCambiarPrecio={onCambiarPrecio}
                 ahorro={ahorrosAberturas[tipo.id]} precioUnitario={precioUnitarioDe(tipo)} onDuplicar={onDuplicarRevestimiento}
                 otrosRevestimientos={revestimientos.filter((r) => r.id !== tipo.id)} onAgregarCapa={onAgregarCapa}
+                cantidadEnObra={items.find((i) => i.id === tipo.id)?.cantidad ?? 0}
                 capas={capasDe(tipo.id).length > 0 && (
                   <div className="lista-fichas">
                     {capasDe(tipo.id).map((a) => (
@@ -543,6 +578,12 @@ export default function TarjetaMateriales({
             <button className="btn-sec no-print" onClick={onAgregarSistemaPorCapas}
               title="Agrega la chapa trapezoidal (por fuera) con el fenólico por dentro y sus capas: lana de vidrio, membrana, listones y tacos (sin precios)">
               + Sistema por capas: chapa + lana + fenólico</button>
+          )}
+          {/* v1.178 (Leandro: "revestirlo en chapa común y aplicarle poliuretano proyectado"). */}
+          {onAgregarChapaPoliuretano && (
+            <button className="btn-sec no-print" onClick={onAgregarChapaPoliuretano}
+              title="Agrega la chapa común (por fuera) y la capa de poliuretano proyectado con sus m²; cada una por m² o con el total presupuestado">
+              + Chapa común + poliuretano proyectado</button>
           )}
         </SeccionPlegable>
       )}

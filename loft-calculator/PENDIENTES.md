@@ -100,6 +100,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.178) Chapa común + poliuretano: pedir 2 o 3 presupuestos con el mismo espesor (3–5 cm), densidad
+  (~35–40 kg/m³) y celda cerrada con retardante de llama; cargarlos como total presupuestado y comparar en Presupuesto →
+  Comparar revestimientos contra el panel. Elegir qué va por dentro (fenólico o Durlock).
 - 🟡 [ ] (v1.175) Paneles: cargar en Materiales → "Panel Ch - Fo" → "cobra el largo en múltiplos de" = 0,50 (con tu
   archivo del 08-12 el pedido pasa de 150,59 a 158,00 m², +5 %), y su precio con el proveedor elegido para ver el total.
   La tira 1 de Patio´ (0,40) ya no es todo desperdicio: lo que le sobra (0,60) va a la tira 5 de Calle; quedan 0,20.

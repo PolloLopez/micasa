@@ -83,7 +83,7 @@ import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
-import { sistemaChapaLanaFenolico, capaNueva } from './motor/sistemaPorCapas.js';
+import { sistemaChapaLanaFenolico, sistemaChapaPoliuretano, capaNueva } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
 import { partesAFuturo, cambiosParteAFuturo, asignacionesConFuturo, subtotalAFuturo, materialesSinPrecio, resumenDelTotal, montoDeObraCivilAFuturo } from './motor/totalDeLaObra.js';
 import { A_FUTURO, usaPlanDeCompra } from './motor/proveedores.js';
@@ -1025,6 +1025,7 @@ export default function App() {
   // v1.102 (Leandro: chapa trapezoidal + lana de vidrio + maderas y tacos + fenólico): el sistema armado de fábrica,
   // y una capa más para un revestimiento.
   const agregarSistemaPorCapas = () => setCatalogo((prev) => [...prev, ...sistemaChapaLanaFenolico(prev)]);
+  const agregarChapaPoliuretano = () => setCatalogo((prev) => [...prev, ...sistemaChapaPoliuretano(prev)]); // v1.178
   const agregarCapa = (idRevestimiento) => setCatalogo((prev) => {
     const usados = new Set(prev.map((p) => p.id));
     let n = 1;
@@ -2683,7 +2684,7 @@ export default function App() {
             compartirCortes={params.compartirCortes !== false} onCambiarCompartir={cambiar('compartirCortes')}
             onActualizarPerfil={actualizarInsumo} onAgregarPerfil={agregarPerfil} onQuitarPerfil={quitarPerfil}
             onAgregarRevestimiento={agregarTipoPanel} onQuitarRevestimiento={quitarTipoPanel} onDuplicarRevestimiento={duplicarTipoPanel}
-            onAgregarSistemaPorCapas={agregarSistemaPorCapas} onAgregarCapa={agregarCapa}
+            onAgregarSistemaPorCapas={agregarSistemaPorCapas} onAgregarCapa={agregarCapa} onAgregarChapaPoliuretano={agregarChapaPoliuretano}
             proveedor={proveedorElegido} pago={formaPago} onCambiarPrecio={cambiarPrecio}
             onActualizarProveedor={actualizarInsumo} onAgregarProveedor={agregarProveedor} onQuitarProveedor={quitarProveedor}
             onAgregarAccesorio={agregarAccesorio} onQuitarAccesorio={quitarAccesorio} />}

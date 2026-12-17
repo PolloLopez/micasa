@@ -44,7 +44,7 @@ function Fila({ f, proveedores, opcionesDe, onAsignar, onMarcar, onPagarRetirado
         {/* v1.92: lo que cubre una compra anotada en otro renglón del mismo material. */}
         {f.deOtros > 0 && <small className="detalle"> · {num(f.deOtros)} de compras de otro renglón del mismo material</small>}</td>
       <td>
-        {f.proveedor === PROPIO ? <small className="detalle">precio propio</small> : (
+        {f.proveedor === PROPIO ? <small className="detalle">{f.aparte ? 'presupuestado aparte' : 'precio propio'}</small> : (
           <select value={f.aMano ?? ''} aria-label={`Proveedor de ${f.material}`} onChange={(e) => onAsignar(f.id, e.target.value || null)}
             className={sinProveedor ? 'falta' : ''}>
             <option value="">Automático{f.aMano ? '' : ` (${proveedores.find((p) => p.id === f.proveedor)?.nombre ?? 'nadie lo vende'})`}</option>

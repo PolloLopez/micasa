@@ -88,6 +88,12 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**Chapa común + poliuretano proyectado** (v1.178): Materiales → Revestimientos → "+ Chapa común + poliuretano
+proyectado". Elegí esa chapa en cada pared (Paredes). El poliuretano se calcula solo con los m² de esas paredes. En
+la chapa y en el poliuretano, "Cómo lo pagás": por m² (cargás el precio en cada proveedor) o "Total presupuestado"
+(lo que te cobra el aplicador por todo): la app te dice a cuánto sale el m². Ojo: el poliuretano no puede quedar a la
+vista adentro (se prende fuego y larga humo tóxico): elegí el fenólico o Durlock en "Por dentro va con".
+
 **Pared de una pieza** (v1.177): al elegir una pieza, debajo del nombre dice en qué pared está y "Cambiar…" la suma a
 otra, la saca o la vuelve a como la arma la app (para varias a la vez, sigue estando en "Varias").
 **Piezas de piso en el entrepiso** (v1.177): si copiás una transversal de la planta baja y la subís al entrepiso, pasa

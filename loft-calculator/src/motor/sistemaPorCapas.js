@@ -82,3 +82,26 @@ export function sistemaChapaLanaFenolico(catalogo = []) {
   const capas = capasDeFabrica().map(({ ayuda: _a, ...c }) => capaNueva(idLibre(usados, 'acc'), idChapa, c)); // eslint-disable-line no-unused-vars
   return [chapa, fenolico, ...capas];
 }
+
+/**
+ * v1.178 (Leandro: "el costo de las chapas con aislante es elevado, estoy evaluando revestir en chapa común y aplicarle
+ * poliuretano proyectado"): la chapa por fuera (por m²) y una capa "Poliuretano proyectado" con los m² de esa chapa.
+ * Cada una se paga por m² o con el total presupuestado (ver presupuesto.conTotalPresupuestado). Sin interior elegido:
+ * el poliuretano NO puede quedar a la vista (se elige el fenólico o la placa en "Por dentro va con").
+ * @returns {object[]} los renglones nuevos del catálogo
+ */
+export function sistemaChapaPoliuretano(catalogo = []) {
+  const usados = new Set(catalogo.map((i) => i.id));
+  const idChapa = idLibre(usados, 'panel-chapa');
+  const chapa = {
+    ...REVESTIMIENTO_POR_DEFECTO, id: idChapa, categoria: 'panel', nombre: 'Chapa común + poliuretano proyectado', perfil: 'Chapa sin aislante',
+    unidad: 'm²', largoBarra: null, precio: 0, precios: {}, color: '#94a3b8', colorInterior: '#f5e6a8',
+    venta: 'medida', anchoUtil: 1, anchoTotal: 1.1, largoMaximo: 12, solape: 0.2, espesor: 40, ubicacion: 'cara', cobro: 'm2',
+    interior: '', manoDeObraM2: 0, precioComo: 'unidad', totalPresupuestado: 0,
+  };
+  const poliuretano = capaNueva(idLibre(usados, 'acc'), idChapa, {
+    nombre: 'Poliuretano proyectado', perfil: 'Espuma rígida de celda cerrada, 40 mm, con retardante de llama (aplicada)',
+    unidad: 'm²', coeficiente: 1, precioComo: 'unidad', totalPresupuestado: 0,
+  });
+  return [chapa, poliuretano];
+}

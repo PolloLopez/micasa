@@ -244,6 +244,18 @@ function itemPerfil(producto, piezasObra, excedente, corte = {}, todas = []) {
   return { ...producto, cantidad: cortes.totalBarras, detalle, cortes, largoReal, largosPiezas: piezas, piezasCorte, opcionesCorte: corte };
 }
 
+/**
+ * v1.178 (Leandro: "me debe pedir por metro, o el total presupuestado"): un renglón con un total presupuestado (ej. el
+ * aplicador del poliuretano cobra un monto por todo) vale eso, sea cual sea el proveedor: su precio por unidad es el
+ * total repartido en la cantidad (así la lista de compras, la comparativa y el total lo suman igual).
+ */
+export function conTotalPresupuestado(item) {
+  if (item.precioComo !== 'total') return item;
+  const total = Number(item.totalPresupuestado) || 0;
+  const precio = item.cantidad > 0 ? total / item.cantidad : 0;
+  return { ...item, precio, precioDesdeTotal: true, sinPrecio: !(total > 0), sinPrecioCargado: !(total > 0), proveedorDelPrecio: total > 0 ? 'presupuestado aparte' : null, detalle: `${item.detalle ?? ''}${total > 0 ? ` · total presupuestado $ ${Math.round(total).toLocaleString('es-AR')}` : ' · falta el total presupuestado'}` };
+}
+
 /** Ítem simple: cantidad ya calculada. */
 function itemSimple(producto, cantidad, detalle) {
   return { ...producto, cantidad, detalle, cortes: null };
@@ -294,7 +306,7 @@ export function calcularPresupuesto(estructura, catalogo, { excedenteBarras = 0,
     sobreApoyo: empalmesSobreApoyo !== false, // v1.68: las uniones de las empalmadas sobre un apoyo (o donde rinda más)
   };
   // v1.21: cada uso toma nombre, largo de barra y precio de su perfil de la lista.
-  const r = calcularRenglones(estructura, resolverCatalogo(conPrecios), excedenteBarras, corte);
+  const r = calcularRenglones(estructura, resolverCatalogo(conPrecios), excedenteBarras, corte).map(conTotalPresupuestado);
   // v1.29: el flete de cada proveedor al que se le compra algo, como un renglón más (cuenta en el total).
   const fletes = proveedor === undefined ? [] : renglonesDeFlete(r, conPrecios);
   return conCortesCompartidos([...r, ...fletes], compartir);

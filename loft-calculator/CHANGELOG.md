@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.178.0] - 2026-12-17
+### Agregado
+- **Chapa común + poliuretano proyectado** (Leandro: "el costo de las chapas con aislante es elevado, estoy evaluando
+  revestirlo en chapa común y aplicarle poliuretano proyectado"). En Materiales → Revestimientos, el botón "+ Chapa común
+  + poliuretano proyectado" agrega la chapa y una capa "Poliuretano proyectado" que se calcula sola con los m² netos de
+  las paredes donde va la chapa.
+- **Por m² o total presupuestado** (Leandro: "me debe pedir por metro, o el total presupuestado"). Cada revestimiento y
+  cada material de "Otros materiales" tiene "Cómo lo pagás": por m² (o unidad, con el precio de cada proveedor) o "Total
+  presupuestado" (un monto por todo). Con el total, la app muestra cuánto sale el m² en esta obra; el presupuesto, la
+  comparativa y el total lo suman igual, y en la lista de compras va como "presupuestado aparte" (sin proveedor).
+
 ## [1.177.0] - 2026-12-16
 ### Agregado
 - **La pared de una pieza, en su tarjeta** (Leandro: "hay otras piezas así que no puedo agregar a otro grupo, como el

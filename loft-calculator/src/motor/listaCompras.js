@@ -60,6 +60,8 @@ export function filasDeLaLista({ items = [], plan = null, catalogo = [], proveed
   const materialDe = (i) => catalogo.find((m) => m.id === (i.perfilId ?? i.id));
   const filas = items.filter((i) => i.cantidad > 0 && i.categoria !== 'flete').map((i) => {
     const aMano = asignaciones?.[i.id] ?? null;
+    // v1.178: lo presupuestado aparte (un total, ej. el aplicador del poliuretano) tiene su precio propio, sin proveedor.
+    if (i.precioDesdeTotal && aMano !== NINGUNO && aMano !== A_FUTURO) return { ...fila(i, { proveedor: PROPIO, aMano: null, precio: i.precio ?? null }), aparte: true };
     const proveedor = aMano ?? delPlan.get(i.id) ?? (proveedores.length === 1 ? proveedores[0].id : null);
     const p = proveedores.find((x) => x.id === proveedor);
     const material = materialDe(i);

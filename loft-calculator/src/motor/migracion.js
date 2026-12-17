@@ -301,6 +301,7 @@ export function normalizarCatalogo(catalogo) {
         colorInterior: esColor(p.colorInterior) ? p.colorInterior : base.colorInterior,
         // v1.15: cómo se vende y dónde va. Los viejos pasan a "a medida" de 1 m de ancho útil.
         ...datosDeRevestimiento(p),
+        ...formaDePrecio(p), // v1.178: por m² o total presupuestado
       };
     });
 
@@ -351,6 +352,20 @@ const RENGLONES_QUE_COPIAN = {
   [INSUMO.JABALCON]: INSUMO.COLUMNA, // v1.103: los jabalcones, del mismo caño que las columnas
 };
 
+/**
+ * v1.178 (Leandro: "ingresar el valor de la chapa y del poliuretano proyectado: por metro, o el total presupuestado"):
+ * cómo se paga un revestimiento o un accesorio. 'unidad' = el precio de cada proveedor por m² (o por unidad);
+ * 'total' = un monto fijo presupuestado (ej. lo que cobra el aplicador por todo el trabajo).
+ */
+export const FORMAS_DE_PRECIO = ['unidad', 'total'];
+const MAXIMO_TOTAL = 1e12;
+function formaDePrecio(p) {
+  return {
+    precioComo: FORMAS_DE_PRECIO.includes(p.precioComo) ? p.precioComo : 'unidad',
+    totalPresupuestado: Number.isFinite(p.totalPresupuestado) && p.totalPresupuestado >= 0 && p.totalPresupuestado <= MAXIMO_TOTAL ? p.totalPresupuestado : 0,
+  };
+}
+
 /** Un accesorio guardado (v1.29): se conserva si tiene id; los textos se recortan y la cantidad se valida. */
 function normalizarAccesorio(p) {
   if (typeof p.id !== 'string' || !p.id) return null;
@@ -372,6 +387,7 @@ function normalizarAccesorio(p) {
     coeficiente: Number.isFinite(p.coeficiente) && p.coeficiente >= 0 && p.coeficiente <= 1000 ? p.coeficiente : 0,
     // v1.79: de qué parte de la obra es (ej. 'oc:tapial'): lo agregado desde Obra → Partes ('' = de toda la obra).
     parte: typeof p.parte === 'string' ? p.parte.slice(0, 60) : '',
+    ...formaDePrecio(p), // v1.178
   };
 }
 
