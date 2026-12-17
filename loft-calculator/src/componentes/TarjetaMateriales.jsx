@@ -38,6 +38,7 @@ import { textoDePrecio, preciosOrdenados } from '../motor/resumenPrecios.js';
 import { nombrePerfil } from '../motor/perfiles.js';
 import { BASES_CONSUMIBLE, ESTIMACION_DE_FABRICA, esEstimado, datosDeBase, baseDeRevestimiento, esBaseDeRevestimiento } from '../motor/consumibles.js';
 import NotaPlegable from './NotaPlegable.jsx';
+import ParteDesplegable from './ParteDesplegable.jsx'; // v1.179
 
 /** Valida un número contra sus límites y, si está bien, lo guarda. */
 const conLimites = ({ min, max }, actualizar, enTexto = (n) => `${n} m`) => (v) => {
@@ -115,14 +116,14 @@ const precioDelEncabezado = (material, precio) => (material.precioComo !== 'tota
     ? { texto: `total presupuestado ${Math.round(material.totalPresupuestado).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })}` }
     : { texto: 'falta el total presupuestado', falta: true });
 
-function FormaDePrecio({ material, unidad, cantidad = 0, cambiar }) {
+function FormaDePrecio({ material, unidad, cantidad = 0, cambiar, soloTotal = false }) {
   const porTotal = material.precioComo === 'total';
   const total = material.totalPresupuestado ?? 0;
   const pesos = (v) => Math.round(v).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
   return (
     <div className="forma-de-precio grid-params">
-      <CampoSelect etiqueta="Cómo lo pagás" valor={porTotal ? 'total' : 'unidad'} onCambio={cambiar('precioComo')}
-        opciones={[['unidad', `Por ${unidad} (precio en cada proveedor)`], ['total', 'Total presupuestado (un monto por todo)']]} />
+      {!soloTotal && <CampoSelect etiqueta="Cómo lo pagás" valor={porTotal ? 'total' : 'unidad'} onCambio={cambiar('precioComo')}
+        opciones={[['unidad', `Por ${unidad} (precio en cada proveedor)`], ['total', 'Total presupuestado (un monto por todo)']]} />}
       {porTotal && (<>
         <CampoNumero etiqueta="Total presupuestado" sufijo="$" decimales={0} valor={total}
           onCambio={(v) => (v >= 0 && v <= 1e12 ? cambiar('totalPresupuestado')(v) : 'Tiene que ser un monto positivo')} />
@@ -156,13 +157,34 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
     return null;
   };
 
+  // v1.179 (Leandro: "mejorá el tipo de revestimiento para que sea más claro"): la ficha en 5 pasos, en el orden en que
+  // se piensa: qué es, sus medidas, cuánto sale, qué lleva por dentro y, plegado, cómo se coloca y se corta.
+  const esTira = tipo.venta !== 'estandar';
+  const porTotal = tipo.precioComo === 'total';
+  const comoCobran = porTotal ? 'total' : esTira ? (tipo.cobro === 'tira' ? 'tira' : 'm2') : 'placa';
+  const elegirCobro = (v) => {
+    if (v === 'total') return cambiar('precioComo')('total');
+    cambiar('precioComo')('unidad');
+    if (v === 'm2' || v === 'tira') cambiar('cobro')(v);
+    return null;
+  };
+  const textoCobro = { total: 'total presupuestado', tira: 'por tira entera', m2: 'por m²', placa: 'por placa' }[comoCobran];
+  // "Frente" y "Frente (un tramo)" son la misma pared: en el encabezado, una vez.
+  const usosVista = usos.filter((u) => !(u.endsWith(' (un tramo)') && usos.includes(u.replace(' (un tramo)', ''))));
+  const paso = (n, titulo, ayuda = null) => (
+    <h4 className="paso-revestimiento"><span className="numero-paso">{n}</span> {titulo}{ayuda && <small> {ayuda}</small>}</h4>
+  );
+
   return (
-    <FichaPlegable clave={`revestimiento:${tipo.id}`} className="rubro" abiertaAlInicio={nuevo}
+    <FichaPlegable clave={`revestimiento:${tipo.id}`} className="rubro ficha-revestimiento" abiertaAlInicio={nuevo}
       encabezado={<><span className="muestra-chica" style={{ background: tipo.color }} aria-hidden="true" /><strong>{tipo.nombre}</strong>
-        <small>{tipo.venta === 'estandar' ? 'placa fija' : tipo.cobro === 'tira' ? 'tira entera' : 'a medida'} · {tipo.espesor} mm</small>
+        <small>{esTira ? 'en tiras' : 'en placas'} · {tipo.espesor} mm · {textoCobro}</small>
         {/* v1.103 (Leandro: "no muestra bien cuál es el seleccionado"): dónde se usa, a la vista (antes "en 3 lugares"). */}
-        <span className={`chip-uso${usos.length ? ' en-uso' : ''}`} title={usos.join(', ')}>{usos.length > 0 ? `✓ ${usos.join(', ')}` : 'sin uso'}</span>
+        <span className={`chip-uso${usos.length ? ' en-uso' : ''}`} title={usos.join(', ')}>{usos.length > 0 ? `✓ ${usosVista.join(', ')}` : 'sin uso'}</span>
         <PrecioCorto precio={precioDelEncabezado(tipo, precio)} /></>}>
+
+      {/* ---------- 1. Qué es ---------- */}
+      {paso(1, 'Qué es')}
       <div className="abertura-titulo">
         {/* Dos colores: la cara de afuera y la de adentro (se ven distintas en el 3D). */}
         <label className="color-cara" title="Color exterior">
@@ -184,90 +206,108 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
           <input id={`desc-${tipo.id}`} value={tipo.perfil} placeholder="ej. Panel PUR 50 mm"
             onChange={(e) => cambiar('perfil')(e.target.value)} />
         </div>
-        <CampoSelect etiqueta="Cómo se vende" valor={tipo.venta} onCambio={cambiar('venta')}
-          opciones={[['medida', 'A medida'], ['estandar', 'Placa fija']]} />
-        {tipo.venta === 'medida' ? (<>
-          {/* v1.63.1 (Leandro: "ancho útil y solape parecen lo mismo"): son dos cosas distintas, ahora dicho en la etiqueta.
-              Ancho útil = lo que cubre cada tira a lo ancho (ya descontado el machimbre). El solape es solo a lo LARGO,
-              cuando la pared es más alta que el largo máximo y la tira va en dos tramos encimados. */}
-          {/* v1.68 (Leandro: "no es claro el ancho total con el ancho útil: sería lo mismo que restar el encastre"):
-              se cargan los dos datos del catálogo del panel (ancho total y encastre) y el ancho útil sale solo.
-              Ej. Alpanel: 1000 mm − 50 mm de encastre = 950 mm útiles. */}
-          <CampoNumero etiqueta="Ancho total de la tira (catálogo)" unidad={unidad} valor={total}
+        <CampoSelect etiqueta="Viene en" valor={tipo.venta} onCambio={cambiar('venta')}
+          opciones={[['medida', 'Tiras (paneles, chapas): se piden del alto de la pared'], ['estandar', 'Placas de medida fija (fenólico, OSB, Durlock)']]} />
+        <CampoNumero etiqueta="Espesor" sufijo="mm" decimales={0} valor={tipo.espesor}
+          onCambio={conLimites(LIMITES_REVESTIMIENTO.espesor, cambiar('espesor'), (n) => `${n} mm`)} />
+        <CampoSelect etiqueta="Va" valor={tipo.ubicacion} onCambio={cambiar('ubicacion')}
+          opciones={[['cara', 'Sobre los perfiles (los tapa)'], ['eje', 'Entre los perfiles (embutido)']]} />
+      </div>
+
+      {/* ---------- 2. Medidas ---------- */}
+      {paso(2, esTira ? 'Medidas de la tira' : 'Medidas de la placa', '(las del catálogo del proveedor)')}
+      <div className="grid-params">
+        {esTira ? (<>
+          {/* v1.68: se cargan los dos datos del catálogo (ancho total y encastre) y el ancho útil sale solo. */}
+          <CampoNumero etiqueta="Ancho total" unidad={unidad} valor={total}
             onCambio={(v) => cambiarAnchos(v, encastre)} />
           <CampoNumero etiqueta="Encastre (lo que monta sobre la de al lado)" sufijo="mm" decimales={0} valor={Math.round(encastre * 1000)}
             onCambio={(mm) => cambiarAnchos(total, mm / 1000)} />
-          <p className="nota ancho-util" role="status">Cubre <strong>{tipo.anchoUtil.toFixed(3).replace('.', ',')} m</strong> por tira (ancho útil = total − encastre).</p>
-          {medida('largoMaximo', 'Largo máximo de una tira')}
-          {/* v1.81: ALPANEL cobra la tira entera (de largo fijo): los pedazos se acomodan en tiras enteras. */}
-          <CampoSelect etiqueta="Se cobra" valor={tipo.cobro ?? 'm2'} onCambio={cambiar('cobro')}
-            opciones={[['m2', 'Por m² (cortada a medida)'], ['tira', 'Por tira entera (de largo fijo)']]} />
-          {tipo.cobro === 'tira' && medida('largoTira', 'Largo de la tira entera (0 = el máximo)')}
-          {/* v1.175 (Leandro: "el proveedor me cobra múltiplo de 0,5 metro"). */}
-          {tipo.cobro !== 'tira' && medida('multiploLargo', 'El proveedor cobra el largo en múltiplos de (ej. 0,50; 0 = al cm)')}
-          <CampoOpcional casilla="Tiras en tramos encimados (solo si la pared pasa el largo máximo; si no, a tope)" etiqueta="Encimado entre tramos"
-            unidad={unidad} valor={tipo.solape} valorPorDefecto={0.15}
-            onCambio={conLimites({ ...LIMITES_REVESTIMIENTO.solape, max: Math.min(LIMITES_REVESTIMIENTO.solape.max, tipo.largoMaximo - 0.01) }, cambiar('solape'))} />
-          {/* v1.68: dónde va la tira cortada a lo largo y cuánto costado mínimo se deja al lado de una abertura. */}
-          <CampoSelect etiqueta="La tira angosta (cortada a lo largo) va" valor={tipo.tiraAngosta ?? 'derecha'} onCambio={cambiar('tiraAngosta')}
-            opciones={[['derecha', 'A la derecha (vista desde afuera)'], ['izquierda', 'A la izquierda'], ['repartida', 'Repartida: media en cada punta']]} />
-          {medida('costadoMinimo', 'Costado mínimo al lado de una abertura (menos: la tira se parte)')}
-          {/* v1.173 (Leandro: "muchos paneles tienen un lado fino de 8 cm… eso lo puedo hacer con recortes"). */}
-          {medida('angostaDeRecortes', 'Tira o relleno más angosto que esto: sale de recortes, no se compra (0 = se compra todo)')}
-          {/* v1.67: para el plano de cada panel: qué costado encastra encima de la tira de al lado. */}
-          <CampoSelect etiqueta="Lado que superpone (vista desde afuera)" valor={tipo.ladoSolape ?? 'izquierda'} onCambio={cambiar('ladoSolape')}
-            opciones={[['izquierda', 'Izquierdo: se coloca de izquierda a derecha'], ['derecha', 'Derecho: se coloca de derecha a izquierda']]} />
-          {/* v1.63: la tira angosta de una pared se corta (a lo largo) del retazo de la de otra pared: se compra una menos. */}
-          <label className="casilla-opcional">
-            <input type="checkbox" checked={tipo.aprovecharRetazos !== false} onChange={(e) => cambiar('aprovecharRetazos')(e.target.checked)} />
-            Aprovechar retazos entre paredes (la tira angosta sale de lo que sobra de otra)
-          </label>
+          {medida('largoMaximo', 'Largo máximo que fabrican')}
+          <p className="nota ancho-util" role="status">Cada tira cubre <strong>{tipo.anchoUtil.toFixed(3).replace('.', ',')} m</strong> de ancho (total − encastre).</p>
         </>) : (<>
           {medida('anchoPlaca', 'Ancho de placa')}
           {medida('largoPlaca', 'Largo de placa')}
         </>)}
-        <CampoNumero etiqueta="Espesor" sufijo="mm" decimales={0} valor={tipo.espesor}
-          onCambio={conLimites(LIMITES_REVESTIMIENTO.espesor, cambiar('espesor'), (n) => `${n} mm`)} />
-        <CampoSelect etiqueta="Ubicación" valor={tipo.ubicacion} onCambio={cambiar('ubicacion')}
-          opciones={[['cara', 'Sobre los perfiles'], ['eje', 'Entre perfiles']]} />
       </div>
-      {/* v1.102: revestimiento por capas: el interior que va con este, la mano de obra y las capas (lana, listones, tacos…). */}
+
+      {/* ---------- 3. Cuánto sale ---------- */}
+      {paso(3, 'Cuánto sale')}
+      <div className="grid-params">
+        <CampoSelect etiqueta="Cómo te lo cobran" valor={comoCobran} onCambio={elegirCobro}
+          opciones={[
+            ...(esTira ? [['m2', 'Por m² (cortada a medida)'], ['tira', 'Por tira entera (de largo fijo)']] : [['placa', 'Por placa']]),
+            ['total', 'Un total presupuestado (monto por todo)']]} />
+        {/* v1.81: ALPANEL cobra la tira entera (de largo fijo). v1.175: el largo en múltiplos (ej. 0,50 m). */}
+        {esTira && tipo.cobro === 'tira' && !porTotal && medida('largoTira', 'Largo de la tira entera (0 = el máximo)')}
+        {esTira && tipo.cobro !== 'tira' && medida('multiploLargo', 'Cobran el largo en múltiplos de (0 = al cm)')}
+        <CampoNumero etiqueta="Mano de obra de colocarlo" sufijo="$ por m²" decimales={0} valor={tipo.manoDeObraM2 ?? 0}
+          onCambio={conLimites(LIMITES_REVESTIMIENTO.manoDeObraM2, cambiar('manoDeObraM2'))} />
+      </div>
+      {porTotal
+        ? <FormaDePrecio material={tipo} unidad={unidadDePrecio(tipo)} cantidad={cantidadEnObra} cambiar={cambiar} soloTotal />
+        : <PreciosProveedores material={tipo} proveedores={proveedores} unidad={unidadDePrecio(tipo)}
+          onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(tipo.id, idProveedor, campo, valor)} />}
+
+      {/* ---------- 4. Qué lleva por dentro ---------- */}
+      {/* v1.102: revestimiento por capas: el interior que va con este y las capas (lana, poliuretano, listones…). */}
       <div className="capas-revestimiento">
-        <h4 className="subtitulo-pared">Por capas y mano de obra <small>(para comparar sistemas)</small></h4>
+        {paso(4, 'Qué lleva por dentro', '(opcional)')}
         <div className="grid-params">
           <CampoSelect etiqueta="Por dentro va con" valor={tipo.interior ?? ''} onCambio={cambiar('interior')}
             opciones={[['', 'Nada (o lo que elija cada pared)'], ...otrosRevestimientos.map((r) => [r.id, r.nombre])]} />
-          <CampoNumero etiqueta="Mano de obra de colocarlo" sufijo="$ por m²" decimales={0} valor={tipo.manoDeObraM2 ?? 0}
-            onCambio={conLimites(LIMITES_REVESTIMIENTO.manoDeObraM2, cambiar('manoDeObraM2'))} />
         </div>
-        <small className="nota">"Por dentro va con": las paredes con este revestimiento y sin interior elegido llevan ese (ej. el
-          fenólico). La mano de obra es de todo el sistema (las capas y el interior incluidos) y se usa en Presupuesto →
-          Comparar revestimientos.</small>
+        <small className="nota">Las paredes con este revestimiento llevan por dentro el que elijas (ej. el fenólico), salvo que
+          una pared tenga otro. Las capas (aislante, membrana, listones…) se calculan solas con los m² de este revestimiento.</small>
         {capas}
-        {onAgregarCapa && <button type="button" className="btn-sec no-print" onClick={() => onAgregarCapa(tipo.id)}>+ Capa (lana, membrana, listones, tacos…)</button>}
+        {onAgregarCapa && <button type="button" className="btn-sec no-print" onClick={() => onAgregarCapa(tipo.id)}>+ Capa (aislante, membrana, listones, tacos…)</button>}
       </div>
-      {/* v1.71: pedirlo cortado en las aberturas (el proveedor saca los huecos) o entero y cortar en obra. */}
-      <label className="casilla-opcional">
-        <input type="checkbox" checked={tipo.descontarAberturas !== false} onChange={(e) => cambiar('descontarAberturas')(e.target.checked)} />
-        Descontar las aberturas (se pide cortado: el proveedor saca los huecos). Sin tildar: {tipo.venta === 'estandar' ? 'placas' : 'tiras'} enteras, los huecos se cortan en obra.
-      </label>
-      {ahorro && ahorro.sinDescuento > 0 && (
-        <p className={`nota ahorro-aberturas${ahorro.ahorro > 0 ? '' : ' sin-ahorro'}`} role="status">
-          {ahorro.ahorro > 0 ? (<>
-            Descontando las aberturas pedís <strong>{ahorro.conDescuento.toLocaleString('es-AR')} {ahorro.unidad}</strong> en vez
-            de {ahorro.sinDescuento.toLocaleString('es-AR')}: te ahorrás <strong>{ahorro.ahorro.toLocaleString('es-AR')} {ahorro.unidad}</strong>
-            {precioUnitario ? <> ≈ <strong>{Math.round(ahorro.ahorro * precioUnitario.precio).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })}</strong> (a {precioUnitario.precio.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })} en {precioUnitario.proveedor.nombre})</> : ' (cargá su precio para ver cuánta plata)'}.
-            {' '}Es lo que arriesgás si un hueco viene mal cortado.{tipo.descontarAberturas === false ? ' Ahora lo estás pidiendo entero.' : ''}
-          </>) : 'Las aberturas no cambian lo que se pide (ninguna parte una tira entera).'}
-        </p>
-      )}
-      {ahorro?.comparativa && <ComparativaDeTiras tipo={tipo} comparativa={ahorro.comparativa} precioUnitario={precioUnitario} cambiar={cambiar} />}
-      <FormaDePrecio material={tipo} unidad={unidadDePrecio(tipo)} cantidad={cantidadEnObra} cambiar={cambiar} />
-      {/* v1.25: precio en cada proveedor. A medida se cobra por m²; placa fija, por placa. */}
-      {tipo.precioComo !== 'total' && <PreciosProveedores material={tipo} proveedores={proveedores} unidad={unidadDePrecio(tipo)}
-        onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(tipo.id, idProveedor, campo, valor)} />}
+
+      {/* ---------- 5. Cómo se coloca y se corta (plegado: se toca poco) ---------- */}
+      <ParteDesplegable clave={`revestimiento:${tipo.id}:armado`} titulo="5 · Cómo se coloca y se corta (avanzado)">
+        <div className="grid-params">
+          {esTira && (<>
+            {/* v1.67: para el plano de cada panel: qué costado encastra encima de la tira de al lado. */}
+            <CampoSelect etiqueta="Se coloca (vista desde afuera)" valor={tipo.ladoSolape ?? 'izquierda'} onCambio={cambiar('ladoSolape')}
+              opciones={[['izquierda', 'De izquierda a derecha (superpone el lado izquierdo)'], ['derecha', 'De derecha a izquierda (superpone el lado derecho)']]} />
+            {/* v1.68: dónde va la tira cortada a lo largo. */}
+            <CampoSelect etiqueta="La tira angosta (cortada a lo largo) va" valor={tipo.tiraAngosta ?? 'derecha'} onCambio={cambiar('tiraAngosta')}
+              opciones={[['derecha', 'A la derecha'], ['izquierda', 'A la izquierda'], ['repartida', 'Repartida: media en cada punta']]} />
+            {medida('costadoMinimo', 'Al lado de una abertura, si queda menos que esto la tira se parte')}
+            {/* v1.173: el lado fino del caño se hace con recortes. */}
+            {medida('angostaDeRecortes', 'Más angosto que esto sale de recortes (0 = se compra todo)')}
+            <CampoOpcional casilla="Si la pared pasa el largo máximo: tramos encimados (si no, a tope)" etiqueta="Encimado entre tramos"
+              unidad={unidad} valor={tipo.solape} valorPorDefecto={0.15}
+              onCambio={conLimites({ ...LIMITES_REVESTIMIENTO.solape, max: Math.min(LIMITES_REVESTIMIENTO.solape.max, tipo.largoMaximo - 0.01) }, cambiar('solape'))} />
+          </>)}
+        </div>
+        {esTira && (
+          <label className="casilla-opcional">
+            {/* v1.63: la tira angosta de una pared se corta del retazo de otra pared: se compra una menos. */}
+            <input type="checkbox" checked={tipo.aprovecharRetazos !== false} onChange={(e) => cambiar('aprovecharRetazos')(e.target.checked)} />
+            Aprovechar retazos entre paredes (la tira angosta sale de lo que sobra de otra)
+          </label>
+        )}
+        {/* v1.71: pedirlo cortado en las aberturas (el proveedor saca los huecos) o entero y cortar en obra. */}
+        <label className="casilla-opcional">
+          <input type="checkbox" checked={tipo.descontarAberturas !== false} onChange={(e) => cambiar('descontarAberturas')(e.target.checked)} />
+          Pedirlo con las aberturas ya cortadas (sin tildar: {esTira ? 'tiras' : 'placas'} enteras, los huecos se cortan en obra)
+        </label>
+        {ahorro && ahorro.sinDescuento > 0 && (
+          <p className={`nota ahorro-aberturas${ahorro.ahorro > 0 ? '' : ' sin-ahorro'}`} role="status">
+            {ahorro.ahorro > 0 ? (<>
+              Descontando las aberturas pedís <strong>{ahorro.conDescuento.toLocaleString('es-AR')} {ahorro.unidad}</strong> en vez
+              de {ahorro.sinDescuento.toLocaleString('es-AR')}: te ahorrás <strong>{ahorro.ahorro.toLocaleString('es-AR')} {ahorro.unidad}</strong>
+              {precioUnitario ? <> ≈ <strong>{Math.round(ahorro.ahorro * precioUnitario.precio).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })}</strong> (a {precioUnitario.precio.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })} en {precioUnitario.proveedor.nombre})</> : ' (cargá su precio para ver cuánta plata)'}.
+              {' '}Es lo que arriesgás si un hueco viene mal cortado.{tipo.descontarAberturas === false ? ' Ahora lo estás pidiendo entero.' : ''}
+            </>) : 'Las aberturas no cambian lo que se pide (ninguna parte una tira entera).'}
+          </p>
+        )}
+        {ahorro?.comparativa && <ComparativaDeTiras tipo={tipo} comparativa={ahorro.comparativa} precioUnitario={precioUnitario} cambiar={cambiar} />}
+      </ParteDesplegable>
+
       {/* v1.27: Eliminar en el pie (antes un ✕ al lado del nombre, que parecía "cerrar"). */}
-      <small className="detalle">{usos.length > 0 ? `Usado en: ${usos.join(', ')}` : 'Sin uso'}</small>
+      <small className="detalle">{usos.length > 0 ? `Usado en: ${usosVista.join(', ')}` : 'Sin uso'}</small>
       <div className="pie-acciones no-print">
         {onDuplicar && <button type="button" className="btn-sec" onClick={() => onDuplicar(tipo.id)}
           title="Otro modelo igual (medidas y precios) para cambiarle el nombre y lo que haga falta, ej. chapa-foil">Duplicar</button>}

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.179.0] - 2026-12-17
+### Cambiado
+- **La ficha de un revestimiento, más clara** (Leandro: "mejorá el tipo de revestimiento para que sea más claro"). Ahora
+  va en 5 pasos numerados: 1 Qué es · 2 Medidas (las del catálogo) · 3 Cuánto sale · 4 Qué lleva por dentro · 5 Cómo se
+  coloca y se corta (plegado, lo que se toca poco). "Se cobra" y "Cómo lo pagás" se juntaron en uno solo: "Cómo te lo
+  cobran" (por m², por tira entera o un total presupuestado), y abajo aparece solo lo que corresponde (el largo de la
+  tira, el múltiplo o el total). El encabezado dice "en tiras · 30 mm · por m²" y las paredes una sola vez (sin repetir
+  "Frente (un tramo)").
+
 ## [1.178.0] - 2026-12-17
 ### Agregado
 - **Chapa común + poliuretano proyectado** (Leandro: "el costo de las chapas con aislante es elevado, estoy evaluando

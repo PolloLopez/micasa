@@ -1532,3 +1532,10 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.174: tocar una tira o un panel en Planos lo marca en el 3D */
 .dibujo-plano .tira-tocable { cursor: pointer; }
 .panel-despiece.elegible { cursor: pointer; }
+/* v1.179: la ficha del revestimiento en pasos numerados (qué es, medidas, cuánto sale, por dentro, armado) */
+.ficha-revestimiento .paso-revestimiento { display: flex; align-items: baseline; gap: 0.45rem; margin: 0.9rem 0 0.35rem; font-size: 0.95rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.25); padding-top: 0.6rem; }
+.ficha-revestimiento .paso-revestimiento small { font-weight: normal; opacity: 0.75; }
+.ficha-revestimiento .numero-paso { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: #0ea5e9; color: #fff; font-size: 0.8rem; font-weight: 700; flex: none; }
+.ficha-revestimiento .capas-revestimiento { margin: 0; padding: 0; border: none; }

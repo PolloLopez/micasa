@@ -88,6 +88,12 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
+**La ficha de un revestimiento** (v1.179), en 5 pasos: **1 Qué es** (nombre, si viene en tiras o en placas, espesor,
+sobre o entre perfiles) · **2 Medidas** (las del catálogo: ancho total, encastre, largo máximo) · **3 Cuánto sale**
+(por m², por tira entera o un total presupuestado; los precios de cada proveedor y la mano de obra) · **4 Qué lleva por
+dentro** (el interior y las capas, ej. poliuretano) · **5 Cómo se coloca y se corta** (plegado: lado que superpone, tira
+angosta, recortes, retazos y aberturas).
+
 **Chapa común + poliuretano proyectado** (v1.178): Materiales → Revestimientos → "+ Chapa común + poliuretano
 proyectado". Elegí esa chapa en cada pared (Paredes). El poliuretano se calcula solo con los m² de esas paredes. En
 la chapa y en el poliuretano, "Cómo lo pagás": por m² (cargás el precio en cada proveedor) o "Total presupuestado"
@@ -510,9 +516,9 @@ más barato, **desde cuánto y dónde**. Arriba avisa cuántos materiales no tie
 **Proveedor en dólares** (ej. ALPANEL): en su ficha, **Cotiza en: Dólares** y cargá el **dólar** del día. Sus precios se
 cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flete va en pesos.
 
-**Panel por tira entera**: en el revestimiento, **Se cobra: por tira entera** y el largo de la tira. La app acomoda los
+**Panel por tira entera**: en el revestimiento, paso 3 **Cómo te lo cobran: por tira entera** y el largo de la tira. La app acomoda los
 pedazos de cada pared en tiras enteras (los recortes, en la misma pared) y el precio es por tira. En **Presupuesto →
-Cortes** ves de qué tira sale cada pedazo. Si destildás "Descontar las aberturas", pedís todo entero y los huecos los
+Cortes** ves de qué tira sale cada pedazo. Si destildás "Pedirlo con las aberturas ya cortadas" (paso 5), pedís todo entero y los huecos los
 cortás vos (la ficha dice cuántas tiras más son).
 
 **Comparar y mover recortes** (panel por tira entera): en la ficha del panel, **Comparar** muestra cuántas tiras (y
@@ -540,7 +546,7 @@ descripción, cantidad a mano o estimada, unidad y precio en cada proveedor. Ent
 catálogo: el ancho útil sale solo (ej. 1000 − 50 = 950 mm). También: dónde va la tira angosta (derecha, izquierda o
 repartida) y el **costado mínimo** al lado de una abertura (con menos, la tira se parte y el costado es un relleno).
 
-**Descontar las aberturas** (en cada revestimiento): tildado, se pide cortado (el proveedor saca los huecos);
+**Pedirlo con las aberturas ya cortadas** (en cada revestimiento, paso 5): tildado, se pide cortado (el proveedor saca los huecos);
 sin tildar, entero y los huecos se cortan en obra. Debajo dice cuánto te ahorrás descontándolas, en m² y en plata:
 es lo que arriesgás si un hueco viene mal cortado.
 
@@ -665,7 +671,7 @@ que los materiales y la pestaña "Presupuesto" muestra ese precio.
 - Las **plantas** muestran pilotines y zapatas (punteados), tabiques con su puerta, mesadas y muebles.
 - En el plano de una pared sale también el **borde del entrepiso** que apoya sobre ella (con su altura acotada).
 - **Plano de cada panel** (debajo de la tabla de tiras): un dibujo por pedazo a pedir, con ancho, largo, recortes
-  (rayados) y en verde el costado que **superpone** (se elige en Materiales → el revestimiento → "Lado que superpone").
+  (rayados) y en verde el costado que **superpone** (se elige en Materiales → el revestimiento → paso 5, "Se coloca").
 - Si una ventana o puerta deja menos de 30 cm de tira al costado, esa tira va en dos pedazos (abajo y arriba) y el
   costado se completa con un **relleno** de un retazo (la lista de rellenos está debajo de los planos).
 - **Seguimiento de la obra** (en Datos): lo contratado, lo pagado y lo que falta, con los pagos de cada rubro.
