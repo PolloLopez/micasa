@@ -91,7 +91,8 @@ por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para v
 **Chapa común + poliuretano proyectado** (v1.178): Materiales → Revestimientos → "+ Chapa común + poliuretano
 proyectado". Elegí esa chapa en cada pared (Paredes). El poliuretano se calcula solo con los m² de esas paredes. En
 la chapa y en el poliuretano, "Cómo lo pagás": por m² (cargás el precio en cada proveedor) o "Total presupuestado"
-(lo que te cobra el aplicador por todo): la app te dice a cuánto sale el m². Ojo: el poliuretano no puede quedar a la
+(lo que te cobra el aplicador por todo): la app te dice a cuánto sale el m². Si el techo también va en chapa común con poliuretano,
+elegí esa misma chapa en el techo: el poliuretano suma solo los m² del techo. Ojo: el poliuretano no puede quedar a la
 vista adentro (se prende fuego y larga humo tóxico): elegí el fenólico o Durlock en "Por dentro va con".
 
 **Pared de una pieza** (v1.177): al elegir una pieza, debajo del nombre dice en qué pared está y "Cambiar…" la suma a

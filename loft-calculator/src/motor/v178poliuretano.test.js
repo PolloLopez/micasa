@@ -63,4 +63,10 @@ describe('v1.178: chapa común + poliuretano proyectado', () => {
     const [f] = filasDeLaLista({ items, proveedores: [{ id: 'prov-1', nombre: 'Uno' }] });
     expect(f).toMatchObject({ proveedor: PROPIO, aparte: true, subtotal: 1500000 });
   });
+  it('con la misma chapa en el techo, el poliuretano suma también los m² del techo', () => {
+    const cat = normalizarCatalogo([...CATALOGO_INICIAL, chapa, { ...pu, precio: 1 }]);
+    const soloParedes = calcularPresupuesto(generarEstructura(conChapa(chapa.id), ABERTURAS_INICIALES, cat), cat).items.find((i) => i.id === pu.id);
+    const conTecho = calcularPresupuesto(generarEstructura({ ...conChapa(chapa.id), panelTecho: chapa.id }, ABERTURAS_INICIALES, cat), cat).items.find((i) => i.id === pu.id);
+    expect(conTecho.cantidad).toBeGreaterThan(soloParedes.cantidad + 10);
+  });
 });
