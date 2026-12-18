@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.182.1] - 2026-12-18
+### Corregido
+- **Volver a poner las piezas del techo sin duplicar soleras** (Leandro: "si las vuelvo a poner me duplica las soleras
+  superiores de los bordes (patio y frente)"). Las sacadas se listan de a una, con su botón. Los bordes de techo en la
+  pendiente que irían encima de la solera de Patio´ o de Calle dicen "esa solera ya hace de borde: no hace falta" y no se
+  ofrecen. La que habías corrido a mano avisa que vuelve corrida.
+### Agregado
+- **Correa en el borde del alero, de un toque** (Leandro: "las medidas son las reales, trabajá y mejorá la seguridad en
+  base a eso"): "＋ Agregar una correa en el borde del alero" pone una correa nueva con su cara al ras del borde del panel
+  y dice cómo queda (con tu archivo: vuela 0,02 m; después hay 1,58 m hasta la próxima → volver a poner la de arriba de la
+  pared).
+- **Correas que no tocan el panel**: con las medidas cargadas, avisa las correas que quedan más bajas que la cara de arriba
+  de lo que cruzan (con tu archivo: 1,3 cm bajo las soleras 80×80 de Patio´ y Calle). En la obra tienen que ir apoyadas
+  encima. No mueve nada.
+
 ## [1.182.0] - 2026-12-18
 ### Agregado
 - **Dónde apoya el panel del techo y cuánto vuela** (Leandro: "tampoco tiene en cuenta el alero: me quedarían las chapas

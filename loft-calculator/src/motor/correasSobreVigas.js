@@ -96,3 +96,18 @@ export function correasApoyadas(piezas, catalogo) {
   });
   return mover;
 }
+
+/**
+ * v1.182.1 (Leandro: "las medidas son las reales, trabajá y mejorá la seguridad en base a eso"): las correas que quedan
+ * MÁS BAJAS que la cara de arriba de lo que cruzan (una solera de 80×80 medida en obra, una viga corrida). En la obra el
+ * panel apoya en lo más alto: esas correas no lo tocan y no lo sostienen (hay que calzarlas o subirlas). No mueve nada:
+ * avisa. @returns [{ pieza, falta (m) }] de la que más falta a la que menos
+ */
+export function correasQueNoTocanElPanel(piezas, catalogo, tolerancia = 0.005) {
+  const apoyos = piezas.filter(esApoyo);
+  return piezas.filter((p) => p.tipo === 'correa-techo' && Math.abs(p.hasta[1] - p.desde[1]) < 0.01)
+    .map((p) => ({ pieza: p, y: alturaApoyada(p, apoyos, catalogo) }))
+    .filter(({ pieza, y }) => y !== null && y - pieza.desde[1] > tolerancia)
+    .map(({ pieza, y }) => ({ pieza, falta: Number((y - pieza.desde[1]).toFixed(4)) }))
+    .sort((a, b) => b.falta - a.falta);
+}

@@ -100,6 +100,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🔴 [ ] (v1.182.1) Techo, lado bajo: "＋ Agregar una correa en el borde del alero" y volver a poner correa-techo:0 (la de
+  arriba de la pared de Frente; no duplica: va 10 cm arriba de la solera). Los bordes de techo de los costados NO (las
+  soleras de Patio´ y Calle ya son el borde). Revisar en obra que las correas estén apoyadas encima de las soleras 80×80
+  (en el modelo quedan 1,3 cm más bajas).
 - 🔴 [ ] (v1.182) Techo, lado bajo (Frente, con alero de 0,50 m): el panel vuela 1,60 m sin correa. Sacaste
   correa-techo:0 (sobre la pared) y correa-techo:-50 (borde del alero). Volver a poner al menos la del borde del alero
   (Estructura → Techo → "Sacaste a mano … Volver a ponerlas", o agregar una) y confirmar con el fabricante del panel.

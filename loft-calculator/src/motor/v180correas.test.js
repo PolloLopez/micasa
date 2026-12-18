@@ -64,3 +64,15 @@ describe('correas del medio a mano (v1.180)', () => {
     expect(validarParametros({ ...P, correasTechoA: [1, 2] }).correasTechoA).toBeUndefined();
   });
 });
+
+describe('v1.182.1: correas que no tocan el panel (medidas reales)', async () => {
+  const { correasQueNoTocanElPanel } = await import('./correasSobreVigas.js');
+  it('una correa más baja que la cara de arriba de la viga que cruza se avisa con cuánto le falta', () => {
+    const viga = { id: 'v', tipo: 'viga-techo', desde: [0, 3, -2], hasta: [0, 3, 2] };
+    const alta = 3 + medidaAlto(viga, cat) / 2 + medidaAlto({ tipo: 'correa-techo' }, cat) / 2;
+    const correa = (id, y) => ({ id, tipo: 'correa-techo', desde: [-1, y, 0], hasta: [1, y, 0] });
+    const r = correasQueNoTocanElPanel([viga, correa('baja', alta - 0.013), correa('bien', alta)], cat);
+    expect(r.map((x) => x.pieza.id)).toEqual(['baja']);
+    expect(r[0].falta).toBeCloseTo(0.013, 4);
+  });
+});

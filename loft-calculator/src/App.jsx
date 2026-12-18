@@ -100,7 +100,8 @@ import PanelEquipos from './componentes/PanelEquipos.jsx';
 import ComparativaRevestimientos from './componentes/ComparativaRevestimientos.jsx';
 import SelectorPerfil from './componentes/SelectorPerfil.jsx';
 import CorreasDelTecho from './componentes/CorreasDelTecho.jsx'; // v1.180
-import { voladizosDelTecho } from './motor/voladizoTecho.js'; // v1.182
+import { voladizosDelTecho, piezaQueCoincide, correaDelAlero, LUZ_MAXIMA } from './motor/voladizoTecho.js'; // v1.182
+import { correasQueNoTocanElPanel } from './motor/correasSobreVigas.js'; // v1.182.1
 import Planos, { ElegirTiraContexto, CambiarSentidoContexto } from './componentes/Planos.jsx';
 import { todasLasVistas } from './motor/planos.js';
 import { libroDeObra } from './proyecto/exportarExcel.js';
@@ -2287,14 +2288,33 @@ export default function App() {
               const sacadas = (estructura.eliminadasEncontradas ?? []).filter((p) => p.grupos?.includes('techo'));
               if (!sacadas.length) return null;
               const ids = sacadas.map((p) => p.id);
+              // v1.182.1 (Leandro: "si las vuelvo a poner me duplica las soleras superiores de los bordes"): de a una, y
+              // diciendo si cae sobre otra pieza (una solera de pared): esas no hace falta volver a ponerlas.
+              const conQue = sacadas.map((p) => ({ p, coincide: piezaQueCoincide(p, piezasDeLaEstructura) }));
+              const sinDuplicar = conQue.filter((x) => !x.coincide?.duplica).map((x) => x.p.id);
+              const poner = (lista) => cambiar('piezasEliminadas')((params.piezasEliminadas ?? []).filter((id) => !lista.includes(id)));
+              const nombreDe = (p) => { const partes = describirPieza(p, params).split(' · '); return `${partes[0]} de ${partes[partes.length - 1]}`; };
+              const cm = (v) => Math.round(Math.abs(v) * 100);
               return (
                 <div className="aviso-huerfanas" role="status">
                   <p>⚠ <strong>Sacaste a mano {sacadas.length} pieza{sacadas.length > 1 ? 's' : ''} del techo</strong> (siguen contando en las
-                    cantidades de acá abajo, pero no se dibujan ni se compran): {sacadas.map((p) => { const partes = describirPieza(p, params).split(' · '); return `${partes[0]} de ${partes[partes.length - 1]}`; }).join(', ')}.</p>
+                    cantidades de acá abajo, pero no se dibujan ni se compran):</p>
+                  <ul className="sacadas-techo">
+                    {conQue.map(({ p, coincide }) => (
+                      <li key={p.id}>{nombreDe(p)}
+                        {coincide && <small className={coincide.duplica ? 'error' : 'detalle'}>{coincide.duplica
+                          ? (coincide.apilada ? ` · iría encima de ${nombreDe(coincide.otra).toLowerCase()}, que ya hace de borde: no hace falta`
+                            : ` · cae sobre ${nombreDe(coincide.otra).toLowerCase()}: no hace falta (sería un caño doble)`)
+                          : ` · iría ${cm(coincide.dy)} cm ${coincide.dy > 0 ? 'arriba' : 'abajo'} de ${nombreDe(coincide.otra).toLowerCase()}`}</small>}
+                        {params.piezasEditadas?.[p.id] && <small className="detalle"> · la habías corrido a mano: vuelve corrida</small>}
+                        {' '}<button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: [p.id], nombre: nombreDe(p) })}>ver</button>
+                        {!coincide?.duplica && <> <button type="button" className="btn-mini" onClick={() => poner([p.id])}>Volver a ponerla</button></>}</li>
+                    ))}
+                  </ul>
                   <div className="pie-acciones">
                     <button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: ids, nombre: 'Sacadas del techo' })}>ver dónde iban</button>
-                    <button type="button" className="btn-sec" onClick={() => cambiar('piezasEliminadas')((params.piezasEliminadas ?? []).filter((id) => !ids.includes(id)))}>
-                      Volver a ponerlas</button>
+                    {sinDuplicar.length > 0 && <button type="button" className="btn-sec" onClick={() => poner(sinDuplicar)}>
+                      Volver a poner las {sinDuplicar.length} que no duplican</button>}
                   </div>
                 </div>
               );
@@ -2323,6 +2343,28 @@ export default function App() {
                   {estructura.techo?.alero?.bajo > 0 ? ` (con el alero de ${estructura.techo.alero.bajo.toFixed(2).replace('.', ',')} m)` : ''} y
                   {' '}{voladizos.voladizoAlto?.toFixed(2).replace('.', ',')} m del lado alto; la luz más grande entre correas es de {voladizos.luzMayor?.toFixed(2).replace('.', ',')} m.</small>
                 {voladizos.avisos.map((a) => <p key={a}>⚠ {a}</p>)}
+                {/* v1.182.1 (Leandro: "las medidas son las reales, trabajá y mejorá la seguridad en base a eso"): una correa nueva en
+                    el borde del alero, apoyada en lo que la sostiene de verdad (no la sacada, que estaba corrida). */}
+                {(() => {
+                  const arreglo = correaDelAlero(estructura.techo, piezasDeLaEstructura, catalogoResuelto, idNuevaAgregada(params.piezasAgregadas ?? []),
+                    medidaVista({ tipo: 'correa-techo' }, catalogoResuelto) / 2);
+                  if (!arreglo) return null;
+                  const m2 = (v) => v.toFixed(2).replace('.', ',');
+                  return <p><button type="button" className="btn-sec" onClick={() => cambiar('piezasAgregadas')([...(params.piezasAgregadas ?? []), arreglo.agregada])}>
+                    ＋ Agregar una correa en el borde del alero</button>{' '}
+                    <small>queda volando {m2(arreglo.voladizo)} m{arreglo.luz > LUZ_MAXIMA ? ` · después queda una luz de ${m2(arreglo.luz)} m hasta la próxima: volvé a poner también la de arriba de la pared (en "Sacaste a mano…")` : ''}</small></p>;
+                })()}
+                {/* v1.182.1 (Leandro: "las medidas son las reales, trabajá la seguridad en base a eso"): correas que no tocan el panel. */}
+                {(() => {
+                  const bajas = correasQueNoTocanElPanel(piezasDeLaEstructura, catalogoResuelto);
+                  if (!bajas.length) return null;
+                  const cm = (v) => (Math.round(v * 1000) / 10).toString().replace('.', ',');
+                  return <p>⚠ Con las medidas cargadas, {bajas.length === 1 ? 'una correa queda' : `${bajas.length} correas quedan`} hasta {cm(bajas[0].falta)} cm más abajo
+                    que la cara de arriba de lo que cruzan (soleras de los costados o vigas). En la obra tienen que ir <strong>apoyadas encima</strong>:
+                    si ya están soldadas arriba de las soleras, está bien; si quedaron a esa altura, el panel apoya solo en las soleras y
+                    {bajas.length === 1 ? ' esa correa no lo sostiene' : ' esas correas no lo sostienen'} (calzalas {cm(bajas[0].falta)} cm).
+                    {' '}<button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: bajas.map((b) => b.pieza.id), nombre: 'Correas que no tocan el panel' })}>ver cuáles</button></p>;
+                })()}
                 {voladizos.avisos.length > 0 && <small>Orientativo: el viento levanta primero los bordes y el alero. Lo que manda es lo que diga el fabricante del panel.</small>}
               </div>
             )}
