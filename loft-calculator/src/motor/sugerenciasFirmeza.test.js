@@ -125,3 +125,19 @@ describe('v1.165: cada sugerencia dice qué agrega y dónde', () => {
     expect(s.every((x) => Array.isArray(x.vanos) && Array.isArray(x.queChocan))).toBe(true);
   });
 });
+
+describe('v1.181.2: un jabalcón que pasa por una puerta no traba ni se sugiere', () => {
+  it('rigidez: el jabalcón que cruza el vano va a "cortadas" y no suma', async () => {
+    const { huecoQueCruza } = await import('./rigidez.js');
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const pared = e.paredes.find((w) => (w.huecosEstructura ?? w.huecos ?? []).some((h) => h.abajo < 0.1)); // la de la puerta
+    const h = (pared.huecosEstructura ?? pared.huecos).find((x) => x.abajo < 0.1);
+    const [a, b] = pared.esquinasEstructura ?? pared.esquinas;
+    const en = (s, y) => [a[0] + (b[0] - a[0]) * s / pared.largo, y, a[2] + (b[2] - a[2]) * s / pared.largo];
+    const medio = (h.desde + h.hasta) / 2;
+    const jab = { id: 'agr:1', tipo: 'jabalcon', grupos: [pared.lado], desde: en(medio - 0.25, P.elevacion + 0.9), hasta: en(medio + 0.25, P.elevacion + 0.05), insumo: 'jabalcon' };
+    expect(huecoQueCruza(jab, pared)).toBeTruthy();
+    const con = rig({ ...P, piezasAgregadas: [jab] });
+    expect(con.paredes.find((x) => x.lado === pared.lado).cortadas.some((c) => c.id === 'agr:1')).toBe(true);
+  });
+});

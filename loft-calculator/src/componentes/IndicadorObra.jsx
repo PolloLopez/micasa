@@ -129,7 +129,7 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
             </table>
             {/* v1.121: diagonales que van a quedar cortadas por una ventana o puerta (no se cuentan). */}
             {(rigidez.paredes ?? []).some((p) => p.cortadas?.length) && (
-              <p className="aviso">⚠ {(rigidez.paredes ?? []).reduce((a, p) => a + (p.cortadas?.length ?? 0), 0)} diagonal(es) pasan por una ventana o
+              <p className="aviso">⚠ {(rigidez.paredes ?? []).reduce((a, p) => a + (p.cortadas?.length ?? 0), 0)} diagonal(es) o jabalcón(es) pasan por una ventana o
                 puerta ({(rigidez.paredes ?? []).filter((p) => p.cortadas?.length).map((p) => nombreDe(p.lado)).join(', ')}): con el marco quedan
                 cortadas y no traban, así que no se cuentan. Movelas a un vano sin aberturas.</p>
             )}

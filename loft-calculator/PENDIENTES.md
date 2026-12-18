@@ -100,6 +100,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.181.2) Patio´, planta de arriba: simulado con tu archivo del 18-12. Hoy 32 %. Dos columnas al costado
+  de la ventana de arriba (de 2,79 a 5,3 m): 40 %. Esas dos columnas + 8 jabalcones cortos en las esquinas de los dos
+  vanos de los costados: 76 % (la planta de arriba pasa de k 259 a 996 y ahí manda la de abajo, k 692). Solo jabalcones
+  en las 2 esquinas de la pared, sin columnas: 58 %. Falta reforzar también la planta de abajo o atornillar en el valle.
 - 🟡 [ ] (v1.181) Firmeza con solo jabalcones cortos: Frente queda 🟢 con "jabalcones en todas las columnas", pero
   Patio´ (32 %) y Calle (38 %) siguen 🔴: su planta de arriba (2,8 a 5,4 m) no tiene dónde trabar. Opciones: una vertical
   o faja nueva arriba que arme esquinas para jabalcones, atornillar los paneles en el valle (v1.167: Patio´ llegaba a

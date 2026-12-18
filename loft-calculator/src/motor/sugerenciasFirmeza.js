@@ -78,7 +78,25 @@ export function sugerenciasDeFirmeza(params, rigidez, rigidezCon, columnasDe, ex
     // v1.165: las que no se pueden usar (chocan con una abertura), con contra qué chocan y cuánto darían.
     const descartadas = [];
     // v1.142: + las opciones que arma App con las piezas reales (jabalcones donde entran sin chocar).
-    const opciones = [...refuerzos(params, p.lado, columnasDe(p.lado)), ...(extras(p.lado) ?? [])].filter(sirve).map((o) => {
+    const yaMalas = new Set([...(p.pegadas ?? []), ...(p.cortadas ?? []).map((c) => c.id)]);
+    // v1.181.2 (Leandro: "me está creando jabalcones en la puerta de ingreso"): de una lista de jabalcones por columna,
+    // se sacan los que pasan por una puerta o ventana (o quedan pegados al marco) y se prueba con los que quedan.
+    const sinLosQueChocan = (o) => {
+      if (o.campo !== 'jabalcones' || !Array.isArray(o.valor)) return o;
+      const obra = rigidezCon(o.params);
+      const r = obra?.paredes.find((x) => x.lado === p.lado);
+      if (!r) return o;
+      const malas = new Set([...(r.pegadas ?? []), ...(r.cortadas ?? []).map((c) => c.id)].filter((id) => !yaMalas.has(id)));
+      if (!malas.size) return o;
+      const clave = (j) => `jab:${p.lado}:${j.columna}:${j.donde}:${j.hacia}`;
+      const queda = o.valor.filter((j) => ![...malas].some((id) => String(id).split('~')[0] === clave(j)));
+      if (queda.length === o.valor.length || queda.length === (params.paredes[p.lado].jabalcones ?? []).length) return o;
+      const ruta = `paredes.${p.lado}.jabalcones`;
+      return { ...o, valor: queda, cambios: [[ruta, queda]],
+        params: { ...o.params, paredes: { ...o.params.paredes, [p.lado]: { ...o.params.paredes[p.lado], jabalcones: queda } } },
+        texto: `${o.texto} (menos ${o.valor.length - queda.length} que pasa${o.valor.length - queda.length === 1 ? '' : 'n'} por una abertura)` };
+    };
+    const opciones = [...refuerzos(params, p.lado, columnasDe(p.lado)), ...(extras(p.lado) ?? [])].filter(sirve).map(sinLosQueChocan).map((o) => {
       const obra = rigidezCon(o.params);
       const r = obra?.paredes.find((x) => x.lado === p.lado);
       if (!r) return null;

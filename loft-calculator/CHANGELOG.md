@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.181.2] - 2026-12-18
+### Corregido
+- **Jabalcones en la puerta** (Leandro: "Vista previa: jabalcones cortos en todas las columnas (Frente) · 3 piezas
+  nuevas: me está creando jabalcones en la puerta de ingreso"). Un jabalcón que pasa por el vano de una puerta o ventana
+  ya no cuenta para la firmeza (el marco lo corta), igual que las diagonales. Y la sugerencia "jabalcones en todas las
+  columnas" saca los que pasan por una abertura: en Frente quedan 2 (y sigue dando 🟢 216 %).
+
 ## [1.181.1] - 2026-12-18
 ### Corregido
 - **Cambiar desde dónde se mide el antepecho ya no hace aparecer piezas** (Leandro: "modifiqué a la cara de arriba del

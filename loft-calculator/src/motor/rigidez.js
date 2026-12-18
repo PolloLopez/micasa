@@ -120,7 +120,10 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, 
     v.arriba = Math.max(v.arriba, p.desde[1], p.hasta[1]);
     verticales.set(id, v);
   });
-  const jabalcones = deLaPared.filter((p) => p.tipo === 'jabalcon');
+  // v1.181.2 (Leandro: "me está creando jabalcones en la puerta de ingreso"): un jabalcón que pasa por el vano de una
+  // puerta o ventana no se puede poner (el marco lo corta): no traba y se avisa, como las diagonales.
+  const cortadas = [];
+  const jabalcones = jabalconesQueEntran(deLaPared, pared, conFuturas, cortadas);
   // Solo las que van de piso a solera: un pedazo corto (ej. un montante partido por una ventana) no sostiene la pared
   // de costado, y como la cuenta va con h³ daría una rigidez enorme que no existe.
   const altoMaximo = Math.max(0, ...[...verticales.values()].map((v) => v.arriba - v.abajo));
@@ -157,7 +160,6 @@ export function rigidezDePared(lado, piezas, catalogo, { jabalconesEnTodas = 0, 
   // v1.121 (Leandro: "revisá la resistencia de las diagonales largas cuando ya se instalen las ventanas y sus marcos"): una
   // diagonal que pasa por el vano de una ventana o puerta queda CORTADA por el marco: dos pedazos soldados al marco no
   // trabajan como diagonal (no se cuenta). Con `conFuturas`, también las ventanas que todavía no se abrieron.
-  const cortadas = [];
   deLaPared.filter((p) => p.tipo === 'riostra' || p.tipo === 'diagonal').forEach((p) => {
     const hueco = pared ? huecoQueCruza(p, pared, conFuturas) : null;
     if (hueco) { cortadas.push({ id: p.id, tipo: p.tipo, hueco }); return; }
@@ -204,7 +206,7 @@ function rigidezPorPlantas(lado, deLaPared, catalogo, { jabalconesEnTodas, pared
   const pie = Math.min(...columnas.map((c) => c.abajo));
   const tope = Math.max(...columnas.map((c) => c.arriba));
   const limites = [pie, ...niveles.filter((y) => y > pie + 0.5 && y < tope - 0.5), tope];
-  const jabalcones = deLaPared.filter((p) => p.tipo === 'jabalcon');
+  const jabalcones = jabalconesQueEntran(deLaPared, pared, conFuturas, cortadas); // v1.181.2
   // Diagonales (cruces, largas y por planta) que no pasan por una abertura.
   const diagonales = [];
   deLaPared.filter((p) => p.tipo === 'riostra' || p.tipo === 'diagonal').forEach((p) => {
@@ -299,6 +301,15 @@ export function planosInteriores(estructura, piezas) {
  * v1.121: el vano (de la pared) que atraviesa una pieza, o null. El vano se achica 2 cm de cada lado: una diagonal que
  * llega a la esquina del marco (lo toca) no cuenta como cortada.
  */
+/** v1.181.2: los jabalcones de la pared que no pasan por una abertura (los que pasan, a `cortadas`). */
+function jabalconesQueEntran(deLaPared, pared, conFuturas, cortadas) {
+  return deLaPared.filter((p) => p.tipo === 'jabalcon').filter((p) => {
+    const hueco = pared ? huecoQueCruza(p, pared, conFuturas) : null;
+    if (hueco) cortadas.push({ id: p.id, tipo: p.tipo, hueco });
+    return !hueco;
+  });
+}
+
 export function huecoQueCruza(p, pared, conFuturas = true, holgura = -0.02) {
   const [a, b] = pared.esquinasEstructura ?? pared.esquinas ?? [];
   if (!a || !b || !(pared.largo > 0)) return null;
