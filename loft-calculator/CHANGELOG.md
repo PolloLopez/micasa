@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.180.0] - 2026-12-18
+### Agregado
+- **Correas encima de las vigas** (Leandro: "las correas del techo no las puedo unir, debería poder apoyarlas sobre las
+  vigas"). Con "Vigas y correas: apoyadas" (Estructura → Techo), cada correa (también las agregadas a mano o corridas)
+  queda apoyada encima de la viga, borde o solera más alta que cruza. Si estaba metida en la viga, sube; si flotaba un
+  poco (hasta 5 cm), baja. Más arriba que eso se deja (es a propósito).
+- **Correas del medio parejas o a mano** (Leandro: "distribuirlas parejas por cantidad o ingresando distancia"). En
+  Estructura → Techo, "Correas del medio": parejas (separación o cantidad, como siempre) o a mano, escribiendo la
+  distancia de cada una sobre la viga desde la pared baja (ej. 1,10; 2,20; 3,30).
+- **Hasta la cara de enfrente** (Leandro: "cuando muevo una pieza y llega a la cara de otro perfil se achica, cuando
+  debería soldarse"). En Editar de una pieza, un botón por punta: "estirar 1,5 cm hasta solera superior" (o acortar, si
+  quedó metida), y "Las dos puntas". Abajo, las medidas para controlar con el metro: el largo, de cara de afuera a cara
+  de afuera de los dos perfiles que une y, en las verticales, a cuánto queda la punta de arriba del borde de piso.
+- **Apoyar una ventana sobre un horizontal** (Leandro: "las ventanas deberían poder apoyarse sobre los horizontales"):
+  en la tarjeta de la ventana, "⤓ Apoyarla sobre horizontal (faja) (baja 1 cm)".
+### Cambiado
+- **Ubicar una abertura, más claro** (Leandro: "tengo Dist. a esquina y Distancia hasta el costado de la abertura: es
+  confuso"). El campo dice "Desde la esquina derecha hasta el costado de la abertura" y la otra forma está bajo el
+  título "📏 Ubicarla desde un perfil (lo que medís en obra; cambia lo de arriba)".
+
 ## [1.179.0] - 2026-12-17
 ### Cambiado
 - **La ficha de un revestimiento, más clara** (Leandro: "mejorá el tipo de revestimiento para que sea más claro"). Ahora

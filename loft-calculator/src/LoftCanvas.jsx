@@ -1514,9 +1514,24 @@ function MedirAbertura({ abertura, piezas, params, catalogo, onMover }) {
   const cm = (v) => `${Math.round(v * 1000) / 10}`.replace('.', ',');
   const SENTIDOS = { izquierda: 'a la izquierda', derecha: 'a la derecha', abajo: 'abajo', arriba: 'arriba' };
   const masCercano = ['izquierda', 'derecha', 'abajo', 'arriba'].map((sentido) => refs.find((r) => r.sentido === sentido)).filter(Boolean);
+  // v1.180 (Leandro: "las ventanas deberían poder apoyarse sobre los horizontales"): los perfiles de abajo, de un toque.
+  const apoyos = abertura.tipo === 'puerta' ? [] : refs.filter((r) => r.sentido === 'abajo')
+    .map((r) => ({ r, hoy: medidaDesde(abertura, params, r, 'cara') })).filter(({ hoy }) => Math.abs(hoy) > 0.0005 && Math.abs(hoy) <= 0.6).slice(0, 2); // los cercanos (no el borde de piso a 1 m)
   return (
     <div className="medir-abertura">
-      <small className="detalle">📏 Hoy, de la cara de los perfiles: {masCercano.map((r) => `${SENTIDOS[r.sentido]} ${nombre(r).toLowerCase()} ${cm(medidaDesde(abertura, params, r, 'cara'))} cm`).join(' · ')}</small>
+      {/* v1.180 (Leandro: "tengo Dist. a esquina y también Distancia hasta el costado de la abertura: es confuso"): esto es
+          OTRA forma de ubicarla (la que se mide en obra, desde un perfil); cambia lo de arriba. */}
+      <h4 className="subtitulo-pared">📏 Ubicarla desde un perfil <small>(lo que medís en obra; cambia la distancia desde la esquina y el antepecho de arriba)</small></h4>
+      {apoyos.length > 0 && (
+        <div className="apoyar-abertura">
+          {apoyos.map(({ r, hoy }) => (
+            <button key={r.pieza.id} type="button" className="btn-mini" title="La cara de abajo de la ventana queda sobre la cara de arriba de ese perfil"
+              onClick={() => { const { du, dv } = corrimientoParaMedida(abertura, params, r, 'cara', 0); onMover(du, dv); }}>
+              ⤓ Apoyarla sobre {nombre(r).toLowerCase()} ({hoy > 0 ? 'baja' : 'sube'} {cm(Math.abs(hoy))} cm)</button>
+          ))}
+        </div>
+      )}
+      <small className="detalle">Hoy, de la cara de los perfiles: {masCercano.map((r) => `${SENTIDOS[r.sentido]} ${nombre(r).toLowerCase()} ${cm(medidaDesde(abertura, params, r, 'cara'))} cm`).join(' · ')}</small>
       <div className="grid-params">
         <label>Medir desde
           <select value={ref.pieza.id} onChange={(e) => setElegido(e.target.value)}>
@@ -1531,7 +1546,7 @@ function MedirAbertura({ abertura, piezas, params, catalogo, onMover }) {
           </select>
         </label>
         <CampoNumero key={`${abertura.id}-${ref.pieza.id}-${cara}-${abertura.offsetHorizontal}-${abertura.alturaAntepecho}`}
-          etiqueta={`Distancia hasta ${ref.sentido === 'abajo' ? 'abajo de' : ref.sentido === 'arriba' ? 'arriba de' : 'el costado de'} la abertura`} unidad="m"
+          etiqueta={`Del perfil ${ref.sentido === 'abajo' ? 'a la cara de abajo' : ref.sentido === 'arriba' ? 'a la cara de arriba' : 'al costado'} de la abertura`} unidad="m"
           valor={Number(medidaDesde(abertura, params, ref, cara).toFixed(3))}
           onCambio={(v) => {
             if (v < 0) return 'Tiene que ser 0 o más';
@@ -4106,7 +4121,7 @@ export default function LoftCanvas({
             <EditorPieza pieza={piezaSeleccionada} edicion={params.piezasEditadas[piezaSeleccionada.id]}
               catalogo={catalogo} unidad={unidad} ladoFrente={params.ladoFrente} paredes={params.paredes}
               alturaPiso2={estructura.entrepiso ? estructura.entrepiso.y : null} elevacion={params.elevacion ?? 0} onEditar={onEditarPieza}
-              perfilesDeTrabajo={perfilesDeTrabajo} />
+              perfilesDeTrabajo={perfilesDeTrabajo} piezas={piezasDeLaVista} luz={params.uniones?.luz ?? 0} />
           )}
           <div className="seleccion-acciones">
             {editandoId !== piezaSeleccionada.id && (

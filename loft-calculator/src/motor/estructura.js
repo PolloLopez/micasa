@@ -34,6 +34,7 @@ import { generarGrada } from './grada.js';
 import { generarMontaje } from './montaje.js';
 import { aplicarEdicion } from './edicionPiezas.js';
 import { piezasDeAgregadas, INSUMO_DE_TIPO } from './piezasAgregadas.js';
+import { correasApoyadas } from './correasSobreVigas.js'; // v1.180
 import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
@@ -680,9 +681,11 @@ function generarTecho(params, lados) {
     for (let s = desde + pasoHorizontal; s < hasta - EPSILON; s += pasoHorizontal) lista.push(s);
     return lista;
   };
+  // v1.180 (Leandro: "distribuirlas parejas por cantidad o ingresando distancia"): las del medio, a mano si hay lista.
+  const delMedio = correasDelMedio(params).map((d) => d / factorPendiente);
   const posiciones = [
     ...(sMin < -EPSILON ? [sMin, ...enAlero(sMin, 0).filter((s) => s < -EPSILON)] : []),
-    0, ...interiores(luz, pasoHorizontal), luz,
+    0, ...delMedio, luz,
     ...(sMax > luz + EPSILON ? [...enAlero(luz, sMax), sMax] : []),
   ];
   // Las correas apoyan arriba de las vigas; v1.60: en el mismo plano, a la altura de las vigas (las uniones las
@@ -1086,6 +1089,17 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
   const final = marcarPerfilesDePared(agregadasEnSuPiso(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, medidasRealesGemelas(params.avancePiezas)), params.empalmesPieza)), params);
+  // v1.180 (Leandro: "las correas del techo debería poder apoyarlas sobre las vigas"): con correas apoyadas, cada
+  // correa (también las agregadas o corridas a mano) queda encima de la viga, borde o solera más alta que cruza.
+  if (catalogo && completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas') {
+    const mover = correasApoyadas(listarPiezas(final), catalogo);
+    if (mover.size) {
+      Object.assign(final, transformarPiezas(final, (p) => {
+        const y = mover.get(p.id);
+        return y === undefined ? p : { ...p, desde: [p.desde[0], y, p.desde[2]], hasta: [p.hasta[0], y, p.hasta[2]], apoyadaEnVigas: true };
+      }));
+    }
+  }
   // v1.124 (Leandro: "más diagonales cortas… jabalcones cortos en todas las uniones de 80×80"): con las piezas reales de
   // cada pared (después de todo lo hecho a mano), los jabalcones en sus uniones y las diagonales por planta que pidió.
   const pideRefuerzos = LADOS.some((l) => params.paredes?.[l]?.jabalconesUniones || ['extremos', 'todos'].includes(params.paredes?.[l]?.diagonalesPorPlanta));
@@ -1270,6 +1284,21 @@ export function infoSeparacion(params, ruta) {
     return { cantidad, separacion: largo / (cantidad - 1) };
   }
   return { cantidad: interiores(largo, separacion).length, separacion };
+}
+
+/**
+ * v1.180: dónde van las correas del medio (sin las de los bordes), medido SOBRE LA VIGA desde el eje de la pared baja.
+ * Si hay lista a mano (params.correasTechoA), esa (ordenada, solo las que caen entre las dos paredes); si no, parejas
+ * por separación o por cantidad, como siempre.
+ */
+export function correasDelMedio(params) {
+  const luz = luzTecho(params);
+  const pendiente = params.pendienteTecho / 100;
+  const factor = Math.sqrt(1 + pendiente * pendiente);
+  const aMano = Array.isArray(params.correasTechoA) ? params.correasTechoA.filter((d) => Number.isFinite(d)) : [];
+  if (aMano.length) return [...new Set(aMano.map((d) => Number(d.toFixed(3))))].sort((a, b) => a - b).filter((d) => d > EPSILON && d < luz * factor - EPSILON);
+  const paso = cantidadDe(params, 'separacionCorreasTecho') !== null ? separacionDe(params, 'separacionCorreasTecho', luz) : params.separacionCorreasTecho / factor;
+  return paso > 0 ? interiores(luz, paso).map((s) => Number((s * factor).toFixed(3))) : [];
 }
 
 /** Correas del techo: la medida va sobre la pendiente, el reparto sobre la luz horizontal. */

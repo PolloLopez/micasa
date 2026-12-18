@@ -104,6 +104,9 @@ export function migrarParams(params) {
   // v1.28: marco perimetral del techo. Los proyectos de antes no lo tenían (no se agregan piezas solas).
   nuevos.techoConBorde = nuevos.techoConBorde === true;
   nuevos.correasSobreMarco = nuevos.correasSobreMarco === true; // v1.118
+  // v1.180: correas del medio a mano (distancias sobre la viga desde la pared baja); [] = parejas.
+  nuevos.correasTechoA = Array.isArray(nuevos.correasTechoA)
+    ? nuevos.correasTechoA.filter((d) => Number.isFinite(d) && d > 0 && d < 30).slice(0, 40) : [];
   // v1.28: altura del piso 2 (antes fija) y columnas del entrepiso.
   nuevos.alturaPiso2 = Number.isFinite(nuevos.alturaPiso2) ? nuevos.alturaPiso2 : ALTURA_PISO_2;
   nuevos.filaColumnasEntrepiso = nuevos.filaColumnasEntrepiso === true;

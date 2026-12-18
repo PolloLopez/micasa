@@ -46,8 +46,8 @@ import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARGO_MAXIMO_ETIQUETA } from './motor/validacion.js';
 import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './motor/edicionPiezas.js';
 import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza } from './motor/piezasAgregadas.js';
-import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared } from './motor/estructura.js';
-import { largoLado } from './motor/geometria.js';
+import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio } from './motor/estructura.js';
+import { largoLado, luzTecho } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
 import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista, nombrePerfil } from './motor/perfiles.js';
@@ -99,6 +99,7 @@ import { sugerenciasDeAberturas } from './motor/cortesPaneles.js';
 import PanelEquipos from './componentes/PanelEquipos.jsx';
 import ComparativaRevestimientos from './componentes/ComparativaRevestimientos.jsx';
 import SelectorPerfil from './componentes/SelectorPerfil.jsx';
+import CorreasDelTecho from './componentes/CorreasDelTecho.jsx'; // v1.180
 import Planos, { ElegirTiraContexto, CambiarSentidoContexto } from './componentes/Planos.jsx';
 import { todasLasVistas } from './motor/planos.js';
 import { libroDeObra } from './proyecto/exportarExcel.js';
@@ -2300,11 +2301,14 @@ export default function App() {
               <CampoNumero etiqueta={`Pendiente (${gradosDePendiente(params.pendienteTecho).toFixed(1).replace('.', ',')}°)`} sufijo="%" valor={params.pendienteTecho}
                 onCambio={cambiar('pendienteTecho')} decimales={2} />
               {separacion('separacionVigasTecho', 'Sep. vigas de techo', 'Vigas de techo', ['viga', 'vigas'])}
-              {separacion('separacionCorreasTecho', 'Sep. correas (s/ pendiente)', 'Correas (con las puntas)', ['correa', 'correas'])}
+              {!(params.correasTechoA ?? []).length && separacion('separacionCorreasTecho', 'Sep. correas (s/ pendiente)', 'Correas (con las puntas)', ['correa', 'correas'])}
               {selectorPanel('panelTecho', 'Revestimiento del techo', params.panelTecho)}
               <CampoSelect etiqueta="Se monta (mirando el techo desde el lado bajo)" valor={params.sentidoPanelTecho ?? 'izqDer'} opciones={SENTIDOS}
                 onCambio={cambiar('sentidoPanelTecho')} />
             </div>
+            {/* v1.180 (Leandro: "distribuir las correas parejas por cantidad o ingresando distancia"). */}
+            <CorreasDelTecho key={(params.correasTechoA ?? []).join(';')} lista={params.correasTechoA ?? []} actuales={correasDelMedio({ ...params, correasTechoA: [] })}
+              largoViga={luzTecho(params) * Math.sqrt(1 + (params.pendienteTecho / 100) ** 2)} onCambiar={cambiar('correasTechoA')} />
             {/* v1.96: otro panel en una parte del techo (ej. arriba de la cocina y el baño). */}
             <TramosPanel tramos={params.tramosPanelTecho ?? []} largo={estructura.techo?.largo ?? params.largo}
               panelBase={params.panelTecho} paneles={paneles} unidad={unidad}

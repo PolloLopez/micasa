@@ -78,7 +78,8 @@ export function FilaAbertura({ abertura, numero, params, unidad, onActualizar, o
         <SelectorLado etiqueta="Pared (para pasarla a otra)" valor={abertura.lado} params={params} onCambio={cambiar('lado')} />
         <CampoSelect etiqueta="Medir desde" valor={abertura.ladoReferencia} onCambio={cambiarSelect('ladoReferencia')}
           opciones={[['izquierda', 'Esquina izquierda'], ['derecha', 'Esquina derecha']]} />
-        <CampoNumero etiqueta="Dist. a esquina" unidad={unidad} valor={abertura.offsetHorizontal} onCambio={cambiar('offsetHorizontal')} />
+        {/* v1.180 (Leandro: "Dist. a esquina … es confuso"): de qué esquina y hasta dónde, dicho en la etiqueta. */}
+        <CampoNumero etiqueta={`Desde la esquina ${abertura.ladoReferencia === 'derecha' ? 'derecha' : 'izquierda'} hasta el costado de la abertura`} unidad={unidad} valor={abertura.offsetHorizontal} onCambio={cambiar('offsetHorizontal')} />
         <CampoNumero etiqueta="Ancho" unidad={unidad} valor={abertura.ancho} onCambio={cambiar('ancho')} />
         <CampoNumero etiqueta="Alto" unidad={unidad} valor={abertura.alto} onCambio={cambiar('alto')} />
         {!esPuerta && (

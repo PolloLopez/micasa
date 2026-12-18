@@ -55,7 +55,9 @@ describe('v1.121: colocar entre perfiles', () => {
   it('una agregada que asoma del techo se baja y deja de asomar', () => {
     const e0 = armar(P);
     const c = e0.techo.correas[2];
-    const insumo = CATALOGO_INICIAL.find((i) => i.categoria === 'perfil').id;
+    // v1.180: con correas apoyadas, la agregada queda apoyada en las vigas: tiene que ser una correa (un perfil más
+    // alto, apoyado, asomaría igual; eso lo avisa, bien).
+    const insumo = CATALOGO_INICIAL.find((i) => i.id === 'correaTecho') ? 'correaTecho' : CATALOGO_INICIAL.find((i) => i.categoria === 'perfil').id;
     const sube = (q) => q.map((v, i) => (i === 1 ? v + 0.1 : v));
     const params = { ...P, piezasAgregadas: [{ id: 'agr:1', tipo: 'correa-techo', grupos: ['techo'], desde: sube(c.desde), hasta: sube(c.hasta), insumo }] };
     const e = armar(params);

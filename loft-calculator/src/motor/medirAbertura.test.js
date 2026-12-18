@@ -47,3 +47,15 @@ describe('v1.156: lo que no sirve para medir', () => {
     expect(perfilesDeReferencia(ventana, [mesada], P, CATALOGO_INICIAL)).toEqual([]);
   });
 });
+
+describe('v1.180: apoyar una ventana sobre un horizontal', () => {
+  it('con distancia 0 desde la cara de arriba del perfil de abajo, la ventana queda apoyada (mide 0)', () => {
+    const refs = perfilesDeReferencia(ventana, piezas, P, CATALOGO_INICIAL);
+    const abajo = refs.find((r) => r.sentido === 'abajo');
+    expect(abajo).toBeTruthy();
+    const { du, dv } = corrimientoParaMedida(ventana, P, abajo, 'cara', 0);
+    expect(du).toBeCloseTo(0, 6); // no se corre de costado
+    const apoyada = moverAbertura(ventana, P, du, dv);
+    expect(medidaDesde(apoyada, P, abajo, 'cara')).toBeCloseTo(0, 2);
+  });
+});

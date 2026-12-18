@@ -17,6 +17,9 @@ import {
   EDICION_VACIA, esEdicionVacia, esVertical, revisarEdicionDePieza, ALARGAR_MAXIMO,
 } from '../motor/edicionPiezas.js';
 import NotaPlegable from './NotaPlegable.jsx';
+import { caraDeEnfrente, medidasDeControl } from '../motor/caraDeEnfrente.js'; // v1.180
+import { medidaAlto } from '../motor/uniones.js';
+import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { nombreCorto } from './PerfilesDeLasPartes.jsx';
 
 /**
@@ -44,7 +47,7 @@ export function nombresExtremos(original, obra) {
  * @param elevacion   altura del piso del loft sobre el suelo (las alturas se muestran desde ese piso)
  * @param onEditar    (id, edicion) => error | null
  */
-export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFrente, paredes = null, alturaPiso2, elevacion = 0, onEditar, perfilesDeTrabajo = [] }) {
+export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFrente, paredes = null, alturaPiso2, elevacion = 0, onEditar, perfilesDeTrabajo = [], piezas = [], luz = 0 }) {
   const obra = { ladoFrente, paredes }; // v1.52: las paredes con su etiqueta ("Patio")
   const idPerfil = useId();
   const original = pieza.original ?? pieza;
@@ -114,6 +117,43 @@ export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFren
       {puedeTerminarEnPiso2 && (
         <button type="button" className="btn-sec" onClick={terminarEnPiso2}>Que termine en el piso 2</button>
       )}
+
+      {/* v1.180 (Leandro: "cuando muevo una pieza y llega a la cara de otro perfil se achica, cuando debería soldarse"):
+          cada punta, de un toque, hasta la cara del perfil que tiene enfrente; y las medidas para controlar con el metro. */}
+      {piezas.length > 0 && (() => {
+        const cm = (v) => `${Math.round(Math.abs(v) * 1000) / 10}`.replace('.', ',');
+        const m2 = (v) => v.toFixed(3).replace('.', ',');
+        const puntas = [['desde', 'recorteInicio', extremos.inicio], ['hasta', 'recorteFin', extremos.fin]]
+          .map(([punta, campo, nombre]) => ({ punta, campo, nombre, c: caraDeEnfrente(pieza, punta, piezas, catalogo, luz) }));
+        const ajustar = puntas.filter(({ c }) => c && Math.abs(c.delta) >= 0.005);
+        const control = medidasDeControl(pieza, piezas, catalogo);
+        const bordePiso = elevacion + medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2;
+        return (
+          <div className="hasta-la-cara">
+            {ajustar.length > 0 && (<>
+              <h3 className="subtitulo">Hasta la cara de enfrente (para soldar)</h3>
+              <div className="pie-acciones">
+                {ajustar.map(({ punta, campo, nombre, c }) => (
+                  <button key={punta} type="button" className="btn-sec"
+                    onClick={() => cambiarCampo(campo)(Number((actual[campo] - c.delta).toFixed(4)))}>
+                    ↦ Punta {nombre}: {c.delta > 0 ? 'estirar' : 'acortar'} {cm(c.delta)} cm hasta {(NOMBRE_TIPO_PIEZA[c.otra.tipo] ?? c.otra.tipo).toLowerCase()}</button>
+                ))}
+                {ajustar.length === 2 && (
+                  <button type="button" className="btn-ctrl" onClick={() => {
+                    const nueva = { ...actual, recorteInicio: Number((actual.recorteInicio - ajustar[0].c.delta).toFixed(4)),
+                      recorteFin: Number((actual.recorteFin - ajustar[1].c.delta).toFixed(4)) };
+                    return revisarEdicionDePieza(original, nueva) ?? onEditar(pieza.id, nueva);
+                  }}>
+                    Las dos puntas</button>
+                )}
+              </div>
+            </>)}
+            <p className="nota medidas-control" role="status">📏 Para medir en obra: la pieza mide <strong>{m2(control.largo)} m</strong>
+              {control.exterior !== null && <> · de la cara de afuera de un perfil a la cara de afuera del otro: <strong>{m2(control.exterior)} m</strong></>}
+              {esVertical(original) && <> · su punta de arriba queda a <strong>{m2(Math.max(pieza.desde[1], pieza.hasta[1]) - bordePiso)} m</strong> de la cara de arriba del borde de piso</>}.</p>
+          </div>
+        );
+      })()}
 
       <h3 className="subtitulo">Mover (negativo = para el otro lado)</h3>
       <div className="grid-params">
