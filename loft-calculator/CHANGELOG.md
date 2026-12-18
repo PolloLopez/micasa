@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.181.1] - 2026-12-18
+### Corregido
+- **Cambiar desde dónde se mide el antepecho ya no hace aparecer piezas** (Leandro: "modifiqué a la cara de arriba del
+  borde de piso y se agregaron varias: Jabalcón · 1,09 m · Vecino"). Las ventanas subieron 4 cm (eso está bien: es lo que
+  mediste) y la de Vecino pasó a cortar la faja horiz:C:3, que tenías sacada. Al cortarla, sus pedazos (horiz:C:3:1,
+  horiz:C:3:2) tenían nombre nuevo y volvían, y con ellos 8 jabalcones en sus uniones. Ahora un pedazo de una pieza
+  sacada sigue sacado. Con tu archivo: al pasar a "cara de arriba" no aparece ninguna pieza nueva.
+
 ## [1.181.0] - 2026-12-18
 ### Cambiado
 - **Sugerencias de firmeza: solo jabalcones cortos** (Leandro: "quiero evitar diagonales largas; estoy buscando

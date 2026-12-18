@@ -874,10 +874,24 @@ function transformarPiezas(e, cambiar) {
  * Cambios hechos a mano: saca las piezas eliminadas y aplica las ediciones.
  * Informa qué piezas (originales) se encontraron, para listarlas en la UI.
  */
+/**
+ * v1.181.1 (Leandro: al cambiar desde dónde se mide el antepecho "se agregaron varias", jabalcones en Vecino): una faja
+ * que una abertura parte en dos se llama como la faja más ":1", ":2" (horiz:C:3 → horiz:C:3:1 y horiz:C:3:2). Si la faja
+ * entera estaba sacada y la ventana se corre hasta cortarla, sus pedazos tienen nombre nuevo y volvían. Ahora un pedazo
+ * también está sacado si lo está la pieza de la que sale (quitando los ":número" del final).
+ */
+export function ancestrosNumericos(id) {
+  const lista = [];
+  let x = String(id).split('~')[0];
+  while (/:\d+$/.test(x)) { x = x.replace(/:\d+$/, ''); lista.push(x); }
+  return lista;
+}
+const estaEliminada = (id, idsEliminados) => idsEliminados.has(id) || ancestrosNumericos(id).some((a) => idsEliminados.has(a));
+
 function aplicarCambiosManuales(e, idsEliminados, ediciones) {
   const todas = listarPiezas(e);
   const resultado = transformarPiezas(e, (p) => {
-    if (idsEliminados.has(p.id)) return null;
+    if (estaEliminada(p.id, idsEliminados)) return null;
     return ediciones[p.id] ? aplicarEdicion(p, ediciones[p.id]) : p;
   });
   return {
