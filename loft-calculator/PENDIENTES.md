@@ -100,6 +100,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.181) Firmeza con solo jabalcones cortos: Frente queda 🟢 con "jabalcones en todas las columnas", pero
+  Patio´ (32 %) y Calle (38 %) siguen 🔴: su planta de arriba (2,8 a 5,4 m) no tiene dónde trabar. Opciones: una vertical
+  o faja nueva arriba que arme esquinas para jabalcones, atornillar los paneles en el valle (v1.167: Patio´ llegaba a
+  106 %) o caño más grueso en sus columnas.
 - 🟡 [ ] (v1.178) Chapa común + poliuretano: pedir 2 o 3 presupuestos con el mismo espesor (3–5 cm), densidad
   (~35–40 kg/m³) y celda cerrada con retardante de llama; cargarlos como total presupuestado y comparar en Presupuesto →
   Comparar revestimientos contra el panel. Elegir qué va por dentro (fenólico o Durlock).

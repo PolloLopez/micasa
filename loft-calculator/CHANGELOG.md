@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.181.0] - 2026-12-18
+### Cambiado
+- **Sugerencias de firmeza: solo jabalcones cortos** (Leandro: "quiero evitar diagonales largas; estoy buscando
+  sugerencias de jabalcones cortos que le den firmeza"). En "Cómo va la obra" → Para mejorar, la casilla "Solo jabalcones
+  cortos" (tildada de fábrica) saca las diagonales largas, las cruces de columna a columna y las diagonales por planta.
+  El "vano por vano" dice dónde entran jabalcones cortos (en vez de una diagonal).
+### Agregado
+- Sugerencia nueva: **jabalcones cortos abajo y arriba en todas las columnas** (las del medio, a los dos lados), no solo
+  en las esquinas. Con tu archivo, Frente pasa de 🟡 133 % a 🟢 216 %.
+
 ## [1.180.1] - 2026-12-18
 ### Corregido
 - **Manda la medida de Estructura** (Leandro: "lo que siempre debe respetar es la medida ingresada en estructura"). Las

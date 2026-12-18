@@ -61,6 +61,27 @@ describe('v1.107: sugerencias (Leandro: "mostrar las sugerencias para mejorar")'
       x.opciones.forEach((o, i) => { if (i > 0 && o.corta && o.estado === x.opciones[i - 1].estado) expect(x.opciones[i - 1].corta).toBe(true); });
     });
   });
+  it('v1.181: con "solo cortos" no aparecen diagonales largas, cruces ni diagonales por planta; sí jabalcones', () => {
+    const r = rig(P);
+    const s = sugerenciasDeFirmeza(P, r, (p) => rig(p), (lado) => columnasDePared(P, lado).length, () => [], null, [], { soloCortas: true });
+    expect(s.length).toBeGreaterThan(0);
+    s.forEach((x) => x.opciones.forEach((o) => {
+      expect(o.corta).toBe(true);
+      expect(['largas', 'cruces', 'crucesTodos', 'porPlanta']).not.toContain(o.clave);
+    }));
+    expect(s.some((x) => x.opciones.some((o) => /jabalcon/i.test(o.texto)))).toBe(true);
+  });
+  it('v1.181: en una pared con columnas en el medio, propone jabalcones en todas (las del medio, a los dos lados)', () => {
+    const r = rig(P);
+    const s = sugerenciasDeFirmeza(P, r, (p) => rig(p), (lado) => columnasDePared(P, lado).length, () => [], null, [], { soloCortas: true });
+    const conMedio = s.find((x) => columnasDePared(P, x.lado).length > 2 && x.opciones.some((o) => o.clave === 'jabalconesTodas'));
+    if (conMedio) {
+      const o = conMedio.opciones.find((x) => x.clave === 'jabalconesTodas');
+      const lista = o.cambios[0][1];
+      expect(lista.some((j) => j.columna > 0 && j.hacia === 'p1') && lista.some((j) => j.columna > 0 && j.hacia === 'p2')).toBe(true);
+      expect(lista.every((j) => j.donde !== 'larga')).toBe(true);
+    }
+  });
   it('sin paredes flojas, nada que sugerir', () => {
     expect(sugerenciasDeFirmeza(P, null, () => null, () => 2)).toEqual([]);
   });

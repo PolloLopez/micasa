@@ -555,7 +555,8 @@ export default function App() {
     return () => clearTimeout(reloj);
   }, [rigidez, rigidezHoy, nombreProyecto]);
   // Las sugerencias: se calculan al abrir el panel (regeneran la obra con cada refuerzo).
-  const calcularSugerencias = useCallback(() => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
+  // v1.181: (opciones) → { soloCortas } (Leandro: "quiero evitar diagonales largas").
+  const calcularSugerencias = useCallback((opcionesSugerencias = {}) => sugerenciasDeFirmeza(paramsObra, rigidez, (variante) => {
     const e = generarEstructura(variante, aberturasObra, catalogo);
     const r = rigidezDeLaObra(e, piezasQueTraban(e).piezas, catalogoResuelto, params.viento ?? 1);
     // v1.165: con las piezas de esa obra, para decir qué agrega cada sugerencia y dónde.
@@ -578,7 +579,7 @@ export default function App() {
     const conCano = canos.map((i) => ({ clave: `columnas:${i.id}`, corta: true, texto: `Columnas de ${nombrePerfil(i).replace('Caño estructural ', 'caño ')} en esta pared`,
       params: conValor(paramsObra, `paredes.${lado}.perfilColumnas`, i.id), cambios: [[`paredes.${lado}.perfilColumnas`, i.id]] }));
     return [...conJabalcones, ...conCano];
-  }, piezasDeLaEstructura, estructura.paredes ?? []), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
+  }, piezasDeLaEstructura, estructura.paredes ?? [], opcionesSugerencias), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;

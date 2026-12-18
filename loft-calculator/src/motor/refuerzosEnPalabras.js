@@ -89,7 +89,7 @@ const ANCHO_MINIMO = 0.3; // m: un vano más angosto que esto no lleva diagonal
  * @param planta { desde, hasta } alturas de 3D (m) de la planta floja (rigidez → plantaFloja)
  * @returns [{ desde, hasta (m desde la esquina izquierda), estado: 'libre' | 'abertura' | 'trabado' | 'angosto', texto }]
  */
-export function vanosDeLaPlanta(piezas = [], pared, lado, params, planta) {
+export function vanosDeLaPlanta(piezas = [], pared, lado, params, planta, { soloCortas = false } = {}) {
   const mp = marcoDePared(lado, params, pared);
   if (!mp || !planta) return [];
   const ya = planta.desde - mp.origen[1];
@@ -135,8 +135,8 @@ export function vanosDeLaPlanta(piezas = [], pared, lado, params, planta) {
           // Si ya hay una vertical de alto completo ahí (una jamba larga, un montante), no hace falta ponerla.
           const faltan = (a === s1 ? [b] : b === s2 ? [a] : [a, b]).filter((x) => !verticalesAltas.some((v) => Math.abs(v - x) < 0.1));
           return faltan.length
-            ? `de ${m(a)} a ${m(b)} m está libre: con ${faltan.length === 1 ? 'una vertical' : 'dos verticales'} en ${faltan.map(m).join(' y ')} m (al lado de la abertura, de abajo a arriba de la planta) queda un vano donde entra una diagonal`
-            : `de ${m(a)} a ${m(b)} m está libre y ya tiene sus verticales: entra una diagonal`;
+            ? `de ${m(a)} a ${m(b)} m está libre: con ${faltan.length === 1 ? 'una vertical' : 'dos verticales'} en ${faltan.map(m).join(' y ')} m (al lado de la abertura, de abajo a arriba de la planta) queda un vano donde ${soloCortas ? 'entran jabalcones cortos' : 'entra una diagonal'}`
+            : `de ${m(a)} a ${m(b)} m está libre y ya tiene sus verticales: ${soloCortas ? 'entran jabalcones cortos en sus esquinas' : 'entra una diagonal'}`;
         }),
         ...(arriba >= ANCHO_MINIMO ? [`arriba de la abertura quedan ${m(arriba)} m de alto: entran jabalcones cortos ahí`] : []),
       ];
@@ -147,7 +147,10 @@ export function vanosDeLaPlanta(piezas = [], pared, lado, params, planta) {
       estado = 'trabado';
       texto = `${de}: ✓ ya tiene ${trabas.length} ${trabas.length === 1 ? 'diagonal o jabalcón' : 'diagonales o jabalcones'}`;
     } else {
-      texto = `${de}: ✅ libre: entra una diagonal${fajas.length ? ` (con ${fajas.length === 1 ? 'la faja' : 'las fajas'} a ${fajas.map(m).join(' y ')} m de alto, una diagonal en cada tramo entre fajas)` : ' de punta a punta del vano'}`;
+      // v1.181: con "solo cortos", en vez de una diagonal, jabalcones en las esquinas del vano (y en cada faja).
+      texto = soloCortas
+        ? `${de}: ✅ libre: entran jabalcones cortos en sus 4 esquinas (columna con borde de piso y con solera${fajas.length ? `, y arriba y abajo de ${fajas.length === 1 ? 'la faja' : 'las fajas'} a ${fajas.map(m).join(' y ')} m` : ''})`
+        : `${de}: ✅ libre: entra una diagonal${fajas.length ? ` (con ${fajas.length === 1 ? 'la faja' : 'las fajas'} a ${fajas.map(m).join(' y ')} m de alto, una diagonal en cada tramo entre fajas)` : ' de punta a punta del vano'}`;
     }
     vanos.push({ desde: s1, hasta: s2, estado, texto });
   }

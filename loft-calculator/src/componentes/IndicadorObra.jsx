@@ -65,7 +65,9 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
   detallePaneles = 'además, los paneles atornillados (aproximado)' }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
-  const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias() : []), [abierto, calcularSugerencias]);
+  // v1.181 (Leandro: "quiero evitar diagonales largas; busco sugerencias de jabalcones cortos"): de fábrica, solo cortos.
+  const [soloCortas, setSoloCortas] = useEstadoGuardado('firmezaSoloCortas', true, (v) => typeof v === 'boolean');
+  const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias({ soloCortas }) : []), [abierto, calcularSugerencias, soloCortas]);
   if (!avance && !rigidez && asoman.length === 0 && repetidos.length === 0) return null;
   const peor = rigidez?.peor;
   return (
@@ -149,6 +151,10 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                 "⚠ sin soldar" del 3D y la firmeza sube.</p>
             )}
             <h4 className="subtitulo-pared">Para mejorar</h4>
+            <label className="casilla-opcional">
+              <input type="checkbox" checked={soloCortas} onChange={(e) => setSoloCortas(e.target.checked)} />
+              Solo jabalcones cortos (sin diagonales largas ni cruces de columna a columna)
+            </label>
             {sugerencias.length === 0 && <p>Terminada, todas las paredes quedan 🟢 firmes. Nada que sumar.</p>}
             <ul className="sugerencias-firmeza">
               {sugerencias.map((s) => {
@@ -172,12 +178,13 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                             <QueAgrega lista={o.agrega} /></li>
                         ))}
                       </ol>
-                      {s.opciones[0].firmeza < 100 && <small>Con eso solo no alcanza: sumá otra cosa (correr una faja o una ventana para hacer lugar a una
-                        diagonal en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'}, o atornillar bien los paneles
+                      {s.opciones[0].firmeza < 100 && <small>Con eso solo no alcanza: sumá otra cosa ({soloCortas
+                        ? <>una vertical o una faja nueva arma más esquinas donde entran jabalcones cortos en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'}</>
+                        : <>correr una faja o una ventana para hacer lugar a una diagonal en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'}</>}, o atornillar bien los paneles
                         {conPaneles && <>: con paneles quedaría {SEMAFORO[conPaneles.estado]} <strong>{pct(conPaneles.firmeza)}</strong></>}).</small>}
                     </>) : (
-                      <><br /><small>Qué hacer: no entra ninguna diagonal ni jabalcón sin chocar con ventanas, fajas o jabalcones que ya están.
-                        {' '}Opciones: correr una faja o una ventana para hacer lugar a una diagonal en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'},
+                      <><br /><small>Qué hacer: no entra {soloCortas ? 'ningún jabalcón' : 'ninguna diagonal ni jabalcón'} sin chocar con ventanas, fajas o jabalcones que ya están.
+                        {' '}Opciones: {soloCortas ? 'agregar una vertical o una faja que arme esquinas nuevas para jabalcones cortos' : 'correr una faja o una ventana para hacer lugar a una diagonal'} en la {s.plantaFloja?.arriba ? 'planta de arriba' : 'planta de abajo'},
                         {' '}o atornillar bien los paneles
                         {conPaneles && <> (con paneles quedaría {SEMAFORO[conPaneles.estado]} <strong>{pct(conPaneles.firmeza)}</strong>)</>},
                         {' '}o un caño más grueso en sus columnas (cargá uno más grande que el de hoy en la lista de perfiles y la app lo prueba acá).</small></>
@@ -185,7 +192,7 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
                     {/* v1.165: la planta floja vano por vano (entre columnas), para ver dónde entra una diagonal. */}
                     {(s.vanos ?? []).length > 0 && (
                       <details className="vanos-planta">
-                        <summary><small>La planta {s.plantaFloja ? (s.plantaFloja.arriba ? 'de arriba' : 'de abajo') : ''} vano por vano (entre columnas): dónde entra una diagonal</small></summary>
+                        <summary><small>La planta {s.plantaFloja ? (s.plantaFloja.arriba ? 'de arriba' : 'de abajo') : ''} vano por vano (entre columnas): dónde entra{soloCortas ? 'n jabalcones cortos' : ' una diagonal'}</small></summary>
                         <ul className="refuerzo-agrega">{s.vanos.map((v) => <li key={v.desde}>{v.texto}</li>)}</ul>
                       </details>
                     )}
