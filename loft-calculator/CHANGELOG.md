@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.180.1] - 2026-12-18
+### Corregido
+- **Manda la medida de Estructura** (Leandro: "lo que siempre debe respetar es la medida ingresada en estructura"). Las
+  correas de la app ya no se suben sobre la solera o viga más alta: quedan a la altura que sale de Estructura (altura,
+  pendiente, caída). Solo una correa agregada a mano (sin editar) se acomoda a esa misma altura, si quedó metida o
+  flotando hasta 5 cm. Con tu archivo: las correas de la app quedan donde estaban; agr:51 sube de 5,270 a 5,342 m.
+
 ## [1.180.0] - 2026-12-18
 ### Agregado
 - **Correas encima de las vigas** (Leandro: "las correas del techo no las puedo unir, debería poder apoyarlas sobre las

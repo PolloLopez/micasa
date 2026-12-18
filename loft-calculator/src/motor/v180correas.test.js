@@ -20,35 +20,29 @@ describe('correas encima de las vigas (v1.180)', () => {
     expect(alturaApoyada(correa, [viga], cat)).toBeCloseTo(esperado, 4);
     expect(alturaApoyada({ ...correa, desde: [2, 2.9, 0], hasta: [3, 2.9, 0] }, [viga], cat)).toBeNull(); // no la cruza
   });
-  it('una correa agregada a mano, metida en la viga, queda apoyada encima (y sigue horizontal)', () => {
+  it('una correa agregada a mano, metida en la viga, sube a la altura que da Estructura (la de las correas de la app)', () => {
     const base = armar(apoyadas());
-    const viga = base.find((p) => p.tipo === 'viga-techo');
-    const correaApp = base.find((p) => p.tipo === 'correa-techo');
-    const z = (viga.desde[2] + viga.hasta[2]) / 2;
-    const agregada = { id: 'agr:1', tipo: 'correa-techo', grupos: ['techo'], desde: [correaApp.desde[0], 0, z], hasta: [correaApp.hasta[0], 0, z], insumo: 'correaTecho' };
-    // a la altura del eje de la viga en ese punto (metida adentro)
-    const t = (z - viga.desde[2]) / (viga.hasta[2] - viga.desde[2]);
-    const yViga = viga.desde[1] + (viga.hasta[1] - viga.desde[1]) * t;
-    agregada.desde[1] = yViga; agregada.hasta[1] = yViga;
+    const app = base.filter((p) => p.tipo === 'correa-techo').sort((a, b) => a.desde[2] - b.desde[2]);
+    const [c1, c2] = [app[1], app[2]];
+    // una agregada en el medio de dos correas de la app, 5 cm más abajo de lo que correspondería
+    const z = (c1.desde[2] + c2.desde[2]) / 2;
+    const yEstructura = (c1.desde[1] + c2.desde[1]) / 2; // el plano es recto: en el medio, el promedio
+    const agregada = { id: 'agr:1', tipo: 'correa-techo', grupos: ['techo'], desde: [c1.desde[0], yEstructura - 0.05, z], hasta: [c1.hasta[0], yEstructura - 0.05, z], insumo: 'correaTecho' };
     const p = armar(apoyadas({ piezasAgregadas: [agregada] })).find((x) => x.id === 'agr:1');
-    expect(p.desde[1]).toBeGreaterThan(yViga + 0.05);
+    expect(p.desde[1]).toBeCloseTo(yEstructura, 3);
     expect(p.desde[1]).toBeCloseTo(p.hasta[1], 6);
     expect(p.apoyadaEnVigas).toBe(true);
   });
-  it('las correas de la app también apoyan sobre la viga (no flotan ni se meten)', () => {
-    const piezas = armar(apoyadas());
-    const vigas = piezas.filter((p) => p.tipo === 'viga-techo');
-    piezas.filter((p) => p.tipo === 'correa-techo').forEach((c) => {
-      const y = alturaApoyada(c, vigas, cat);
-      if (y !== null) expect(c.desde[1]).toBeGreaterThanOrEqual(y - 0.0006);
-    });
+  it('las correas de la app quedan donde dice Estructura (no se mueven)', () => {
+    expect(armar(apoyadas()).filter((p) => p.tipo === 'correa-techo').some((p) => p.apoyadaEnVigas)).toBe(false);
   });
-  it('una correa 10 cm arriba (a propósito) se deja; una que flota 2 cm baja a la viga', () => {
+  it('una agregada editada a mano (corrida por vos) no se toca', () => {
     const base = armar(apoyadas());
-    const c = base.find((p) => p.tipo === 'correa-techo' && !p.id.includes(':0'));
-    const subir = (d) => ({ id: 'agr:1', tipo: 'correa-techo', grupos: ['techo'], desde: c.desde.map((v, i) => (i === 1 ? v + d : v)), hasta: c.hasta.map((v, i) => (i === 1 ? v + d : v)), insumo: 'correaTecho' });
-    expect(armar(apoyadas({ piezasAgregadas: [subir(0.1)] })).find((x) => x.id === 'agr:1').desde[1]).toBeCloseTo(c.desde[1] + 0.1, 4);
-    expect(armar(apoyadas({ piezasAgregadas: [subir(0.02)] })).find((x) => x.id === 'agr:1').desde[1]).toBeCloseTo(c.desde[1], 3);
+    const c = base.find((p) => p.tipo === 'correa-techo');
+    const agregada = { id: 'agr:1', tipo: 'correa-techo', grupos: ['techo'], desde: c.desde.map((v, i) => (i === 2 ? v + 0.3 : v)), hasta: c.hasta.map((v, i) => (i === 2 ? v + 0.3 : v)), insumo: 'correaTecho' };
+    const edicion = { recorteInicio: 0, recorteFin: 0, moverX: 0, moverY: -0.03, moverZ: 0, perfil: null, perfilLista: null };
+    const p = armar(apoyadas({ piezasAgregadas: [agregada], piezasEditadas: { 'agr:1': edicion } })).find((x) => x.id === 'agr:1');
+    expect(p.apoyadaEnVigas).toBeFalsy();
   });
   it('sin "apoyadas", no se mueven', () => {
     const p = { ...P, uniones: { ...completarUniones(P.uniones), enteras: { ...completarUniones(P.uniones).enteras, vigasCorreas: 'vigas' } } };

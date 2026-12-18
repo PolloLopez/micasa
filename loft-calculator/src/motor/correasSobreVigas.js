@@ -60,7 +60,28 @@ export function alturaApoyada(correa, apoyos, catalogo) {
 }
 
 /**
+ * v1.180.1 (Leandro: "lo que siempre debe respetar es la medida ingresada en estructura"): las correas AGREGADAS a mano
+ * van a la altura que dice Estructura para las correas en ese punto del faldón (la de la app: misma altura, pendiente
+ * y caída), no a lo que cruzan. Las de la app ya están ahí y no se tocan; una editada a mano tampoco (lo hiciste vos).
+ * @param plano techo.planoCorreas: { origen: [x, z] (eje de la pared baja), direccion: [ax, az], y0, pendiente, alto }
+ * @returns Map id → y del eje (solo las que hay que mover)
+ */
+export function correasAlPlano(piezas, plano) {
+  const mover = new Map();
+  piezas.filter((p) => p.tipo === 'correa-techo' && p.agregada && !p.editada && Math.abs(p.hasta[1] - p.desde[1]) < 0.01).forEach((p) => {
+    const x = (p.desde[0] + p.hasta[0]) / 2;
+    const z = (p.desde[2] + p.hasta[2]) / 2;
+    const s = (x - plano.origen[0]) * plano.direccion[0] + (z - plano.origen[1]) * plano.direccion[1];
+    const y = Number((plano.y0 + s * plano.pendiente + plano.alto).toFixed(4));
+    // Metida (más baja): sube. Flotando un poco (hasta 5 cm, "a ojo"): baja. Más alta que eso, se deja (es a propósito).
+    if (Math.abs(y - p.desde[1]) > 0.0005 && p.desde[1] - y < FLOTA_MAXIMO) mover.set(p.id, y);
+  });
+  return mover;
+}
+
+/**
  * Todas las correas del techo (tipo 'correa-techo', también agregadas y editadas) apoyadas sobre sus apoyos.
+ * (v1.180; desde v1.180.1 no se usa para mover: queda para avisar si un apoyo queda más alto que las correas.)
  * @param piezas todas las piezas de la estructura (listarPiezas)
  * @returns Map id → y del eje (solo las que hay que mover)
  */

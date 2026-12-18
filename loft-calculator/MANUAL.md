@@ -88,8 +88,8 @@ En la tarjeta de una horizontal, "Medidas para la obra" te deja elegir también 
 **Piezas eliminadas por pared** (v1.163): en Estructura → Piezas a mano, las eliminadas están plegadas por pared y
 por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para ver también las de antes.
 
-**Correas del techo** (v1.180): con "Vigas y correas: apoyadas", las correas (también las que agregás) quedan solas
-encima de las vigas. En "Correas del medio" elegís parejas o a mano (distancias sobre la viga desde la pared baja).
+**Correas del techo** (v1.180.1): manda lo que pusiste en Estructura (altura, pendiente). Con "Vigas y correas:
+apoyadas", una correa que agregás a mano se acomoda sola a la altura de las demás. En "Correas del medio" elegís parejas o a mano (distancias sobre la viga desde la pared baja).
 **Hasta la cara** (v1.180): en Editar de una pieza, "↦ Punta …: estirar X cm hasta …" la deja justo en la cara del perfil
 de enfrente para soldar; abajo tenés las medidas para controlar con el metro.
 **Apoyar una ventana** (v1.180): en su tarjeta, "⤓ Apoyarla sobre horizontal" la baja (o sube) hasta la faja de abajo.

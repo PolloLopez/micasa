@@ -34,7 +34,7 @@ import { generarGrada } from './grada.js';
 import { generarMontaje } from './montaje.js';
 import { aplicarEdicion } from './edicionPiezas.js';
 import { piezasDeAgregadas, INSUMO_DE_TIPO } from './piezasAgregadas.js';
-import { correasApoyadas } from './correasSobreVigas.js'; // v1.180
+import { correasAlPlano } from './correasSobreVigas.js'; // v1.180
 import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
@@ -737,9 +737,14 @@ function generarTecho(params, lados) {
   const largoTecho = qMax - qMin;
   const faldon = (pMax - pMin) * factorPendiente;
 
+  // v1.180.1 (Leandro: "lo que siempre debe respetar es la medida ingresada en estructura"): el plano de las correas
+  // que sale de Estructura (altura, pendiente, caída): una correa agregada a mano se acomoda a este, no a lo que cruza.
+  const [ox, oz] = puntoSobreLado(bajo, 0);
+  const planoCorreas = { origen: [ox, oz], direccion: [ax, az], y0, pendiente, alto: ALTO_VIGA };
   return {
     vigas,
     correas,
+    planoCorreas,
     bordes,
     esquinas,
     panel: params.panelTecho,
@@ -1089,10 +1094,11 @@ export function generarEstructura(params, aberturas, catalogo = null) {
   // v1.83: la medida real (medida en obra) va al final de todo, sobre la pieza ya unida: si se hiciera antes, las
   // uniones la volverían a estirar hasta la solera o el piso.
   const final = marcarPerfilesDePared(agregadasEnSuPiso(aplicarEmpalmesElegidos(aplicarMedidasReales(conAgregadas, medidasRealesGemelas(params.avancePiezas)), params.empalmesPieza)), params);
-  // v1.180 (Leandro: "las correas del techo debería poder apoyarlas sobre las vigas"): con correas apoyadas, cada
-  // correa (también las agregadas o corridas a mano) queda encima de la viga, borde o solera más alta que cruza.
-  if (catalogo && completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas') {
-    const mover = correasApoyadas(listarPiezas(final), catalogo);
+  // v1.180 (Leandro: "las correas del techo debería poder apoyarlas sobre las vigas"): con correas apoyadas, las
+  // correas AGREGADAS a mano quedan a la altura de las de la app. v1.180.1 (Leandro: "lo que siempre debe respetar es la
+  // medida ingresada en estructura"): esa altura sale de Estructura (no de lo que cruzan); las de la app no se tocan.
+  if (completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas' && final.techo?.planoCorreas) {
+    const mover = correasAlPlano(listarPiezas(final), final.techo.planoCorreas);
     if (mover.size) {
       Object.assign(final, transformarPiezas(final, (p) => {
         const y = mover.get(p.id);
