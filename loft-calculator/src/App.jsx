@@ -100,6 +100,7 @@ import PanelEquipos from './componentes/PanelEquipos.jsx';
 import ComparativaRevestimientos from './componentes/ComparativaRevestimientos.jsx';
 import SelectorPerfil from './componentes/SelectorPerfil.jsx';
 import CorreasDelTecho from './componentes/CorreasDelTecho.jsx'; // v1.180
+import { voladizosDelTecho } from './motor/voladizoTecho.js'; // v1.182
 import Planos, { ElegirTiraContexto, CambiarSentidoContexto } from './componentes/Planos.jsx';
 import { todasLasVistas } from './motor/planos.js';
 import { libroDeObra } from './proyecto/exportarExcel.js';
@@ -580,6 +581,8 @@ export default function App() {
       params: conValor(paramsObra, `paredes.${lado}.perfilColumnas`, i.id), cambios: [[`paredes.${lado}.perfilColumnas`, i.id]] }));
     return [...conJabalcones, ...conCano];
   }, piezasDeLaEstructura, estructura.paredes ?? [], opcionesSugerencias), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
+  // v1.182: dónde apoya el panel del techo y cuánto vuela (con lo sacado y corrido a mano).
+  const voladizos = useMemo(() => voladizosDelTecho(estructura.techo, piezasDeLaEstructura), [estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
   // v1.91: con "tiras enteras" (Imprimir, o Planos para el proveedor), las tiras sin los cortes de las aberturas.
   const sinCortesAberturas = opcionesImpresion.panelesSinCortesAberturas === true;
@@ -2302,7 +2305,9 @@ export default function App() {
               <CampoNumero etiqueta={`Pendiente (${gradosDePendiente(params.pendienteTecho).toFixed(1).replace('.', ',')}°)`} sufijo="%" valor={params.pendienteTecho}
                 onCambio={cambiar('pendienteTecho')} decimales={2} />
               {separacion('separacionVigasTecho', 'Sep. vigas de techo', 'Vigas de techo', ['viga', 'vigas'])}
-              {!(params.correasTechoA ?? []).length && separacion('separacionCorreasTecho', 'Sep. correas (s/ pendiente)', 'Correas (con las puntas)', ['correa', 'correas'])}
+              {/* v1.182 (Leandro: "me cuenta un borde de techo"): con borde de techo, las de las puntas SON los bordes. */}
+              {!(params.correasTechoA ?? []).length && separacion('separacionCorreasTecho', 'Sep. correas (s/ pendiente)',
+                params.techoConBorde ? 'Correas de pared a pared (contando los 2 bordes de techo)' : 'Correas (con las puntas)', ['correa', 'correas'])}
               {selectorPanel('panelTecho', 'Revestimiento del techo', params.panelTecho)}
               <CampoSelect etiqueta="Se monta (mirando el techo desde el lado bajo)" valor={params.sentidoPanelTecho ?? 'izqDer'} opciones={SENTIDOS}
                 onCambio={cambiar('sentidoPanelTecho')} />
@@ -2310,6 +2315,17 @@ export default function App() {
             {/* v1.180 (Leandro: "distribuir las correas parejas por cantidad o ingresando distancia"). */}
             <CorreasDelTecho key={(params.correasTechoA ?? []).join(';')} lista={params.correasTechoA ?? []} actuales={correasDelMedio({ ...params, correasTechoA: [] })}
               largoViga={luzTecho(params) * Math.sqrt(1 + (params.pendienteTecho / 100) ** 2)} onCambiar={cambiar('correasTechoA')} />
+            {/* v1.182 (Leandro: "tampoco tiene en cuenta el alero … ¿es seguro?"): dónde apoya el panel y cuánto vuela. */}
+            {voladizos && (
+              <div className={voladizos.avisos.length ? 'aviso apoyos-techo' : 'nota apoyos-techo'} role="status">
+                <small>El panel apoya en {voladizos.apoyos.length} correas y bordes (a {voladizos.apoyos.map((v) => v.toFixed(2).replace('.', ',')).join(' · ')} m
+                  sobre la pendiente, desde la pared baja). Vuela {voladizos.voladizoBajo?.toFixed(2).replace('.', ',')} m del lado bajo
+                  {estructura.techo?.alero?.bajo > 0 ? ` (con el alero de ${estructura.techo.alero.bajo.toFixed(2).replace('.', ',')} m)` : ''} y
+                  {' '}{voladizos.voladizoAlto?.toFixed(2).replace('.', ',')} m del lado alto; la luz más grande entre correas es de {voladizos.luzMayor?.toFixed(2).replace('.', ',')} m.</small>
+                {voladizos.avisos.map((a) => <p key={a}>⚠ {a}</p>)}
+                {voladizos.avisos.length > 0 && <small>Orientativo: el viento levanta primero los bordes y el alero. Lo que manda es lo que diga el fabricante del panel.</small>}
+              </div>
+            )}
             {/* v1.96: otro panel en una parte del techo (ej. arriba de la cocina y el baño). */}
             <TramosPanel tramos={params.tramosPanelTecho ?? []} largo={estructura.techo?.largo ?? params.largo}
               panelBase={params.panelTecho} paneles={paneles} unidad={unidad}

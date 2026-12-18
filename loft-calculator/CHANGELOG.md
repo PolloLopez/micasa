@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.182.0] - 2026-12-18
+### Agregado
+- **Dónde apoya el panel del techo y cuánto vuela** (Leandro: "tampoco tiene en cuenta el alero: me quedarían las chapas
+  a 4 cm … ¿es seguro?"). En Estructura → Techo: en qué correas y bordes apoya el panel (sobre la pendiente, desde la
+  pared baja), cuánto vuela del lado bajo (con el alero) y del lado alto, y la luz más grande entre correas. Avisa si
+  vuela más de 0,30 m o hay más de 1,50 m entre correas (orientativo; manda el fabricante del panel). Con tu archivo:
+  del lado alto vuela 4 cm (bien); del lado bajo, 1,60 m sin correa (sacaste la de la pared baja y la del borde del
+  alero): ⚠.
+### Cambiado
+- La cantidad de correas dice "de pared a pared (contando los 2 bordes de techo)" cuando el techo lleva borde
+  (Leandro: "me cuenta un borde de techo").
+
 ## [1.181.2] - 2026-12-18
 ### Corregido
 - **Jabalcones en la puerta** (Leandro: "Vista previa: jabalcones cortos en todas las columnas (Frente) · 3 piezas
