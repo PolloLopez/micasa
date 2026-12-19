@@ -36,7 +36,9 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
   // Los bordes de piso primero (es lo que se mide en obra), después el resto por cercanía.
   const todas = paralelasCercanas(pieza, piezas, catalogo);
   const esBorde = (c) => DE_TODA_LA_CASA.includes(c.otra.tipo);
-  const cercanas = [...todas.filter(esBorde), ...todas.filter((c) => !esBorde(c)).slice(0, 5)];
+  // v1.183.3: primero los bordes de piso de planta baja (lo que se mide en obra), después los del piso 2 y las vigas.
+  const esDeAbajo = (c) => c.otra.tipo === 'marco-piso';
+  const cercanas = [...todas.filter(esDeAbajo), ...todas.filter((c) => esBorde(c) && !esDeAbajo(c)), ...todas.filter((c) => !esBorde(c)).slice(0, 5)];
   const apoyo = apoyoDebajo(pieza, piezas, catalogo); // v1.183.1: "no lo puedo apoyar sobre el piso"
   const [elegida, setElegida] = useState('');
   const [desde, setDesde] = useState('adentro');
@@ -63,7 +65,7 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
     return cerca ? /:([ABCD])$/.exec(base(cerca.id))[1] : null;
   };
   const pared = (o) => { const l = letraDe(o); return l ? ` de ${nombrePared(l)} (${l})` : ''; };
-  const nombre = (c) => `${NOMBRE_TIPO_PIEZA[c.otra.tipo] ?? c.otra.tipo}${pared(c.otra)} (a ${m3(c.distancia)} m)`;
+  const nombre = (c) => `${NOMBRE_TIPO_PIEZA[c.otra.tipo] ?? c.otra.tipo}${pared(c.otra)} (a ${m3(medidaDesdePerfil(c, 'adentro', hastaPorDefecto(c)))} m)`;
   const hasta = hastaElegido ?? hastaPorDefecto(ref);
   // Los nombres de las caras: en un borde de piso (o viga de cierre), interior y exterior de la casa.
   const caras = ref.deLaCasa

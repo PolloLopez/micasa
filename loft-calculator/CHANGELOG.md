@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.183.3] - 2026-12-19
+### Agregado
+- **"📐 Medir desde borde" en la tarjeta de cualquier pieza** (Leandro: "no encuentro cómo medir la zanca a borde de
+  piso"). Abre Editar justo en "Ubicarla midiendo desde otro perfil". Primero aparecen los bordes de piso de planta baja;
+  cada uno dice la medida desde su cara interior.
+- **"🪜 Mover el pie" en la tarjeta de la zanca** (Leandro: "mover la punta contra el piso y que me muestre la distancia
+  al borde de piso + el largo de la zanca"). El pie se corre sobre el piso (acercar / alejar de a 1 o 5 cm, o escribiendo
+  la distancia). A la vista: la distancia a la cara interior y exterior de cada borde, lo que mide esa pieza y el largo
+  que tiene que tener el larguero (y cuánto le falta al tuyo). Arriba la escalera no se mueve: cambia la pisada.
+
 ## [1.183.2] - 2026-12-18
 ### Cambiado
 - **Lista de puntas sin soldar más chica** (Leandro: "también tapan y molestan"). Al abrirla queda plegada: solo el

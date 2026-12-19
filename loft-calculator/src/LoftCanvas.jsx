@@ -44,6 +44,7 @@ import { compraDePieza } from './motor/resaltado.js'; // v1.133
 import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
+import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
 import CampoNumero from './componentes/CampoNumero.jsx';
 import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
 import { FilaAbertura } from './componentes/AberturasDePared.jsx';
@@ -1570,6 +1571,7 @@ export default function LoftCanvas({
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
   pedidoVerTerreno = 0, // v1.32: cada vez que cambia, la cámara muestra todo el lote
   onCambiarParam = null, // v1.37: (ruta, valor) para el norte desde el panel del sol
+  probarEscalera = null, medioBorde = 0.04, // v1.183.3: el pie de la escalera desde la tarjeta de la zanca
   onCambiarInsumo = null, // v1.90: (id, campo, valor) para elegir de qué tira sale un pedazo tocándolo
   onTiraElegida = null, // v1.103: avisa la tira tocada (para marcarla también en Planos)
   tiraPedida = null, // v1.174: una tira tocada en Planos: se marca acá (con los paneles a la vista)
@@ -1924,7 +1926,9 @@ export default function LoftCanvas({
     ...resumenDeArmado(listarPiezas(estructura), avancePiezas), porcentajeHierro: porcentajeDeHierros(listarPiezas(estructura), avancePiezas),
   } : null), [verAvance, estructura, avancePiezas]);
   const [verAyudaVisor, setVerAyudaVisor] = useState(false); // v1.63: la ayuda de cómo moverse, con "?"
-  const [menuBarra, setMenuBarra] = useState(false); // v1.183.1: el menú "⋯ Más" de la barra del 3D
+  const [menuBarra, setMenuBarra] = useState(false);
+  const [verPieZanca, setVerPieZanca] = useState(false); // v1.183.3: el pie de la escalera en la tarjeta de la zanca
+  useEffect(() => { setVerPieZanca(false); }, [seleccionada]); // se cierra al elegir otra pieza // v1.183.1: el menú "⋯ Más" de la barra del 3D
   const capasVista = useMemo(() => {
     const base0 = realista
       ? { ...capas, juntas: false, cotas: false, medidasFijas: false, etiquetasParedes: false, etiquetasAberturas: false,
@@ -3827,7 +3831,7 @@ export default function LoftCanvas({
       )}
 
       {piezaSeleccionada && (
-        <div {...propsSeleccion('Pieza seleccionada', { compactable: !editandoId && !verJabalconesColumna })}>
+        <div {...propsSeleccion('Pieza seleccionada', { compactable: !editandoId && !verJabalconesColumna && !verPieZanca })}>
           <div className="seleccion-cabecera">
             <div>
               {/* v1.72 (Leandro): primero qué pieza es, su largo y su perfil; sin "Seleccionada:". */}
@@ -3918,6 +3922,17 @@ export default function LoftCanvas({
                 onClick={() => setMoviendoPieza((v) => !v)}
                 title="Prendido: arrastrá la pieza para moverla o las bolitas naranjas de sus puntas para alargarla o acortarla. Apagado: tocarla no la mueve">
                 ✥ {moviendoPieza ? 'Moviendo: arrastrá la pieza o sus puntas' : 'Mover'}</button>
+            )}
+            {/* v1.183.3 (Leandro: "no encuentro cómo medir la zanca a borde de piso"): a la vista, abre Editar en ese bloque. */}
+            {onEditarPieza && (
+              <button type="button" className="btn-ctrl" title="Medir y ubicar esta pieza desde la cara interior o exterior de un borde de piso"
+                onClick={() => { setEditandoId(piezaSeleccionada.id); setTimeout(() => document.querySelector('.seleccion .ubicar-desde-perfil')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80); }}>
+                📐 Medir desde borde</button>
+            )}
+            {piezaSeleccionada.tipo === 'zanca' && onCambiarParam && estructura.escalera && params.escalera?.forma === 'recta' && (
+              <button type="button" className={`btn-ctrl${verPieZanca ? ' activo' : ''}`} aria-pressed={verPieZanca}
+                title="Correr el pie de la escalera sobre el piso: ves la distancia al borde de piso y el largo del larguero"
+                onClick={() => setVerPieZanca((v) => !v)}>🪜 Mover el pie</button>
             )}
             {/* v1.144 (Leandro: "no encuentro la opción agregar jabalcón al seleccionar una columna"): a la vista, arriba. */}
             {onJabalconColumna && Math.abs(piezaSeleccionada.desde[1] - piezaSeleccionada.hasta[1]) > 0.3
@@ -4135,6 +4150,17 @@ export default function LoftCanvas({
                 <button type="button" className="btn-mini" onClick={() => onMedidaReal(piezaSeleccionada, null)}>
                   ↶ la del plano ({piezaSeleccionada.largoPlano.toFixed(2).replace('.', ',')} m)</button>
               )}
+            </div>
+          )}
+          {/* v1.183.3 (Leandro: "mover la punta contra el piso y que me muestre la distancia al borde de piso + el largo de la
+              zanca"): en una zanca de escalera recta, el pie se corre sobre el piso (cambia la pisada; arriba no se mueve). */}
+          {verPieZanca && piezaSeleccionada.tipo === 'zanca' && onCambiarParam && estructura.escalera && params.escalera?.forma === 'recta' && !params.escalera?.compensada?.activa && (
+            <div className="pie-en-la-zanca">
+              <small className="nota">Esta pieza mide <strong>{piezaSeleccionada.largo.toFixed(3).replace('.', ',')} m</strong>
+                {params.piezasEditadas?.[String(piezaSeleccionada.id).split('~')[0]] ? ' (editada a mano: su edición se suma a lo que arma la escalera)' : ''}.</small>
+              <PieDeLaEscalera esc={params.escalera} resumen={estructura.escalera.resumen} escalera={estructura.escalera} params={params}
+                medioBorde={medioBorde} probarEscalera={probarEscalera} zancas={piezasDeLaVista.filter((p) => p.tipo === 'zanca')}
+                cambiarEscalera={(cambios) => onCambiarParam('escalera', { ...params.escalera, ...cambios })} />
             </div>
           )}
           {editandoId === piezaSeleccionada.id && (

@@ -2050,7 +2050,9 @@ export default function App() {
             onSobreFaja={(ids, si) => { const ya = new Set(params.jabalconesSobreFaja ?? []); ids.forEach((id) => (si ? ya.add(id) : ya.delete(id)));
               return cambiar('jabalconesSobreFaja')([...ya]); }}
             onSoltarResaltado={resaltadoFijo ? () => { setResaltadoFijo(null); setResaltadoMouse(null); } : null}
-            pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)} onCambiarInsumo={cambiarInsumo}
+            pedidoVerTerreno={pedidoVerTerreno} onCambiarParam={(ruta, valor) => cambiar(ruta)(valor)}
+            probarEscalera={(cambios) => generarEstructura({ ...paramsObra, escalera: { ...paramsObra.escalera, ...cambios } }, aberturasObra, catalogo).escalera?.resumen ?? null}
+            medioBorde={medidaVista({ tipo: 'marco-piso' }, catalogoResuelto) / 2} onCambiarInsumo={cambiarInsumo}
             onTiraElegida={setTiraElegida} onPuntas={cambiarPuntaAgregada} tiraPedida={tiraPedida} />
         </div>
 

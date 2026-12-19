@@ -155,7 +155,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
  * elegí, y que recalcule los apoyos de escalón con la pisada y alzada"): el pie se mueve cambiando la PISADA (la alzada
  * la manda la altura). Se escribe la distancia o se corre de a 1 o 5 cm; los apoyos los vuelve a armar la escalera.
  */
-function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, cambiarEscalera, probarEscalera = null, zancas = [] }) {
+export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, cambiarEscalera, probarEscalera = null, zancas = [] }) {
   const arranque = arranqueEnPlanta(escalera);
   const paredes = distanciasDelPie(arranque, geometriaLados(params), medioBorde);
   const [lado, setLado] = useState(null);

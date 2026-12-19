@@ -98,6 +98,8 @@ la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos med
 exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
 **⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
 cara de arriba del borde de piso.
+**Desde la tarjeta de la pieza** (v1.183.3): **📐 Medir desde borde** abre ese bloque; en una zanca, **🪜 Mover el pie** muestra
+el pie de la escalera ahí mismo (distancia a los bordes, largo de la pieza y del larguero).
 **Pie de la escalera** (v1.183.1, escalera recta): en Escalera, elegí el borde de piso y su cara, y escribí la distancia
 hasta la primera contrahuella (o "← acercar / alejar →" de a 1 o 5 cm). Cambia la pisada y se vuelven a armar los
 apoyos de escalón. Abajo, **Tu larguero mide**: con tu medida real dice cuánto le falta o sobra, y "Llevar el pie hasta
