@@ -1664,6 +1664,7 @@ export default function LoftCanvas({
     ? puntasSueltas([...piezasPorId.values()], catalogo, { apoyadas: correasApoyadas ? ['correa-techo'] : [] }) : []),
   [params.tipoProyecto, piezasPorId, catalogo, correasApoyadas]);
   const [verSueltas, setVerSueltas] = useState(false);
+  const [listaSueltasAbierta, setListaSueltasAbierta] = useState(false); // v1.183.2: arranca plegada (solo el título)
   // Esc suelta las elegidas (y apaga "☑ Varias").
   useEffect(() => {
     if (!varias.length && !modoVarias) return undefined;
@@ -3458,24 +3459,27 @@ export default function LoftCanvas({
 
       {/* v1.150: la lista de las puntas sueltas: cada una con "Ver" (la elige y la muestra) y "Pegar" (si hay con qué). */}
       {verSueltas && sueltas.length > 0 && (
-        <div className="lista-sueltas no-print" role="region" aria-label="Puntas sin soldar">
+        // v1.183.2 (Leandro: "también tapan y molestan"): más chica, plegada al abrir (solo el título con la cantidad), una
+        // línea por punta; el detalle va en el cartelito (title).
+        <div className={`lista-sueltas no-print${listaSueltasAbierta ? '' : ' plegada'}`} role="region" aria-label="Puntas sin soldar">
           <div className="seleccion-cabecera">
-            <strong>⚠ {sueltas.length} punta{sueltas.length === 1 ? '' : 's'} sin soldar</strong>
+            <button type="button" className="btn-link titulo-sueltas" aria-expanded={listaSueltasAbierta} onClick={() => setListaSueltasAbierta((v) => !v)}
+              title='No tocan ningún otro perfil (bolas rojas en el 3D). "Pegar" la alarga o la acorta hasta la cara del que tiene más cerca'>
+              {listaSueltasAbierta ? '▾' : '▸'} ⚠ {sueltas.length} punta{sueltas.length === 1 ? '' : 's'} sin soldar</button>
             <button type="button" className="btn-cerrar" onClick={() => setVerSueltas(false)} aria-label="Cerrar">✕</button>
           </div>
-          <small className="detalle">No tocan ningún otro perfil (bolas rojas en el 3D). "Pegar" la alarga o la acorta hasta la cara del que tiene más cerca.</small>
-          <ul>
+          {listaSueltasAbierta && <ul>
             {sueltas.map((x) => (
-              <li key={`${x.pieza.id}:${x.extremo}`}>
-                <span><strong>{NOMBRE_TIPO_PIEZA[x.pieza.tipo] ?? x.pieza.tipo} · {x.pieza.largo.toFixed(2).replace('.', ',')} m</strong>
-                  {x.pieza.grupos?.[0] ? ` · ${nombreZonaDe(x.pieza.grupos[0])}` : ''}<br /><small>{textoDeSuelta(x)}</small></span>
+              <li key={`${x.pieza.id}:${x.extremo}`} title={textoDeSuelta(x)}>
+                <span className="nombre-suelta">{NOMBRE_TIPO_PIEZA[x.pieza.tipo] ?? x.pieza.tipo} · {x.pieza.largo.toFixed(2).replace('.', ',')} m
+                  {x.pieza.grupos?.[0] ? ` · ${nombreZonaDe(x.pieza.grupos[0])}` : ''}</span>
                 <span className="botones-suelta">
                   <button type="button" className="btn-mini" onClick={() => irAPieza(x.pieza)}>Ver</button>
                   {x.arreglo && onPegarPunta && <button type="button" className="btn-mini" onClick={() => pegarPunta(x)}>Pegar</button>}
                 </span>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       )}
       {alineando?.modo === 'nivelar' && (

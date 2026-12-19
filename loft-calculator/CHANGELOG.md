@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.183.2] - 2026-12-18
+### Cambiado
+- **Lista de puntas sin soldar más chica** (Leandro: "también tapan y molestan"). Al abrirla queda plegada: solo el
+  título con la cantidad. Tocándolo se despliega, una línea por punta con Ver y Pegar; el detalle va en el cartelito al
+  pasar el mouse. Más angosta (280 px) y más baja.
+
 ## [1.183.1] - 2026-12-18
 ### Agregado
 - **Pie de la escalera** (Leandro: "agarrar la base de la escalera y moverla mientras me dice la distancia al borde de

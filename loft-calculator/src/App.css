@@ -1553,3 +1553,13 @@ option { background: var(--tarjeta); color: var(--texto); }
 .menu-ctrl .btn-ctrl { justify-content: flex-start; }
 .menu-ctrl .etiqueta-ctrl { display: inline !important; }
 .titulo-menu-ctrl { color: var(--texto-tenue); font-size: 0.68rem; text-transform: uppercase; padding: 4px 6px 1px; }
+
+/* v1.183.2 (Leandro: "la lista de puntas sin soldar tapa y molesta"): chica, plegada, una línea por punta. */
+.lista-sueltas { top: 56px; width: min(280px, calc(100% - 24px)); max-height: 38%; padding: 3px 8px; font-size: 0.72rem; }
+.lista-sueltas.plegada { width: auto; max-width: min(280px, calc(100% - 24px)); }
+.lista-sueltas .titulo-sueltas { color: #fca5a5; font-weight: 700; font-size: 0.75rem; padding: 2px 0; }
+.lista-sueltas ul { gap: 2px; margin-top: 2px; }
+.lista-sueltas li { padding-top: 2px; gap: 4px; }
+.lista-sueltas .nombre-suelta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lista-sueltas .btn-cerrar { padding: 0 6px; min-height: 0; font-size: 0.8rem; line-height: 1.4; }
+.lista-sueltas .seleccion-cabecera { gap: 6px; }

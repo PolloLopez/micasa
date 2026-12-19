@@ -102,7 +102,8 @@ cara de arriba del borde de piso.
 hasta la primera contrahuella (o "← acercar / alejar →" de a 1 o 5 cm). Cambia la pisada y se vuelven a armar los
 apoyos de escalón. Abajo, **Tu larguero mide**: con tu medida real dice cuánto le falta o sobra, y "Llevar el pie hasta
 donde llega tu larguero" busca la pisada que alcanza justo. El **piso flotante a futuro** se carga en Grosor de los pisos.
-**Barra del 3D** (v1.183.1): solo íconos; lo que se usa menos está en **⋯ Más**.
+**Barra del 3D** (v1.183.1): solo íconos; lo que se usa menos está en **⋯ Más**. La lista de **puntas sin soldar** (⚠)
+arranca plegada: tocá su título para verlas (v1.183.2).
 **Tope de escalera (ángulo)** (v1.183): duplicá una pieza del piso, en "Qué pieza es" elegí **Tope de escalera (ángulo)**
 y "Va en: Piso"; el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
 arriba, midiendo desde el borde de piso.
