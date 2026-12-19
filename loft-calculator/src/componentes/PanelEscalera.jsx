@@ -11,6 +11,7 @@ import SelectorLado from './SelectorLado.jsx';
 import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso } from '../motor/escalera.js';
 import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
+import { arranqueEnPlanta, distanciasDelPie, pisadaParaElPie } from '../motor/pieDeEscalera.js'; // v1.183.1
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlantaEscalera from './PlantaEscalera.jsx';
@@ -146,6 +147,115 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
       </table>
       <small className="nota">★ la más cómoda (2 alzadas + 1 pisada entre 60 y 65 cm). Con más lugar, pisadas más largas y escalera más tendida.</small>
     </>
+  );
+}
+
+/**
+ * v1.183.1 (Leandro: "agarrar la base de la escalera y moverla mientras me dice la distancia al borde de piso que
+ * elegí, y que recalcule los apoyos de escalón con la pisada y alzada"): el pie se mueve cambiando la PISADA (la alzada
+ * la manda la altura). Se escribe la distancia o se corre de a 1 o 5 cm; los apoyos los vuelve a armar la escalera.
+ */
+function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, cambiarEscalera, probarEscalera = null, zancas = [] }) {
+  const arranque = arranqueEnPlanta(escalera);
+  const paredes = distanciasDelPie(arranque, geometriaLados(params), medioBorde);
+  const [lado, setLado] = useState(null);
+  const [cara, setCara] = useState('interior');
+  const [error, setError] = useState(null);
+  // v1.183.1 (Leandro: "la zanca figura de 4,03 m y realmente es de 3734 mm; si no alcanza le agrego pedazos"): el largo
+  // real del larguero que tenés, para ver si alcanza con este pie (y con esta madera) o llevar el pie hasta donde llega.
+  const realCargado = zancas.find((z) => z.medidaReal)?.largo ?? null;
+  const [largoReal, setLargoReal] = useState(realCargado);
+  if (!arranque || paredes.length === 0 || !(resumen?.contrahuellas > 1)) return null;
+  const pared = paredes.find((p) => p.lado === lado) ?? paredes[0];
+  const n = resumen.contrahuellas;
+  const m = (v) => v.toFixed(3).replace('.', ',');
+  const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
+  const llevarA = (distancia) => {
+    const pisada = pisadaParaElPie(pared, cara, distancia, arranque.direccion, esc.huella, n);
+    const { min, max } = LIMITES_ESCALERA.huella;
+    if (pisada === null || pisada < min || pisada > max) {
+      const texto = `Así la pisada quedaría en ${pisada === null ? '?' : cm(pisada)}: tiene que estar entre ${cm(min)} y ${cm(max)}`;
+      setError(texto);
+      return texto;
+    }
+    setError(null);
+    return cambiarEscalera({ huella: pisada });
+  };
+  // El largo del larguero de punta a punta (la cara más larga, la que se corta): el de la cuenta con soportes, o el de
+  // la pieza de la zanca.
+  const largoDe = (r) => r?.larguero?.largoArriba ?? null;
+  const largoHoy = largoDe(resumen) ?? zancas[0]?.largo ?? null;
+  const falta = largoReal && largoHoy ? largoHoy - largoReal : null; // > 0: el larguero no alcanza
+  /** La pisada con la que el larguero mide justo `largo` (busca por mitades; el largo crece con la pisada). */
+  const pisadaParaLarguero = (largo) => {
+    if (!probarEscalera) return null;
+    let { min: a, max: b } = LIMITES_ESCALERA.huella;
+    const de = (h) => largoDe(probarEscalera({ huella: h }));
+    if (de(a) === null || largo < de(a) - 1e-4 || largo > de(b) + 1e-4) return null;
+    for (let i = 0; i < 16; i++) { const mid = (a + b) / 2; if (de(mid) < largo) a = mid; else b = mid; }
+    return Number(((a + b) / 2).toFixed(4));
+  };
+  const usarLargoReal = () => {
+    const h = pisadaParaLarguero(largoReal);
+    if (h === null) {
+      const texto = `Con ninguna pisada entre ${cm(LIMITES_ESCALERA.huella.min)} y ${cm(LIMITES_ESCALERA.huella.max)} el larguero mide ${m(largoReal)} m: agregale un pedazo (o cortalo)`;
+      setError(texto);
+      return;
+    }
+    setError(null);
+    cambiarEscalera({ huella: h });
+  };
+  const blondel = 2 * resumen.contrahuella + esc.huella;
+  const comoda = blondel >= 0.6 - 1e-9 && blondel <= 0.65 + 1e-9; // la regla de comodidad (BLONDEL en escalera.js)
+  return (
+    <div className="pie-de-escalera">
+      <h3 className="subtitulo">Pie de la escalera (dónde arranca)</h3>
+      <div className="grid-params">
+        <label>Desde el borde de piso de
+          <select value={pared.lado} onChange={(e) => setLado(e.target.value)}>
+            {paredes.map((p) => <option key={p.lado} value={p.lado}>{nombreDePared(p.lado, params)} ({p.lado})</option>)}
+          </select>
+        </label>
+        <label>Su
+          <select value={cara} onChange={(e) => setCara(e.target.value)}>
+            <option value="interior">cara interior</option>
+            <option value="exterior">cara exterior</option>
+          </select>
+        </label>
+        <CampoNumero key={`${pared.lado}-${cara}-${esc.huella}`} etiqueta="Hasta la primera contrahuella" unidad="m"
+          valor={Number(pared[cara].toFixed(3))} onCambio={llevarA} />
+      </div>
+      <div className="pie-acciones correr-pie">
+        {[-0.05, -0.01, 0.01, 0.05].map((d) => (
+          <button key={d} type="button" className="btn-mini" onClick={() => llevarA(pared[cara] + d)}>
+            {d < 0 ? '← acercar' : 'alejar →'} {Math.abs(d * 100)} cm</button>
+        ))}
+      </div>
+      {largoHoy !== null && (<>
+        <div className="grid-params">
+          <CampoNumero key={`real-${realCargado}`} etiqueta="Tu larguero mide (real, de punta a punta)" unidad="m" valor={largoReal ?? 0}
+            onCambio={(v) => { if (v < 0 || v > 12) return 'Entre 0 y 12 m'; setLargoReal(v || null); return null; }} />
+        </div>
+        <p className="nota larguero-real" role="status">Con este pie y la madera de {cm(resumen.espesorPeldano ?? 0.05)}, el larguero tiene que medir
+          {' '}<strong>{m(largoHoy)} m</strong> (de punta a punta, la cara más larga).
+          {falta !== null && Math.abs(falta) >= 0.005 && (falta > 0
+            ? <> El tuyo mide {m(largoReal)} m: <strong className="falta">le faltan {cm(falta)}</strong> (agregale un pedazo, o llevá el pie más cerca).</>
+            : <> El tuyo mide {m(largoReal)} m: <strong>te sobran {cm(-falta)}</strong> (cortalo, o llevá el pie más lejos).</>)}
+          {falta !== null && Math.abs(falta) < 0.005 && <> ✓ El tuyo alcanza justo.</>}</p>
+        {falta !== null && Math.abs(falta) >= 0.005 && probarEscalera && (
+          <button type="button" className="btn-sec" onClick={usarLargoReal}>↔ Llevar el pie hasta donde llega tu larguero de {m(largoReal)} m</button>
+        )}
+      </>)}
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="nota" role="status">📏 Hoy: {paredes.map((p) => `${nombreDePared(p.lado, params)} ${m(p.interior)} m de la cara interior (${m(p.exterior)} de la exterior)`).join(' · ')}.
+        {' '}{n} alzadas de {cm(resumen.contrahuella)} y {n - 1} pisadas de {cm(esc.huella)}{' '}
+        <span className={comoda ? 'ok' : 'falta'}>(2 alzadas + 1 pisada = {cm(blondel)}{comoda ? ', cómoda' : ', fuera de 60–65 cm'})</span>.
+        {/* v1.183.1 (Leandro: "el piso del altillo es el último peldaño, con el fenólico de 18 mm encima"). */}
+        {' '}La última alzada llega al piso del altillo terminado (es el último peldaño): sube {m(resumen.alturaTotal)} m
+        {' '}de piso terminado a piso terminado{(esc.pisoFlotante ?? 0) > 0 ? `, con el piso flotante de ${cm(esc.pisoFlotante)} en los dos` : ''}.
+        Al correr el pie cambia la pisada y se vuelven a ubicar los apoyos de escalón; arriba la escalera no se mueve.
+        Si corriste los largueros a mano, esa edición se suma: usá "Rearmar escalera".</p>
+    </div>
   );
 }
 
@@ -338,7 +448,7 @@ function LargueroConSoportes({ esc, resumen, params, cambiar }) {
   );
 }
 
-export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, onRearmar = null, piezasEscalera = [], probarEscalera = null }) {
+export default function PanelEscalera({ params, resumen, unidad, cambiar, cambiarEscalera, escalera, entrepiso, zancas = [], medioColumna = 0.04, medioBorde = 0.04, onRearmar = null, piezasEscalera = [], probarEscalera = null }) {
   // v1.168: 'soportes' también va entre los largueros (con soportes a lo largo en vez de apoyos de lado a lado).
   const soportes = params.escalera?.largueros === 2 && params.escalera?.peldanos === 'soportes';
   const entre = params.escalera?.largueros === 2 && (params.escalera?.peldanos === 'entre' || soportes); // v1.160: peldaños entre los largueros
@@ -407,6 +517,9 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
           </div>
 
           {entrepiso && <UbicarDesdePared esc={esc} params={params} entrepiso={entrepiso} medioColumna={medioColumna} cambiar={cambiar} anchoTotal={resumen?.anchoTotal} />}
+          {esc.forma === 'recta' && !esc.compensada?.activa && escalera && (
+            <PieDeLaEscalera esc={esc} resumen={resumen} escalera={escalera} params={params} medioBorde={medioBorde} cambiarEscalera={cambiarEscalera} probarEscalera={probarEscalera} zancas={zancas} />
+          )}
 
           <h3 className="subtitulo">Medidas</h3>
           <div className="grid-params">
@@ -476,6 +589,9 @@ export default function PanelEscalera({ params, resumen, unidad, cambiar, cambia
               valorPorDefecto={0.018} valor={esc.grosorPisoAbajo ?? 0} onCambio={cambiar('escalera.grosorPisoAbajo')} />
             <CampoOpcional casilla="Piso de arriba a mano (si no, el de su placa)" etiqueta="Grosor del piso de arriba" unidad={unidad}
               valorPorDefecto={0.018} valor={esc.grosorPisoArriba ?? 0} onCambio={cambiar('escalera.grosorPisoArriba')} />
+            {/* v1.183.1 (Leandro: "y agregar 8 mm de piso flotante a futuro") */}
+            <CampoOpcional casilla="Piso flotante a futuro (en los dos pisos)" etiqueta="Espesor del piso flotante" unidad={unidad}
+              valorPorDefecto={0.008} valor={esc.pisoFlotante ?? 0} onCambio={cambiar('escalera.pisoFlotante')} />
           </div>
           <small className="nota">Lo que va arriba de la estructura: placa, carpeta, cerámica… La escalera va de piso terminado a piso terminado;
             el larguero termina contra la cara de la viga de cierre.</small>

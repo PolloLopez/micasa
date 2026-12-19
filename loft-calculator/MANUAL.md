@@ -92,9 +92,17 @@ por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para v
 apoyadas", una correa que agregás a mano se acomoda sola a la altura de las demás. En "Correas del medio" elegís parejas o a mano (distancias sobre la viga desde la pared baja).
 **Hasta la cara** (v1.180): en Editar de una pieza, "↦ Punta …: estirar X cm hasta …" la deja justo en la cara del perfil
 de enfrente para soldar; abajo tenés las medidas para controlar con el metro.
-**Ubicarla midiendo desde otro perfil** (v1.183): en Editar, elegí el perfil paralelo (ej. Borde de piso), desde qué cara
-(adentro, afuera o el eje) y escribí la medida: la pieza se corre hasta ahí. Siempre muestra las dos medidas, desde la
-cara de adentro y desde la de afuera, hasta la cara más cercana de la pieza.
+**Ubicarla midiendo desde otro perfil** (v1.183; v1.183.1): en Editar, elegí el perfil (los bordes de piso de cada pared
+están siempre), desde qué cara (interior, exterior o eje), hasta qué cara de la pieza (hacia adentro o hacia afuera de
+la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos medidas, desde la cara interior y la
+exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
+**⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
+cara de arriba del borde de piso.
+**Pie de la escalera** (v1.183.1, escalera recta): en Escalera, elegí el borde de piso y su cara, y escribí la distancia
+hasta la primera contrahuella (o "← acercar / alejar →" de a 1 o 5 cm). Cambia la pisada y se vuelven a armar los
+apoyos de escalón. Abajo, **Tu larguero mide**: con tu medida real dice cuánto le falta o sobra, y "Llevar el pie hasta
+donde llega tu larguero" busca la pisada que alcanza justo. El **piso flotante a futuro** se carga en Grosor de los pisos.
+**Barra del 3D** (v1.183.1): solo íconos; lo que se usa menos está en **⋯ Más**.
 **Tope de escalera (ángulo)** (v1.183): duplicá una pieza del piso, en "Qué pieza es" elegí **Tope de escalera (ángulo)**
 y "Va en: Piso"; el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
 arriba, midiendo desde el borde de piso.

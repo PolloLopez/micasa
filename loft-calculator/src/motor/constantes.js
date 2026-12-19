@@ -207,6 +207,7 @@ export const LIMITES_ESCALERA = {
   grosorPisoAbajo: { min: 0.005, max: 0.2, opcional: true }, // v1.157: a mano (0 = el de la placa)
   voladoPeldano: { min: 0, max: 0.2 }, // v1.158: la madera más allá de cada larguero
   grosorPisoArriba: { min: 0.005, max: 0.2, opcional: true },
+  pisoFlotante: { min: 0.002, max: 0.03, opcional: true }, // v1.183.1: piso flotante a futuro, en los dos pisos
 };
 
 /**

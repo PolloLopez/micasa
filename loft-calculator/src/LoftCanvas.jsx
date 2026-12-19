@@ -1923,6 +1923,7 @@ export default function LoftCanvas({
     ...resumenDeArmado(listarPiezas(estructura), avancePiezas), porcentajeHierro: porcentajeDeHierros(listarPiezas(estructura), avancePiezas),
   } : null), [verAvance, estructura, avancePiezas]);
   const [verAyudaVisor, setVerAyudaVisor] = useState(false); // v1.63: la ayuda de cómo moverse, con "?"
+  const [menuBarra, setMenuBarra] = useState(false); // v1.183.1: el menú "⋯ Más" de la barra del 3D
   const capasVista = useMemo(() => {
     const base0 = realista
       ? { ...capas, juntas: false, cotas: false, medidasFijas: false, etiquetasParedes: false, etiquetasAberturas: false,
@@ -3263,6 +3264,8 @@ export default function LoftCanvas({
       : muebleElegido !== null ? { mueble: muebleElegido } : null);
   }, [claveElegido]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // v1.183.1: si algo del menú "⋯ Más" está prendido, el botón se marca (así no queda prendido sin que se vea).
+  const algoPrendidoEnMas = Boolean(sol.activo || verSoldaduras || modoVarias || soloPaneles || sinGenteNiMuebles || modoPersona === 'primera' || creandoJabalcon);
   return (
     <div className="canvas-box">
       <div className="lienzo" ref={lienzoRef} />
@@ -3327,24 +3330,20 @@ export default function LoftCanvas({
             title="Realista: paneles sólidos, sombras y reflejos, sin las ayudas de dibujo (juntas, cotas, etiquetas)">
             <span aria-hidden="true">✨</span><span className="etiqueta-ctrl">Realista</span>
           </button>
-          {moduloSol && (
-            <button className={`btn-ctrl${sol.activo ? ' activo' : ''}`} aria-pressed={sol.activo}
-              onClick={() => cambiarSol({ activo: !sol.activo, animando: false })} title="Sol: la luz del día y la hora que elijas, con sombras">
-              <span aria-hidden="true">☀️</span><span className="etiqueta-ctrl">Sol</span>
-            </button>
-          )}
           {esConstruccion && (
             <button className={`btn-ctrl${verAdentro ? ' activo' : ''}`} aria-pressed={verAdentro} onClick={() => setVerAdentro((v) => !v)}
               title="Ver adentro: las paredes (y el techo) que quedan entre vos y la casa se ocultan solas mientras girás">
               <span aria-hidden="true">🏠</span><span className="etiqueta-ctrl">Adentro</span>
             </button>
           )}
-          {onCruces && (
-            <button className={`btn-ctrl${verSoldaduras ? ' activo' : ''}`} aria-pressed={verSoldaduras} onClick={() => setVerSoldaduras((v) => !v)}
-              title="Soldaduras: un cubito naranja en cada unión donde una pieza se corta y se suelda contra otra. Tocá una pieza para elegir, en cada cruce, si se corta o pasa entera">
-              <span aria-hidden="true">🔥</span><span className="etiqueta-ctrl">Soldaduras</span>
-            </button>
-          )}
+          <button className={`btn-ctrl${verAvance ? ' activo' : ''}`} aria-pressed={verAvance} onClick={() => setVerAvance((v) => !v)}
+            title="Avance del armado: en verde los fierros que ya pusiste, en gris lo que falta (se marcan tocando cada pieza)">
+            <span aria-hidden="true">🏗</span><span className="etiqueta-ctrl">Avance</span>
+          </button>
+          <button className={`btn-ctrl${soloHierro ? ' activo' : ''}`} aria-pressed={soloHierro} onClick={() => { setSoloHierro((v) => !v); setSoloPaneles(false); }}
+            title="Ver estructura de hierro: sin maderas, revestimientos, aberturas, muebles, mesadas, instalaciones ni personas">
+            <span aria-hidden="true">🔩</span><span className="etiqueta-ctrl">Solo hierro</span>
+          </button>
           {/* v1.150: las puntas que no tocan nada (sin soldar). Solo aparece si hay alguna. */}
           {sueltas.length > 0 && (
             <button className={`btn-ctrl aviso-sueltas${verSueltas ? ' activo' : ''}`} aria-pressed={verSueltas} onClick={() => setVerSueltas((v) => !v)}
@@ -3352,51 +3351,8 @@ export default function LoftCanvas({
               <span aria-hidden="true">⚠</span><span className="etiqueta-ctrl">{sueltas.length} sin soldar</span>
             </button>
           )}
-          <button className={`btn-ctrl${verAvance ? ' activo' : ''}`} aria-pressed={verAvance} onClick={() => setVerAvance((v) => !v)}
-            title="Avance del armado: en verde los fierros que ya pusiste, en gris lo que falta (se marcan tocando cada pieza)">
-            <span aria-hidden="true">🏗</span><span className="etiqueta-ctrl">Avance</span>
-          </button>
-          {onMarcarAvance && (
-            <button className={`btn-ctrl${modoVarias ? ' activo' : ''}`} aria-pressed={modoVarias} onClick={() => setModoVarias((v) => !v)}
-              title="Elegir varias piezas tocándolas (en la compu también con Shift + clic) para marcarlas puestas de una vez">
-              <span aria-hidden="true">☑</span><span className="etiqueta-ctrl">Varias</span>
-            </button>
-          )}
-          <button className={`btn-ctrl${soloPaneles ? ' activo' : ''}`} aria-pressed={soloPaneles} onClick={() => { setSoloPaneles((v) => !v); setSoloHierro(false); }}
-            title="Ver solo los paneles: las tiras con sus juntas (dónde termina cada tira y cada tramo) y las aberturas, sin hierros ni muebles">
-            <span aria-hidden="true">🧱</span><span className="etiqueta-ctrl">Solo paneles</span>
-          </button>
-          <button className={`btn-ctrl${soloHierro ? ' activo' : ''}`} aria-pressed={soloHierro} onClick={() => { setSoloHierro((v) => !v); setSoloPaneles(false); }}
-            title="Ver estructura de hierro: sin maderas, revestimientos, aberturas, muebles, mesadas, instalaciones ni personas">
-            <span aria-hidden="true">🔩</span><span className="etiqueta-ctrl">Solo hierro</span>
-          </button>
-          {/* v1.143 (Leandro: "debo poder desactivar la capa de personas y muebles, que queden estructura y aberturas"). */}
-          {params.tipoProyecto === 'construccion' && (
-            <button className={`btn-ctrl${sinGenteNiMuebles ? ' activo' : ''}`} aria-pressed={sinGenteNiMuebles} onClick={() => setSinGenteNiMuebles((v) => !v)}
-              title="Saca las personas, los perros y los muebles (no se ven ni se tocan): queda la obra con sus aberturas. Se acuerda">
-              <span aria-hidden="true">🚷</span><span className="etiqueta-ctrl">Sin gente ni muebles</span>
-            </button>
-          )}
-          <button className={`btn-ctrl${colorPorPerfil ? ' activo' : ''}`} aria-pressed={colorPorPerfil} onClick={() => setColorPorPerfil((v) => !v)}
-            title="Color por perfil: cada pieza del color de su caño (el mismo perfil, el mismo color). Apagado: por columna, viga, tirante…">
-            <span aria-hidden="true">🎨</span><span className="etiqueta-ctrl">Por perfil</span>
-          </button>
         </div>
         <div className="grupo-ctrl" role="group" aria-label="Herramientas">
-          {esConstruccion && (
-            <button className={`btn-ctrl${modoPersona === 'primera' ? ' activo' : ''}`} aria-pressed={modoPersona === 'primera'}
-              onClick={() => (modoPersona === 'primera' ? setModoPersona(null) : entrarEnPrimeraPersona())}
-              title="Primera persona: recorrer la casa a la altura de los ojos (arrastrá para mirar, W A S D para caminar)">
-              <span aria-hidden="true">👁</span><span className="etiqueta-ctrl">Recorrer</span>
-            </button>
-          )}
-          {onJabalconDosPuntos && (
-            <button className={`btn-ctrl${creandoJabalcon ? ' activo' : ''}`} aria-pressed={creandoJabalcon}
-              title="Agregar un jabalcón: tocá el primer punto (en la columna) y el segundo (en la viga, el piso o la faja). Después le cargás la medida real"
-              onClick={() => { setCreandoJabalcon((v) => !v); setPuntoJabalcon(null); setMidiendo(false); setSeleccionada(null); setAberturaSeleccionada(null); }}>
-              <span aria-hidden="true">📐</span><span className="etiqueta-ctrl">{creandoJabalcon ? 'Cancelar jabalcón' : '＋ Jabalcón (2 puntos)'}</span>
-            </button>
-          )}
           <button className={`btn-ctrl${midiendo ? ' activo' : ''}`} aria-pressed={midiendo} title={midiendo ? 'Terminar de medir' : 'Medir: tocá dos puntos'}
             onClick={() => { setMidiendo((v) => !v); setSeleccionada(null); setAberturaSeleccionada(null); }}>
             <span aria-hidden="true">📏</span><span className="etiqueta-ctrl">{midiendo ? 'Terminar' : 'Medir'}</span>
@@ -3408,7 +3364,66 @@ export default function LoftCanvas({
           </button>
           <button className={`btn-ctrl btn-ayuda-ctrl${verAyudaVisor ? ' activo' : ''}`} aria-pressed={verAyudaVisor} onClick={() => setVerAyudaVisor((v) => !v)}
             title="Cómo moverse en el 3D" aria-label="Cómo moverse en el 3D">?</button>
+          {/* v1.183.1 (Leandro: "la barra del lienzo es muy grande y molesta, ¿podés agruparla y reducirla?"): lo que se usa
+              menos va en "Más"; el botón se marca si adentro hay algo prendido. */}
+          <button className={`btn-ctrl btn-mas-ctrl${menuBarra || algoPrendidoEnMas ? ' activo' : ''}`} aria-expanded={menuBarra}
+            onClick={() => setMenuBarra((v) => !v)} title="Más vistas y herramientas">
+            <span aria-hidden="true">⋯</span><span className="etiqueta-ctrl">Más</span>
+          </button>
         </div>
+        {menuBarra && (
+          <div className="menu-ctrl" role="menu">
+            <small className="titulo-menu-ctrl">Qué se ve</small>
+            {moduloSol && (
+              <button className={`btn-ctrl${sol.activo ? ' activo' : ''}`} aria-pressed={sol.activo}
+                onClick={() => cambiarSol({ activo: !sol.activo, animando: false })} title="Sol: la luz del día y la hora que elijas, con sombras">
+                <span aria-hidden="true">☀️</span><span className="etiqueta-ctrl">Sol</span>
+              </button>
+            )}
+            {onCruces && (
+              <button className={`btn-ctrl${verSoldaduras ? ' activo' : ''}`} aria-pressed={verSoldaduras} onClick={() => setVerSoldaduras((v) => !v)}
+                title="Soldaduras: un cubito naranja en cada unión donde una pieza se corta y se suelda contra otra. Tocá una pieza para elegir, en cada cruce, si se corta o pasa entera">
+                <span aria-hidden="true">🔥</span><span className="etiqueta-ctrl">Soldaduras</span>
+              </button>
+            )}
+            {onMarcarAvance && (
+              <button className={`btn-ctrl${modoVarias ? ' activo' : ''}`} aria-pressed={modoVarias} onClick={() => setModoVarias((v) => !v)}
+                title="Elegir varias piezas tocándolas (en la compu también con Shift + clic) para marcarlas puestas de una vez">
+                <span aria-hidden="true">☑</span><span className="etiqueta-ctrl">Varias</span>
+              </button>
+            )}
+            <button className={`btn-ctrl${soloPaneles ? ' activo' : ''}`} aria-pressed={soloPaneles} onClick={() => { setSoloPaneles((v) => !v); setSoloHierro(false); }}
+              title="Ver solo los paneles: las tiras con sus juntas (dónde termina cada tira y cada tramo) y las aberturas, sin hierros ni muebles">
+              <span aria-hidden="true">🧱</span><span className="etiqueta-ctrl">Solo paneles</span>
+            </button>
+            {/* v1.143 (Leandro: "debo poder desactivar la capa de personas y muebles, que queden estructura y aberturas"). */}
+            {params.tipoProyecto === 'construccion' && (
+              <button className={`btn-ctrl${sinGenteNiMuebles ? ' activo' : ''}`} aria-pressed={sinGenteNiMuebles} onClick={() => setSinGenteNiMuebles((v) => !v)}
+                title="Saca las personas, los perros y los muebles (no se ven ni se tocan): queda la obra con sus aberturas. Se acuerda">
+                <span aria-hidden="true">🚷</span><span className="etiqueta-ctrl">Sin gente ni muebles</span>
+              </button>
+            )}
+            <button className={`btn-ctrl${colorPorPerfil ? ' activo' : ''}`} aria-pressed={colorPorPerfil} onClick={() => setColorPorPerfil((v) => !v)}
+              title="Color por perfil: cada pieza del color de su caño (el mismo perfil, el mismo color). Apagado: por columna, viga, tirante…">
+              <span aria-hidden="true">🎨</span><span className="etiqueta-ctrl">Por perfil</span>
+            </button>
+            <small className="titulo-menu-ctrl">Herramientas</small>
+            {esConstruccion && (
+              <button className={`btn-ctrl${modoPersona === 'primera' ? ' activo' : ''}`} aria-pressed={modoPersona === 'primera'}
+                onClick={() => (modoPersona === 'primera' ? setModoPersona(null) : entrarEnPrimeraPersona())}
+                title="Primera persona: recorrer la casa a la altura de los ojos (arrastrá para mirar, W A S D para caminar)">
+                <span aria-hidden="true">👁</span><span className="etiqueta-ctrl">Recorrer</span>
+              </button>
+            )}
+            {onJabalconDosPuntos && (
+              <button className={`btn-ctrl${creandoJabalcon ? ' activo' : ''}`} aria-pressed={creandoJabalcon}
+                title="Agregar un jabalcón: tocá el primer punto (en la columna) y el segundo (en la viga, el piso o la faja). Después le cargás la medida real"
+                onClick={() => { setCreandoJabalcon((v) => !v); setPuntoJabalcon(null); setMidiendo(false); setSeleccionada(null); setAberturaSeleccionada(null); }}>
+                <span aria-hidden="true">📐</span><span className="etiqueta-ctrl">{creandoJabalcon ? 'Cancelar jabalcón' : '＋ Jabalcón (2 puntos)'}</span>
+              </button>
+            )}
+          </div>
+        )}
         {(avisoVisor || midiendo || modoPersona === 'primera' || verAyudaVisor) && (
           <span className="ctrl-tip">
             {avisoVisor ?? (midiendo

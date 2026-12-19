@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.183.1] - 2026-12-18
+### Agregado
+- **Pie de la escalera** (Leandro: "agarrar la base de la escalera y moverla mientras me dice la distancia al borde de
+  piso que elegí, y que recalcule los apoyos de escalón con la pisada y alzada"). En Escalera (recta): elegís el borde de
+  piso (Calle, Patio´…) y su cara interior o exterior, y escribís la distancia a la primera contrahuella, o la corrés de
+  a 1 o 5 cm. Cambia la pisada (la alzada la manda la altura) y la escalera vuelve a ubicar los apoyos de escalón.
+- **Largo real del larguero** (Leandro: "la zanca figura de 4,03 m y realmente es de 3734 mm"): escribís cuánto mide el
+  tuyo y dice cuánto le falta o sobra con la madera elegida. "Llevar el pie hasta donde llega tu larguero" busca la
+  pisada con la que alcanza justo (si no hay ninguna entre 20 y 40 cm, te dice que le agregues un pedazo).
+- **Piso flotante a futuro** (Leandro: "y agregar 8 mm de piso flotante a futuro"): en Grosor de los pisos, se suma en
+  los dos pisos. La escalera va de piso terminado a piso terminado, y la última alzada llega al piso del altillo.
+- **Ubicar una pieza midiendo desde otro perfil, mejorado** (foto de Leandro: el ángulo va soldado encima del borde de
+  piso). Se mide en planta desde la **cara interior** o **exterior** del borde de piso, hasta la cara de la pieza que
+  elijas (hacia adentro o hacia afuera de la casa). Da negativo si queda encima del caño. Ahora sirve también para una
+  zanca (inclinada) o una columna, y para una pieza que llega de punta. Están todos los bordes de piso de la casa,
+  nombrados por pared. Una zanca soldada a la viga de cierre se mide hasta su punta de abajo.
+- **⤓ Apoyarla encima** (Leandro: "no lo puedo apoyar sobre el piso"): la sube o la baja hasta la cara de arriba de lo
+  que tiene debajo (el borde de piso, la estructura del piso).
+- **Altura sobre el piso**: desde la cara de arriba del borde de piso hasta lo más bajo de la pieza, editable (mueve la
+  pieza).
+### Cambiado
+- **Barra del 3D más chica** (Leandro: "es muy grande y molesta, agrupala y reducila"). Quedan solo íconos: girar,
+  frente, terreno, realista, adentro, avance, solo hierro, medir, ir a pieza y ayuda. El resto (sol, soldaduras, varias,
+  solo paneles, sin gente, por perfil, recorrer, jabalcón) va en "⋯ Más", que se marca si algo de adentro está prendido.
+
 ## [1.183.0] - 2026-12-18
 ### Agregado
 - **Compras hechas: materiales escritos a mano** (Leandro: "no puedo agregar manualmente materiales, ladrillos, mallas,

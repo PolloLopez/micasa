@@ -13,8 +13,10 @@
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
-import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, DESDE } from '../motor/ubicarDesdePerfil.js';
+import { medidaAlto } from '../motor/uniones.js';
+import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, mismaLineaEnPlanta, hastaPorDefecto, DE_TODA_LA_CASA } from '../motor/ubicarDesdePerfil.js';
 
+const base = (id) => String(id).split('~')[0];
 const m3 = (v) => v.toFixed(3).replace('.', ',');
 
 /**
@@ -23,41 +25,88 @@ const m3 = (v) => v.toFixed(3).replace('.', ',');
  * @param actual    su edición actual (moverX, moverY, moverZ…)
  * @param onMover   (moverX, moverY, moverZ) => error | null
  */
-export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, actual, onMover }) {
-  const cercanas = paralelasCercanas(pieza, piezas, catalogo).slice(0, 5);
+export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, actual, onMover, elevacion = 0, nombrePared = (l) => l }) {
+  // v1.183.1: la altura sobre el piso (de la cara de arriba del borde de piso a lo más bajo de la pieza), editable.
+  const pisoArriba = elevacion + medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2;
+  const altura = alturaSobreElPiso(pieza, catalogo, pisoArriba);
+  const campoAltura = (
+    <CampoNumero etiqueta="Altura sobre el piso (desde la cara de arriba del borde de piso)" unidad={unidad} valor={altura}
+      onCambio={(v) => onMover(actual.moverX, Number((actual.moverY + v - altura).toFixed(4)), actual.moverZ)} />
+  );
+  // Los bordes de piso primero (es lo que se mide en obra), después el resto por cercanía.
+  const todas = paralelasCercanas(pieza, piezas, catalogo);
+  const esBorde = (c) => DE_TODA_LA_CASA.includes(c.otra.tipo);
+  const cercanas = [...todas.filter(esBorde), ...todas.filter((c) => !esBorde(c)).slice(0, 5)];
+  const apoyo = apoyoDebajo(pieza, piezas, catalogo); // v1.183.1: "no lo puedo apoyar sobre el piso"
   const [elegida, setElegida] = useState('');
   const [desde, setDesde] = useState('adentro');
-  if (cercanas.length === 0) return null;
+  const [hastaElegido, setHasta] = useState(null); // null: la que conviene (ver hastaPorDefecto)
+  const nombreTipo = (o) => (NOMBRE_TIPO_PIEZA[o.tipo] ?? o.tipo).toLowerCase();
+  const botonApoyo = apoyo && Math.abs(apoyo.delta) >= 0.002 && (
+    <button type="button" className="btn-sec apoyar-encima"
+      onClick={() => onMover(actual.moverX, Number((actual.moverY + apoyo.delta).toFixed(4)), actual.moverZ)}>
+      ⤓ Apoyarla encima de {nombreTipo(apoyo.otra)} ({apoyo.delta > 0 ? 'subir' : 'bajar'} {`${Math.round(Math.abs(apoyo.delta) * 1000) / 10}`.replace('.', ',')} cm)</button>
+  );
+  if (cercanas.length === 0) return <div className="ubicar-desde-perfil">{botonApoyo}<div className="grid-params">{campoAltura}</div></div>;
   // Por defecto, la más cercana (o el borde de piso, si está entre las cercanas: es lo que se mide en obra).
-  const porDefecto = cercanas.find((c) => ['marco-piso', 'marco-piso2'].includes(c.otra.tipo)) ?? cercanas[0];
+  const porDefecto = cercanas[0];
   const ref = cercanas.find((c) => c.otra.id === elegida) ?? porDefecto;
-  const nombre = (c) => `${NOMBRE_TIPO_PIEZA[c.otra.tipo] ?? c.otra.tipo} (a ${m3(c.distancia)} m)`;
-  const medida = medidaDesdePerfil(ref, desde);
-  // Las dos medidas para el metro, siempre a la vista (así se controla desde adentro y desde afuera).
-  const adentro = medidaDesdePerfil(ref, 'adentro');
-  const afuera = medidaDesdePerfil(ref, 'afuera');
+  // El borde de piso dice de qué pared es (hay uno por pared).
+  // Las del piso 2 y las vigas de cierre no traen la pared en el id: es la del borde de piso que tienen debajo (paralelo,
+  // a menos de 30 cm en planta), si hay.
+  const bordes = piezas.filter((o) => /^marco-piso:[ABCD]$/.test(base(o.id)));
+  const letraDe = (o) => {
+    const m = /:([ABCD])$/.exec(base(o.id));
+    if (m) return m[1];
+    if (!DE_TODA_LA_CASA.includes(o.tipo)) return null;
+    const cerca = bordes.find((b) => mismaLineaEnPlanta(o, b));
+    return cerca ? /:([ABCD])$/.exec(base(cerca.id))[1] : null;
+  };
+  const pared = (o) => { const l = letraDe(o); return l ? ` de ${nombrePared(l)} (${l})` : ''; };
+  const nombre = (c) => `${NOMBRE_TIPO_PIEZA[c.otra.tipo] ?? c.otra.tipo}${pared(c.otra)} (a ${m3(c.distancia)} m)`;
+  const hasta = hastaElegido ?? hastaPorDefecto(ref);
+  // Los nombres de las caras: en un borde de piso (o viga de cierre), interior y exterior de la casa.
+  const caras = ref.deLaCasa
+    ? [['adentro', 'cara interior'], ['afuera', 'cara exterior'], ['eje', 'eje (el medio)']]
+    : [['adentro', 'cara que mira a la pieza'], ['afuera', 'cara de atrás'], ['eje', 'eje (el medio)']];
+  const cosa = ref.paralela ? 'cara' : 'punta';
+  const carasPieza = ref.deLaCasa
+    ? [['cerca', `su ${cosa} hacia afuera de la casa`], ['lejos', `su ${cosa} hacia adentro de la casa`]]
+    : [['cerca', `su ${cosa} más cercana`], ['lejos', `su ${cosa} más lejana`]];
+  const medida = medidaDesdePerfil(ref, desde, hasta);
+  // Las dos medidas para el metro, siempre a la vista (así se controla desde las dos caras).
+  const deUna = medidaDesdePerfil(ref, 'adentro', hasta);
+  const deOtra = medidaDesdePerfil(ref, 'afuera', hasta);
   const ponerMedida = (valor) => {
-    const [dx, dy, dz] = corrimientoDesdePerfil(ref, desde, valor);
+    const [dx, dy, dz] = corrimientoDesdePerfil(ref, desde, valor, hasta);
     return onMover(Number((actual.moverX + dx).toFixed(4)), Number((actual.moverY + dy).toFixed(4)), Number((actual.moverZ + dz).toFixed(4)));
   };
   return (
     <div className="ubicar-desde-perfil">
       <h3 className="subtitulo">Ubicarla midiendo desde otro perfil</h3>
+      {botonApoyo}
       <div className="grid-params">
         <label>Medir desde
-          <select value={ref.otra.id} onChange={(e) => setElegida(e.target.value)}>
+          <select value={ref.otra.id} onChange={(e) => { setElegida(e.target.value); setHasta(null); }}>
             {cercanas.map((c) => <option key={c.otra.id} value={c.otra.id}>{nombre(c)}</option>)}
           </select>
         </label>
         <label>Desde su
           <select value={desde} onChange={(e) => setDesde(e.target.value)}>
-            {DESDE.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            {caras.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select>
         </label>
-        <CampoNumero etiqueta="Hasta la cara de esta pieza" unidad={unidad} valor={medida} onCambio={ponerMedida} />
+        <label>Hasta
+          <select value={hasta} onChange={(e) => setHasta(e.target.value)}>
+            {carasPieza.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </label>
+        <CampoNumero etiqueta="Medida" unidad={unidad} valor={medida} onCambio={ponerMedida} />
+        {campoAltura}
       </div>
-      <p className="nota medidas-desde-perfil" role="status">📏 Desde la cara de adentro: <strong>{m3(adentro)} m</strong> ·
-        desde la cara de afuera: <strong>{m3(afuera)} m</strong> (hasta la cara más cercana de esta pieza).</p>
+      <p className="nota medidas-desde-perfil" role="status">📏 Hasta {carasPieza.find(([v]) => v === hasta)[1]}: desde la {caras[0][1]}{' '}
+        <strong>{m3(deUna)} m</strong> · desde la {caras[1][1]} <strong>{m3(deOtra)} m</strong> (en planta
+        {deUna < 0 ? '; negativa = queda más afuera que esa cara, encima del perfil' : ''}).</p>
     </div>
   );
 }

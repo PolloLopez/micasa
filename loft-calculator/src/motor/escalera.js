@@ -66,6 +66,7 @@ export const ESCALERA_INICIAL = {
   voladoPeldano: 0, // v1.158: cuánto pasa la madera más allá de cada larguero (con 2 largueros)
   grosorPisoAbajo: 0, // v1.157: grosor del piso sobre la estructura, a mano (0 = el de la placa elegida)
   grosorPisoArriba: 0,
+  pisoFlotante: 0, // v1.183.1 (Leandro: "agregar 8 mm de piso flotante a futuro"): va encima, en los dos pisos
   espesorPeldano: 0.05, // v1.151: alto (espesor) de la madera del peldaño; 2" = 5 cm
   // v1.169 (Leandro: "si es necesario los primeros se deben doblar", con la foto de una escalera compensada; "lo debo
   // decidir en el plano"): los primeros escalones en abanico, girando 90° hacia una pared de costado (solo recta).

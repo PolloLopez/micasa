@@ -100,6 +100,12 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.183.1) Escalera: cargar "Tu larguero mide" 3,734 m y decidir: llevar el pie hasta donde llega (cambia la
+  pisada) o agregarle el pedazo que falta. Cargar el piso flotante de 8 mm. Revisar que el piso del altillo figure como
+  fenólico de 18 mm (en el archivo del 18-12 dice OSB; las dos son 18 mm, la altura no cambia). Si corriste los largueros
+  a mano, "Rearmar escalera".
+- 🟢 [ ] (v1.183.1) Tope de la escalera: duplicar una pieza, "Tope de escalera (ángulo)", "⤓ Apoyarla encima" del borde
+  de Calle y medirlo desde su cara interior o exterior.
 - 🟡 [ ] (v1.183) Terreno: tildar "Ya está hecho" en el pozo y agregar la **cámara séptica** (+ Cámara séptica) con su
   ubicación real. Cargar en Compras hechas los ladrillos, mallas y viguetas Plasticor ("Otro, escrito a mano").
 - 🟡 [ ] (v1.183) Tope de la escalera: duplicar una pieza del piso → "Tope de escalera (ángulo)" → ubicarlo midiendo

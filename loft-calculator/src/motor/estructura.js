@@ -1034,9 +1034,10 @@ export function generarEstructura(params, aberturas, catalogo = null) {
       zanca: medidaAlto({ tipo: 'zanca' }, catalogo), anchoZanca: medidaVista({ tipo: 'zanca' }, catalogo), // v1.160
       apoyo: { alto: medidaAlto({ tipo: 'apoyo-escalon' }, catalogo), ancho: medidaVista({ tipo: 'apoyo-escalon' }, catalogo) }, // v1.168
       medioColumna: medidaVista({ tipo: 'columna' }, catalogo) / 2, // v1.168: para medir desde la cara de adentro de una pared
-      pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion, params.escalera.grosorPisoAbajo ?? 0),
+      // v1.183.1: el piso flotante a futuro va encima de los dos pisos (la escalera se arma para el piso ya terminado).
+      pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion, params.escalera.grosorPisoAbajo ?? 0) + (params.escalera.pisoFlotante ?? 0),
         estructuraAbajo: estructuraDePiso(params, catalogo, 'piso', params.elevacion), // v1.168: donde apoya el larguero
-        arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) },
+        arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) + (params.escalera.pisoFlotante ?? 0) },
     } : null) : null,
     paredes,
     entrepiso,

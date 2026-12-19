@@ -159,7 +159,7 @@ export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFren
       {/* v1.183 (Leandro: "el ángulo tope de la escalera: esa medida la tengo que poder tener desde el interior y el
           exterior del borde de piso"): medir desde un perfil paralelo y correrla escribiendo la medida. */}
       {piezas.length > 0 && (
-        <UbicarDesdePerfil pieza={pieza} piezas={piezas} catalogo={catalogo} unidad={unidad} actual={actual}
+        <UbicarDesdePerfil pieza={pieza} piezas={piezas} catalogo={catalogo} unidad={unidad} actual={actual} elevacion={elevacion} nombrePared={(l) => nombreDePared(l, obra)}
           onMover={(moverX, moverY, moverZ) => {
             const nueva = { ...actual, moverX, moverY, moverZ };
             return revisarEdicionDePieza(original, nueva) ?? onEditar(pieza.id, nueva);
