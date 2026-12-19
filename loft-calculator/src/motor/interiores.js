@@ -18,13 +18,12 @@
 // se puede girar de a 90°. No va al presupuesto (es para dimensionar).
 // ==========================================================
 
-import { ALTO_PISO_TERMINADO } from './constantes.js';
+import { alturaDelPiso, pisoSobreLaElevacion } from './pisos.js'; // v1.184
 import { geometriaLados, largoLado, alturaEn, tramoEntrepiso } from './geometria.js';
 import { haciaAdentro, pieza } from './segmentos.js';
 import { LADOS, ALTURA_PISO_2 } from './constantes.js';
 import { limitesSobrePared, ubicarTabique, inicioDePuerta, MEDIO_ESPESOR_TABIQUE } from './tabiques.js';
 
-const ALTO_PISO = ALTO_PISO_TERMINADO; // el piso terminado está un poco arriba de la estructura (OSB); v1.154: uno solo para todos
 const MEDIA_PARED = 0.06; // la mesada arranca en la cara de adentro de los perfiles de la pared, no en su eje
 const cm = (n) => Math.round(n * 100);
 /** v1.38.2: color propio opcional: '' (o sin dato) = el de fábrica; si no, '#rrggbb'. */
@@ -73,7 +72,8 @@ export function mesadaNueva(mesadas, id) {
 }
 
 /** Altura del piso terminado de un nivel. */
-export const alturaDelPiso = (params, nivel) => params.elevacion + (nivel === 'piso2' ? (params.alturaPiso2 ?? ALTURA_PISO_2) : 0) + ALTO_PISO;
+// v1.184: el piso terminado sale de motor/pisos.js (el mismo que la escalera), no de 9 cm fijos.
+export { alturaDelPiso } from './pisos.js';
 
 /** v1.40: formas de la mesada. "Izquierda" y "derecha" = mirándola de frente, desde adentro de la casa. */
 export const FORMAS_MESADA = [
@@ -827,7 +827,9 @@ export function libreArribaDelMueble(params, m) {
     if (m.nivel === 'piso2') return { altura: alturaEn(q[0], q[1], params) - piso2, hasta: 'techo' };
     return bajoElEntrepiso(params, q) ? { altura: piso2 - ALTO_ENTREPISO, hasta: 'piso2' } : { altura: alturaEn(q[0], q[1], params), hasta: 'techo' };
   }).reduce((menor, t) => (t.altura < menor.altura ? t : menor));
-  return { libre: tope.altura - ALTO_PISO - (m.elevacion ?? 0) - m.alto, hasta: tope.hasta };
+  // v1.184: el piso terminado de verdad (motor/pisos.js), medido como los topes: desde la elevación (o el eje del piso 2).
+  const piso = m.nivel === 'piso2' ? pisoSobreLaElevacion(params, 'piso2') - piso2 : pisoSobreLaElevacion(params, 'piso');
+  return { libre: tope.altura - piso - (m.elevacion ?? 0) - m.alto, hasta: tope.hasta };
 }
 
 export function validarMueble(m, params) {

@@ -28,6 +28,7 @@ import AberturasDePared from './componentes/AberturasDePared.jsx';
 import TarjetaMateriales from './componentes/TarjetaMateriales.jsx';
 import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
+import { conPisos } from './motor/pisos.js'; // v1.184
 import NivelarPiso2, { NivelarPlantaBaja } from './componentes/NivelarPiso2.jsx'; // v1.183.6; v1.183.7: planta baja
 import PanelTerreno from './componentes/PanelTerreno.jsx';
 import TarjetaUniones from './componentes/TarjetaUniones.jsx';
@@ -218,7 +219,10 @@ export default function App() {
   const [catalogo, setCatalogo] = useEstadoGuardado('catalogo', CATALOGO_INICIAL, catalogoGuardadoValido, normalizarCatalogo);
   const params = useMemo(() => conPanelesExistentes(paramsGuardados, catalogo), [paramsGuardados, catalogo]);
   // v1.47: los mismos params sin el seguimiento: cargar un pago no recalcula la estructura, el presupuesto ni el 3D.
-  const paramsObra = useSinCambiosSalvo(params, ['seguimiento', 'finanzas']);
+  const paramsObraSinPisos = useSinCambiosSalvo(params, ['seguimiento', 'finanzas']);
+  // v1.184: con los pisos terminados de un solo lugar (motor/pisos.js), para el 3D, los muebles, las personas y el
+  // recorrido (calculados, no se graban). Lo que se guarda sigue siendo `params`.
+  const paramsObra = useMemo(() => conPisos(paramsObraSinPisos, catalogo), [paramsObraSinPisos, catalogo]);
   const [colores, setColores] = useEstadoGuardado('colores', COLORES_INICIALES, coloresValidos, completarColores);
   // Opacidad del 3D (por navegador, como ver u ocultar el 3D): paneles, OSB y hierros.
   // Las guardadas antes de v1.24 no tienen "juntas": se completan con las de fábrica (no se pierden las demás).

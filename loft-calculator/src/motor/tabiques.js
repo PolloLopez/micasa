@@ -15,12 +15,11 @@
 //   cada X, jambas y dintel de la puerta con montantes cortos arriba.
 // ==========================================================
 
-import { ALTO_PISO_TERMINADO } from './constantes.js';
+import { alturaDelPiso, pisoSobreLaElevacion } from './pisos.js'; // v1.184: el piso terminado de un solo lugar
 import { geometriaLados, largoLado, alturaEn, tramoEntrepiso } from './geometria.js';
 import { haciaAdentro, pieza, cm } from './segmentos.js';
 import { LADOS, ALTURA_PISO_2, INSUMO } from './constantes.js';
 
-const ALTO_PISO = ALTO_PISO_TERMINADO; // el piso terminado está un poco arriba de la estructura (OSB); v1.154: uno solo para todos
 const MEDIA_PARED = 0.06; // cara de adentro de la pared
 const ALTO_ENTREPISO = 0.12; // tirantes del piso 2
 
@@ -160,9 +159,10 @@ function bajoElEntrepiso(params, [x, z]) {
 function altoEn(params, t, punto) {
   const piso2 = params.alturaPiso2 ?? ALTURA_PISO_2;
   if (t.alto === 'medida') return t.altoMedida;
-  if (t.nivel === 'piso2') return alturaEn(punto[0], punto[1], params) - piso2 - ALTO_PISO;
-  if (t.alto === 'piso2' || bajoElEntrepiso(params, punto)) return piso2 - ALTO_ENTREPISO - ALTO_PISO;
-  return alturaEn(punto[0], punto[1], params) - ALTO_PISO;
+  // v1.184: desde el piso terminado de verdad (motor/pisos.js); los topes, desde la elevación como siempre.
+  if (t.nivel === 'piso2') return alturaEn(punto[0], punto[1], params) - pisoSobreLaElevacion(params, 'piso2');
+  if (t.alto === 'piso2' || bajoElEntrepiso(params, punto)) return piso2 - ALTO_ENTREPISO - pisoSobreLaElevacion(params, 'piso');
+  return alturaEn(punto[0], punto[1], params) - pisoSobreLaElevacion(params, 'piso');
 }
 
 /** Alto en las dos puntas: [al arrancar, al terminar]. */
@@ -172,7 +172,6 @@ export function altosDelTabique(params, t) {
   return [altoEn(params, t, inicio), altoEn(params, t, fin)];
 }
 
-const alturaDelPiso = (params, nivel) => params.elevacion + (nivel === 'piso2' ? (params.alturaPiso2 ?? ALTURA_PISO_2) : 0) + ALTO_PISO;
 
 function montantesDe([a, b], separacion) {
   const n = Math.max(1, Math.ceil((b - a) / separacion - 0.01));

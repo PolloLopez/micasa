@@ -98,6 +98,9 @@ la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos med
 exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
 **⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
 cara de arriba del borde de piso.
+**Piso terminado** (v1.184): uno solo para todo (escalera, muebles, mesadas, tabiques), armado desde el borde de piso:
+cara de arriba + tirantes apoyados + placa + flotante. En Pisos y entrepiso se ve el de cada nivel, desde la cara de arriba
+del borde de planta baja. El 3D dibuja cada perfil con su ancho y alto reales.
 **Nivelar la planta baja** (v1.183.7): en Pisos y entrepiso → Planta baja, "⎯ Nivelar todo el piso de planta baja al ras de los
 bordes" deja todo con la cara de arriba en la de los bordes (la altura no cambia).
 **Piso 2 hierro a hierro** (v1.183.6): en Pisos y entrepiso, escribí la medida de la cara de arriba del borde de planta baja

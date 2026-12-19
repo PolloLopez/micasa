@@ -38,6 +38,7 @@ import { correasAlPlano } from './correasSobreVigas.js'; // v1.180
 import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
+import { pisoTerminado, estructuraDePiso, conPisos } from './pisos.js'; // v1.184
 import { aplicarUniones, completarUniones, medidaAlto, medidaVista } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
@@ -935,25 +936,8 @@ function generarEstructuraSuelta(params, propia) {
  * @param catalogo (v1.33) para las uniones: con él, las piezas que se cruzan se cortan contra la que queda
  *                 entera (ver uniones.js). Sin él (tests viejos, grada, montaje), eje a eje como antes.
  */
-/**
- * v1.155 (Leandro: "el piso de arriba no lleva tirantes de madera, es un fenólico de 18 mm"): la altura del PISO
- * TERMINADO de un nivel, con lo que tiene de verdad: la cara de arriba del borde de piso (los de adentro van al ras),
- * los tirantes si van apoyados encima (de madera o de hierro) y la placa (OSB o fenólico, con su espesor).
- * @param y el eje del borde de piso de ese nivel (la elevación o la altura del entrepiso)
- */
-export function pisoTerminado(params, catalogo, nivel, y, grosorAMano = 0) {
-  const dos = nivel === 'piso2' ? '2' : '';
-  const borde = medidaAlto({ tipo: nivel === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo) / 2;
-  const apoyados = completarUniones(params.uniones).enteras[`tirantesTransversales${dos}`] === 'apoyados'
-    || params[`tirantesPiso${dos}`] === 'madera'; // con madera, los tirantes van apoyados arriba (v1.43.1)
-  const tirante = apoyados ? medidaAlto({ tipo: nivel, madera: params[`tirantesPiso${dos}`] === 'madera' }, catalogo) : 0;
-  const cubierta = params[`cubiertaPiso${dos}`] ?? 'osb';
-  const placa = cubierta === 'fenolico' ? (params[`espesorFenolicoPiso${dos}`] ?? 18) / 1000 : cubierta === 'osb' ? 0.018 : 0;
-  // v1.157 (Leandro: "debería descontar el grosor de piso (lo debo ingresar a mano)"): si se escribió el grosor del
-  // piso sobre la estructura (placa, carpeta, cerámica…), manda ese.
-  if (grosorAMano > 0) return Number((y + borde + grosorAMano).toFixed(4));
-  return Number((y + borde + tirante + placa).toFixed(4));
-}
+// v1.184: pisoTerminado y estructuraDePiso viven en motor/pisos.js (un solo lugar para el piso terminado).
+export { pisoTerminado, estructuraDePiso } from './pisos.js';
 
 /** v1.170: el gemelo de un larguero de la escalera ("esc-zanca:1" ↔ "esc-zanca:1:2"), o null. */
 export function gemeloDeLarguero(id) {
@@ -977,21 +961,12 @@ function medidasRealesGemelas(avance = {}) {
   return copia;
 }
 
-/**
- * v1.168: lo alto de la ESTRUCTURA del piso (sin la placa ni el piso terminado): el borde y, si van apoyados encima, los
- * tirantes. Ahí apoya el pie del larguero de la escalera.
- */
-export function estructuraDePiso(params, catalogo, nivel, y) {
-  const dos = nivel === 'piso2' ? '2' : '';
-  const borde = medidaAlto({ tipo: nivel === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo) / 2;
-  const apoyados = completarUniones(params.uniones).enteras[`tirantesTransversales${dos}`] === 'apoyados' || params[`tirantesPiso${dos}`] === 'madera';
-  const tirante = apoyados ? medidaAlto({ tipo: nivel, madera: params[`tirantesPiso${dos}`] === 'madera' }, catalogo) : 0;
-  return Number((y + borde + tirante).toFixed(4));
-}
 
-export function generarEstructura(params, aberturas, catalogo = null) {
-  if (params.tipoProyecto === 'grada') return generarEstructuraSuelta(params, { grada: generarGrada(params.grada) });
-  if (params.tipoProyecto === 'montaje') return generarEstructuraSuelta(params, { montaje: generarMontaje(params.montaje) });
+export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
+  if (paramsEntrada.tipoProyecto === 'grada') return generarEstructuraSuelta(paramsEntrada, { grada: generarGrada(paramsEntrada.grada) });
+  if (paramsEntrada.tipoProyecto === 'montaje') return generarEstructuraSuelta(paramsEntrada, { montaje: generarMontaje(paramsEntrada.montaje) });
+  // v1.184: los pisos terminados de un solo lugar (motor/pisos.js), para todo lo que apoya en el piso (tabiques, mesadas…).
+  const params = catalogo ? conPisos(paramsEntrada, catalogo) : paramsEntrada;
   const lados = geometriaLados(params);
   const planta = rectanguloPlanta(params);
   const entrepiso = rectanguloEntrepiso(params, lados);
@@ -1035,9 +1010,10 @@ export function generarEstructura(params, aberturas, catalogo = null) {
       apoyo: { alto: medidaAlto({ tipo: 'apoyo-escalon' }, catalogo), ancho: medidaVista({ tipo: 'apoyo-escalon' }, catalogo) }, // v1.168
       medioColumna: medidaVista({ tipo: 'columna' }, catalogo) / 2, // v1.168: para medir desde la cara de adentro de una pared
       // v1.183.1: el piso flotante a futuro va encima de los dos pisos (la escalera se arma para el piso ya terminado).
-      pisos: { abajo: pisoTerminado(params, catalogo, 'piso', params.elevacion, params.escalera.grosorPisoAbajo ?? 0) + (params.escalera.pisoFlotante ?? 0),
+      // v1.184: los mismos pisos terminados que usan los muebles y los tabiques (motor/pisos.js), con el flotante.
+      pisos: { abajo: params.pisosTerminados.piso.terminado,
         estructuraAbajo: estructuraDePiso(params, catalogo, 'piso', params.elevacion), // v1.168: donde apoya el larguero
-        arriba: pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) + (params.escalera.pisoFlotante ?? 0) },
+        arriba: params.pisosTerminados.piso2?.terminado ?? pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) + (params.escalera.pisoFlotante ?? 0) },
     } : null) : null,
     paredes,
     entrepiso,

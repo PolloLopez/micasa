@@ -34,3 +34,25 @@ describe('nivelar los pisos', () => {
       .forEach((x) => expect(arribaDe(x)).toBeCloseTo(r.arriba, 4));
   });
 });
+
+import { pisosTerminados, alturaDelPiso, conPisos } from './pisos.js';
+import { ubicarMueble } from './interiores.js';
+
+describe('v1.184: un solo piso terminado', () => {
+  it('se arma desde el borde (cara de arriba + tirantes apoyados + placa + flotante), no desde la tierra', () => {
+    const p = { ...P, escalera: { ...P.escalera, pisoFlotante: 0.008 } };
+    const pt = pisosTerminados(p, CATALOGO_INICIAL);
+    expect(pt.referencia).toBeCloseTo(p.elevacion + medidaAlto({ tipo: 'marco-piso' }, CATALOGO_INICIAL) / 2, 6);
+    expect(pt.piso.terminado).toBeGreaterThan(pt.piso.borde);
+    expect(alturaDelPiso(conPisos(p, CATALOGO_INICIAL), 'piso')).toBeCloseTo(pt.piso.terminado, 6);
+  });
+  it('la escalera, los muebles y los tabiques apoyan en el mismo piso', () => {
+    const p = conPisos(P, CATALOGO_INICIAL);
+    const e = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    expect(e.escalera.resumen.pisoAbajo).toBeCloseTo(p.pisosTerminados.piso.terminado, 6);
+    const tabiques = listarPiezas(e).filter((x) => x.tipo === 'tabique');
+    if (tabiques.length) expect(Math.min(...tabiques.map((x) => Math.min(x.desde[1], x.hasta[1])))).toBeCloseTo(p.pisosTerminados.piso.terminado, 4);
+    const m = (P.muebles ?? []).find((x) => (x.nivel ?? 'piso') === 'piso' && !(x.elevacion > 0));
+    if (m) expect(ubicarMueble(p, m).y).toBeCloseTo(p.pisosTerminados.piso.terminado, 6);
+  });
+});

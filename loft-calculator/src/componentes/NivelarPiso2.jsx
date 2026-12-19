@@ -45,7 +45,7 @@ export default function NivelarPiso2({ params, aberturas, catalogo, piezas, camb
         (los de la app y los agregados a mano). Los tirantes de madera van apoyados encima. Solo cambian alturas.</small>
       {resultado?.error && <p className="error" role="alert">{resultado.error}</p>}
       {resultado && !resultado.error && (
-        <p className="nota ok" role="status">✓ La cara de arriba del piso 2 quedó a {m3(resultado.arriba)} m del suelo ({m3(valor)} m hierro a hierro);
+        <p className="nota ok" role="status">✓ La cara de arriba del piso 2 quedó a {m3(valor)} m de la cara de arriba del borde de planta baja (hierro a hierro);
           {' '}"Altura del piso 2" = {m3(resultado.alturaPiso2)} m.
           {resultado.movidas.length > 0 && <> Acomodé {resultado.movidas.length} corrida{resultado.movidas.length === 1 ? '' : 's'} a mano: {resultado.movidas.slice(0, 6).map((x) => `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()} ${x.subir > 0 ? 'sube' : 'baja'} ${cm(x.subir)}`).join(', ')}{resultado.movidas.length > 6 ? '…' : '.'}</>}
           {resultado.fajas.length > 0 && <> ⚠ {resultado.fajas.length === 1 ? 'Una faja de pared estaba' : `${resultado.fajas.length} fajas de pared estaban`} a la altura de los bordes ({resultado.fajas.join(', ')}): no la toqué; si hace de borde, subila en Paredes.</>}
@@ -68,14 +68,25 @@ export function NivelarPlantaBaja({ params, aberturas, catalogo, cambiarVarios }
     const error = cambiarVarios(r.cambios);
     setResultado(error ? { error } : r);
   };
+  // v1.184 (Leandro: "el piso se debe tomar desde el borde de piso, no desde la tierra"): el piso terminado de los dos
+  // niveles, contado desde la cara de arriba del borde de planta baja (el mismo para la escalera, los muebles y los tabiques).
+  const pt = params.pisosTerminados;
+  const desdeBorde = (y) => y - pt.referencia;
   return (
     <div className="nivelar-piso2 nivelar-planta-baja">
+      {pt && (
+        <p className="nota pisos-terminados" role="status">📏 Piso terminado, desde la cara de arriba del borde de planta baja (lo usan la escalera,
+          los muebles, las mesadas y los tabiques): planta baja <strong>+{cm(desdeBorde(pt.piso.terminado))}</strong>
+          {pt.piso2 && <> · piso 2 <strong>{m3(desdeBorde(pt.piso2.terminado))} m</strong> (borde {m3(desdeBorde(pt.piso2.borde))}
+            {pt.piso2.estructura > pt.piso2.borde + 1e-4 ? ` + tirantes ${cm(pt.piso2.estructura - pt.piso2.borde)}` : ''}
+            {' '}+ placa{(params.escalera?.pisoFlotante ?? 0) > 0 ? ' y flotante' : ''} {cm(pt.piso2.terminado - pt.piso2.estructura)})</>}.</p>
+      )}
       <button type="button" className="btn-sec" onClick={nivelar}>⎯ Nivelar todo el piso de planta baja al ras de los bordes</button>
       <small className="nota">Bordes, estructura de hierro y transversales (los de la app y los agregados, también los corridos a mano) con la
         cara de arriba en la de los bordes. La altura no cambia (la da la elevación). Los tirantes de madera van encima.</small>
       {resultado?.error && <p className="error" role="alert">{resultado.error}</p>}
       {resultado && !resultado.error && (
-        <p className="nota ok" role="status">✓ Todo el piso de planta baja con la cara de arriba a {m3(resultado.arriba)} m del suelo.
+        <p className="nota ok" role="status">✓ Todo el piso de planta baja al ras de la cara de arriba de sus bordes.
           {resultado.movidas.length > 0
             ? <> Se movieron {resultado.movidas.length}: {resultado.movidas.slice(0, 6).map((x) => `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()} ${x.subir > 0 ? 'sube' : 'baja'} ${cm(x.subir)}`).join(', ')}{resultado.movidas.length > 6 ? '…' : '.'}</>
             : ' Ya estaba todo al ras.'}</p>

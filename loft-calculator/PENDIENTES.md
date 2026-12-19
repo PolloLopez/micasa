@@ -12,12 +12,13 @@ Pedido de Leandro: "la app creció mucho y hay muchas cosas que se repiten o se 
 contradicen". Todo verificado en el código y con tu archivo del 18-12; no se cambió nada.
 
 ### 🔴 Se contradicen (dan números distintos para lo mismo)
-1. 🔴 [ ] **Tres alturas distintas para "el piso terminado".** La escalera la calcula de verdad (`pisoTerminado`: borde +
+1. 🔴 [x] (v1.184, hecho: `motor/pisos.js`, un solo piso terminado desde el borde para escalera, muebles, mesadas,
+   tabiques y personas) **Tres alturas distintas para "el piso terminado".** La escalera la calcula de verdad (`pisoTerminado`: borde +
    tirantes apoyados + placa): planta baja 0,508 m, altillo 3,020 m (nivelado a 2385). Muebles, mesadas, tabiques y
    personas usan una constante fija de 9 cm sobre el eje (`ALTO_PISO_TERMINADO` en `interiores.js` y `tabiques.js`):
    planta baja 0,540 (3,2 cm en el aire) y altillo 2,925 (**9,5 cm hundidos en el piso**, por la madera de 12,7 cm).
    Arreglo: que todos usen `pisoTerminado` (uno solo).
-2. 🔴 [ ] **El 3D no dibuja los perfiles con su medida.** `seccionDe` (LoftCanvas) toma el grosor del texto del
+2. 🔴 [x] (v1.184, hecho: `seccionDe` con medidaVista/medidaAlto y sección rectangular) **El 3D no dibuja los perfiles con su medida.** `seccionDe` (LoftCanvas) toma el grosor del texto del
    renglón o uno fijo por tipo (bordes 12 cm, transversales 9 cm, tirantes 8 cm) y no mira el perfil elegido en la pieza
    ni en la pared (`perfilLista`, `perfilPared`). Las cuentas usan `medidaVista`/`medidaAlto` del catálogo (80 mm).
    Resultado: algo al ras en las cuentas se ve 1 a 2 cm desfasado en el 3D, y una zanca de C 80×40 se ve como caño de
@@ -54,7 +55,7 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
 11. 🟡 [ ] **La firmeza no se recalcula al cambiar "vigas y correas"**: los cuatro `useMemo` de rigidez (App.jsx 539-565)
     usan `piezasQueTraban`, que depende de `uniones.enteras.vigasCorreas`, pero no la tienen en sus dependencias (el
     linter lo marca). Hasta otro cambio, el % de firmeza queda viejo.
-12. 🟡 [ ] **El 3D no sigue el perfil de las piezas editadas** (parte de 2): una pieza pasada a 80×80 en Editar → Perfil
+12. 🟡 [x] (v1.184, con el 2) **El 3D no sigue el perfil de las piezas editadas** (parte de 2): una pieza pasada a 80×80 en Editar → Perfil
     se presupuesta como 80×80 y se dibuja con el grosor de su tipo.
 
 ### 🟢 Prolijidad (no cambia resultados, pero hace crecer las contradicciones)

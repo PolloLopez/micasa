@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.184.0] - 2026-12-19
+### Corregido (auditoría 19/12, puntos 1, 2 y 12)
+- **Un solo piso terminado para todo** (Leandro: "el piso se debe tomar desde el borde de piso, no desde la tierra,
+  incluyendo la altura del pilotín"). `motor/pisos.js` lo arma desde el borde de piso: su cara de arriba, más los
+  tirantes apoyados, más la placa (o el grosor a mano), más el piso flotante. Lo usan la escalera, los muebles, las
+  mesadas, los tabiques, las personas y el recorrido. Con tu archivo: antes los muebles de planta baja flotaban 3,2 cm
+  y los del altillo estaban 9,5 cm hundidos en el piso; ahora todos apoyan en 0,508 y 2,935 (igual que la escalera).
+  En Pisos y entrepiso se ve el piso terminado de los dos niveles, contado desde la cara de arriba del borde de planta
+  baja (+1,8 cm abajo; 2,445 m arriba = borde 2,300 + tirantes 12,7 + placa 1,8).
+- **El 3D dibuja cada perfil con su medida** (ancho y alto del catálogo, el mismo que usan las cuentas, y el perfil
+  elegido en la pieza o en su pared). Antes eran grosores fijos por tipo (bordes 12 cm, transversales 9): lo que
+  estaba al ras se veía desfasado y un C 80×40 se veía como caño de 12. Las secciones son rectangulares (el alto del
+  perfil para arriba).
+- Los avisos de nivelar dicen las alturas desde la cara de arriba del borde de planta baja (no "del suelo").
+
 ## [1.183.7] - 2026-12-19
 ### Agregado
 - **Nivelar la planta baja al ras de los bordes** (Leandro: "en el piso de abajo también tengo que poder nivelar todos

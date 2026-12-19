@@ -78,7 +78,8 @@ import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
 import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
 import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
-import { medidaVista } from './motor/uniones.js'; // v1.120
+import { medidaVista, medidaAlto } from './motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
+import { INSUMO_DE_TIPO } from './motor/piezasAgregadas.js'; // v1.184
 import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo, paredesDePieza } from './motor/gruposDeObra.js'; // v1.149
 import { puntasSueltas, nombreDePunta } from './motor/puntasSueltas.js'; // v1.150
@@ -170,17 +171,33 @@ function enganchesDeLaPieza(pieza, piezas, catalogo) {
     const p2 = q.desde.map((v, i) => v + e[i] * u);
     if (Math.hypot(...p1.map((v, i) => v - p2[i])) > 0.12) return; // no la cruza
     const nombre = (NOMBRE_TIPO_PIEZA[q.tipo] ?? q.tipo).toLowerCase();
-    const media = seccionDe(q, catalogo, ESTILO_PIEZA[q.tipo] ?? { seccion: 0.08 }) / 2 / Math.sqrt(den);
+    const media = mayorDe(seccionDe(q, catalogo, ESTILO_PIEZA[q.tipo] ?? { seccion: 0.08 })) / 2 / Math.sqrt(den);
     lista.push({ s, texto: `eje de ${nombre}` }, { s: s - media, texto: `cara de ${nombre}` }, { s: s + media, texto: `cara de ${nombre}` });
   });
   return lista;
 }
 
+/**
+ * v1.184 (auditoría 19/12, punto 2: "el 3D no dibuja los perfiles con su medida"): el grosor con el que se dibuja una
+ * pieza es el MISMO que usan las cuentas (medidaVista = el ancho que se ve de costado, medidaAlto = el alto), con el
+ * perfil elegido en la pieza o en su pared. Así lo que está al ras en las cuentas se ve al ras. Solo si el catálogo no
+ * tiene de dónde sacarlo, el fijo de su tipo (como antes).
+ * @returns {{ ancho, alto }} en metros
+ */
 function seccionDe(p, catalogo, estilo) {
-  const id = p.insumo ?? INSUMO_POR_TIPO[p.tipo];
-  const perfil = id && catalogo?.find((i) => i.id === id)?.perfil;
-  return seccionDesdePerfil(perfil) ?? estilo.seccion;
+  const idUso = p.insumo ?? (p.esquina ? INSUMO.COLUMNA_ESQUINA : INSUMO_DE_TIPO[p.tipo] ?? INSUMO_POR_TIPO[p.tipo]);
+  const conDatos = p.perfilPared || (idUso && catalogo?.some((i) => i.id === idUso));
+  if (p.madera) return { ancho: 0.05, alto: medidaAlto(p, catalogo ?? []) }; // tirante de madera (2" de ancho)
+  if (!conDatos) {
+    const perfil = idUso && catalogo?.find((i) => i.id === idUso)?.perfil;
+    const s = seccionDesdePerfil(perfil) ?? estilo.seccion;
+    return { ancho: s, alto: s };
+  }
+  return { ancho: medidaVista(p, catalogo), alto: medidaAlto(p, catalogo) };
 }
+/** La sección agrandada (para la pieza elegida o resaltada), o un número si se pasó un número. */
+const agrandar = (s, k) => (typeof s === 'number' ? s * k : { ancho: s.ancho * k, alto: s.alto * k });
+const mayorDe = (s) => (typeof s === 'number' ? s : Math.max(s.ancho, s.alto));
 
 /** Capa de una pieza: la de su tipo, salvo las riostras de la grada. */
 const capaDe = (p) => {
@@ -471,8 +488,13 @@ function barraConPuntas({ desde, hasta, puntas, normalPared }, seccion, material
   const d = new THREE.Vector3(...hasta).sub(new THREE.Vector3(...desde)).normalize();
   const n2 = new THREE.Vector3(...normalPared).normalize();
   const n1 = new THREE.Vector3().crossVectors(d, n2).normalize();
-  const h = seccion / 2;
-  const esquinas = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => n1.clone().multiplyScalar(i * h).add(n2.clone().multiplyScalar(j * h)));
+  // v1.184: sección rectangular: el ALTO del perfil va en la dirección que más sube (en una faja, n1 es vertical; en un
+  // montante, n2 es la normal de la pared y lleva la profundidad), el ANCHO en la otra.
+  const s = typeof seccion === 'number' ? { ancho: seccion, alto: seccion } : seccion;
+  const n1Vertical = Math.abs(n1.y) > 0.7;
+  const h1 = (n1Vertical ? s.alto : s.ancho) / 2;
+  const h2 = (n1Vertical ? s.ancho : s.alto) / 2;
+  const esquinas = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => n1.clone().multiplyScalar(i * h1).add(n2.clone().multiplyScalar(j * h2)));
   // Cada arista (eje corrido a una esquina) cortada contra el plano de su punta.
   const enPlano = (origen, plano) => {
     const normal = new THREE.Vector3(...plano.normal);
@@ -508,9 +530,12 @@ function barra(pieza, seccion, material) {
   const { desde, hasta, largo } = pieza;
   const centro = [(desde[0] + hasta[0]) / 2, (desde[1] + hasta[1]) / 2, (desde[2] + hasta[2]) / 2];
   const esVertical = Math.hypot(hasta[0] - desde[0], hasta[2] - desde[2]) < 1e-6;
+  // v1.184: ancho y alto del perfil (las mismas medidas que las cuentas). Acostada: el alto, para arriba.
+  const s = typeof seccion === 'number' ? { ancho: seccion, alto: seccion } : seccion;
+  const normalX = pieza.normalPared && Math.abs(pieza.normalPared[0]) > Math.abs(pieza.normalPared[2]);
   const malla = esVertical
-    ? new THREE.Mesh(new THREE.BoxGeometry(seccion, largo, seccion), material)
-    : new THREE.Mesh(new THREE.BoxGeometry(seccion, seccion, largo), material);
+    ? new THREE.Mesh(normalX ? new THREE.BoxGeometry(s.alto, largo, s.ancho) : new THREE.BoxGeometry(s.ancho, largo, s.alto), material)
+    : new THREE.Mesh(new THREE.BoxGeometry(s.ancho, s.alto, largo), material);
   malla.position.set(...centro);
   if (!esVertical) malla.lookAt(...hasta); // orienta el eje largo (z local) hacia el punto final
   return malla;
@@ -620,8 +645,8 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
     const material = elegida ? materiales.seleccion : enVarias ? materiales.variasElegidas : resaltada ? materiales.resaltado
       : avance ? (avance[p.id]?.instalada ? materiales.instalada : materiales.pendiente)
         : p.madera ? materiales.madera : (colorDePerfil && materialDePerfil(p)) || materiales[capa];
-    const seccion = p.madera ? 0.1 : seccionDe(p, catalogo, estilo);
-    const malla = barra(p, elegida ? seccion * 1.6 : resaltada || enVarias ? seccion * 1.3 : seccion, material);
+    const seccion = seccionDe(p, catalogo, estilo); // v1.184: con las medidas de las cuentas (madera incluida)
+    const malla = barra(p, elegida ? agrandar(seccion, 1.6) : resaltada || enVarias ? agrandar(seccion, 1.3) : seccion, material);
     if (resaltada) malla.renderOrder = 997; // después de los paneles transparentes
     // v1.134: la elegida se dibuja última (después de paneles y piso) para que se vea entera.
     if (elegida) malla.traverse((m) => { m.renderOrder = 998; });
@@ -633,7 +658,7 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
     // pieza elegida, una bolita en cada punta; se arrastra a lo largo de la pieza (ver alApretar / alMover / alSoltar).
     if (elegida && manijas && p.desde && p.hasta) {
       [['desde', p.desde], ['hasta', p.hasta]].forEach(([extremo, punto]) => {
-        const bolita = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.07, seccion * 1.2), 16, 12), materiales.manija);
+        const bolita = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.07, mayorDe(seccion) * 1.2), 16, 12), materiales.manija);
         bolita.position.set(...punto);
         bolita.renderOrder = 1000;
         bolita.userData = { manija: extremo, idPieza: p.id, sinSombra: true };
@@ -648,7 +673,7 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
         a += t;
         const x = a / p.largo;
         const centro = p.desde.map((v, i) => v + (p.hasta[i] - v) * x);
-        const marca = new THREE.Mesh(new THREE.BoxGeometry(seccion * 1.7, seccion * 1.7, seccion * 1.7), empalme.elegido ? materiales.empalmeElegido : materiales.empalme);
+        const marca = new THREE.Mesh(new THREE.BoxGeometry(mayorDe(seccion) * 1.7, mayorDe(seccion) * 1.7, mayorDe(seccion) * 1.7), empalme.elegido ? materiales.empalmeElegido : materiales.empalme);
         marca.position.set(...centro);
         marca.userData.idPieza = p.id;
         marca.userData.ladosPared = malla.userData.ladosPared;
@@ -720,14 +745,14 @@ function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
   // v1.129: la vista previa de un refuerzo: sus piezas nuevas, en fantasma (no se pueden elegir).
   (e.vistaPrevia ?? []).forEach((p) => {
     if (!p.desde || !p.hasta) return;
-    const malla = barra(p, seccionDe(p, catalogo, ESTILO_PIEZA[p.tipo] ?? { seccion: 0.08 }) * 1.3, materiales.fantasma);
+    const malla = barra(p, agrandar(seccionDe(p, catalogo, ESTILO_PIEZA[p.tipo] ?? { seccion: 0.08 }), 1.3), materiales.fantasma);
     malla.renderOrder = 997;
     grupo.add(malla);
   });
   // v1.64: las eliminadas que se miran desde la lista se dibujan como fantasma en su lugar (no se pueden elegir).
   if (resaltado?.tipo === 'pieza') {
     (e.eliminadasEncontradas ?? []).filter((p) => piezaResaltada(p, resaltado, catalogo)).forEach((p) => {
-      const malla = barra(p, seccionDe(p, catalogo, ESTILO_PIEZA[p.tipo] ?? { seccion: 0.08 }) * 1.8, materiales.fantasma);
+      const malla = barra(p, agrandar(seccionDe(p, catalogo, ESTILO_PIEZA[p.tipo] ?? { seccion: 0.08 }), 1.8), materiales.fantasma);
       malla.renderOrder = 997;
       grupo.add(malla);
     });
