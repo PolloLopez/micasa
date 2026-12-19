@@ -29,6 +29,7 @@ import TarjetaMateriales from './componentes/TarjetaMateriales.jsx';
 import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
 import { conPisos } from './motor/pisos.js'; // v1.184
+import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from './motor/nivelarPiso2.js'; // v1.184.2: al ras = nivelar
 import { largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.184.1
 import NivelarPiso2, { NivelarPlantaBaja } from './componentes/NivelarPiso2.jsx'; // v1.183.6; v1.183.7: planta baja
 import PanelTerreno from './componentes/PanelTerreno.jsx';
@@ -538,17 +539,22 @@ export default function App() {
   const catalogoResuelto = useMemo(() => resolverCatalogo(catalogoConPrecios), [catalogoConPrecios]);
   // v1.103: qué tan firme queda cada pared con viento fuerte (columnas, cruces y jabalcones; orientativo).
   // v1.161: los jabalcones y diagonales con una punta suelta no traban: no cuentan para la firmeza (y se avisa cuáles).
-  const correasApoyadasObra = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas' ? ['correa-techo'] : [];
-  const piezasQueTraban = (e) => sinRefuerzosSueltos(listarPiezas(e), catalogoResuelto, { apoyadas: correasApoyadasObra });
-  const refuerzosSueltos = useMemo(() => (esConstruccion ? piezasQueTraban(estructura).sueltos : []), [esConstruccion, estructura, catalogoResuelto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rigidez = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1) : null),
-    [esConstruccion, estructura, catalogoResuelto, params.viento]);
+  // v1.184.2 (auditoría 19/12, punto 11: "la firmeza no se recalcula al cambiar vigas y correas"): `piezasQueTraban`
+  // depende de cómo van las vigas y las correas; ahora está en las dependencias. Y se calcula UNA vez por obra (punto 15):
+  // antes cada uno de los 4 cálculos de firmeza la volvía a armar.
+  const vigasCorreasObra = params.uniones?.enteras?.vigasCorreas ?? 'apoyadas';
+  const piezasQueTraban = useCallback((e) => sinRefuerzosSueltos(listarPiezas(e), catalogoResuelto,
+    { apoyadas: vigasCorreasObra === 'apoyadas' ? ['correa-techo'] : [] }), [catalogoResuelto, vigasCorreasObra]);
+  const trabanDeLaObra = useMemo(() => (esConstruccion ? piezasQueTraban(estructura) : null), [esConstruccion, estructura, piezasQueTraban]);
+  const refuerzosSueltos = trabanDeLaObra?.sueltos ?? [];
+  const rigidez = useMemo(() => (trabanDeLaObra ? rigidezDeLaObra(estructura, trabanDeLaObra.piezas, catalogoResuelto, params.viento ?? 1) : null),
+    [trabanDeLaObra, estructura, catalogoResuelto, params.viento]);
   // v1.107 (Leandro: "tener en cuenta lo que falta instalar, qué firmeza quedaría con paneles y demás perfiles"):
   // hoy (solo lo puesto en obra) y terminada con los paneles atornillados (aproximado).
-  const rigidezHoy = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { avance: params.avancePiezas ?? {} }) : null),
-    [esConstruccion, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
-  const rigidezPaneles = useMemo(() => (esConstruccion ? rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { paneles: completarPaneles(params.panelesAtornillados) }) : null), // v1.167: contando los tornillos
-    [esConstruccion, estructura, catalogoResuelto, params.viento, params.panelesAtornillados]);
+  const rigidezHoy = useMemo(() => (trabanDeLaObra ? rigidezDeLaObra(estructura, trabanDeLaObra.piezas, catalogoResuelto, params.viento ?? 1, { avance: params.avancePiezas ?? {} }) : null),
+    [trabanDeLaObra, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
+  const rigidezPaneles = useMemo(() => (trabanDeLaObra ? rigidezDeLaObra(estructura, trabanDeLaObra.piezas, catalogoResuelto, params.viento ?? 1, { paneles: completarPaneles(params.panelesAtornillados) }) : null), // v1.167: contando los tornillos
+    [trabanDeLaObra, estructura, catalogoResuelto, params.viento, params.panelesAtornillados]);
   // v1.136 (Leandro: "siempre debe ir actualizando la rigidez… y alertar cuando cambia de nivel"): la firmeza se recalcula
   // sola con cada cambio (los useMemo de arriba); acá, si "terminada" u "hoy" pasa a otro color, se avisa unos segundos.
   const [avisoFirmeza, setAvisoFirmeza] = useState(null);
@@ -588,7 +594,7 @@ export default function App() {
     const conCano = canos.map((i) => ({ clave: `columnas:${i.id}`, corta: true, texto: `Columnas de ${nombrePerfil(i).replace('Caño estructural ', 'caño ')} en esta pared`,
       params: conValor(paramsObra, `paredes.${lado}.perfilColumnas`, i.id), cambios: [[`paredes.${lado}.perfilColumnas`, i.id]] }));
     return [...conJabalcones, ...conCano];
-  }, piezasDeLaEstructura, estructura.paredes ?? [], opcionesSugerencias), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura]);
+  }, piezasDeLaEstructura, estructura.paredes ?? [], opcionesSugerencias), [paramsObra, rigidez, aberturasObra, catalogo, catalogoResuelto, params.viento, estructura, piezasDeLaEstructura, piezasQueTraban]);
   // v1.182: dónde apoya el panel del techo y cuánto vuela (con lo sacado y corrido a mano).
   const voladizos = useMemo(() => voladizosDelTecho(estructura.techo, piezasDeLaEstructura), [estructura, piezasDeLaEstructura]);
   // v1.26: cada pared y planta en 2D (pestaña Planos, PDF y Excel).
@@ -1149,8 +1155,33 @@ export default function App() {
   /** v1.152 (Leandro: "me faltan horizontales donde saqué tramos"): volver a poner varios tramos sacados de una vez. */
   const restaurarPiezas = (ids) => cambiar('piezasEliminadas')(params.piezasEliminadas.filter((x) => !ids.includes(x)));
   /** Guarda la edición de una pieza (recorte, movimiento, perfil). Sin cambios => se borra. */
-  const editarPieza = (id, edicion) => {
+  /** v1.184.2 (auditoría, punto 9): "al ras" de un piso = nivelarlo (también lo corrido a mano y lo agregado). */
+  const ponerAlRas = (nivel) => {
+    const r = nivel === 'piso2'
+      ? nivelarPiso2(paramsObra, aberturasObra, catalogo, alturaHierroAHierro(piezasDeLaEstructura, catalogo, paramsObra) ?? 0)
+      : nivelarPlantaBaja(paramsObra, aberturasObra, catalogo);
+    if (r.error) return cambiar('uniones.ras')({ ...completarUniones(params.uniones).ras, [nivel]: 'ras' });
+    return cambiarVarios(r.cambios);
+  };
+  const editarPieza = (id, edicionPedida) => {
     const { [id]: _anterior, ...resto } = params.piezasEditadas; // eslint-disable-line no-unused-vars
+    let edicion = edicionPedida;
+    // v1.184.2 (auditoría 19/12, punto 6: "la medida real gana siempre: en una pieza con medida real, Hasta la cara y los
+    // recortes parecen no hacer nada"): el último cambio manda. Si se cambia el largo de una pieza que tenía medida
+    // real, esa medida pasa a la edición (como recorte de la punta que había corrido) y se saca: así el cambio nuevo se
+    // ve, y la pieza no salta.
+    const medida = params.avancePiezas?.[id]?.medidaReal;
+    const antes = { ...EDICION_VACIA, ...(params.piezasEditadas[id] ?? {}) };
+    const cambiaElLargo = medida && (edicion.recorteInicio !== antes.recorteInicio || edicion.recorteFin !== antes.recorteFin);
+    const pieza = cambiaElLargo ? piezasDeLaEstructura.find((p) => p.id === id) : null;
+    if (pieza?.medidaReal && pieza.tipo !== 'zanca' && pieza.largoPlano > 0) {
+      const mas = pieza.largo - pieza.largoPlano; // lo que la medida real la alargaba (+) o acortaba (−)
+      const campo = pieza.puntaMedida === 'desde' ? 'recorteInicio' : 'recorteFin';
+      edicion = { ...edicion, [campo]: Number((edicion[campo] - mas).toFixed(4)) };
+      const { medidaReal: _m, ...sinMedida } = params.avancePiezas[id]; // eslint-disable-line no-unused-vars
+      const avance = { ...params.avancePiezas, [id]: sinMedida };
+      return cambiarVarios([['piezasEditadas', esEdicionVacia(edicion) ? resto : { ...resto, [id]: edicion }], ['avancePiezas', avance]]);
+    }
     return cambiar('piezasEditadas')(esEdicionVacia(edicion) ? resto : { ...resto, [id]: edicion });
   };
   const deshacerEdiciones = () => cambiar('piezasEditadas')({});
@@ -2209,7 +2240,7 @@ export default function App() {
             {/* v1.183.7 (Leandro: "en el piso de abajo también tengo que poder nivelar todos al ras de los bordes"). */}
             <NivelarPlantaBaja params={paramsObra} aberturas={aberturasObra} catalogo={catalogo} cambiarVarios={cambiarVarios} />
             {/* v1.68: cómo se arma este piso (qué queda entero, a qué altura, borde y tirantes): solo acá, por piso. */}
-            <ArmadoPiso nivel="piso" uniones={params.uniones} transversales={estructura.piso.transversales.length > 0} cambiar={cambiar} />
+            <ArmadoPiso nivel="piso" uniones={params.uniones} transversales={estructura.piso.transversales.length > 0} cambiar={cambiar} onAlRas={ponerAlRas} />
             {/* v1.42.1: tirantes de hierro o de madera (sobre las transversales de perfil C) y cubierta. */}
             <div className="grid-params">
               <CampoSelect etiqueta="Tirantes" valor={params.tirantesPiso ?? 'hierro'}
@@ -2293,7 +2324,7 @@ export default function App() {
             )}
             {/* v1.68: el piso 2 se arma aparte de la planta baja (v1.43.1), con las mismas preguntas. */}
             {params.anchoEntrepiso > 0 && (
-              <ArmadoPiso nivel="piso2" uniones={params.uniones} transversales={(estructura.piso2?.transversales.length ?? 0) > 0} cambiar={cambiar} />
+              <ArmadoPiso nivel="piso2" uniones={params.uniones} transversales={(estructura.piso2?.transversales.length ?? 0) > 0} cambiar={cambiar} onAlRas={ponerAlRas} />
             )}
             {(params.tirantesPiso === 'madera' || (params.anchoEntrepiso > 0 && params.tirantesPiso2 === 'madera')) && (
               <NotaPlegable>Con tirantes de madera, la estructura de perfil C son las transversales y el borde, y los tirantes
@@ -2656,7 +2687,7 @@ export default function App() {
           <Tarjeta id="paredes" titulo="Paredes">
             {/* v1.103: qué tan firme queda (columnas, cruces y jabalcones; orientativo). */}
             <PanelRigidez rigidez={rigidez} params={params} nombreDe={(l) => nombreDePared(l, params)} cambiar={cambiar}
-              rigidezConPaneles={(config) => rigidezDeLaObra(estructura, piezasQueTraban(estructura).piezas, catalogoResuelto, params.viento ?? 1, { paneles: config })} />
+              rigidezConPaneles={(config) => rigidezDeLaObra(estructura, trabanDeLaObra?.piezas ?? [], catalogoResuelto, params.viento ?? 1, { paneles: config })} />
             <NotaPlegable>
               <strong>Columnas</strong>: verticales principales a lo largo de la pared.{' '}
               <strong>Horizontales (fajas)</strong>: separación en altura.{' '}

@@ -21,7 +21,7 @@ import NotaPlegable from './NotaPlegable.jsx';
  * @param transversales ¿el piso lleva transversales?
  * @param cambiar      cambiar(ruta) de App
  */
-export default function ArmadoPiso({ nivel, uniones, transversales = true, cambiar }) {
+export default function ArmadoPiso({ nivel, uniones, transversales = true, cambiar, onAlRas = null }) {
   const u = completarUniones(uniones);
   const par = nivel === 'piso2' ? 'tirantesTransversales2' : 'tirantesTransversales';
   const parBordes = nivel === 'piso2' ? 'bordesTirantes2' : 'bordesTirantes';
@@ -42,7 +42,9 @@ export default function ArmadoPiso({ nivel, uniones, transversales = true, cambi
             opciones={[['tirantes', 'El tirante (transversales entre tirantes)'], ['transversales', 'El transversal (tirantes cortados)']]} />
         )}
         {transversales && !apoyados && (
-          <CampoSelect etiqueta="Altura" valor={u.ras[nivel]} onCambio={(v) => cambiar('uniones.ras')({ ...u.ras, [nivel]: v })}
+          // v1.184.2 (auditoría 19/12, punto 9): "al ras" hace lo mismo que Nivelar: también acomoda las piezas corridas a
+          // mano y las agregadas (antes solo movía las de la app y parecía no hacer nada).
+          <CampoSelect etiqueta="Altura" valor={u.ras[nivel]} onCambio={(v) => (v === 'ras' && onAlRas ? onAlRas(nivel) : cambiar('uniones.ras')({ ...u.ras, [nivel]: v }))}
             opciones={[['ras', 'Arriba al ras del borde'], ['eje', 'Eje con eje (centrados)']]} />
         )}
         {enRed && !(transversales && apoyados) && (
@@ -51,6 +53,8 @@ export default function ArmadoPiso({ nivel, uniones, transversales = true, cambi
         )}
       </div>
       {!enRed && <NotaPlegable>Con "eje a eje" (Materiales → Uniones) nada se corta: cada pieza va de eje a eje.</NotaPlegable>}
+      {transversales && !apoyados && onAlRas && <NotaPlegable>"Arriba al ras" deja todo el piso con la cara de arriba en la de los bordes,
+        también lo corrido a mano y lo agregado (igual que Nivelar).</NotaPlegable>}
       {transversales && apoyados && <NotaPlegable>Los tirantes van enteros encima de los transversales (no se cruzan con el borde).</NotaPlegable>}
     </div>
   );

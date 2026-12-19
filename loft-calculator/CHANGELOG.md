@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.184.2] - 2026-12-19
+### Corregido (auditoría 19/12, puntos 11, 6, 9 y 15)
+- **La firmeza se recalcula al cambiar "Vigas y correas"** (faltaba esa dependencia) y se arma una sola vez por cambio
+  (antes, 4).
+- **El último cambio de largo manda**: en una pieza con medida real, "Hasta la cara", los recortes o arrastrar las puntas
+  ahora sí la cambian. La medida real pasa a la edición (como recorte de la punta que había corrido) y se saca, así la
+  pieza no salta.
+- **La medida real corre la punta libre** (la que no toca otro perfil); la soldada queda donde está. Si las dos tocan,
+  una vertical crece para arriba. Con tu archivo cambia una sola: la solera de Patio´.
+- **"Arriba al ras" (Pisos, cómo se arma) hace lo mismo que Nivelar**: también acomoda lo corrido a mano y lo
+  agregado. Antes solo movía las piezas de la app y parecía no hacer nada.
+
 ## [1.184.1] - 2026-12-19
 ### Corregido (auditoría 19/12, puntos 3, 4 y 5)
 - **El larguero se mide igual en todos lados**: "Tu larguero mide" y la "Medida real" de la zanca usan el largo de punta

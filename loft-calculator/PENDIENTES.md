@@ -35,7 +35,8 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
    "Nivelar el piso 2" lo arregla sacando esas ediciones, pero cualquier "Subir" nuevo lo vuelve a romper.
 
 ### 🟡 Lo mismo se hace desde muchos lugares
-6. 🟡 [ ] **Mover o alargar una pieza: 9 caminos** que no se conocen entre sí: Editar (recortes y Mover), ✥ Mover
+6. 🟡 [x] (v1.184.2, hecho: el último cambio de largo manda —la medida real pasa a la edición—, y la medida real corre la
+   punta libre, `medidaReal.js`) **Mover o alargar una pieza: 9 caminos** que no se conocen entre sí: Editar (recortes y Mover), ✥ Mover
    arrastrando, Hasta la cara, Medir desde borde, ⤓ Apoyarla encima, ⎯ Nivelar con…, Nivelar los pisos, Medida real
    y el imán. La medida real se aplica al final y gana siempre: en una pieza con medida real, "Hasta la cara" y los
    recortes parecen no hacer nada. Además estira siempre la punta "hasta", sea la libre o la soldada.
@@ -46,13 +47,13 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
 8. 🟡 [ ] **Cuatro medidas para "la altura del piso 2"**, con nombres parecidos: "Altura del piso 2" (eje del borde de
    abajo al eje del de arriba), "hierro a hierro", lo que sube la escalera (piso terminado) y la de los muebles (+9 cm).
    Hoy "Altura del piso 2" y "hierro a hierro" dan 2,385 los dos solo porque los bordes son iguales (80 mm).
-9. 🟡 [ ] **"Al ras" tiene tres versiones**: la opción "al ras / eje a eje" de Uniones (que no mueve las piezas editadas
+9. 🟡 [x] (v1.184.2, hecho: "Arriba al ras" de Uniones = Nivelar, también lo corrido y lo agregado) **"Al ras" tiene tres versiones**: la opción "al ras / eje a eje" de Uniones (que no mueve las piezas editadas
    ni las agregadas), "Nivelar con…" de la tarjeta y los botones "Nivelar el piso". Elegir "al ras" en Uniones
    parece no hacer nada si las piezas estaban corridas a mano.
 10. 🟡 [ ] **"¿Es horizontal?" con 6 tolerancias distintas** (de 5 mm a 5 cm según el archivo: `alinear`, `apoyoDePieza`,
     `jabalconesColumna`, `medirAbertura`, `nivelarPiso2`, `ubicarDesdePerfil`). Una pieza apenas inclinada se nivela
     en una herramienta y en otra no. Arreglo: una sola en `segmentos.js`.
-11. 🟡 [ ] **La firmeza no se recalcula al cambiar "vigas y correas"**: los cuatro `useMemo` de rigidez (App.jsx 539-565)
+11. 🟡 [x] (v1.184.2, hecho) **La firmeza no se recalcula al cambiar "vigas y correas"**: los cuatro `useMemo` de rigidez (App.jsx 539-565)
     usan `piezasQueTraban`, que depende de `uniones.enteras.vigasCorreas`, pero no la tienen en sus dependencias (el
     linter lo marca). Hasta otro cambio, el % de firmeza queda viejo.
 12. 🟡 [x] (v1.184, con el 2) **El 3D no sigue el perfil de las piezas editadas** (parte de 2): una pieza pasada a 80×80 en Editar → Perfil
@@ -63,7 +64,7 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
     `punto`/`resta` en 25 y 10, `base(id)` en 8. Un `formato.js` y un `vectores.js` para todos.
 14. 🟢 [ ] **Archivos gigantes**: App.jsx 2882 líneas, LoftCanvas.jsx 4284 (ya estaba en Código). La lógica de escalera
     vive repartida entre App (zancaAMedida), LoftCanvas (pieDeLaZanca), PanelEscalera y el motor.
-15. 🟢 [ ] **La firmeza se calcula 4 veces por cambio** (`piezasQueTraban` con `listarPiezas` en cada `useMemo`):
+15. 🟢 [x] (v1.184.2, con el 11) **La firmeza se calcula 4 veces por cambio** (`piezasQueTraban` con `listarPiezas` en cada `useMemo`):
     calcularla una vez y pasarla.
 16. 🟢 [ ] **Linter**: 2 avisos de dependencias en LoftCanvas/App (el 11 y `avancePiezas` en LoftCanvas 2671), un
     parámetro sin usar (`cambiarEscalera` en PanelEscalera 301) y 8 archivos de componentes que además exportan

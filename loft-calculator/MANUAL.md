@@ -98,6 +98,8 @@ la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos med
 exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
 **⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
 cara de arriba del borde de piso.
+**Medida real y edición** (v1.184.2): la medida real estira la punta libre. Si después cambiás el largo (recortes, Hasta la
+cara, arrastrar), manda el último cambio. "Arriba al ras" en cómo se arma el piso nivela todo (como el botón).
 **Piso terminado** (v1.184): uno solo para todo (escalera, muebles, mesadas, tabiques), armado desde el borde de piso:
 cara de arriba + tirantes apoyados + placa + flotante. En Pisos y entrepiso se ve el de cada nivel, desde la cara de arriba
 del borde de planta baja. El 3D dibuja cada perfil con su ancho y alto reales.

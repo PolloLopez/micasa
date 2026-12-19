@@ -39,6 +39,7 @@ import { piezasDeJabalcones } from './jabalcones.js';
 import { generarMesadas } from './interiores.js';
 import { generarTabiques } from './tabiques.js';
 import { pisoTerminado, estructuraDePiso, conPisos } from './pisos.js'; // v1.184
+import { puntaQueSeMueve, conLaMedida } from './medidaReal.js'; // v1.184.2
 import { aplicarUniones, completarUniones, medidaAlto, medidaVista } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
@@ -1160,13 +1161,14 @@ function aplicarEmpalmesElegidos(e, empalmes = {}) {
 }
 
 /**
- * v1.83: las piezas que se midieron en obra quedan de esa medida (la punta `desde` queda donde está; la otra se corre
- * a lo largo de la pieza). Guardan `largoPlano` (la del cálculo) para mostrar la diferencia.
+ * v1.83: las piezas que se midieron en obra quedan de esa medida (v1.184.2: se corre la punta libre; la soldada queda
+ * donde está). Guardan `largoPlano` (la del cálculo) para mostrar la diferencia.
  */
 function aplicarMedidasReales(e, avance = {}) {
   const conMedida = Object.entries(avance ?? {}).filter(([, v]) => v?.medidaReal > 0);
   if (conMedida.length === 0) return e;
   const medidas = new Map(conMedida.map(([id, v]) => [id, v.medidaReal]));
+  const todas = listarPiezas(e); // v1.184.2: para saber cuál punta está soldada
   return transformarPiezas(e, (p) => {
     const medida = medidas.get(p.id);
     if (!medida || !(p.largo > 0) || Math.abs(medida - p.largo) < 1e-6) return p;
@@ -1183,8 +1185,10 @@ function aplicarMedidasReales(e, avance = {}) {
       const [d, h] = p.hasta[1] >= p.desde[1] ? [pie, alta] : [alta, pie];
       return { ...p, ...pieza(p.id, p.tipo, p.grupos, d, h), largoPlano: p.largo, medidaReal: true };
     }
-    const hasta = p.desde.map((v, i) => v + ((p.hasta[i] - v) / p.largo) * medida);
-    return { ...p, ...pieza(p.id, p.tipo, p.grupos, p.desde, hasta), largoPlano: p.largo, medidaReal: true };
+    // v1.184.2 (auditoría, punto 6): se corre la punta libre (la soldada queda donde está).
+    const punta = puntaQueSeMueve(p, todas);
+    const { desde, hasta } = conLaMedida(p, medida, punta);
+    return { ...p, ...pieza(p.id, p.tipo, p.grupos, desde, hasta), largoPlano: p.largo, medidaReal: true, puntaMedida: punta };
   });
 }
 
