@@ -7,6 +7,70 @@ versión: `CHANGELOG.md`. Espejo en Trello: tablero "Desarrollo", tarjetas `[CAL
 **En GitHub: hasta v1.78.0 (19/11)**; el deploy a https://pollolopez.github.io/micasa/ es automático al pushear.
 Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Docs).
 
+## 🧹 Auditoría de repeticiones y contradicciones (19/12, v1.183.7) — sin arreglar, para decidir
+Pedido de Leandro: "la app creció mucho y hay muchas cosas que se repiten o se hacen desde distintos lugares y se
+contradicen". Todo verificado en el código y con tu archivo del 18-12; no se cambió nada.
+
+### 🔴 Se contradicen (dan números distintos para lo mismo)
+1. 🔴 [ ] **Tres alturas distintas para "el piso terminado".** La escalera la calcula de verdad (`pisoTerminado`: borde +
+   tirantes apoyados + placa): planta baja 0,508 m, altillo 3,020 m (nivelado a 2385). Muebles, mesadas, tabiques y
+   personas usan una constante fija de 9 cm sobre el eje (`ALTO_PISO_TERMINADO` en `interiores.js` y `tabiques.js`):
+   planta baja 0,540 (3,2 cm en el aire) y altillo 2,925 (**9,5 cm hundidos en el piso**, por la madera de 12,7 cm).
+   Arreglo: que todos usen `pisoTerminado` (uno solo).
+2. 🔴 [ ] **El 3D no dibuja los perfiles con su medida.** `seccionDe` (LoftCanvas) toma el grosor del texto del
+   renglón o uno fijo por tipo (bordes 12 cm, transversales 9 cm, tirantes 8 cm) y no mira el perfil elegido en la pieza
+   ni en la pared (`perfilLista`, `perfilPared`). Las cuentas usan `medidaVista`/`medidaAlto` del catálogo (80 mm).
+   Resultado: algo al ras en las cuentas se ve 1 a 2 cm desfasado en el 3D, y una zanca de C 80×40 se ve como caño de
+   12. Arreglo: el 3D con `medidaVista`/`medidaAlto` (y caras rectangulares, no cuadradas).
+3. 🔴 [ ] **El mismo larguero de 3,734 m da dos escaleras distintas.** "Tu larguero mide" (pie de la escalera) compara
+   con la cara más larga (`larguero.largoArriba`); "Medida real" de la zanca compara con el largo de la pieza (eje).
+   Con tu archivo: 13 alzadas y pisadas de 23,2 cm en un lado, y de 24 cm en el otro. Arreglo: decidir cuál se mide en
+   obra (la barra, de punta a punta) y usar esa en los dos.
+4. 🔴 [ ] **La regla de comodidad dice dos cosas.** `comodidad.js` acepta pisadas desde 22 cm; los avisos de la escalera
+   (`avisosEscalera`) dicen "Huella corta" por debajo de 25 cm. Una escalera "cómoda" aparece con aviso de huella
+   corta. Arreglo: los avisos desde `comodidad.js` (y decidir 22 o 25).
+5. 🔴 [ ] **La escalera no ve las ediciones de los bordes.** `pisoTerminado` usa la altura de Estructura sin el "Subir"
+   de las piezas editadas: con los bordes del piso 2 corridos 4 cm (como tenías), la escalera llegaba 4 cm abajo.
+   "Nivelar el piso 2" lo arregla sacando esas ediciones, pero cualquier "Subir" nuevo lo vuelve a romper.
+
+### 🟡 Lo mismo se hace desde muchos lugares
+6. 🟡 [ ] **Mover o alargar una pieza: 9 caminos** que no se conocen entre sí: Editar (recortes y Mover), ✥ Mover
+   arrastrando, Hasta la cara, Medir desde borde, ⤓ Apoyarla encima, ⎯ Nivelar con…, Nivelar los pisos, Medida real
+   y el imán. La medida real se aplica al final y gana siempre: en una pieza con medida real, "Hasta la cara" y los
+   recortes parecen no hacer nada. Además estira siempre la punta "hasta", sea la libre o la soldada.
+7. 🟡 [ ] **La escalera se cambia desde 7 lugares**: Armar (alzada y pisada), ¿Cuánto lugar tenés?, Dónde va (desde la
+   pared), Pie de la escalera, 🪜 Mover el pie (tarjeta), Medir desde borde (zanca) y Medida real. La medida real de la
+   zanca tiene dos versiones: en escalera recta mueve la pisada (App); en L/U/espiral, el motor corre el pie a lo
+   largo de la zanca (atraviesa el piso) y los apoyos no la siguen.
+8. 🟡 [ ] **Cuatro medidas para "la altura del piso 2"**, con nombres parecidos: "Altura del piso 2" (eje del borde de
+   abajo al eje del de arriba), "hierro a hierro", lo que sube la escalera (piso terminado) y la de los muebles (+9 cm).
+   Hoy "Altura del piso 2" y "hierro a hierro" dan 2,385 los dos solo porque los bordes son iguales (80 mm).
+9. 🟡 [ ] **"Al ras" tiene tres versiones**: la opción "al ras / eje a eje" de Uniones (que no mueve las piezas editadas
+   ni las agregadas), "Nivelar con…" de la tarjeta y los botones "Nivelar el piso". Elegir "al ras" en Uniones
+   parece no hacer nada si las piezas estaban corridas a mano.
+10. 🟡 [ ] **"¿Es horizontal?" con 6 tolerancias distintas** (de 5 mm a 5 cm según el archivo: `alinear`, `apoyoDePieza`,
+    `jabalconesColumna`, `medirAbertura`, `nivelarPiso2`, `ubicarDesdePerfil`). Una pieza apenas inclinada se nivela
+    en una herramienta y en otra no. Arreglo: una sola en `segmentos.js`.
+11. 🟡 [ ] **La firmeza no se recalcula al cambiar "vigas y correas"**: los cuatro `useMemo` de rigidez (App.jsx 539-565)
+    usan `piezasQueTraban`, que depende de `uniones.enteras.vigasCorreas`, pero no la tienen en sus dependencias (el
+    linter lo marca). Hasta otro cambio, el % de firmeza queda viejo.
+12. 🟡 [ ] **El 3D no sigue el perfil de las piezas editadas** (parte de 2): una pieza pasada a 80×80 en Editar → Perfil
+    se presupuesta como 80×80 y se dibuja con el grosor de su tipo.
+
+### 🟢 Prolijidad (no cambia resultados, pero hace crecer las contradicciones)
+13. 🟢 [ ] **Ayudantes copiados**: `pesos` en 19 archivos (uno con redondeo distinto), `cm` en 14, `m2` en 7, `r4` en 10,
+    `punto`/`resta` en 25 y 10, `base(id)` en 8. Un `formato.js` y un `vectores.js` para todos.
+14. 🟢 [ ] **Archivos gigantes**: App.jsx 2882 líneas, LoftCanvas.jsx 4284 (ya estaba en Código). La lógica de escalera
+    vive repartida entre App (zancaAMedida), LoftCanvas (pieDeLaZanca), PanelEscalera y el motor.
+15. 🟢 [ ] **La firmeza se calcula 4 veces por cambio** (`piezasQueTraban` con `listarPiezas` en cada `useMemo`):
+    calcularla una vez y pasarla.
+16. 🟢 [ ] **Linter**: 2 avisos de dependencias en LoftCanvas/App (el 11 y `avancePiezas` en LoftCanvas 2671), un
+    parámetro sin usar (`cambiarEscalera` en PanelEscalera 301) y 8 archivos de componentes que además exportan
+    funciones (el recargado en vivo de Vite no anda bien en esos).
+
+**Orden sugerido:** 1 y 2 (lo que ves y lo que se compra no coinciden), 3 y 4 (escalera, la regla que manda), 11
+(firmeza vieja), después 6–10 juntando caminos, y 13–16 cuando se parta App.jsx.
+
 ## 🔎 Auditoría UX/UI y cálculos (26/11, v1.98) — sin arreglar, para decidir
 **Cálculos**
 - 🔴 [x] (v1.100) El total no suma los materiales **sin precio** y no lo dice al lado (ladrillos, varillas, OSB, madera, portón,
