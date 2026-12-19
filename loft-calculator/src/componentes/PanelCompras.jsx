@@ -23,7 +23,7 @@ const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'A
 const fecha = (f) => f.split('-').reverse().join('/');
 // Para qué se usó: sugerencias (se puede escribir cualquier cosa).
 const PARA = ['Pilotines', 'Zapatas', 'Estructura', 'Piso', 'Entrepiso', 'Paredes', 'Techo', 'Revestimiento', 'Tabiques', 'Escalera',
-  'Obra civil', 'Pilar de luz', 'Pozo séptico', 'Instalación eléctrica', 'Agua', 'Desagües', 'Gas', 'Herramientas'];
+  'Obra civil', 'Pilar de luz', 'Pozo séptico', 'Cámara séptica', 'Platea', 'Contrapiso', 'Instalación eléctrica', 'Agua', 'Desagües', 'Gas', 'Herramientas'];
 
 /** Un renglón: el material (o "otro" = ticket suelto), cantidad, lo que se pagó y para qué. */
 function Renglon({ r, ruta, materiales, cambiar, onQuitar }) {
@@ -41,7 +41,7 @@ function Renglon({ r, ruta, materiales, cambiar, onQuitar }) {
         <div className="group">
           <label>Material
             <select value={r.material} onChange={(e) => elegirMaterial(e.target.value)}>
-              <option value="">Otro (ticket: descuenta solo la plata)</option>
+              <option value="">Otro, escrito a mano (ladrillos, mallas, viguetas…: descuenta solo la plata)</option>
               {materiales.map((m) => <option key={m.clave} value={m.clave}>{m.nombre}</option>)}
               {r.material && !material && <option value={r.material}>{r.nombre} (ya no está en la lista)</option>}
             </select>
@@ -50,13 +50,21 @@ function Renglon({ r, ruta, materiales, cambiar, onQuitar }) {
         {!r.material && (
           <div className="group">
             <label>Qué es
-              <input type="text" maxLength={80} value={r.nombre} placeholder="ej. Fierros varios, flete, herramientas"
+              <input type="text" maxLength={80} value={r.nombre} placeholder="ej. Ladrillos comunes, malla 15×15, viguetas Plasticor"
                 onChange={(e) => cambiar(`${ruta}.nombre`)(e.target.value)} />
             </label>
           </div>
         )}
-        {r.material && (
-          <CampoNumero etiqueta={`Cantidad${r.unidad ? ` (${r.unidad})` : ''}`} decimales={2} valor={r.cantidad} onCambio={cambiar(`${ruta}.cantidad`)} />
+        {/* v1.183 (Leandro: "en compras hechas no puedo agregar manualmente materiales, ladrillos, mallas, viguetas"):
+            un material escrito a mano también lleva cantidad y unidad (para tenerlo anotado; descuenta solo la plata). */}
+        <CampoNumero etiqueta={`Cantidad${r.unidad ? ` (${r.unidad})` : ''}`} decimales={2} valor={r.cantidad} onCambio={cambiar(`${ruta}.cantidad`)} />
+        {!r.material && (
+          <div className="group">
+            <label>Unidad
+              <input type="text" maxLength={20} value={r.unidad} list="lista-unidades-compras" placeholder="ej. u, m², bolsas"
+                onChange={(e) => cambiar(`${ruta}.unidad`)(e.target.value)} />
+            </label>
+          </div>
         )}
         <CampoNumero etiqueta="Pagado (total del renglón)" sufijo="$" decimales={0} valor={r.monto} onCambio={cambiar(`${ruta}.monto`)} />
         <div className="group">
@@ -116,6 +124,7 @@ export default function PanelCompras({ params, materiales, proveedores, totalMat
         {resumen.deuda > 0 && <div><small>Debés de compras</small><strong className="falta">{pesos(resumen.deuda)}</strong></div>}
       </div>
       {/* v1.123: + las partes de la obra (las tuyas también), así lo comprado aparece en su parte. */}
+      <datalist id="lista-unidades-compras">{['u', 'm', 'm²', 'm³', 'kg', 'bolsas', 'barras', 'paños', 'rollos', 'litros'].map((u) => <option key={u} value={u} />)}</datalist>
       <datalist id="lista-para-compras">{[...new Set([...partesNombres, ...PARA])].map((p) => <option key={p} value={p} />)}</datalist>
       <datalist id="lista-proveedores-compras">{proveedores.map((p) => <option key={p.id} value={p.nombre} />)}</datalist>
       {compras.length > 0 && (
@@ -150,7 +159,7 @@ export default function PanelCompras({ params, materiales, proveedores, totalMat
         const cuentas = cuentasDeCompra(c);
         const quitarRenglon = (id) => cambiar(`${ruta}.renglones`)(c.renglones.filter((r) => r.id !== id));
         const deLaParte = filtradas.get(c.id);
-        const descripcion = (filtroPara ? deLaParte.renglones : c.renglones).map((r) => (r.material ? `${r.cantidad} ${r.unidad} ${r.nombre}` : r.nombre || 'ticket')).join(', ');
+        const descripcion = (filtroPara ? deLaParte.renglones : c.renglones).map((r) => (r.material || (r.nombre && r.cantidad > 0) ? `${r.cantidad} ${r.unidad} ${r.nombre}`.replace(/\s+/g, ' ') : r.nombre || 'ticket')).join(', ');
         return (
           <FichaPlegable key={c.id} clave={`compra:${c.id}`} className="rubro" abiertaAlInicio={c.id === recien}
             encabezado={<>

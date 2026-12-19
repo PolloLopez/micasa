@@ -32,6 +32,7 @@ export const INSUMO_DE_TIPO = {
   piso2: INSUMO.PISO_2, 'transv-piso2': INSUMO.TRANSVERSAL_PISO_2,
   horizontal: INSUMO.CORREA, 'viga-techo': INSUMO.VIGA_TECHO, 'correa-techo': INSUMO.CORREA_TECHO, 'borde-techo': INSUMO.BORDE_TECHO,
   zanca: INSUMO.ZANCA, 'marco-descanso': INSUMO.ZANCA, 'apoyo-escalon': INSUMO.APOYO_ESCALON,
+  'tope-escalera': INSUMO.APOYO_ESCALON, // v1.183: el ángulo soldado al piso donde hace tope la escalera
   'columna-escalera': INSUMO.COLUMNA_ESCALERA, riostra: INSUMO.RIOSTRA, jabalcon: INSUMO.JABALCON, diagonal: INSUMO.JABALCON, // v1.103; v1.105: las diagonales largas, en el mismo renglón
   'grada-zanca': INSUMO.GRADA_ZANCA, 'grada-parante': INSUMO.GRADA_PARANTE, 'grada-apoyo': INSUMO.GRADA_APOYO,
   'grada-viga': INSUMO.GRADA_VIGA, 'grada-union': INSUMO.GRADA_UNION,

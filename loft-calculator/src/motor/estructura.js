@@ -83,6 +83,7 @@ export const NOMBRE_TIPO_PIEZA = {
   zanca: 'Zanca de escalera',
   'marco-descanso': 'Marco del descanso',
   'apoyo-escalon': 'Apoyo de escalón',
+  'tope-escalera': 'Tope de escalera (ángulo)', // v1.183
   'columna-escalera': 'Parante de escalera',
   riostra: 'Riostra',
   jabalcon: 'Jabalcón', // v1.103

@@ -222,8 +222,8 @@ export default function PanelObraCivil({ params, estructura, unidad, cambiar, on
           <thead><tr><th>Parte</th><th className="num">Hormigón</th><th className="num">Mortero</th><th className="num">Hierro</th><th className="num">Ladrillos</th></tr></thead>
           <tbody>
             {partes.map((x) => (
-              <tr key={x.clave} title={x.detalle}>
-                <td>{x.nombre}<br /><small>{x.detalle}</small></td>
+              <tr key={x.clave} title={x.detalle} className={x.hecho ? 'fila-hecha' : undefined}>
+                <td>{x.nombre}{x.hecho && <strong className="ya-hecho"> · ya hecho (no se compra)</strong>}<br /><small>{x.detalle}</small></td>
                 <td className="num" data-etiqueta="Hormigón">{n2(x.hormigon)} m³</td>
                 <td className="num" data-etiqueta="Mortero">{n2(x.mortero)} m³</td>
                 <td className="num" data-etiqueta="Hierro">{n2(x.hierro8 + x.hierro6 + x.hierro42)} m</td>

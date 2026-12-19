@@ -492,7 +492,7 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
   const oc = e.obraCivil;
   if (oc && oc.partes.length > 0) {
     const m = oc.materiales;
-    const de = (campo) => oc.partes.filter((x) => x[campo] > 0).map((x) => x.nombre.toLowerCase()).join(', ');
+    const de = (campo) => oc.partes.filter((x) => !x.hecho && x[campo] > 0).map((x) => x.nombre.toLowerCase()).join(', ');
     const texto = (n, d = 2) => n.toLocaleString('es-AR', { maximumFractionDigits: d });
     const renglones = [
       [INSUMO.CEMENTO, m.bolsas, `${texto(m.cemento, 0)} kg (${texto(oc.total.hormigon)} m³ de hormigón + ${texto(oc.total.mortero)} m³ de mortero): ${de('hormigon') || de('mortero')}`],
@@ -521,7 +521,7 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
       renglones.forEach((r) => { if (deAlbanil.has(campoDe[r[0]])) r[2] = `${r[2]} · el tapial, según el albañil`; });
     }
     renglones.filter(([, cantidad]) => cantidad > 0).forEach(([id, cantidad, detalle]) => items.push(itemSimple(insumo(id), cantidad, detalle)));
-    const pilares = oc.partes.filter((x) => x.clave.startsWith('pilar:')).length;
+    const pilares = oc.partes.filter((x) => !x.hecho && x.clave.startsWith('pilar:')).length; // v1.183: sin los ya hechos
     if (pilares > 0) items.push(itemSimple(insumo(INSUMO.KIT_PILAR), pilares, 'caja de medidor, caño, jabalina y tablero (según la distribuidora)'));
   }
   // v1.86: las uniones de los cruces con cubrejunta o chapa (las soldadas a tope no llevan material aparte).

@@ -92,6 +92,12 @@ por piso/techo. Si tenés un plano congelado, tildá "Verlos en la lista" para v
 apoyadas", una correa que agregás a mano se acomoda sola a la altura de las demás. En "Correas del medio" elegís parejas o a mano (distancias sobre la viga desde la pared baja).
 **Hasta la cara** (v1.180): en Editar de una pieza, "↦ Punta …: estirar X cm hasta …" la deja justo en la cara del perfil
 de enfrente para soldar; abajo tenés las medidas para controlar con el metro.
+**Ubicarla midiendo desde otro perfil** (v1.183): en Editar, elegí el perfil paralelo (ej. Borde de piso), desde qué cara
+(adentro, afuera o el eje) y escribí la medida: la pieza se corre hasta ahí. Siempre muestra las dos medidas, desde la
+cara de adentro y desde la de afuera, hasta la cara más cercana de la pieza.
+**Tope de escalera (ángulo)** (v1.183): duplicá una pieza del piso, en "Qué pieza es" elegí **Tope de escalera (ángulo)**
+y "Va en: Piso"; el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
+arriba, midiendo desde el borde de piso.
 **Apoyar una ventana** (v1.180): en su tarjeta, "⤓ Apoyarla sobre horizontal" la baja (o sube) hasta la faja de abajo.
 **Piso 2 igual que el de abajo**: Estructura → Pisos y entrepiso, debajo de los campos del entrepiso: "Igual que la planta
 baja" (aparece mientras sean distintos).
@@ -398,6 +404,8 @@ Las notas grises largas muestran una línea: tocá **más ▾** para leerlas ent
 pilotines **hormigonados en obra**, el **tapial** (los lados del lote, el alto y cada cuánto van las columnas) y la
 profundidad del pilar, la cámara y el pozo. El pilar de luz, la cámara y el pozo se agregan en **Terreno** (+ Pilar de
 luz, + Cámara séptica, + Pozo séptico). Abajo, "Lo que lleva" cada parte y lo que hay que comprar.
+**Ya está hecho** (v1.183): en el pozo, la cámara o el pilar, tildalo y sigue en el plano, pero sus materiales salen del
+presupuesto (en "Lo que lleva" dice "ya hecho").
 
 - **Mezcla**: elegí **"como lo dice el albañil"** (1:2:3 = 1 balde de cemento, 2 de arena y 3 de piedra). Si no sabés,
   dejá la de fábrica.
@@ -639,7 +647,8 @@ que los materiales y la pestaña "Presupuesto" muestra ese precio.
   pagado); con la parte terminada, **Marcar el trabajo terminado** lo pone al 100 %. El trabajo se une desde la parte
   ("Unir un trabajo") o desde el seguimiento ("Parte de la obra").
 - **Compras hechas**: **+ Compra** (fecha y proveedor) y en cada renglón el material de la lista (ej. Cemento · 12
-  bolsas · $ 150.000 · para Pilotines) u "Otro" para un ticket suelto. Queda pagada; si dejaste seña, destildá "Pagada
+  bolsas · $ 150.000 · para Pilotines) u "Otro, escrito a mano" para lo que no está en la lista (ladrillos, mallas,
+  viguetas Plasticor, un flete), con cantidad y unidad (v1.183: quedan anotadas; descuenta solo la plata). Queda pagada; si dejaste seña, destildá "Pagada
   entera" y poné cuánto falta. El Presupuesto muestra **ya gastado** y **falta comprar**, y la lista de materiales lo
   comprado de cada uno ("Copiar lo que falta" para el próximo pedido).
   **Filtrar** (v1.147): arriba de la lista, "Para qué" (Todo / Estructura / Pozo séptico / Pilotines…) con lo gastado en

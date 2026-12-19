@@ -319,7 +319,7 @@ function pilaresDeLuz(oc, elementos) {
     const [ladoBase, altoBase] = r.basePilar;
     const muro = Math.max(0, (a * b - r.columna * r.columna) * alto);
     return {
-      clave: `pilar:${el.id}`, nombre: todos.length > 1 ? `Pilar de luz ${i + 1}` : 'Pilar de luz',
+      clave: `pilar:${el.id}`, hecho: Boolean(el.hecho), nombre: todos.length > 1 ? `Pilar de luz ${i + 1}` : 'Pilar de luz',
       detalle: `${metros(a)} x ${metros(b)} m, ${metros(sobre)} m de alto + ${metros(oc.pilar.enterrado)} m enterrado, columna de hormigón adentro`,
       ...vacio(),
       hormigon: r.columna * r.columna * alto + ladoBase * ladoBase * altoBase,
@@ -341,7 +341,7 @@ function camaras(oc, elementos) {
     const exterior = (a + e2) * (b + e2);
     const muro = (exterior - a * b) * p;
     return {
-      clave: `camara:${el.id}`, nombre: todos.length > 1 ? `Cámara séptica ${i + 1}` : 'Cámara séptica',
+      clave: `camara:${el.id}`, hecho: Boolean(el.hecho), nombre: todos.length > 1 ? `Cámara séptica ${i + 1}` : 'Cámara séptica',
       detalle: `${metros(a)} x ${metros(b)} m por dentro, ${metros(p)} m de profundidad (≈ ${Math.round(a * b * p * 1000)} litros), paredes de ladrillo, fondo y tapa de hormigón`,
       ...vacio(),
       hormigon: 2 * exterior * r.losa,
@@ -362,7 +362,7 @@ function pozos(oc, elementos) {
     const calzado = Math.PI * (exterior * exterior - radio * radio) * p * r.panal;
     const tapa = 2 * exterior + 0.2; // la tapa apoya 10 cm sobre el terreno de cada lado
     return {
-      clave: `pozo:${el.id}`, nombre: todos.length > 1 ? `Pozo absorbente ${i + 1}` : 'Pozo absorbente',
+      clave: `pozo:${el.id}`, hecho: Boolean(el.hecho), nombre: todos.length > 1 ? `Pozo absorbente ${i + 1}` : 'Pozo absorbente',
       detalle: `ø ${metros(radio * 2)} m, ${metros(p)} m de profundidad, calzado de ladrillo en panal y tapa de hormigón armado`,
       ...vacio(),
       hormigon: ((Math.PI * tapa * tapa) / 4) * r.tapaPozo,
@@ -391,7 +391,10 @@ export function cuentasDeObraCivil(params, e = {}) {
     ...pozos(oc, elementos),
   ];
   const crudo = (p) => Object.fromEntries(CAMPOS_OBRA_CIVIL.map((k) => [k, p[k] ?? 0]));
-  const total = partes.reduce((a, p) => sumar(a, crudo(p)), vacio());
+  // v1.183 (Leandro: "ya tengo el pozo hecho"): lo marcado "Ya está hecho" sigue en el plano y en la lista de partes,
+  // pero no se suma a los materiales a comprar.
+  const aComprar = partes.filter((p) => !p.hecho);
+  const total = aComprar.reduce((a, p) => sumar(a, crudo(p)), vacio());
   // v1.80: lo del tapial "según el albañil" reemplaza lo calculado de esos materiales (el resto de la obra, igual).
   const delTapial = partes.find((p) => p.clave === 'tapial');
   const cuentasTapial = delTapial ? materialesDelTapial(delTapial, oc) : null;
@@ -399,14 +402,14 @@ export function cuentasDeObraCivil(params, e = {}) {
   const porton = materialesDelPorton(oc, params.terreno);
   // v1.93: el tapial a futuro: lo demás de la obra civil, solo; lo del tapial (y el portón) queda aparte, para verlo.
   if (delTapial && oc.tapial.aFuturo) {
-    const sinTapial = materialesDeObraCivil(partes.filter((p) => p !== delTapial).reduce((a, p) => sumar(a, crudo(p)), vacio()), oc);
+    const sinTapial = materialesDeObraCivil(aComprar.filter((p) => p !== delTapial).reduce((a, p) => sumar(a, crudo(p)), vacio()), oc);
     const ya = oc.tapial.fenolicosYa ? { fenolicos: cuentasTapial.final.fenolicos ?? 0, tirantesEncofrado: cuentasTapial.final.tirantesEncofrado ?? 0 } : {};
     const futuro = { ...cuentasTapial.final, ...Object.fromEntries(Object.keys(ya).map((k) => [k, 0])) };
     return { partes, total, materiales: sumarMateriales(sinTapial, ya), tapial: cuentasTapial, porton: null,
       aFuturo: { materiales: futuro, porton } };
   }
   const materiales = cuentasTapial?.conAlbanil
-    ? sumarMateriales(materialesDeObraCivil(partes.filter((p) => p !== delTapial).reduce((a, p) => sumar(a, crudo(p)), vacio()), oc), cuentasTapial.final)
+    ? sumarMateriales(materialesDeObraCivil(aComprar.filter((p) => p !== delTapial).reduce((a, p) => sumar(a, crudo(p)), vacio()), oc), cuentasTapial.final)
     : materialesDeObraCivil(total, oc);
   return { partes, total, materiales, tapial: cuentasTapial, porton, aFuturo: null };
 }

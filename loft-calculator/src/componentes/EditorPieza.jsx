@@ -21,6 +21,7 @@ import { caraDeEnfrente, medidasDeControl } from '../motor/caraDeEnfrente.js'; /
 import { medidaAlto } from '../motor/uniones.js';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { nombreCorto } from './PerfilesDeLasPartes.jsx';
+import UbicarDesdePerfil from './UbicarDesdePerfil.jsx'; // v1.183
 
 /**
  * Nombre de cada extremo de la pieza según hacia dónde apunta:
@@ -154,6 +155,16 @@ export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFren
           </div>
         );
       })()}
+
+      {/* v1.183 (Leandro: "el ángulo tope de la escalera: esa medida la tengo que poder tener desde el interior y el
+          exterior del borde de piso"): medir desde un perfil paralelo y correrla escribiendo la medida. */}
+      {piezas.length > 0 && (
+        <UbicarDesdePerfil pieza={pieza} piezas={piezas} catalogo={catalogo} unidad={unidad} actual={actual}
+          onMover={(moverX, moverY, moverZ) => {
+            const nueva = { ...actual, moverX, moverY, moverZ };
+            return revisarEdicionDePieza(original, nueva) ?? onEditar(pieza.id, nueva);
+          }} />
+      )}
 
       <h3 className="subtitulo">Mover (negativo = para el otro lado)</h3>
       <div className="grid-params">

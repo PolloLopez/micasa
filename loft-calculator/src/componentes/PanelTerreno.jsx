@@ -54,6 +54,13 @@ function Elemento({ el, i, unidad, cambiar, onQuitar, pozo }) {
         </>)}
         {(el.tipo === 'arbol' || el.tipo === 'construccion' || el.tipo === 'pilarLuz') && medida('alto', 'Alto')}
       </div>
+      {/* v1.183 (Leandro: "ya tengo el pozo hecho"): queda en el plano, pero sus materiales no se compran. */}
+      {['pozo', 'camara', 'pilarLuz'].includes(el.tipo) && (
+        <label className="casilla ya-hecho-terreno">
+          <input type="checkbox" checked={Boolean(el.hecho)} onChange={(e) => cambiar(`${ruta}.hecho`)(e.target.checked)} />
+          Ya está hecho (sigue en el plano; sus materiales no van al presupuesto)
+        </label>
+      )}
       {pozo && (
         <NotaPlegable>
           Desde el borde del pozo: a la casa <strong>{f2(pozo.aCasa)}</strong> · lateral izq. {f2(pozo.izquierda)} ·

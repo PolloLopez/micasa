@@ -100,6 +100,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🟡 [ ] (v1.183) Terreno: tildar "Ya está hecho" en el pozo y agregar la **cámara séptica** (+ Cámara séptica) con su
+  ubicación real. Cargar en Compras hechas los ladrillos, mallas y viguetas Plasticor ("Otro, escrito a mano").
+- 🟡 [ ] (v1.183) Tope de la escalera: duplicar una pieza del piso → "Tope de escalera (ángulo)" → ubicarlo midiendo
+  desde la cara de adentro o de afuera del borde de piso, y elegir su ángulo en Editar → Perfil.
 - 🔴 [ ] (v1.182.1) Techo, lado bajo: "＋ Agregar una correa en el borde del alero" y volver a poner correa-techo:0 (la de
   arriba de la pared de Frente; no duplica: va 10 cm arriba de la solera). Los bordes de techo de los costados NO (las
   soleras de Patio´ y Calle ya son el borde). Revisar en obra que las correas estén apoyadas encima de las soleras 80×80

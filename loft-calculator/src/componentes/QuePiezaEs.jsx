@@ -22,7 +22,7 @@ import { useResaltar } from './contextoResaltado.js';
 // Los tipos que tiene sentido elegir para una pieza agregada (los de la obra, no grada ni montaje).
 const TIPOS = ['piso', 'piso2', 'transv-piso', 'transv-piso2', 'marco-piso', 'marco-piso2', 'viga-cierre', 'viga-apoyo',
   'columna', 'columna-entrepiso', 'horizontal', 'solera', 'montante', 'sosten', 'dintel', 'jamba', 'alfeizar', 'travesano',
-  'viga-techo', 'correa-techo', 'borde-techo', 'riostra', 'jabalcon', 'diagonal', 'zanca'];
+  'viga-techo', 'correa-techo', 'borde-techo', 'riostra', 'jabalcon', 'diagonal', 'zanca', 'apoyo-escalon', 'tope-escalera']; // v1.183: el tope
 
 /**
  * @param agregada  la pieza guardada en params.piezasAgregadas

@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.183.0] - 2026-12-18
+### Agregado
+- **Compras hechas: materiales escritos a mano** (Leandro: "no puedo agregar manualmente materiales, ladrillos, mallas,
+  viguetas Plasticor"). "Otro, escrito a mano" ahora lleva cantidad y unidad (u, m², bolsas…), además del nombre y lo
+  pagado. Descuenta solo la plata (no está en la lista del presupuesto).
+- **Pozo, cámara y pilar "Ya está hecho"** (Leandro: "ya tengo el pozo hecho, y la cámara séptica que no la tengo en el
+  plano"). En Terreno, cada uno tiene la casilla: sigue en el plano y en "Lo que lleva" (marcado "ya hecho"), pero sus
+  materiales no van al presupuesto. La cámara se agrega con "+ Cámara séptica".
+- **Tope de escalera (ángulo)**: un tipo nuevo de pieza en "Qué pieza es" (va al renglón de Apoyos de escalón).
+- **Ubicar una pieza midiendo desde otro perfil** (Leandro: "esa medida la tengo que poder tener desde el interior y el
+  exterior del borde de piso"). En Editar: el perfil paralelo, desde qué cara (adentro, afuera, eje) y la medida. Se corre
+  la pieza (edición "mover"); nunca se toca la de enfrente. Muestra siempre las dos medidas para el metro.
+
 ## [1.182.1] - 2026-12-18
 ### Corregido
 - **Volver a poner las piezas del techo sin duplicar soleras** (Leandro: "si las vuelvo a poner me duplica las soleras
