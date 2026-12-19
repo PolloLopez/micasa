@@ -23,14 +23,14 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
    ni en la pared (`perfilLista`, `perfilPared`). Las cuentas usan `medidaVista`/`medidaAlto` del catálogo (80 mm).
    Resultado: algo al ras en las cuentas se ve 1 a 2 cm desfasado en el 3D, y una zanca de C 80×40 se ve como caño de
    12. Arreglo: el 3D con `medidaVista`/`medidaAlto` (y caras rectangulares, no cuadradas).
-3. 🔴 [ ] **El mismo larguero de 3,734 m da dos escaleras distintas.** "Tu larguero mide" (pie de la escalera) compara
+3. 🔴 [x] (v1.184.1, hecho: los dos de punta a punta por la cara más larga, `largoDelLarguero`) **El mismo larguero de 3,734 m da dos escaleras distintas.** "Tu larguero mide" (pie de la escalera) compara
    con la cara más larga (`larguero.largoArriba`); "Medida real" de la zanca compara con el largo de la pieza (eje).
    Con tu archivo: 13 alzadas y pisadas de 23,2 cm en un lado, y de 24 cm en el otro. Arreglo: decidir cuál se mide en
    obra (la barra, de punta a punta) y usar esa en los dos.
-4. 🔴 [ ] **La regla de comodidad dice dos cosas.** `comodidad.js` acepta pisadas desde 22 cm; los avisos de la escalera
+4. 🔴 [x] (v1.184.1, hecho: avisos y opciones con `comodidad.js`, pisada desde 22 cm) **La regla de comodidad dice dos cosas.** `comodidad.js` acepta pisadas desde 22 cm; los avisos de la escalera
    (`avisosEscalera`) dicen "Huella corta" por debajo de 25 cm. Una escalera "cómoda" aparece con aviso de huella
    corta. Arreglo: los avisos desde `comodidad.js` (y decidir 22 o 25).
-5. 🔴 [ ] **La escalera no ve las ediciones de los bordes.** `pisoTerminado` usa la altura de Estructura sin el "Subir"
+5. 🔴 [x] (v1.184.1, hecho: `subidaDeLosBordes` en `pisos.js`) **La escalera no ve las ediciones de los bordes.** `pisoTerminado` usa la altura de Estructura sin el "Subir"
    de las piezas editadas: con los bordes del piso 2 corridos 4 cm (como tenías), la escalera llegaba 4 cm abajo.
    "Nivelar el piso 2" lo arregla sacando esas ediciones, pero cualquier "Subir" nuevo lo vuelve a romper.
 
@@ -165,6 +165,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🔴 [ ] (v1.184.1) **Piso 2: "Tirantes del piso 2" está en "De madera"** (Pisos y entrepiso): por eso la app pone 21
+  tirantes de madera de 12,7 cm encima de los hierros y el piso del altillo sube 14,5 cm (madera + placa). Si no llevás
+  madera, pasalo a "De hierro (perfil)": el piso terminado baja y la escalera se recalcula (con la regla de comodidad).
 - 🔴 [ ] (v1.183.6) Nivelar el piso 2 a 2385 mm hierro a hierro. Con la madera de 12,7 cm y el OSB encima, la escalera
   sube 2,512 m: con 15 alzadas de 16,7 cm (lo más cerca de tus 17) la cómoda pide el pie unos 35 cm más cerca de Calle
   y un larguero más largo; con 14 de 17,9 cm queda el pie donde está (pisadas de 25,8). Elegir en "🪜 Mover el pie".

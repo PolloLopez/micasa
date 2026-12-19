@@ -29,6 +29,7 @@ import TarjetaMateriales from './componentes/TarjetaMateriales.jsx';
 import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
 import { conPisos } from './motor/pisos.js'; // v1.184
+import { largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.184.1
 import NivelarPiso2, { NivelarPlantaBaja } from './componentes/NivelarPiso2.jsx'; // v1.183.6; v1.183.7: planta baja
 import PanelTerreno from './componentes/PanelTerreno.jsx';
 import TarjetaUniones from './componentes/TarjetaUniones.jsx';
@@ -1448,7 +1449,8 @@ export default function App() {
     if (!(altura > 0) || !(n > 1)) return 'No encontré la escalera';
     const largoCon = (h, k) => {
       const e = generarEstructura({ ...paramsObra, avancePiezas: sinMedida, escalera: { ...paramsObra.escalera, huella: h, contrahuellaObjetivo: altura / k } }, aberturasObra, catalogo);
-      return listarPiezas(e).find((p) => String(p.id).split('~')[0] === id && p.tipo === 'zanca')?.largo ?? null;
+      // v1.184.1 (auditoría, punto 3): el mismo largo que "Tu larguero mide": de punta a punta, la cara más larga.
+      return largoDelLarguero(e.escalera?.resumen, listarPiezas(e).find((p) => String(p.id).split('~')[0] === id && p.tipo === 'zanca'));
     };
     const r = comodaParaLargo(medida, altura, n, largoCon);
     const m3 = (v) => v.toFixed(3).replace('.', ',');

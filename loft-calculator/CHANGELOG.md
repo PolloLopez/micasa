@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.184.1] - 2026-12-19
+### Corregido (auditoría 19/12, puntos 3, 4 y 5)
+- **El larguero se mide igual en todos lados**: "Tu larguero mide" y la "Medida real" de la zanca usan el largo de punta
+  a punta por la cara más larga (lo que se mide en la barra). Con 3,734 m los dos dicen lo mismo. La tarjeta de la zanca
+  muestra los dos largos (de eje y de punta a punta).
+- **Una sola regla de comodidad**: los avisos de la escalera ("huella corta", "contrahuella alta") usan los mismos
+  límites que la regla (pisada desde 22 cm, alzada hasta 20). Antes decían "huella corta" por debajo de 25 en una
+  escalera cómoda.
+- **El piso ve los bordes corridos a mano**: si los bordes de un piso tienen "Subir" en Editar, el piso terminado (y la
+  escalera, los muebles y los tabiques) apoyan en el más alto. Con tu archivo, el altillo sube 4 cm (tus bordes del piso 2
+  están corridos 4 cm).
+
 ## [1.184.0] - 2026-12-19
 ### Corregido (auditoría 19/12, puntos 1, 2 y 12)
 - **Un solo piso terminado para todo** (Leandro: "el piso se debe tomar desde el borde de piso, no desde la tierra,

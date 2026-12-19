@@ -56,3 +56,27 @@ describe('v1.184: un solo piso terminado', () => {
     if (m) expect(ubicarMueble(p, m).y).toBeCloseTo(p.pisosTerminados.piso.terminado, 6);
   });
 });
+
+import { subidaDeLosBordes } from './pisos.js';
+
+describe('v1.184.1: auditoría 4 y 5', () => {
+  it('5: si los bordes del piso 2 se corrieron a mano, el piso (y la escalera) apoyan en ellos', () => {
+    const sin = pisosTerminados(P, CATALOGO_INICIAL);
+    const ed = { recorteInicio: 0, recorteFin: 0, moverX: 0, moverY: 0.04, moverZ: 0, perfil: null, perfilLista: null };
+    const p = { ...P, piezasEditadas: { 'marco-piso2:0': ed, 'marco-piso2:1': ed } };
+    expect(subidaDeLosBordes(p, 'piso2')).toBeCloseTo(0.04);
+    const con = pisosTerminados(p, CATALOGO_INICIAL);
+    if (sin.piso2) expect(con.piso2.terminado - sin.piso2.terminado).toBeCloseTo(0.04, 6);
+    expect(con.piso.terminado).toBeCloseTo(sin.piso.terminado, 6);
+    const e = generarEstructura(p, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    if (sin.piso2) expect(e.escalera.resumen.pisoAbajo + e.escalera.resumen.alturaTotal).toBeCloseTo(con.piso2.terminado, 4);
+  });
+  it('4: una pisada de 23 cm cómoda no tiene aviso de "huella corta"', () => {
+    const alto = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL).escalera.resumen.alturaTotal;
+    const n = 13;
+    const e = generarEstructura({ ...P, escalera: { ...P.escalera, huella: 0.23, contrahuellaObjetivo: alto / n } }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    expect(e.escalera.resumen.avisos.some((a) => /Huella corta/.test(a))).toBe(false);
+    const corta = generarEstructura({ ...P, escalera: { ...P.escalera, huella: 0.21 } }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    expect(corta.escalera.resumen.avisos.some((a) => /Huella corta/.test(a))).toBe(true);
+  });
+});

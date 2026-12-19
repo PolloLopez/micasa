@@ -11,7 +11,7 @@ import SelectorLado from './SelectorLado.jsx';
 import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PELDANO, largoDeLargueros, escaleraPorBase, bordeEntrepiso } from '../motor/escalera.js';
 import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
-import { arranqueEnPlanta, distanciasDelPie, pisadaParaElPie } from '../motor/pieDeEscalera.js'; // v1.183.1
+import { arranqueEnPlanta, distanciasDelPie, pisadaParaElPie, largoDelLarguero } from '../motor/pieDeEscalera.js'; // v1.183.1
 import { esComoda, comodaParaBase, comodaParaLargo, cambiosDeComoda } from '../motor/comodidad.js'; // v1.183.5: la regla que manda
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
@@ -205,12 +205,12 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   };
   // El largo del larguero de punta a punta (la cara más larga, la que se corta): el de la cuenta con soportes, o el de
   // la pieza de la zanca.
-  const largoDe = (r) => r?.larguero?.largoArriba ?? null;
-  const largoHoy = largoDe(resumen) ?? zancas[0]?.largo ?? null;
+  const largoDe = (r) => largoDelLarguero(r); // v1.184.1: de punta a punta, en todos lados igual
+  const largoHoy = largoDelLarguero(resumen, zancas[0]);
   const falta = largoReal && largoHoy ? largoHoy - largoReal : null; // > 0: el larguero no alcanza
   const usarLargoReal = () => {
     if (!probarEscalera) return;
-    const r = comodaParaLargo(largoReal, altura, n, (h, k) => largoDe(probarEscalera({ huella: h, contrahuellaObjetivo: altura / k })));
+    const r = comodaParaLargo(largoReal, altura, n, (h, k) => largoDelLarguero(probarEscalera({ huella: h, contrahuellaObjetivo: altura / k }), resumen.larguero ? null : zancas[0]));
     if (r.mismas?.ok) { aplicar(r.mismas, `Tu larguero de ${m(largoReal)} m alcanza con `); return; }
     const c = r.mismas;
     setAviso({ texto: `Con tus ${n} alzadas de ${cm(altura / n)}, un larguero de ${m(largoReal)} m no da una escalera cómoda${c ? `: tiene que medir ${m(c.largo)} m (${c.largo > largoReal ? `agregale ${cm(c.largo - largoReal)}` : `cortale ${cm(largoReal - c.largo)}`})` : ''}. Elegí:`,

@@ -53,3 +53,10 @@ export function pisadaParaElPie(pared, cara, distancia, direccion, huellaActual,
   const aLoLargo = correr * punto(pared.alejarse, direccion); // cuánto se alarga (+) o acorta (−) la escalera
   return Number((huellaActual + aLoLargo / (contrahuellas - 1)).toFixed(4));
 }
+
+/**
+ * v1.184.1 (auditoría 19/12, punto 3: "el mismo larguero de 3,734 m daba dos escaleras distintas"): el largo de un
+ * larguero se mide SIEMPRE de punta a punta, por la cara más larga (lo que se mide en la barra con el metro). Con
+ * soportes la escalera lo sabe (resumen.larguero.largoArriba); si no, el largo de la pieza.
+ */
+export const largoDelLarguero = (resumen, zanca = null) => resumen?.larguero?.largoArriba ?? zanca?.largo ?? null;

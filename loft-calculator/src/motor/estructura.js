@@ -1012,7 +1012,7 @@ export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
       // v1.183.1: el piso flotante a futuro va encima de los dos pisos (la escalera se arma para el piso ya terminado).
       // v1.184: los mismos pisos terminados que usan los muebles y los tabiques (motor/pisos.js), con el flotante.
       pisos: { abajo: params.pisosTerminados.piso.terminado,
-        estructuraAbajo: estructuraDePiso(params, catalogo, 'piso', params.elevacion), // v1.168: donde apoya el larguero
+        estructuraAbajo: estructuraDePiso(params, catalogo, 'piso'), // v1.168: donde apoya el larguero (v1.184.1: con los bordes corridos)
         arriba: params.pisosTerminados.piso2?.terminado ?? pisoTerminado(params, catalogo, 'piso2', entrepiso.y, params.escalera.grosorPisoArriba ?? 0) + (params.escalera.pisoFlotante ?? 0) },
     } : null) : null,
     paredes,

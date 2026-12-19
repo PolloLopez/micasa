@@ -15,8 +15,23 @@ import { ALTURA_PISO_2, ALTO_PISO_TERMINADO } from './constantes.js';
 
 const r4 = (v) => Number(v.toFixed(4));
 
-/** El eje del borde de piso de un nivel (y, desde la tierra). */
-export const ejeDelBorde = (params, nivel) => params.elevacion + (nivel === 'piso2' ? (params.alturaPiso2 ?? ALTURA_PISO_2) : 0);
+/**
+ * v1.184.1 (auditoría 19/12, punto 5: "la escalera no ve las ediciones de los bordes"): si los bordes de piso de un
+ * nivel se corrieron a mano de alto ("Subir" en Editar), el piso apoya en el más alto de ellos.
+ * @returns m que suben (0 si ninguno está corrido; negativo si todos bajaron)
+ */
+export function subidaDeLosBordes(params, nivel) {
+  const esDelNivel = nivel === 'piso2' ? (id) => /^marco-piso2:\d+$/.test(id) : (id) => /^marco-piso:[ABCD]$/.test(id);
+  const subidas = Object.entries(params.piezasEditadas ?? {}).filter(([id]) => esDelNivel(id)).map(([, e]) => e?.moverY ?? 0);
+  if (subidas.length === 0) return 0;
+  // Los que no están editados no se movieron (0): el piso apoya en el más alto.
+  const cuantos = nivel === 'piso2' ? Infinity : 4;
+  return Math.max(...subidas, ...(subidas.length < cuantos ? [0] : []));
+}
+
+/** El eje del borde de piso de un nivel (y, desde la tierra), con lo que se corrieron a mano (v1.184.1). */
+export const ejeDelBorde = (params, nivel) => params.elevacion + (nivel === 'piso2' ? (params.alturaPiso2 ?? ALTURA_PISO_2) : 0)
+  + subidaDeLosBordes(params, nivel);
 
 /**
  * La estructura del piso (sin la placa): la cara de arriba del borde, más los tirantes apoyados encima si los hay.

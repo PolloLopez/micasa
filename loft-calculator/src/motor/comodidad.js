@@ -9,9 +9,10 @@
  *
  * Un solo lugar con la regla, así el panel, el 3D y las cuentas dicen lo mismo.
  */
-import { BLONDEL } from './escalera.js';
 import { LIMITES_ESCALERA } from './constantes.js';
 
+// Rangos de la regla de comodidad (2 alzadas + 1 pisada). v1.184.1: viven acá (escalera.js los re-exporta).
+export const BLONDEL = { min: 0.6, max: 0.65 };
 export const ALZADA_MAXIMA = 0.2;
 export const PISADA_MINIMA = 0.22;
 const TOL = 1e-6;

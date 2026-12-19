@@ -46,7 +46,7 @@ import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
 import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
-import { arranqueEnPlanta } from './motor/pieDeEscalera.js'; // v1.183.4
+import { arranqueEnPlanta, largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.183.4; v1.184.1
 import { gemeloDeLarguero } from './motor/estructura.js'; // v1.183.4
 import CampoNumero from './componentes/CampoNumero.jsx';
 import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
@@ -4188,11 +4188,17 @@ export default function LoftCanvas({
                     onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'fecha', e.target.value || null)} />
                 </label>
               )}
-              {onMedidaReal && (
-                <CampoNumero key={piezaSeleccionada.id} etiqueta="Medida real (si no coincide)" unidad={unidad}
-                  valor={avancePiezas[piezaSeleccionada.id]?.medidaReal ?? piezaSeleccionada.largo}
-                  onCambio={(v) => (Math.abs(v - piezaSeleccionada.largo) < 0.0005 ? null : onMedidaReal(piezaSeleccionada, v))} />
-              )}
+              {onMedidaReal && (() => {
+                // v1.184.1 (auditoría, punto 3): en la zanca, de punta a punta por la cara más larga (lo que se mide en la
+                // barra), el mismo largo que "Tu larguero mide" del pie de la escalera.
+                const esZanca = piezaSeleccionada.tipo === 'zanca';
+                const largo = esZanca ? (largoDelLarguero(estructura.escalera?.resumen, piezaSeleccionada) ?? piezaSeleccionada.largo) : piezaSeleccionada.largo;
+                return (
+                  <CampoNumero key={piezaSeleccionada.id} etiqueta={esZanca ? 'Medida real de punta a punta (la cara más larga)' : 'Medida real (si no coincide)'} unidad={unidad}
+                    valor={avancePiezas[piezaSeleccionada.id]?.medidaReal ?? largo}
+                    onCambio={(v) => (Math.abs(v - largo) < 0.0005 ? null : onMedidaReal(piezaSeleccionada, v))} />
+                );
+              })()}
               {onMedidaReal && piezaSeleccionada.tipo === 'zanca' && params.escalera?.forma === 'recta' && (
                 <small className="nota">En la zanca, la medida real corre el pie sobre el piso (cambia la pisada); arriba no se mueve y los apoyos la siguen.</small>
               )}
@@ -4227,7 +4233,8 @@ export default function LoftCanvas({
           })()}
           {verPieZanca && piezaSeleccionada.tipo === 'zanca' && onCambiarParam && estructura.escalera && params.escalera?.forma === 'recta' && !params.escalera?.compensada?.activa && (
             <div className="pie-en-la-zanca">
-              <small className="nota">Esta pieza mide <strong>{piezaSeleccionada.largo.toFixed(3).replace('.', ',')} m</strong>
+              <small className="nota">Esta pieza mide <strong>{piezaSeleccionada.largo.toFixed(3).replace('.', ',')} m</strong> de eje
+                {estructura.escalera.resumen.larguero ? <> · de punta a punta (la cara más larga) <strong>{largoDelLarguero(estructura.escalera.resumen).toFixed(3).replace('.', ',')} m</strong></> : ''}
                 {params.piezasEditadas?.[String(piezaSeleccionada.id).split('~')[0]] ? ' (editada a mano: su edición se suma a lo que arma la escalera)' : ''}.</small>
               <PieDeLaEscalera esc={params.escalera} resumen={estructura.escalera.resumen} escalera={estructura.escalera} params={params}
                 medioBorde={medioBorde} probarEscalera={probarEscalera} zancas={piezasDeLaVista.filter((p) => p.tipo === 'zanca')}

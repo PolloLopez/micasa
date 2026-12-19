@@ -40,8 +40,9 @@ const BAJO_DESCANSO = 0.06; // marco del descanso, debajo de la madera
 const TOLERANCIA = 0.01;
 const SOLAPE_MINIMO = 0.015; // v1.152: lo mínimo que la zanca tiene que tocar la viga de cierre (en alto) para soldarla directo
 
-// Rangos de la regla de comodidad (2 contrahuellas + 1 huella).
-export const BLONDEL = { min: 0.6, max: 0.65 };
+// Rangos de la regla de comodidad (2 contrahuellas + 1 huella): v1.184.1, de un solo lugar (motor/comodidad.js).
+import { BLONDEL, ALZADA_MAXIMA, PISADA_MINIMA, esComoda } from './comodidad.js';
+export { BLONDEL };
 
 /** Escalera de ejemplo (la que trae el loft). */
 export const ESCALERA_INICIAL = {
@@ -550,8 +551,9 @@ function avisosEscalera(params, datos, rectangulos, entrepiso) {
   if (blondel < BLONDEL.min - 1e-9 || blondel > BLONDEL.max + 1e-9) {
     avisos.push(`Regla de comodidad: 2 contrahuellas + huella = ${(blondel * 100).toFixed(1)} cm (lo cómodo es entre 60 y 65 cm).`);
   }
-  if (contrahuella > 0.2) avisos.push(`Contrahuella alta: ${(contrahuella * 100).toFixed(1)} cm (más de 20 cm cansa).`);
-  if (huella < 0.25) avisos.push(`Huella corta: ${(huella * 100).toFixed(0)} cm (menos de 25 cm no entra el pie entero).`);
+  // v1.184.1 (auditoría, punto 4): los mismos límites que la regla de comodidad (motor/comodidad.js), no otros.
+  if (contrahuella > ALZADA_MAXIMA + 1e-9) avisos.push(`Contrahuella alta: ${(contrahuella * 100).toFixed(1)} cm (más de ${ALZADA_MAXIMA * 100} cm cansa).`);
+  if (huella < PISADA_MINIMA - 1e-9) avisos.push(`Huella corta: ${(huella * 100).toFixed(0)} cm (menos de ${PISADA_MINIMA * 100} cm no entra bien el pie).`);
 
   const x = params.largo / 2;
   const z = params.ancho / 2;
@@ -649,7 +651,7 @@ export function escaleraPorBase(base, alturaTotal, contrahuellaObjetivo = 0.18, 
     const larguero = Math.hypot(corrida, subida);
     opciones.push({
       contrahuellas: n, alzada, pisada, blondel, larguero,
-      comoda: blondel >= BLONDEL.min - 1e-9 && blondel <= BLONDEL.max + 1e-9 && pisada >= 0.22 && alzada <= 0.2,
+      comoda: esComoda(alzada, pisada), // v1.184.1: la misma regla en todos lados
       angulo: Math.round((Math.atan2(subida, corrida) * 180) / Math.PI),
     });
   }
