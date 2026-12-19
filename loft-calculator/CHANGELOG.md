@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.183.7] - 2026-12-19
+### Agregado
+- **Nivelar la planta baja al ras de los bordes** (Leandro: "en el piso de abajo también tengo que poder nivelar todos
+  al ras de los bordes"). En Pisos y entrepiso → Planta baja: "⎯ Nivelar todo el piso de planta baja al ras de los
+  bordes". La altura no cambia (la da la elevación); bordes, estructura de hierro y transversales, de la app y agregados
+  (también los corridos a mano), quedan con la cara de arriba en la de los bordes. Con tu archivo: un tirante y dos
+  transversales agregados suben 2 cm y una solera agregada baja 2,5 cm.
+### Corregido
+- Nivelar (los dos pisos) ya no falla con piezas agregadas que estaban corridas mucho a mano ("se puede mover hasta
+  5 m por eje"): a las agregadas se les corren sus puntas.
+
 ## [1.183.6] - 2026-12-19
 ### Agregado
 - **Piso 2 hierro a hierro y nivelar** (Leandro: "que la cara de arriba quede a 2385 mm de la cara superior del piso de

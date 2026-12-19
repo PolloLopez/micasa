@@ -11,7 +11,7 @@
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
-import { nivelarPiso2, alturaHierroAHierro } from '../motor/nivelarPiso2.js';
+import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from '../motor/nivelarPiso2.js';
 
 const m3 = (v) => v.toFixed(3).replace('.', ',');
 const cm = (v) => `${(Math.abs(v) * 100).toFixed(1).replace('.', ',')} cm`;
@@ -50,6 +50,35 @@ export default function NivelarPiso2({ params, aberturas, catalogo, piezas, camb
           {resultado.movidas.length > 0 && <> Acomodé {resultado.movidas.length} corrida{resultado.movidas.length === 1 ? '' : 's'} a mano: {resultado.movidas.slice(0, 6).map((x) => `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()} ${x.subir > 0 ? 'sube' : 'baja'} ${cm(x.subir)}`).join(', ')}{resultado.movidas.length > 6 ? '…' : '.'}</>}
           {resultado.fajas.length > 0 && <> ⚠ {resultado.fajas.length === 1 ? 'Una faja de pared estaba' : `${resultado.fajas.length} fajas de pared estaban`} a la altura de los bordes ({resultado.fajas.join(', ')}): no la toqué; si hace de borde, subila en Paredes.</>}
           {' '}La escalera se recalcula sola (manda la regla de comodidad).</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * v1.183.7 (Leandro: "en el piso de abajo también tengo que poder nivelar todos al ras de los bordes"): la altura la da
+ * la elevación (no se toca); bordes, estructura y transversales de planta baja quedan con la cara de arriba en la de
+ * los bordes.
+ */
+export function NivelarPlantaBaja({ params, aberturas, catalogo, cambiarVarios }) {
+  const [resultado, setResultado] = useState(null);
+  const nivelar = () => {
+    const r = nivelarPlantaBaja(params, aberturas, catalogo);
+    if (r.error) { setResultado({ error: r.error }); return; }
+    const error = cambiarVarios(r.cambios);
+    setResultado(error ? { error } : r);
+  };
+  return (
+    <div className="nivelar-piso2 nivelar-planta-baja">
+      <button type="button" className="btn-sec" onClick={nivelar}>⎯ Nivelar todo el piso de planta baja al ras de los bordes</button>
+      <small className="nota">Bordes, estructura de hierro y transversales (los de la app y los agregados, también los corridos a mano) con la
+        cara de arriba en la de los bordes. La altura no cambia (la da la elevación). Los tirantes de madera van encima.</small>
+      {resultado?.error && <p className="error" role="alert">{resultado.error}</p>}
+      {resultado && !resultado.error && (
+        <p className="nota ok" role="status">✓ Todo el piso de planta baja con la cara de arriba a {m3(resultado.arriba)} m del suelo.
+          {resultado.movidas.length > 0
+            ? <> Se movieron {resultado.movidas.length}: {resultado.movidas.slice(0, 6).map((x) => `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()} ${x.subir > 0 ? 'sube' : 'baja'} ${cm(x.subir)}`).join(', ')}{resultado.movidas.length > 6 ? '…' : '.'}</>
+            : ' Ya estaba todo al ras.'}</p>
       )}
     </div>
   );

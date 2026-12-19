@@ -98,6 +98,8 @@ la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos med
 exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
 **⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
 cara de arriba del borde de piso.
+**Nivelar la planta baja** (v1.183.7): en Pisos y entrepiso → Planta baja, "⎯ Nivelar todo el piso de planta baja al ras de los
+bordes" deja todo con la cara de arriba en la de los bordes (la altura no cambia).
 **Piso 2 hierro a hierro** (v1.183.6): en Pisos y entrepiso, escribí la medida de la cara de arriba del borde de planta baja
 a la cara de arriba del borde del piso 2 y tocá "⎯ Nivelar todo el piso 2": bordes, vigas de cierre, estructura y
 transversales quedan al ras a esa altura (la madera encima).

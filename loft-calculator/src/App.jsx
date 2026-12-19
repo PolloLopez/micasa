@@ -28,7 +28,7 @@ import AberturasDePared from './componentes/AberturasDePared.jsx';
 import TarjetaMateriales from './componentes/TarjetaMateriales.jsx';
 import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
-import NivelarPiso2 from './componentes/NivelarPiso2.jsx'; // v1.183.6
+import NivelarPiso2, { NivelarPlantaBaja } from './componentes/NivelarPiso2.jsx'; // v1.183.6; v1.183.7: planta baja
 import PanelTerreno from './componentes/PanelTerreno.jsx';
 import TarjetaUniones from './componentes/TarjetaUniones.jsx';
 import { useSubPestana, subDeTarjeta, BarraSubPestanas, PanelSub } from './componentes/SubPestanas.jsx';
@@ -2200,6 +2200,8 @@ export default function App() {
               {separacion('separacionPiso', 'Sep. estructura de piso', 'Tirantes de piso', ['tirante', 'tirantes'])}
               {separacion('separacionTransversalesPiso', 'Transversales cada', 'Filas de transversales', ['fila de transversales', 'filas de transversales'], { casilla: 'Lleva transversales', valorPorDefecto: 1.5 })}
             </div>
+            {/* v1.183.7 (Leandro: "en el piso de abajo también tengo que poder nivelar todos al ras de los bordes"). */}
+            <NivelarPlantaBaja params={paramsObra} aberturas={aberturasObra} catalogo={catalogo} cambiarVarios={cambiarVarios} />
             {/* v1.68: cómo se arma este piso (qué queda entero, a qué altura, borde y tirantes): solo acá, por piso. */}
             <ArmadoPiso nivel="piso" uniones={params.uniones} transversales={estructura.piso.transversales.length > 0} cambiar={cambiar} />
             {/* v1.42.1: tirantes de hierro o de madera (sobre las transversales de perfil C) y cubierta. */}
