@@ -25,7 +25,7 @@ import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { LADOS } from './motor/constantes.js';
+import { LADOS, LIMITES_ESCALERA } from './motor/constantes.js';
 import { dibujoDelTapial } from './motor/obraCivil.js';
 import { CAPAS, AYUDAS, GRUPOS_LEYENDA, CAPAS_TERRENO, CAPAS_MESADAS, CAPAS_MUEBLES, CAPAS_PERSONAS, CAPAS_TABIQUES, CAPAS_INSTALACIONES, CAPA_DE_SISTEMA, COLORES_INICIALES, capaDelProyecto } from './capas.js';
 import { recorridoDelTramo, posicionDelPunto, pisoDeLaObra } from './motor/instalaciones.js';
@@ -45,6 +45,8 @@ import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
 import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
+import { arranqueEnPlanta } from './motor/pieDeEscalera.js'; // v1.183.4
+import { gemeloDeLarguero } from './motor/estructura.js'; // v1.183.4
 import CampoNumero from './componentes/CampoNumero.jsx';
 import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
 import { FilaAbertura } from './componentes/AberturasDePared.jsx';
@@ -3269,6 +3271,19 @@ export default function LoftCanvas({
       : muebleElegido !== null ? { mueble: muebleElegido } : null);
   }, [claveElegido]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // v1.183.4: para mover el pie de una zanca desde Editar (cambia la pisada de la escalera recta; arriba no se mueve).
+  const pieDeLaZanca = (p) => {
+    if (p?.tipo !== 'zanca' || !onCambiarParam || !estructura.escalera || params.escalera?.forma !== 'recta' || params.escalera?.compensada?.activa) return null;
+    const arranque = arranqueEnPlanta(estructura.escalera);
+    if (!arranque) return null;
+    return { direccion: arranque.direccion, contrahuellas: estructura.escalera.resumen.contrahuellas, huella: params.escalera.huella,
+      cambiarHuella: (h) => {
+        if (!(h >= LIMITES_ESCALERA.huella.min && h <= LIMITES_ESCALERA.huella.max)) {
+          return `Así la pisada quedaría en ${(h * 100).toFixed(1).replace('.', ',')} cm: tiene que estar entre ${LIMITES_ESCALERA.huella.min * 100} y ${LIMITES_ESCALERA.huella.max * 100} cm`;
+        }
+        return onCambiarParam('escalera', { ...params.escalera, huella: h });
+      } };
+  };
   // v1.183.1: si algo del menú "⋯ Más" está prendido, el botón se marca (así no queda prendido sin que se vea).
   const algoPrendidoEnMas = Boolean(sol.activo || verSoldaduras || modoVarias || soloPaneles || sinGenteNiMuebles || modoPersona === 'primera' || creandoJabalcon);
   return (
@@ -4146,6 +4161,9 @@ export default function LoftCanvas({
                   valor={avancePiezas[piezaSeleccionada.id]?.medidaReal ?? piezaSeleccionada.largo}
                   onCambio={(v) => (Math.abs(v - piezaSeleccionada.largo) < 0.0005 ? null : onMedidaReal(piezaSeleccionada, v))} />
               )}
+              {onMedidaReal && piezaSeleccionada.tipo === 'zanca' && params.escalera?.forma === 'recta' && (
+                <small className="nota">En la zanca, la medida real corre el pie sobre el piso (cambia la pisada); arriba no se mueve y los apoyos la siguen.</small>
+              )}
               {onMedidaReal && piezaSeleccionada.medidaReal && (
                 <button type="button" className="btn-mini" onClick={() => onMedidaReal(piezaSeleccionada, null)}>
                   ↶ la del plano ({piezaSeleccionada.largoPlano.toFixed(2).replace('.', ',')} m)</button>
@@ -4154,6 +4172,27 @@ export default function LoftCanvas({
           )}
           {/* v1.183.3 (Leandro: "mover la punta contra el piso y que me muestre la distancia al borde de piso + el largo de la
               zanca"): en una zanca de escalera recta, el pie se corre sobre el piso (cambia la pisada; arriba no se mueve). */}
+          {/* v1.183.4 (Leandro: "me quedan los apoyos de escalón en el aire", con foto): si la zanca está corrida a mano, los
+              apoyos (que arma la escalera) no la siguen. Se avisa y se ofrece volverla a su lugar (sin tocar recortes ni perfil). */}
+          {piezaSeleccionada.tipo === 'zanca' && onEditarPieza && (() => {
+            const ids = [String(piezaSeleccionada.id).split('~')[0], gemeloDeLarguero(String(piezaSeleccionada.id).split('~')[0])].filter(Boolean);
+            const corridas = ids.filter((id) => { const e = params.piezasEditadas?.[id]; return e && (Math.abs(e.moverX ?? 0) + Math.abs(e.moverY ?? 0) + Math.abs(e.moverZ ?? 0)) > 0.001; });
+            // v1.183.4: también una medida real cargada antes (estiraba la pieza): se pasa al pie de la escalera.
+            const conMedida = ids.map((id) => [id, params.avancePiezas?.[id]?.medidaReal]).find(([, m]) => m > 0);
+            if (corridas.length === 0 && !conMedida) return null;
+            return (
+              <p className="aviso-suelta zanca-corrida" role="alert">
+                {corridas.length > 0 && <>⚠ {corridas.length > 1 ? 'Los largueros están corridos' : 'Este larguero está corrido'} a mano:
+                  los apoyos de escalón no lo siguen y quedan en el aire.
+                  <button type="button" className="btn-mini" onClick={() => corridas.forEach((id) => {
+                    const e = params.piezasEditadas[id];
+                    onEditarPieza(id, { ...e, moverX: 0, moverY: 0, moverZ: 0 });
+                  })}>Volver a su lugar</button></>}
+                {conMedida && onMedidaReal && <>⚠ Tiene la medida real {conMedida[1].toFixed(3).replace('.', ',')} m cargada: estira la pieza y los apoyos quedan en el aire.
+                  <button type="button" className="btn-mini" onClick={() => onMedidaReal(piezaSeleccionada, conMedida[1])}>Llevar el pie hasta esa medida</button></>}
+              </p>
+            );
+          })()}
           {verPieZanca && piezaSeleccionada.tipo === 'zanca' && onCambiarParam && estructura.escalera && params.escalera?.forma === 'recta' && !params.escalera?.compensada?.activa && (
             <div className="pie-en-la-zanca">
               <small className="nota">Esta pieza mide <strong>{piezaSeleccionada.largo.toFixed(3).replace('.', ',')} m</strong>
@@ -4167,7 +4206,8 @@ export default function LoftCanvas({
             <EditorPieza pieza={piezaSeleccionada} edicion={params.piezasEditadas[piezaSeleccionada.id]}
               catalogo={catalogo} unidad={unidad} ladoFrente={params.ladoFrente} paredes={params.paredes}
               alturaPiso2={estructura.entrepiso ? estructura.entrepiso.y : null} elevacion={params.elevacion ?? 0} onEditar={onEditarPieza}
-              perfilesDeTrabajo={perfilesDeTrabajo} piezas={piezasDeLaVista} luz={params.uniones?.luz ?? 0} />
+              perfilesDeTrabajo={perfilesDeTrabajo} piezas={piezasDeLaVista} luz={params.uniones?.luz ?? 0}
+              pieEscalera={pieDeLaZanca(piezaSeleccionada)} />
           )}
           <div className="seleccion-acciones">
             {editandoId !== piezaSeleccionada.id && (

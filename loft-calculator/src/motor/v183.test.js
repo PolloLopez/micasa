@@ -1,6 +1,6 @@
 // v1.183: tope de escalera ubicado desde el borde de piso (cara de adentro / afuera), obra civil "ya hecha".
 import { describe, it, expect } from 'vitest';
-import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, hastaPorDefecto } from './ubicarDesdePerfil.js';
+import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, hastaPorDefecto, pieDeZancaDesdePerfil } from './ubicarDesdePerfil.js';
 import { cuentasDeObraCivil } from './obraCivil.js';
 import { INSUMO_DE_TIPO } from './piezasAgregadas.js';
 import { NOMBRE_TIPO_PIEZA } from './estructura.js';
@@ -120,6 +120,27 @@ describe('v1.183.1: el ángulo soldado ENCIMA del borde de piso (foto de Leandro
     // La viga de cierre no es del perímetro: sus caras se nombran respecto de la zanca.
     expect(ref.deLaCasa).toBe(false);
     expect(Math.abs(medidaDesdePerfil(ref, 'adentro', 'lejos'))).toBeGreaterThan(2);
+  });
+});
+
+describe('v1.183.4: el pie de la zanca desde el borde (arriba no se mueve: cambia la pisada)', () => {
+  // Casa de x = 0 (Calle) a x = 4 (Patio´); la zanca baja hacia Calle: pie en x = 1 (piso), arriba en x = 3,5.
+  const calle = { id: 'marco-piso:D', tipo: 'marco-piso', desde: [0, 0.45, 0], hasta: [0, 0.45, 4] };
+  const patio = { id: 'marco-piso:B', tipo: 'marco-piso', desde: [4, 0.45, 0], hasta: [4, 0.45, 4] };
+  const zanca = { id: 'esc-zanca:1', tipo: 'zanca', insumo: 'bordePiso', desde: [1, 0.49, 2], hasta: [3.5, 2.9, 2] };
+  const pie = { direccion: [-1, 0], contrahuellas: 14, huella: 0.24 };
+  it('mide hasta el pie desde la cara interior y la exterior', () => {
+    const ref = paralelasCercanas(zanca, [calle, patio, zanca], catalogo).find((r) => r.otra.id === 'marco-piso:D');
+    expect(pieDeZancaDesdePerfil(ref, 'adentro', zanca, pie).medida).toBeCloseTo(0.96);
+    expect(pieDeZancaDesdePerfil(ref, 'afuera', zanca, pie).medida).toBeCloseTo(1.04);
+  });
+  it('acercar el pie 13 cm a Calle alarga cada pisada 1 cm (13 pisadas)', () => {
+    const ref = paralelasCercanas(zanca, [calle, patio, zanca], catalogo).find((r) => r.otra.id === 'marco-piso:D');
+    expect(pieDeZancaDesdePerfil(ref, 'adentro', zanca, pie, 0.83).pisada).toBeCloseTo(0.25, 4);
+    // Desde Patio´ (atrás), alejarlo 13 cm también alarga.
+    const refB = paralelasCercanas(zanca, [calle, patio, zanca], catalogo).find((r) => r.otra.id === 'marco-piso:B');
+    const hoy = pieDeZancaDesdePerfil(refB, 'adentro', zanca, pie).medida;
+    expect(pieDeZancaDesdePerfil(refB, 'adentro', zanca, pie, hoy + 0.13).pisada).toBeCloseTo(0.25, 4);
   });
 });
 

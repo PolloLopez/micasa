@@ -1400,7 +1400,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 
 /* v1.148 (Leandro: "la tarjeta de selección sigue siendo molesta y tapa bastante"):
    compacta = el título y lo de todos los días; "⋯" muestra el resto. Solo en las tarjetas que tienen acciones rápidas. */
-.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas):not(.medir-abertura):not(.paredes-de-pieza) { display: none; } /* v1.156: medir la abertura, siempre a la vista */
+.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas):not(.medir-abertura):not(.paredes-de-pieza):not(.zanca-corrida) { display: none; } /* v1.156: medir la abertura, siempre a la vista */
 .seleccion.compacta .seleccion-cabecera .detalle,
 .seleccion.compacta .seleccion-cabecera .codigo-corte { display: none; }
 .seleccion:not(:has(> .acciones-rapidas)) .boton-completa { display: none; }

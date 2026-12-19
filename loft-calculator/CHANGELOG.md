@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.183.4] - 2026-12-19
+### Corregido
+- **La zanca ya no se corre entera ni queda flotando** (Leandro: "si muevo la zanca desde el borde de piso se mueve la
+  parte del segundo piso y no debería: eso debe hacer variar el largo"; "me quedan los apoyos de escalón en el aire";
+  "Medida real: si la cambio hace lo mismo y quedan los largueros flotando").
+  - Medir desde un borde que la zanca tiene enfrente o detrás mueve su **pie** sobre el piso: arriba queda fija, cambia
+    la pisada, la zanca se alarga o acorta y los apoyos de escalón la siguen. De costado no la mueve (lo dice).
+  - La **medida real** de una zanca hace lo mismo: busca la pisada con la que mide eso (con 3,734 m: pisada de 22,2 cm).
+    Ya no se guarda como medida real que estira la pieza.
+  - Si un larguero quedó **corrido a mano** o con una **medida real vieja**, la tarjeta lo avisa: "Volver a su lugar" o
+    "Llevar el pie hasta esa medida".
+
 ## [1.183.3] - 2026-12-19
 ### Agregado
 - **"📐 Medir desde borde" en la tarjeta de cualquier pieza** (Leandro: "no encuentro cómo medir la zanca a borde de

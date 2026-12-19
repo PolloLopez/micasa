@@ -89,7 +89,8 @@ export function paralelasCercanas(p, piezas = [], catalogo = [], alcance = ALCAN
     const distancia = Math.max(0, sMin);
     const tope = DE_TODA_LA_CASA.includes(o.tipo) ? Math.max(alcance, ALCANCE_BORDES) : alcance;
     if (distancia > tope) return null;
-    return { otra: o, normal: n, sMin, sMax, medioOtra, paralela: deCostado > 0.98 || !uP, deLaCasa: Boolean(deLaCasa), distancia };
+    // sPuntas: dónde queda cada punta (desde, hasta) a lo largo de la normal (v1.183.4: el pie de una zanca).
+    return { otra: o, normal: n, sMin, sMax, sPuntas: [s1, s2], medioOtra, paralela: deCostado > 0.98 || !uP, deLaCasa: Boolean(deLaCasa), distancia };
   }).filter(Boolean).sort((x, y) => x.distancia - y.distancia);
 }
 
@@ -173,4 +174,23 @@ export function mismaLineaEnPlanta(p, q, tolerancia = 0.3) {
   if (!u || !v || Math.abs(punto(u, v)) < 0.98) return false;
   const w = resta([q.desde[0], 0, q.desde[2]], [p.desde[0], 0, p.desde[2]]);
   return Math.abs(punto(w, [-u[2], 0, u[0]])) < tolerancia;
+}
+
+/**
+ * v1.183.4 (Leandro: "si muevo la zanca desde el borde de piso se mueve la parte del segundo piso y no debería: eso debe
+ * hacer variar el largo de la zanca"). Para una zanca de la escalera: la medida hasta su PIE (la punta de abajo) y la
+ * pisada nueva para que el pie quede en `valor` (arriba no se mueve; el pie corre sobre el piso y la zanca se alarga o
+ * acorta). Solo con un perfil que la zanca tiene enfrente o detrás (no de costado).
+ * @param zanca   la pieza
+ * @param pie     { direccion: [fx, fz] (hacia dónde baja la escalera), contrahuellas, huella }
+ * @returns {{ medida, pisada }} (pisada null si no se pide valor)
+ */
+export function pieDeZancaDesdePerfil(ref, desde, zanca, pie, valor = null) {
+  const caraOtra = desde === 'adentro' ? ref.medioOtra : desde === 'afuera' ? -ref.medioOtra : 0;
+  const iPie = zanca.desde[1] <= zanca.hasta[1] ? 0 : 1;
+  const medida = r4(ref.sPuntas[iPie] - caraOtra);
+  if (valor === null || !(pie?.contrahuellas > 1)) return { medida, pisada: null };
+  const correr = valor - medida; // > 0: el pie se aleja del perfil (a lo largo de la normal)
+  const aLoLargo = correr * (ref.normal[0] * pie.direccion[0] + ref.normal[2] * pie.direccion[1]); // + alarga la escalera
+  return { medida, pisada: r4(pie.huella + aLoLargo / (pie.contrahuellas - 1)) };
 }

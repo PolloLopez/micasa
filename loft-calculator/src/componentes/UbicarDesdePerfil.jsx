@@ -14,7 +14,7 @@ import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { medidaAlto } from '../motor/uniones.js';
-import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, mismaLineaEnPlanta, hastaPorDefecto, DE_TODA_LA_CASA } from '../motor/ubicarDesdePerfil.js';
+import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, mismaLineaEnPlanta, hastaPorDefecto, pieDeZancaDesdePerfil, DE_TODA_LA_CASA } from '../motor/ubicarDesdePerfil.js';
 
 const base = (id) => String(id).split('~')[0];
 const m3 = (v) => v.toFixed(3).replace('.', ',');
@@ -25,7 +25,7 @@ const m3 = (v) => v.toFixed(3).replace('.', ',');
  * @param actual    su edición actual (moverX, moverY, moverZ…)
  * @param onMover   (moverX, moverY, moverZ) => error | null
  */
-export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, actual, onMover, elevacion = 0, nombrePared = (l) => l }) {
+export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, actual, onMover, elevacion = 0, nombrePared = (l) => l, pie = null }) {
   // v1.183.1: la altura sobre el piso (de la cara de arriba del borde de piso a lo más bajo de la pieza), editable.
   const pisoArriba = elevacion + medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2;
   const altura = alturaSobreElPiso(pieza, catalogo, pisoArriba);
@@ -83,6 +83,45 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
     const [dx, dy, dz] = corrimientoDesdePerfil(ref, desde, valor, hasta);
     return onMover(Number((actual.moverX + dx).toFixed(4)), Number((actual.moverY + dy).toFixed(4)), Number((actual.moverZ + dz).toFixed(4)));
   };
+  // v1.183.4 (Leandro: "si muevo la zanca desde el borde de piso se mueve la parte del segundo piso y no debería: eso
+  // debe hacer variar el largo"; y "me quedan los apoyos de escalón en el aire"): una zanca de la escalera NO se corre
+  // entera. Desde un borde que tiene enfrente o detrás se mueve su PIE sobre el piso (cambia la pisada: arriba queda
+  // fija, la zanca se alarga o acorta y los apoyos de escalón la siguen). De costado, no se mueve desde acá.
+  if (pie && pieza.tipo === 'zanca') {
+    const deFrente = !ref.paralela;
+    const alPie = (d) => pieDeZancaDesdePerfil(ref, d, pieza, pie).medida;
+    const moverPie = (valor) => {
+      const { pisada } = pieDeZancaDesdePerfil(ref, desde, pieza, pie, valor);
+      return pie.cambiarHuella(pisada);
+    };
+    return (
+      <div className="ubicar-desde-perfil">
+        <h3 className="subtitulo">Ubicar el pie de la zanca desde otro perfil</h3>
+        <div className="grid-params">
+          <label>Medir desde
+            <select value={ref.otra.id} onChange={(e) => { setElegida(e.target.value); setHasta(null); }}>
+              {cercanas.map((c) => <option key={c.otra.id} value={c.otra.id}>{nombre(c)}</option>)}
+            </select>
+          </label>
+          <label>Desde su
+            <select value={desde} onChange={(e) => setDesde(e.target.value)}>
+              {caras.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+          </label>
+          {deFrente && <CampoNumero etiqueta="Hasta el pie (punta de abajo)" unidad={unidad} valor={alPie(desde)} onCambio={moverPie} />}
+        </div>
+        <p className="nota medidas-desde-perfil" role="status">
+          {deFrente
+            ? <>📏 Hasta el pie: desde la {caras[0][1]} <strong>{m3(alPie('adentro'))} m</strong> · desde la {caras[1][1]} <strong>{m3(alPie('afuera'))} m</strong>.
+              {' '}La zanca mide <strong>{m3(pieza.largo)} m</strong>. Al cambiar la medida, arriba queda fija y el pie corre sobre el piso: cambia
+              la pisada ({(pie.huella * 100).toFixed(1).replace('.', ',')} cm hoy), la zanca se alarga o acorta y los apoyos de escalón la siguen.</>
+            : <>📏 De costado: desde la {caras[0][1]} <strong>{m3(medida)} m</strong> (hasta {carasPieza.find(([v]) => v === hasta)[1]}).
+              {' '}La zanca no se corre de costado desde acá (los apoyos de escalón quedarían en el aire): se mueve la escalera entera con
+              "Dónde va" en Escalera.</>}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="ubicar-desde-perfil">
       <h3 className="subtitulo">Ubicarla midiendo desde otro perfil</h3>

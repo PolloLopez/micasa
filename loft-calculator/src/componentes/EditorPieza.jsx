@@ -48,7 +48,7 @@ export function nombresExtremos(original, obra) {
  * @param elevacion   altura del piso del loft sobre el suelo (las alturas se muestran desde ese piso)
  * @param onEditar    (id, edicion) => error | null
  */
-export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFrente, paredes = null, alturaPiso2, elevacion = 0, onEditar, perfilesDeTrabajo = [], piezas = [], luz = 0 }) {
+export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFrente, paredes = null, alturaPiso2, elevacion = 0, onEditar, perfilesDeTrabajo = [], piezas = [], luz = 0, pieEscalera = null }) {
   const obra = { ladoFrente, paredes }; // v1.52: las paredes con su etiqueta ("Patio")
   const idPerfil = useId();
   const original = pieza.original ?? pieza;
@@ -159,7 +159,7 @@ export default function EditorPieza({ pieza, edicion, catalogo, unidad, ladoFren
       {/* v1.183 (Leandro: "el ángulo tope de la escalera: esa medida la tengo que poder tener desde el interior y el
           exterior del borde de piso"): medir desde un perfil paralelo y correrla escribiendo la medida. */}
       {piezas.length > 0 && (
-        <UbicarDesdePerfil pieza={pieza} piezas={piezas} catalogo={catalogo} unidad={unidad} actual={actual} elevacion={elevacion} nombrePared={(l) => nombreDePared(l, obra)}
+        <UbicarDesdePerfil pieza={pieza} piezas={piezas} catalogo={catalogo} unidad={unidad} actual={actual} elevacion={elevacion} nombrePared={(l) => nombreDePared(l, obra)} pie={pieEscalera}
           onMover={(moverX, moverY, moverZ) => {
             const nueva = { ...actual, moverX, moverY, moverZ };
             return revisarEdicionDePieza(original, nueva) ?? onEditar(pieza.id, nueva);

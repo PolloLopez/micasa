@@ -46,7 +46,7 @@ import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARGO_MAXIMO_ETIQUETA } from './motor/validacion.js';
 import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './motor/edicionPiezas.js';
 import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza } from './motor/piezasAgregadas.js';
-import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio } from './motor/estructura.js';
+import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio, gemeloDeLarguero } from './motor/estructura.js';
 import { largoLado, luzTecho } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
@@ -112,7 +112,7 @@ import HojasImpresion from './componentes/HojasImpresion.jsx';
 import { flushSync } from 'react-dom';
 import { migrarParams, normalizarCatalogo } from './motor/migracion.js';
 import { PARAMS_INICIALES, ABERTURAS_INICIALES } from './motor/parametrosIniciales.js';
-import { LADOS, INSUMO } from './motor/constantes.js';
+import { LADOS, INSUMO, LIMITES_ESCALERA } from './motor/constantes.js';
 import { nombreLado, alturasPared, geometriaLados, alturaMaxima, nombreDePared, pendienteParaAltos, gradosDePendiente, puntaInicialDelTecho } from './motor/geometria.js';
 import { COLORES_INICIALES, coloresValidos, completarColores } from './capas.js';
 import { crearArchivoProyecto, leerArchivoProyecto, nombreDeArchivo } from './proyecto/archivoProyecto.js';
@@ -1418,7 +1418,46 @@ export default function App() {
     campo === 'instalada' && valor === true ? hoy() : valor));
   // …y la medida real: la pieza queda de esa medida (el motor la aplica al final, ver aplicarMedidasReales) y queda
   // verificada. null = volver a la del cálculo.
+  /**
+   * v1.183.4 (Leandro: "Medida real: si la cambio hace lo mismo y quedan los largueros flotando"): la medida real de una
+   * zanca de escalera recta NO estira la pieza (los apoyos de escalón no la seguirían): mueve el pie sobre el piso
+   * cambiando la pisada, hasta que la zanca mida eso (arriba no se mueve). Busca la pisada por secantes (en inglés
+   * "secant method": prueba dos pisadas y apunta con la recta entre ellas). Saca la medida real guardada de los dos
+   * largueros y la deja verificada.
+   * @returns error | null
+   */
+  const zancaAMedida = (pieza, medida) => {
+    const id = String(pieza.id).split('~')[0];
+    const ids = [id, gemeloDeLarguero(id)].filter(Boolean);
+    const avance = params.avancePiezas ?? {};
+    const sinMedida = Object.fromEntries(Object.entries(avance).map(([k, v]) => {
+      if (!ids.includes(k) || !v?.medidaReal) return [k, v];
+      const { medidaReal: _m, ...resto } = v; // eslint-disable-line no-unused-vars
+      return [k, resto];
+    }));
+    const largoCon = (h) => {
+      const e = generarEstructura({ ...paramsObra, avancePiezas: sinMedida, escalera: { ...paramsObra.escalera, huella: h } }, aberturasObra, catalogo);
+      return listarPiezas(e).find((p) => String(p.id).split('~')[0] === id && p.tipo === 'zanca')?.largo ?? null;
+    };
+    const { min, max } = LIMITES_ESCALERA.huella;
+    let h0 = params.escalera.huella;
+    let h1 = Math.min(max, h0 + 0.01);
+    let l0 = largoCon(h0);
+    let l1 = largoCon(h1);
+    if (l0 === null || l1 === null) return 'No encontré la zanca en la escalera';
+    for (let i = 0; i < 8 && Math.abs(l1 - medida) > 0.0005 && Math.abs(l1 - l0) > 1e-7; i++) {
+      const h2 = Math.min(max + 0.05, Math.max(min - 0.05, h1 + (medida - l1) * (h1 - h0) / (l1 - l0)));
+      [h0, l0, h1] = [h1, l1, h2];
+      l1 = largoCon(h1);
+    }
+    if (!(h1 >= min && h1 <= max) || Math.abs(l1 - medida) > 0.002) {
+      return `Para que la zanca mida ${medida.toFixed(3).replace('.', ',')} m la pisada tendría que ser de ${(h1 * 100).toFixed(1).replace('.', ',')} cm (fuera de ${min * 100}–${max * 100} cm): agregale un pedazo o cortala`;
+    }
+    const conVerificada = marcarPiezas(sinMedida, ids, 'verificada', true);
+    return cambiarVarios([['escalera', { ...params.escalera, huella: Number(h1.toFixed(4)) }], ['avancePiezas', conVerificada]]);
+  };
   const ponerMedidaReal = (pieza, medida) => {
+    if (pieza.tipo === 'zanca' && medida !== null && params.escalera?.forma === 'recta' && !params.escalera?.compensada?.activa) return zancaAMedida(pieza, medida); // v1.183.4
     const avance = params.avancePiezas ?? {};
     const { medidaReal: _antes, ...resto } = avance[pieza.id] ?? {}; // eslint-disable-line no-unused-vars
     if (medida === null || Math.abs(medida - (pieza.largoPlano ?? -1)) < 0.0005) {
