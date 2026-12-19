@@ -100,9 +100,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
-- 🟡 [ ] (v1.183.5) La escalera de tu archivo no cumple la regla de comodidad (58,7 cm). Con la zanca de 3,734 m queda
-  cómoda con 13 alzadas de 18,7 cm y pisadas de 24 cm (61,3 cm): cargar la medida real o "Hacerla cómoda" y revisar
-  que los apoyos de escalón ya soldados coincidan (cambia la alzada).
+- 🔴 [ ] (v1.183.6) Nivelar el piso 2 a 2385 mm hierro a hierro. Con la madera de 12,7 cm y el OSB encima, la escalera
+  sube 2,512 m: con 15 alzadas de 16,7 cm (lo más cerca de tus 17) la cómoda pide el pie unos 35 cm más cerca de Calle
+  y un larguero más largo; con 14 de 17,9 cm queda el pie donde está (pisadas de 25,8). Elegir en "🪜 Mover el pie".
+  Revisar la faja de Calle (horiz:D:2), que estaba a la altura del borde y no se movió.
 - 🟡 [ ] (v1.183.1) Escalera: cargar "Tu larguero mide" 3,734 m y decidir: llevar el pie hasta donde llega (cambia la
   pisada) o agregarle el pedazo que falta. Cargar el piso flotante de 8 mm. Revisar que el piso del altillo figure como
   fenólico de 18 mm (en el archivo del 18-12 dice OSB; las dos son 18 mm, la altura no cambia). Si corriste los largueros

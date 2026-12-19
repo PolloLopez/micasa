@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.183.6] - 2026-12-19
+### Agregado
+- **Piso 2 hierro a hierro y nivelar** (Leandro: "que la cara de arriba quede a 2385 mm de la cara superior del piso de
+  planta baja, y poder nivelar transversales, estructura y bordes del piso 2: hoy los perfiles quedan por encima").
+  En Pisos y entrepiso: la medida de la cara de arriba del borde de planta baja a la de los bordes del piso 2 (hoy
+  2340 mm con tu archivo) y "⎯ Nivelar todo el piso 2". Deja bordes, vigas de cierre, estructura de hierro y
+  transversales con la cara de arriba a esa altura (los de la app y los agregados a mano, también los corridos), al ras.
+  Los tirantes de madera van encima. Avisa las fajas de pared que estaban a esa altura (no las toca).
+### Cambiado
+- **La regla de comodidad respeta tu alzada** (Leandro: "13 alzadas de 18,7 cm me parece alto, yo ingresé 17 cm").
+  Si con tu cantidad de alzadas el pie (o el larguero) no da una escalera cómoda, ya no cambia los escalones solo: te
+  muestra las dos salidas para elegir, correr el pie con tus alzadas o cambiar la cantidad de escalones.
+
 ## [1.183.5] - 2026-12-19
 ### Cambiado
 - **En la escalera manda la regla de comodidad** (Leandro: "nunca debo perder la regla de comodidad, es lo que manda"):

@@ -161,7 +161,7 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   const paredes = distanciasDelPie(arranque, geometriaLados(params), medioBorde);
   const [lado, setLado] = useState(null);
   const [cara, setCara] = useState('interior');
-  const [aviso, setAviso] = useState(null); // { texto, propuesta?: cambios cómodos para un botón }
+  const [aviso, setAviso] = useState(null); // { texto, opciones?: [{ texto, opcion }] (botones para elegir) }
   // v1.183.1 (Leandro: "la zanca figura de 4,03 m y realmente es de 3734 mm; si no alcanza le agrego pedazos"): el largo
   // real del larguero que tenés, para ver si alcanza con este pie (y con esta madera) o llevar el pie hasta donde llega.
   const realCargado = zancas.find((z) => z.medidaReal)?.largo ?? null;
@@ -185,14 +185,18 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   };
   // v1.183.5 (Leandro: "nunca debo perder la regla de comodidad, es lo que manda"): el pie va adonde se pide solo si ahí
   // la escalera es cómoda (si hace falta, con un escalón más o menos). Si no, no se mueve y dice dónde sí.
+  // v1.183.6 (Leandro: "13 alzadas de 18,7 me parece alto, yo ingresé 17 cm"): primero SU alzada. Si con esa el pie no
+  // queda cómodo donde pidió, no elige solo: ofrece correr el pie (mismas alzadas) o cambiar la cantidad de escalones.
+  const nombreCara = `${cara === 'interior' ? 'cara interior' : 'cara exterior'} de ${nombreDePared(pared.lado, params)}`;
+  const opcionesPara = (r, conPie = true) => [
+    r.mismas && { texto: `Con tus ${textoDe(r.mismas)}${conPie ? `: el pie a ${m(distanciaConBase(r.mismas.base))} m de la ${nombreCara}` : ''}`, opcion: r.mismas },
+    r.otra && { texto: `Con ${textoDe(r.otra)}: el pie donde pediste`, opcion: r.otra },
+  ].filter(Boolean);
   const irABase = (base) => {
     const r = comodaParaBase(base, altura, n);
-    if (r.ok) return aplicar(r);
-    const c = r.cercana;
-    const texto = c
-      ? `Con el pie ahí ninguna escalera es cómoda. Lo más cerca que puede ir: ${m(distanciaConBase(c.base))} m de la ${cara === 'interior' ? 'cara interior' : 'cara exterior'} de ${nombreDePared(pared.lado, params)} (${textoDe(c)}).`
-      : 'Con el pie ahí ninguna escalera es cómoda.';
-    setAviso({ texto, propuesta: c });
+    if (r.mismas?.ok) return aplicar(r.mismas);
+    const texto = `Con el pie ahí y tus ${n} alzadas de ${cm(altura / n)}, la escalera no es cómoda. Elegí:`;
+    setAviso({ texto, opciones: opcionesPara(r) });
     return texto;
   };
   const llevarA = (distancia) => {
@@ -207,18 +211,22 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   const usarLargoReal = () => {
     if (!probarEscalera) return;
     const r = comodaParaLargo(largoReal, altura, n, (h, k) => largoDe(probarEscalera({ huella: h, contrahuellaObjetivo: altura / k })));
-    if (r.ok) { aplicar(r, `Tu larguero de ${m(largoReal)} m alcanza con `); return; }
-    const c = r.cercana;
-    setAviso({ texto: c
-      ? `Con ${m(largoReal)} m ninguna escalera cómoda alcanza. La cómoda más cercana pide un larguero de ${m(c.largo)} m (${c.largo > largoReal ? `agregale ${cm(c.largo - largoReal)}` : `cortale ${cm(largoReal - c.largo)}`}): ${textoDe(c)}.`
-      : `Con ${m(largoReal)} m ninguna escalera cómoda alcanza.`, propuesta: c });
+    if (r.mismas?.ok) { aplicar(r.mismas, `Tu larguero de ${m(largoReal)} m alcanza con `); return; }
+    const c = r.mismas;
+    setAviso({ texto: `Con tus ${n} alzadas de ${cm(altura / n)}, un larguero de ${m(largoReal)} m no da una escalera cómoda${c ? `: tiene que medir ${m(c.largo)} m (${c.largo > largoReal ? `agregale ${cm(c.largo - largoReal)}` : `cortale ${cm(largoReal - c.largo)}`})` : ''}. Elegí:`,
+      opciones: [
+        c && { texto: `Con tus ${textoDe(c)} (larguero de ${m(c.largo)} m)`, opcion: c },
+        r.otra && { texto: `Con ${textoDe(r.otra)}: tu larguero de ${m(largoReal)} m alcanza`, opcion: r.otra },
+      ].filter(Boolean) });
   };
   const comoda = esComoda(resumen.contrahuella, esc.huella);
   const blondel = 2 * resumen.contrahuella + esc.huella;
   const hacerlaComoda = () => {
     const r = comodaParaBase(baseHoy, altura, n);
-    if (r.ok) return aplicar(r, 'Sin mover el pie: ');
-    return irABase(baseHoy);
+    if (r.mismas?.ok) return aplicar(r.mismas, 'Sin mover el pie: ');
+    setAviso({ texto: `Para que sea cómoda con tus ${n} alzadas de ${cm(altura / n)} hay que correr el pie; o se cambia la cantidad de escalones. Elegí:`,
+      opciones: opcionesPara(r) });
+    return null;
   };
   return (
     <div className="pie-de-escalera">
@@ -266,7 +274,9 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
       </>)}
       {aviso && (
         <p className={aviso.ok ? 'nota ok' : 'error'} role={aviso.ok ? 'status' : 'alert'}>{aviso.texto}
-          {aviso.propuesta && <>{' '}<button type="button" className="btn-mini" onClick={() => aplicar(aviso.propuesta)}>Llevarlo a la cómoda más cercana</button></>}</p>
+          {(aviso.opciones ?? []).map((o) => (
+            <button key={o.texto} type="button" className="btn-sec opcion-comoda" onClick={() => aplicar(o.opcion)}>{o.texto}</button>
+          ))}</p>
       )}
       <p className="nota" role="status">📏 Hoy: {paredes.map((p) => `${nombreDePared(p.lado, params)} ${m(p.interior)} m de la cara interior (${m(p.exterior)} de la exterior)`).join(' · ')}.
         {' '}{n} alzadas de {cm(resumen.contrahuella)} y {n - 1} pisadas de {cm(esc.huella)}{' '}
@@ -274,8 +284,8 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
         {/* v1.183.1 (Leandro: "el piso del altillo es el último peldaño, con el fenólico de 18 mm encima"). */}
         {' '}La última alzada llega al piso del altillo terminado (es el último peldaño): sube {m(resumen.alturaTotal)} m
         {' '}de piso terminado a piso terminado{(esc.pisoFlotante ?? 0) > 0 ? `, con el piso flotante de ${cm(esc.pisoFlotante)} en los dos` : ''}.
-        {' '}<strong>Manda la regla de comodidad</strong>: al correr el pie la escalera queda siempre cómoda (si hace falta, con un escalón
-        más o menos); arriba no se mueve y los apoyos de escalón la siguen. Si corriste los largueros a mano, esa edición se suma.</p>
+        {' '}<strong>Manda la regla de comodidad</strong>: al correr el pie la escalera queda siempre cómoda, con tu alzada; si con esa no
+        entra, te deja elegir entre correr el pie o cambiar la cantidad de escalones. Arriba no se mueve y los apoyos de escalón la siguen.</p>
     </div>
   );
 }

@@ -3,9 +3,9 @@
  *
  * LA REGLA DE COMODIDAD de una escalera (regla de Blondel): 2 alzadas + 1 pisada entre 60 y 65 cm, con alzadas de
  * hasta 20 cm y pisadas desde 22 cm. Es la que MANDA: todo lo que mueve la escalera solo (correr el pie, la medida real
- * de la zanca, "llevar el pie hasta donde llega el larguero") busca una escalera cómoda. Si para eso hace falta, cambia
- * la cantidad de escalones (con la misma altura, cada alzada cambia un poco). Si no hay ninguna cómoda, no la cambia y
- * dice dónde sí lo sería.
+ * de la zanca, "llevar el pie hasta donde llega el larguero") busca una escalera cómoda. Primero con la alzada que
+ * eligió Leandro (v1.183.6); si con esa no entra, ofrece las dos salidas: correr el pie (mismas alzadas) o cambiar la
+ * cantidad de escalones (el pie donde pidió). Nunca aplica una escalera incómoda.
  *
  * Un solo lugar con la regla, así el panel, el 3D y las cuentas dicen lo mismo.
  */
@@ -39,57 +39,70 @@ export function cantidadesCercanas(nActual, rango = 3) {
 }
 
 /**
- * Con el pie en una BASE dada (de la primera contrahuella al borde de arriba: (alzadas − 1) × pisada), la escalera
- * cómoda con la cantidad de alzadas más parecida a la de ahora; si no hay, la base cómoda más cercana.
- * @returns {{ ok: true, contrahuellas, alzada, pisada, base } | { ok: false, cercana: { contrahuellas, alzada, pisada, base } | null }}
+ * Con el pie en una BASE dada (de la primera contrahuella al borde de arriba: (alzadas − 1) × pisada).
+ * v1.183.6 (Leandro: "13 alzadas de 18,7 me parece alto, yo ingresé que la alzada es de 17 cm"): la alzada que eligió
+ * se respeta primero. Devuelve las dos opciones para que elija:
+ *   - mismas: con SU cantidad de alzadas: cómoda ahí (ok) o, si no, la base cómoda más cercana (el pie se corre);
+ *   - otra: con otra cantidad de alzadas, cómoda con el pie donde pidió (o null si no hay).
+ * @returns {{ mismas: { ok, contrahuellas, alzada, pisada, base } | null, otra: { contrahuellas, alzada, pisada, base } | null }}
  */
 export function comodaParaBase(base, alturaTotal, nActual) {
-  let cercana = null;
+  let mismas = null;
+  let otra = null;
   for (const n of cantidadesCercanas(nActual)) {
     const alzada = alturaTotal / n;
     const rango = pisadasComodas(alzada);
     if (!rango) continue;
     const pisada = base / (n - 1);
-    if (pisada >= rango[0] - TOL && pisada <= rango[1] + TOL) return { ok: true, contrahuellas: n, alzada, pisada, base };
-    const p = Math.min(rango[1], Math.max(rango[0], pisada));
-    const b = p * (n - 1);
-    if (!cercana || Math.abs(b - base) < Math.abs(cercana.base - base) - 1e-9) cercana = { contrahuellas: n, alzada, pisada: p, base: b };
+    const entra = pisada >= rango[0] - TOL && pisada <= rango[1] + TOL;
+    if (n === nActual) {
+      const p = Math.min(rango[1], Math.max(rango[0], pisada));
+      mismas = { ok: entra, contrahuellas: n, alzada, pisada: p, base: p * (n - 1) };
+    } else if (entra && !otra) {
+      otra = { contrahuellas: n, alzada, pisada, base };
+    }
   }
-  return { ok: false, cercana };
+  return { mismas, otra };
 }
 
 /**
- * La escalera cómoda con la que un largo (el de la zanca, o el del larguero) da `objetivo`. Para cada cantidad de
- * alzadas (de la de ahora para afuera) busca la pisada dentro de las cómodas; el largo crece con la pisada.
+ * La escalera cómoda con la que un largo (el de la zanca, o el del larguero) da `objetivo`; el largo crece con la
+ * pisada. Igual que comodaParaBase: primero con SU cantidad de alzadas (mismas: ok, o el largo cómodo más cercano), y
+ * aparte la primera otra cantidad con la que el largo entra justo (otra).
  * @param largoCon (pisada, contrahuellas) => m, o null
- * @returns {{ ok: true, contrahuellas, alzada, pisada, largo } | { ok: false, cercana: { contrahuellas, alzada, pisada, largo } | null }}
+ * @returns {{ mismas: { ok, contrahuellas, alzada, pisada, largo } | null, otra: { contrahuellas, alzada, pisada, largo } | null }}
  */
 export function comodaParaLargo(objetivo, alturaTotal, nActual, largoCon) {
-  let cercana = null;
-  for (const n of cantidadesCercanas(nActual, 2)) {
+  const conN = (n) => {
     const alzada = alturaTotal / n;
     const rango = pisadasComodas(alzada);
-    if (!rango) continue;
+    if (!rango) return null;
     const lMin = largoCon(rango[0], n);
     const lMax = largoCon(rango[1], n);
-    if (lMin === null || lMax === null) continue;
-    if (objetivo >= lMin - 0.0005 && objetivo <= lMax + 0.0005) {
-      // Secantes dentro del rango cómodo (el largo es casi una recta con la pisada).
-      let [h0, l0, h1, l1] = [rango[0], lMin, rango[1], lMax];
-      let h = h0;
-      let l = l0;
-      for (let i = 0; i < 6; i++) {
-        h = Math.abs(l1 - l0) < 1e-9 ? h0 : Math.min(rango[1], Math.max(rango[0], h0 + (objetivo - l0) * (h1 - h0) / (l1 - l0)));
-        l = largoCon(h, n);
-        if (l === null || Math.abs(l - objetivo) < 0.0005) break;
-        if (l < objetivo) [h0, l0] = [h, l]; else [h1, l1] = [h, l];
-      }
-      return { ok: true, contrahuellas: n, alzada, pisada: h, largo: l };
+    if (lMin === null || lMax === null) return null;
+    if (objetivo < lMin - 0.0005) return { ok: false, contrahuellas: n, alzada, pisada: rango[0], largo: lMin };
+    if (objetivo > lMax + 0.0005) return { ok: false, contrahuellas: n, alzada, pisada: rango[1], largo: lMax };
+    // Secantes dentro del rango cómodo (el largo es casi una recta con la pisada).
+    let [h0, l0, h1, l1] = [rango[0], lMin, rango[1], lMax];
+    let h = h0;
+    let l = l0;
+    for (let i = 0; i < 6; i++) {
+      h = Math.abs(l1 - l0) < 1e-9 ? h0 : Math.min(rango[1], Math.max(rango[0], h0 + (objetivo - l0) * (h1 - h0) / (l1 - l0)));
+      l = largoCon(h, n);
+      if (l === null || Math.abs(l - objetivo) < 0.0005) break;
+      if (l < objetivo) [h0, l0] = [h, l]; else [h1, l1] = [h, l];
     }
-    const borde = objetivo < lMin ? { pisada: rango[0], largo: lMin } : { pisada: rango[1], largo: lMax };
-    if (!cercana || Math.abs(borde.largo - objetivo) < Math.abs(cercana.largo - objetivo)) cercana = { contrahuellas: n, alzada, ...borde };
+    return { ok: true, contrahuellas: n, alzada, pisada: h, largo: l };
+  };
+  const mismas = conN(nActual);
+  let otra = null;
+  if (!mismas?.ok) {
+    for (const n of cantidadesCercanas(nActual, 2).slice(1)) {
+      const r = conN(n);
+      if (r?.ok) { otra = r; break; }
+    }
   }
-  return { ok: false, cercana };
+  return { mismas, otra };
 }
 
 /** Los cambios para la escalera (pisada y alzada objetivo) de una opción cómoda. */

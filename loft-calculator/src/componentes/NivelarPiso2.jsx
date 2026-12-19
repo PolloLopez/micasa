@@ -1,0 +1,56 @@
+// ==========================================================
+// NivelarPiso2 (v1.183.6): el piso 2 a una altura medida hierro a hierro
+// ----------------------------------------------------------
+// Pedido de Leandro: "que la cara de arriba quede a 2385 mm de la cara
+// superior del piso de planta baja, y poder nivelar los transversales, la
+// estructura y los bordes del piso 2 con esa altura: hoy los perfiles quedan
+// por encima". Elegido: hierro a hierro, todo al ras de los bordes y la
+// madera encima. Las cuentas están en motor/nivelarPiso2.js.
+// ==========================================================
+
+import { useState } from 'react';
+import CampoNumero from './CampoNumero.jsx';
+import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
+import { nivelarPiso2, alturaHierroAHierro } from '../motor/nivelarPiso2.js';
+
+const m3 = (v) => v.toFixed(3).replace('.', ',');
+const cm = (v) => `${(Math.abs(v) * 100).toFixed(1).replace('.', ',')} cm`;
+
+/**
+ * @param piezas        las de la obra (para leer cómo está hoy)
+ * @param cambiarVarios ([ruta, valor][]) => error | null
+ */
+export default function NivelarPiso2({ params, aberturas, catalogo, piezas, cambiarVarios }) {
+  const hoy = alturaHierroAHierro(piezas, catalogo, params);
+  const [medida, setMedida] = useState(null);
+  const [resultado, setResultado] = useState(null);
+  if (hoy === null) return null;
+  const valor = medida ?? hoy;
+  const nivelar = () => {
+    const r = nivelarPiso2(params, aberturas, catalogo, valor);
+    if (r.error) { setResultado({ error: r.error }); return; }
+    const error = cambiarVarios(r.cambios);
+    setResultado(error ? { error } : r);
+    setMedida(null);
+  };
+  return (
+    <div className="nivelar-piso2">
+      <h4 className="subtitulo-pared">Piso 2 hierro a hierro</h4>
+      <div className="grid-params">
+        <CampoNumero etiqueta="De la cara de arriba del borde de planta baja a la cara de arriba del borde del piso 2" unidad="mm"
+          valor={valor} onCambio={(v) => { if (v < 0.5 || v > 6) return 'Entre 0,5 y 6 m'; setMedida(v); setResultado(null); return null; }} />
+      </div>
+      <button type="button" className="btn-sec" onClick={nivelar}>⎯ Nivelar todo el piso 2 a {m3(valor)} m (al ras de los bordes)</button>
+      <small className="nota">Deja a esa altura la cara de arriba de los bordes, vigas de cierre, estructura de hierro y transversales del piso 2
+        (los de la app y los agregados a mano). Los tirantes de madera van apoyados encima. Solo cambian alturas.</small>
+      {resultado?.error && <p className="error" role="alert">{resultado.error}</p>}
+      {resultado && !resultado.error && (
+        <p className="nota ok" role="status">✓ La cara de arriba del piso 2 quedó a {m3(resultado.arriba)} m del suelo ({m3(valor)} m hierro a hierro);
+          {' '}"Altura del piso 2" = {m3(resultado.alturaPiso2)} m.
+          {resultado.movidas.length > 0 && <> Acomodé {resultado.movidas.length} corrida{resultado.movidas.length === 1 ? '' : 's'} a mano: {resultado.movidas.slice(0, 6).map((x) => `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()} ${x.subir > 0 ? 'sube' : 'baja'} ${cm(x.subir)}`).join(', ')}{resultado.movidas.length > 6 ? '…' : '.'}</>}
+          {resultado.fajas.length > 0 && <> ⚠ {resultado.fajas.length === 1 ? 'Una faja de pared estaba' : `${resultado.fajas.length} fajas de pared estaban`} a la altura de los bordes ({resultado.fajas.join(', ')}): no la toqué; si hace de borde, subila en Paredes.</>}
+          {' '}La escalera se recalcula sola (manda la regla de comodidad).</p>
+      )}
+    </div>
+  );
+}

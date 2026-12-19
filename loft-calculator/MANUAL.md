@@ -98,7 +98,11 @@ la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos med
 exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
 **⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
 cara de arriba del borde de piso.
-**Regla de comodidad** (v1.183.5): manda. 2 alzadas + 1 pisada de 60 a 65 cm. Todo lo que mueve la escalera la respeta
+**Piso 2 hierro a hierro** (v1.183.6): en Pisos y entrepiso, escribí la medida de la cara de arriba del borde de planta baja
+a la cara de arriba del borde del piso 2 y tocá "⎯ Nivelar todo el piso 2": bordes, vigas de cierre, estructura y
+transversales quedan al ras a esa altura (la madera encima).
+**Regla de comodidad** (v1.183.5): manda. Primero con tu alzada; si con esa no entra, te deja elegir: correr el pie o cambiar la
+cantidad de escalones (v1.183.6). 2 alzadas + 1 pisada de 60 a 65 cm. Todo lo que mueve la escalera la respeta
 (cambiando la cantidad de escalones si hace falta); si la tuya no la cumple, se marca en rojo con "Hacerla cómoda". Las
 alzadas se miden de arriba de la madera a arriba de la madera (y del piso terminado al piso terminado): el espesor del
 peldaño baja la estructura, no cambia la alzada.

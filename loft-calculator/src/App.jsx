@@ -28,6 +28,7 @@ import AberturasDePared from './componentes/AberturasDePared.jsx';
 import TarjetaMateriales from './componentes/TarjetaMateriales.jsx';
 import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
+import NivelarPiso2 from './componentes/NivelarPiso2.jsx'; // v1.183.6
 import PanelTerreno from './componentes/PanelTerreno.jsx';
 import TarjetaUniones from './componentes/TarjetaUniones.jsx';
 import { useSubPestana, subDeTarjeta, BarraSubPestanas, PanelSub } from './componentes/SubPestanas.jsx';
@@ -1447,13 +1448,14 @@ export default function App() {
     };
     const r = comodaParaLargo(medida, altura, n, largoCon);
     const m3 = (v) => v.toFixed(3).replace('.', ',');
-    if (!r.ok) {
-      const c = r.cercana;
-      return c ? `Con ${m3(medida)} m no hay escalera cómoda (regla 2 alzadas + 1 pisada de 60 a 65 cm). La cómoda más cercana pide una zanca de ${m3(c.largo)} m: ${c.largo > medida ? `agregale ${((c.largo - medida) * 100).toFixed(1).replace('.', ',')} cm` : `cortale ${((medida - c.largo) * 100).toFixed(1).replace('.', ',')} cm`}`
-        : `Con ${m3(medida)} m no hay escalera cómoda`;
+    const cm1 = (v) => (v * 100).toFixed(1).replace('.', ',');
+    // v1.183.6: con las alzadas que eligió Leandro; si no entra cómoda, no cambia la cantidad de escalones sola.
+    if (!r.mismas?.ok) {
+      const c = r.mismas;
+      return `Con tus ${n} alzadas de ${cm1(altura / n)} cm, una zanca de ${m3(medida)} m no da una escalera cómoda${c ? `: tiene que medir ${m3(c.largo)} m (${c.largo > medida ? `agregale ${cm1(c.largo - medida)} cm` : `cortale ${cm1(medida - c.largo)} cm`})` : ''}${r.otra ? `. Con ${r.otra.contrahuellas} alzadas de ${cm1(r.otra.alzada)} cm sí alcanza: elegilo en "🪜 Mover el pie" → Tu larguero mide` : ''}`;
     }
     const conVerificada = marcarPiezas(sinMedida, ids, 'verificada', true);
-    return cambiarVarios([['escalera', { ...params.escalera, ...cambiosDeComoda(r) }], ['avancePiezas', conVerificada]]);
+    return cambiarVarios([['escalera', { ...params.escalera, ...cambiosDeComoda(r.mismas) }], ['avancePiezas', conVerificada]]);
   };
   const ponerMedidaReal = (pieza, medida) => {
     if (pieza.tipo === 'zanca' && medida !== null && params.escalera?.forma === 'recta' && !params.escalera?.compensada?.activa) return zancaAMedida(pieza, medida); // v1.183.4
@@ -2243,6 +2245,8 @@ export default function App() {
               {params.anchoEntrepiso > 0 && separacion('separacionPiso2', 'Sep. estructura de piso 2', 'Tirantes de piso 2', ['tirante', 'tirantes'])}
               {params.anchoEntrepiso > 0 && separacion('separacionTransversalesPiso2', 'Transversales cada', 'Filas de transversales', ['fila de transversales', 'filas de transversales'], { casilla: 'Lleva transversales', valorPorDefecto: 1.5 })}
             </div>
+            {/* v1.183.6 (Leandro: "la cara de arriba a 2385 mm de la cara superior del piso de planta baja, y nivelar el piso 2"). */}
+            {params.anchoEntrepiso > 0 && <NivelarPiso2 params={paramsObra} aberturas={aberturasObra} catalogo={catalogo} piezas={piezasDeLaEstructura} cambiarVarios={cambiarVarios} />}
             {params.anchoEntrepiso > 0 && (
               <div className="casillas-entrepiso">
                 {/* v1.28: columnas del entrepiso. */}

@@ -3282,11 +3282,13 @@ export default function LoftCanvas({
       cambiarHuella: (h) => {
         const n = estructura.escalera.resumen.contrahuellas;
         const r = comodaParaBase((n - 1) * h, estructura.escalera.resumen.alturaTotal, n);
-        if (!r.ok) {
-          const c = r.cercana;
-          return `Con el pie ahí ninguna escalera es cómoda (2 alzadas + 1 pisada de 60 a 65 cm)${c ? `: lo más cerca son ${c.contrahuellas} alzadas y pisadas de ${(c.pisada * 100).toFixed(1).replace('.', ',')} cm, con el pie ${(Math.abs(c.base - (n - 1) * h) * 100).toFixed(1).replace('.', ',')} cm ${c.base > (n - 1) * h ? 'más lejos de arriba' : 'más cerca de arriba'}` : ''}`;
+        // v1.183.6: con tus alzadas; si no entra cómoda, no elige solo (las opciones están en "🪜 Mover el pie").
+        if (!r.mismas?.ok) {
+          const c = r.mismas;
+          const cm1 = (v) => (v * 100).toFixed(1).replace('.', ',');
+          return `Con el pie ahí y tus ${n} alzadas no es cómoda (2 alzadas + 1 pisada de 60 a 65 cm)${c ? `: el pie puede ir hasta ${cm1(Math.abs(c.base - (n - 1) * h))} cm ${c.base > (n - 1) * h ? 'más lejos de arriba' : 'más cerca de arriba'}` : ''}${r.otra ? `, o con ${r.otra.contrahuellas} alzadas de ${cm1(r.otra.alzada)} cm (elegilo en "🪜 Mover el pie")` : ''}`;
         }
-        return onCambiarParam('escalera', { ...params.escalera, ...cambiosDeComoda(r) });
+        return onCambiarParam('escalera', { ...params.escalera, ...cambiosDeComoda(r.mismas) });
       } };
   };
   // v1.183.1: si algo del menú "⋯ Más" está prendido, el botón se marca (así no queda prendido sin que se vea).
