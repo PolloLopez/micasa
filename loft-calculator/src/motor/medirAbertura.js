@@ -10,6 +10,7 @@
  *   - corrimientoParaMedida: cuánto correr la abertura (du por la pared, dv para arriba) para que mida lo que se escribió.
  * La cara de un perfil: 'cara' = la que mira a la abertura (donde se apoya el metro), 'eje', o 'atras' (la otra cara).
  */
+import { esHorizontal } from './segmentos.js'; // v1.184.3
 import { geometriaLados } from './geometria.js';
 import { medidaVista } from './uniones.js';
 import { inicioAbertura } from './validacion.js';
@@ -44,7 +45,7 @@ export function perfilesDeReferencia(abertura, piezas, params, catalogo = []) {
     const sA = sobre(p.desde);
     const sB = sobre(p.hasta);
     const esVertical = Math.abs(sA - sB) < VERTICAL && Math.abs(p.desde[1] - p.hasta[1]) > 0.1;
-    const esHorizontal = Math.abs(p.desde[1] - p.hasta[1]) < 0.02 && Math.abs(sA - sB) > 0.1;
+    const horizontal = esHorizontal(p) && Math.abs(sA - sB) > 0.1; // v1.184.3: la regla de segmentos.js
     if (esVertical) {
       // Tiene que pasar a la altura de la abertura (si no, no sirve para medirla de costado).
       const abajo = Math.min(p.desde[1], p.hasta[1]) - y0;
@@ -53,7 +54,7 @@ export function perfilesDeReferencia(abertura, piezas, params, catalogo = []) {
       const s = (sA + sB) / 2;
       if (s + medio <= v.inicio + 0.005) lista.push({ pieza: p, sentido: 'izquierda', posicion: r4(s), medio });
       else if (s - medio >= v.fin - 0.005) lista.push({ pieza: p, sentido: 'derecha', posicion: r4(s), medio });
-    } else if (esHorizontal) {
+    } else if (horizontal) {
       // Tiene que pasar por debajo o por arriba de la abertura (que la cruce a lo ancho).
       if (Math.max(sA, sB) < v.inicio || Math.min(sA, sB) > v.fin) return;
       const y = (p.desde[1] + p.hasta[1]) / 2 - y0;

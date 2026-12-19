@@ -11,13 +11,13 @@
 // Acá están esas cuentas (sin React, para poder testearlas).
 // ==========================================================
 
+import { pesos } from './formato.js'; // v1.184.3: formatos de un solo lugar
 import { precioEn, MAS_BARATO } from './proveedores.js';
 import { CATALOGO_FIJO } from './presupuesto.js';
 
 /** Un precio así es casi seguro un error de tipeo (ej. 11.111.111.111.111). */
 export const PRECIO_SOSPECHOSO = 1_000_000_000;
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 /**
  * Los precios de un material en todos los proveedores, del más barato al más caro.

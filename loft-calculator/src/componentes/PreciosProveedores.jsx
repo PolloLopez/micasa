@@ -9,13 +9,13 @@
 // Ver motor/proveedores.js.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useContext, useState } from 'react';
 import { ContextoAgregarProveedor } from './contextoProveedores.js';
 import { precioEn, precioBarraPorKg, enDolares, leerPrecio } from '../motor/proveedores.js';
 import { kgPorMetro } from '../motor/perfiles.js';
 import { esPrecioDeEjemplo } from '../motor/resumenPrecios.js';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 /**
  * Campo de precio que puede quedar vacío (= sin precio).

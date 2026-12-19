@@ -11,6 +11,7 @@
 // Las cuentas están en motor/partesObra.js.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
@@ -23,7 +24,6 @@ import { cuentasDelRubro, estadoSegunAvance, hoy, partesDelTrabajo, conPartes, r
 import { esDeMateriales } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const cantidad = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 
 /**

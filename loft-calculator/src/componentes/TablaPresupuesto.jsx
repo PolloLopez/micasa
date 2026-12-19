@@ -6,6 +6,7 @@
 // en la tarjeta Materiales: acá solo se cuenta y se pone precio.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { RETAZO_UTIL } from '../motor/optimizadorCortes.js';
 import { letraDePieza } from '../motor/hojaDeCorte.js';
 import CampoNumero from './CampoNumero.jsx';
@@ -25,7 +26,6 @@ import { useState } from 'react';
 import { filtrarPor } from '../motor/buscar.js';
 import { destinosDeTiras, cambiarTiraManual } from '../motor/revestimientos.js'; // v1.90
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 /** Validadores para los campos del catálogo. */
 const validarPrecio = (actualizar) => (v) => {

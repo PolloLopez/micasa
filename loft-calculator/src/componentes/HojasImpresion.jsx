@@ -12,6 +12,7 @@
 // (clase solo-impresion); los formularios salen solo si se los pide.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { cantidadPedida } from '../motor/proveedores.js';
 import { PlanoDePared, PlanoDePlanta, PedidoDePaneles } from './Planos.jsx';
 import PlanoImplantacion from './PlanoImplantacion.jsx';
@@ -26,7 +27,6 @@ import { dibujoDelTapial } from '../motor/obraCivil.js'; // v1.80: tramos y port
 
 const SISTEMAS_PDF = [['electrica', 'instElectrica'], ['agua', 'instAgua'], ['desague', 'instDesague'], ['gas', 'instGas']]; // v1.57
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 /** Presupuesto en una tabla chica: solo lo que se compra. */
 function PresupuestoCompacto({ items, total, etiquetaTotal = 'TOTAL' }) {

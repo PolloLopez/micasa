@@ -10,21 +10,6 @@
 // (una pared, una mesada), App pasa sola a esa (subDeTarjeta).
 // ==========================================================
 
-import { useEstadoGuardado } from '../hooks/useEstadoGuardado.js';
-
-/**
- * La sub-pestaña activa de un grupo, recordada en este navegador.
- * @param grupo     'estructura', 'paredes'… (para recordarla)
- * @param opciones  [{ clave, nombre, tarjetas?: string[] }]  tarjetas = ids de las tarjetas que tiene (para el 3D)
- */
-export function useSubPestana(grupo, opciones) {
-  const valida = (v) => opciones.some((o) => o.clave === v);
-  const [activa, setActiva] = useEstadoGuardado(`subPestana.${grupo}`, opciones[0]?.clave, valida);
-  return [valida(activa) ? activa : opciones[0]?.clave, setActiva];
-}
-
-/** La sub-pestaña que tiene una tarjeta (lo elegido en el 3D, ver contextoFoco.js), o null. */
-export const subDeTarjeta = (opciones, tarjeta) => opciones.find((o) => o.tarjetas?.includes(tarjeta))?.clave ?? null;
 
 /** La barra de sub-pestañas (con flechas del teclado, como las de arriba). */
 export function BarraSubPestanas({ grupo, opciones, activa, onElegir }) {

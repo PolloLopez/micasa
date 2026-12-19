@@ -23,7 +23,7 @@ const VENTANA = 0.12; // m: lo que está hasta 12 cm arriba o abajo de los borde
 const base = (id) => String(id).split('~')[0];
 const r4 = (v) => Number(v.toFixed(4));
 const yMedio = (p) => (p.desde[1] + p.hasta[1]) / 2;
-const esHorizontal = (p) => Math.abs(p.desde[1] - p.hasta[1]) < 0.005;
+import { esHorizontal } from './segmentos.js'; // v1.184.3: una sola regla de horizontal
 
 /**
  * Sube o baja una pieza: a las de la app, en su edición ("Subir"); a las agregadas a mano, en sus puntas guardadas

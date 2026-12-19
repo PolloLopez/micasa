@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { seSuperponen, jabalconesRepetidos, idsQueSobran } from './jabalconesRepetidos.js';
 import { generarEstructura, listarPiezas } from './estructura.js';
-import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
+import { PARAMS_INICIALES as P } from './parametrosIniciales.js';
 import { CATALOGO_INICIAL } from './presupuesto.js';
 
 // Un jabalcón de 45° en una pared (plano z = 0): de la columna (0; 1,4) al piso (0,77; 0,49).

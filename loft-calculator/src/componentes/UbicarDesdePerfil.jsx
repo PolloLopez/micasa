@@ -10,14 +10,14 @@
 // nunca se cambia la pieza de enfrente.
 // ==========================================================
 
+import { metros3 as m3 } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { medidaAlto } from '../motor/uniones.js';
-import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, mismaLineaEnPlanta, hastaPorDefecto, pieDeZancaDesdePerfil, DE_TODA_LA_CASA } from '../motor/ubicarDesdePerfil.js';
+import { paralelasCercanas, medidaDesdePerfil, corrimientoDesdePerfil, apoyoDebajo, alturaSobreElPiso, mismaLineaEnPlanta, hastaPorDefecto, pieDeZancaDesdePerfil, topeContraElPie, DE_TODA_LA_CASA } from '../motor/ubicarDesdePerfil.js';
 
 const base = (id) => String(id).split('~')[0];
-const m3 = (v) => v.toFixed(3).replace('.', ',');
 
 /**
  * @param pieza     la pieza que se edita (en su lugar de ahora)
@@ -40,6 +40,8 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
   const esDeAbajo = (c) => c.otra.tipo === 'marco-piso';
   const cercanas = [...todas.filter(esDeAbajo), ...todas.filter((c) => esBorde(c) && !esDeAbajo(c)), ...todas.filter((c) => !esBorde(c)).slice(0, 5)];
   const apoyo = apoyoDebajo(pieza, piezas, catalogo); // v1.183.1: "no lo puedo apoyar sobre el piso"
+  // v1.184.3 (Leandro: "que el tope de escalera quede pegado contra el pie de la escalera").
+  const contraElPie = pieza.tipo === 'tope-escalera' ? topeContraElPie(pieza, piezas, catalogo) : null;
   const [elegida, setElegida] = useState('');
   const [desde, setDesde] = useState('adentro');
   const [hastaElegido, setHasta] = useState(null); // null: la que conviene (ver hastaPorDefecto)
@@ -49,7 +51,13 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
       onClick={() => onMover(actual.moverX, Number((actual.moverY + apoyo.delta).toFixed(4)), actual.moverZ)}>
       ⤓ Apoyarla encima de {nombreTipo(apoyo.otra)} ({apoyo.delta > 0 ? 'subir' : 'bajar'} {`${Math.round(Math.abs(apoyo.delta) * 1000) / 10}`.replace('.', ',')} cm)</button>
   );
-  if (cercanas.length === 0) return <div className="ubicar-desde-perfil">{botonApoyo}<div className="grid-params">{campoAltura}</div></div>;
+  const botonPie = contraElPie && Math.abs(contraElPie.distancia) >= 0.002 && (
+    <button type="button" className="btn-sec pegar-al-pie"
+      onClick={() => onMover(Number((actual.moverX + contraElPie.mover[0]).toFixed(4)), actual.moverY, Number((actual.moverZ + contraElPie.mover[2]).toFixed(4)))}>
+      ⇥ Pegarlo contra el pie de la escalera ({contraElPie.distancia > 0 ? 'alejarlo' : 'acercarlo'} {`${Math.round(Math.abs(contraElPie.distancia) * 1000) / 10}`.replace('.', ',')} cm)</button>
+  );
+  const pegado = contraElPie && Math.abs(contraElPie.distancia) < 0.002 && <p className="nota ok">✓ Pegado contra el pie de la escalera.</p>;
+  if (cercanas.length === 0) return <div className="ubicar-desde-perfil">{botonApoyo}{botonPie}{pegado}<div className="grid-params">{campoAltura}</div></div>;
   // Por defecto, la más cercana (o el borde de piso, si está entre las cercanas: es lo que se mide en obra).
   const porDefecto = cercanas[0];
   const ref = cercanas.find((c) => c.otra.id === elegida) ?? porDefecto;
@@ -126,6 +134,8 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
     <div className="ubicar-desde-perfil">
       <h3 className="subtitulo">Ubicarla midiendo desde otro perfil</h3>
       {botonApoyo}
+      {botonPie}
+      {pegado}
       <div className="grid-params">
         <label>Medir desde
           <select value={ref.otra.id} onChange={(e) => { setElegida(e.target.value); setHasta(null); }}>

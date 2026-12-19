@@ -44,7 +44,8 @@ import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { compraDePieza } from './motor/resaltado.js'; // v1.133
 import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
 import { INSUMO } from './motor/constantes.js';
-import EditorPieza, { nombresExtremos } from './componentes/EditorPieza.jsx';
+import EditorPieza from './componentes/EditorPieza.jsx';
+import { nombresExtremos } from './motor/extremosPieza.js'; // v1.184.3
 import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
 import { arranqueEnPlanta, largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.183.4; v1.184.1
 import { gemeloDeLarguero } from './motor/estructura.js'; // v1.183.4
@@ -71,7 +72,6 @@ import CrucesDePieza from './componentes/CrucesDePieza.jsx'; // v1.88
 import ComoTerminaLaPieza from './componentes/ComoTerminaLaPieza.jsx'; // v1.110
 import { aberturaCruda } from './motor/antepecho.js'; // v1.163: la abertura tal como se guardó
 import { buscarPiezas, recorridoDeLaPared } from './motor/irAPieza.js'; // v1.115
-import { nombrePerfil } from './motor/perfiles.js'; // v1.118
 import { hoy as fechaDeHoy } from './motor/seguimiento.js'; // v1.115 ("hoy" ya es otra cosa en este archivo)
 import MedidasDeLaPieza from './componentes/MedidasDeLaPieza.jsx'; // v1.112
 import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
@@ -1947,7 +1947,8 @@ export default function LoftCanvas({
   // v1.83 (Leandro: "marcar qué fierros fueron ya instalados"): el color de cada pieza dice si ya está puesta.
   const [verAvance, setVerAvance] = useState(false);
   const [verSoldaduras, setVerSoldaduras] = useState(false); // v1.108: un cubito en cada unión soldada
-  const avancePiezas = params.avancePiezas ?? {};
+  const avancePiezas = useMemo(() => params.avancePiezas ?? {}, [params.avancePiezas]); // v1.184.3: estable entre dibujos (linter)
+  const puedeEditarPiezas = Boolean(onEditarPieza); // v1.184.3: para las manijas (sin rehacer el dibujo en cada cambio de App)
   // v1.107 (Leandro: "la leyenda del avance no se actualiza como el indicador"): daba el % de PIEZAS (con madera, mesadas y
   // tabiques) y el indicador el % de METROS de hierro. Ahora los dos dicen el mismo: el de la estructura de hierro.
   const resumenAvance = useMemo(() => (verAvance && estructura ? {
@@ -2681,7 +2682,7 @@ export default function LoftCanvas({
       tipo: p, // ubicación y espesor (v1.15): dónde se dibuja respecto de la estructura
     }));
     dibujarModelo(visor.grupo, visor.materiales, visor.materialesPanel,
-      { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, manijas: Boolean(onEditarPieza) && !modoVarias && moviendoPieza, // v1.152: las puntas se estiran solo con "Mover"
+      { params, estructura, aberturas, capas: capasVista, gruposVisibles, seleccionada, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, manijas: puedeEditarPiezas && !modoVarias && moviendoPieza, // v1.152: las puntas se estiran solo con "Mover"
         perfiles: perfilesVista, opacidadHierros: opacidadesVista.hierros, tiraElegida, avance: verAvance ? avancePiezas : null, empalmes,
         cruces: conCruces ? estructura.crucesDePiezas : null, cruceActivo, varias: variasSet, soldaduras: verSoldaduras,
         puntasSueltas: verSoldaduras || verSueltas ? sueltas : null });
@@ -2693,7 +2694,7 @@ export default function LoftCanvas({
       mirarAlFrente(visor.camara, visor.controles, medidasVista(params, estructura));
       visor.frente = encuadre;
     }
-  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras, verSueltas, sueltas, moviendoPieza]);
+  }, [params, estructura, aberturas, capasVista, paneles, gruposVisibles, seleccionada, opacidadesVista.paneles, catalogo, aberturaSeleccionada, medida, resaltado, medidasFijas, perfilesVista, opacidadesVista.hierros, tiraElegida, verAvance, avancePiezas, empalmes, cruceActivo, conCruces, variasSet, verSoldaduras, verSueltas, sueltas, moviendoPieza, modoVarias, puedeEditarPiezas]);
 
   // 2a) v1.45.1: "Lo enterrado" apagado = se corta todo lo que está debajo del suelo (un plano de corte en y = 0,
   // un poquito más abajo para no cortar el piso que recibe las sombras, que está a −1 cm).
@@ -4199,7 +4200,7 @@ export default function LoftCanvas({
                     onCambio={(v) => (Math.abs(v - largo) < 0.0005 ? null : onMedidaReal(piezaSeleccionada, v))} />
                 );
               })()}
-              {onMedidaReal && piezaSeleccionada.tipo === 'zanca' && params.escalera?.forma === 'recta' && (
+              {onMedidaReal && piezaSeleccionada.tipo === 'zanca' && params.escalera?.activa && (
                 <small className="nota">En la zanca, la medida real corre el pie sobre el piso (cambia la pisada); arriba no se mueve y los apoyos la siguen.</small>
               )}
               {onMedidaReal && piezaSeleccionada.medidaReal && (

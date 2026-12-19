@@ -10,6 +10,7 @@
 // (sin abrir material por material).
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
@@ -23,7 +24,6 @@ import Buscador from './Buscador.jsx'; // v1.84
 import { filtrarPor } from '../motor/buscar.js';
 import { nombrePerfil } from '../motor/perfiles.js';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 /** Tabla: cada material de la obra con su precio en ESTE proveedor (vacío = no lo vende). */
 function PreciosDelProveedor({ proveedor, materiales, onCambiarPrecio }) {

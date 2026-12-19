@@ -257,7 +257,20 @@ export function opcionesParaPegar(suelta, edicion, catalogo = []) {
 export function comoSoldarPunta(p, extremo, piezas = [], catalogo = []) {
   const contra = piezas.filter((q) => q?.desde && q?.hasta && !NO_SE_SUELDAN.has(q.tipo));
   const cercana = masCercana(p, extremo, contra, catalogo);
-  if (cercana && cercana.falta <= TOLERANCIA_TOQUE) return { pieza: p, extremo, toca: cercana.con, arreglo: null, cercana };
+  if (cercana && cercana.falta <= TOLERANCIA_TOQUE) {
+    // v1.184.3 (Leandro: "el larguero dice que apoya de costado en la columna del entrepiso; debe apoyar sobre la viga
+    // de cierre"): si la punta toca varias, se dice primero la que la SOSTIENE (en una zanca arriba, la viga de cierre o
+    // el borde del piso 2; abajo, el piso), y las demás como "también toca".
+    const tocan = contra.filter((q) => q !== p && base(q.id) !== base(p.id))
+      .map((q) => ({ q, falta: masCercana(p, extremo, [q], catalogo)?.falta ?? Infinity }))
+      .filter((x) => x.falta <= TOLERANCIA_TOQUE).map((x) => x.q);
+    const arriba = extremo === 'hasta' ? p.hasta[1] >= p.desde[1] : p.desde[1] >= p.hasta[1];
+    const sostienen = p.tipo === 'zanca'
+      ? (arriba ? ['viga-cierre', 'marco-piso2', 'viga-apoyo'] : ['marco-piso', 'piso', 'transv-piso', 'tope-escalera'])
+      : [];
+    const principal = tocan.find((q) => sostienen.includes(q.tipo)) ?? cercana.con;
+    return { pieza: p, extremo, toca: principal, tocaTambien: tocan.filter((q) => q !== principal), arreglo: null, cercana };
+  }
   return { pieza: p, extremo, toca: null, arreglo: dondeSoldar(p, extremo, contra, catalogo), cercana };
 }
 

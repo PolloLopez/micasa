@@ -24,7 +24,7 @@ function distancia(p, a, b) {
 }
 
 const esVertical = (d) => Math.abs(d[1]) > 0.95;
-const esHorizontal = (d) => Math.abs(d[1]) < 0.05;
+import { esHorizontal } from './segmentos.js'; // v1.184.3: una sola regla de horizontal (sobre la pieza, no la dirección)
 
 /**
  * El perfil donde apoya la pieza y la dirección para deslizarla, o null si no apoya en nada.
@@ -48,8 +48,8 @@ export function apoyoDePieza(pieza, piezas) {
   });
   if (!candidatos.length) return null;
   // Una vertical (montante, sostén) corre por una horizontal; el resto, por una vertical (la columna).
-  const quiere = esVertical(d) ? esHorizontal : esVertical;
-  candidatos.sort((a, b) => (quiere(b.direccion) - quiere(a.direccion)) || (a.dist - b.dist));
+  const quiere = esVertical(d) ? (c) => esHorizontal(c.apoyo) : (c) => esVertical(c.direccion);
+  candidatos.sort((a, b) => (quiere(b) - quiere(a)) || (a.dist - b.dist));
   const { apoyo, direccion, extremo } = candidatos[0];
   return { apoyo, direccion: direccion.map((v) => Number(v.toFixed(6))), extremo };
 }

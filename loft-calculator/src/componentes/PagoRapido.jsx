@@ -13,8 +13,8 @@ import CampoNumero from './CampoNumero.jsx';
 import { MEDIOS_PAGO, hoy } from '../motor/seguimiento.js';
 import { esDeMateriales } from '../motor/compras.js';
 import { NUEVO, errorDelPagoRapido, registrarPagoRapido, trabajosParaPagar } from '../motor/pagoRapido.js';
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 export default function PagoRapido({ seguimiento, cambiar }) {
   const contratistas = seguimiento.contratistas ?? [];

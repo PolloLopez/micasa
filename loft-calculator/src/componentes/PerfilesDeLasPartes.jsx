@@ -11,13 +11,9 @@
 // ==========================================================
 
 import { nombrePerfil } from '../motor/perfiles.js';
-import { abreviarPerfil } from '../motor/coloresPerfil.js';
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js';
 
-/** "Caño estructural 80×80×2.0" → "80×80"; "Perfil C 80×40×15×1.6" → "C 80×40" (v1.88: el texto lo abrevia el motor). */
-export function nombreCorto(perfil) {
-  return abreviarPerfil(nombrePerfil(perfil));
-}
+import { nombreCorto } from './textosPerfil.js'; // v1.184.3: en su archivo (este exporta solo el componente)
 
 /**
  * @param filas      [{ id: INSUMO del uso, nombre: 'Borde', ayuda?: 'el contorno del piso' }]

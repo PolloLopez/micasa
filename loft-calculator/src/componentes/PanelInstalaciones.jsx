@@ -11,6 +11,7 @@
 // Cuentas en motor/instalaciones.js. Cada cambio se valida en App.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
@@ -24,7 +25,6 @@ import { LADOS } from '../motor/constantes.js';
 import { nombreDePared } from '../motor/geometria.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const m2 = (n) => `${n.toFixed(2).replace('.', ',')} m`;
 
 function Punto({ p, i, params, unidad, cambiar, onQuitar, abierta }) {

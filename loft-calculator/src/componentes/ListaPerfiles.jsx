@@ -7,6 +7,7 @@
 // Ver motor/perfiles.js.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import CampoSelect from './CampoSelect.jsx';
@@ -19,7 +20,6 @@ import { useEnFoco } from './contextoFoco.js';
 import { textoDePrecio } from '../motor/resumenPrecios.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const OPCIONES_TIPO = Object.entries(TIPOS_PERFIL).map(([valor, { nombre }]) => [valor, nombre]);
 
 /**

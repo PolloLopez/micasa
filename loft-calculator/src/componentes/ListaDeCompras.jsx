@@ -14,6 +14,7 @@
 // motor/listaCompras.js.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import { agruparLista, compraDesdeLista, pagarRetirado, ultimaDesdeLista, deshacerMarca, estadoDeFila, PROPIO, resumenPorMaterial } from '../motor/listaCompras.js';
 import { NINGUNO, A_FUTURO, cantidadPedida } from '../motor/proveedores.js';
@@ -22,7 +23,6 @@ import NotaPlegable from './NotaPlegable.jsx';
 import Buscador from './Buscador.jsx'; // v1.84
 import { filtrarPor } from '../motor/buscar.js';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const num = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 
 const estadoDe = estadoDeFila; // v1.74: la cuenta vive en el motor (también la usan el PDF y el Excel)

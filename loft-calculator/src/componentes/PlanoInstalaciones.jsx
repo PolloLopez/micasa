@@ -7,11 +7,11 @@
 // (con una casilla por sistema para prenderlo o apagarlo) y el PDF.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LADOS } from '../motor/constantes.js';
 import { recorridoDelTramo, pisoDeLaObra, posicionDelPunto, colorSistema, materialesDelSistema, completarInstalaciones, nombreSistema } from '../motor/instalaciones.js';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const m2 = (n) => `${n.toFixed(2).replace('.', ',')} m`;
 
 /** Gira el plano para que el frente quede abajo (la normal del frente apuntando hacia abajo del dibujo). */

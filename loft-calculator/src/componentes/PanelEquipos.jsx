@@ -7,6 +7,7 @@
 // consumo y cuánto pesan sobre el techo. Cuentas en motor/equipos.js.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
@@ -20,7 +21,6 @@ import { nombreDePared } from '../motor/geometria.js';
 import { ubicarMueble, bajoElEntrepiso } from '../motor/interiores.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const n1 = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 1 });
 const NIVELES = [['piso', 'Planta baja'], ['piso2', 'Entrepiso']];
 

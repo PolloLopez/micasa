@@ -19,10 +19,10 @@
 // Las cuentas de compra siguen en revestimientos.js (tirasDePano).
 // ==========================================================
 
+import { metros2 as m2 } from './formato.js'; // v1.184.3: formatos de un solo lugar
 import { pedazosDeTira, cortarEnTramos, tirasDePano, intervalosDeTira, rellenosDeTira, parteLaTira, franjasDeTiras, costadoEfectivo, REVESTIMIENTO_POR_DEFECTO, tipoEnPano, esDeRecortes, largoACobrar } from './revestimientos.js';
 
 const EPS = 1e-6;
-const m2 = (n) => n.toFixed(2).replace('.', ',');
 const altoEn = (pano, x) => pano.h1 + ((pano.h2 - pano.h1) * x) / pano.largo;
 /** Lo que un hueco tapa de la franja [x0, x1] (ancho y alto), o null si no la toca. */
 function tapa(h, x0, x1, alto) {

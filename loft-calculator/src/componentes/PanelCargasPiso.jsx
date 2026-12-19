@@ -10,10 +10,10 @@
 // ==========================================================
 
 const SEMAFORO = { bien: '🟢', justo: '🟡', reforzar: '🔴', sinDatos: '⚪' };
+import { metros2 as m2 } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 const TEXTO = { bien: 'bien', justo: 'justo', reforzar: 'reforzar', sinDatos: 'sin tirantes debajo' };
 const NIVEL = { piso: 'Planta baja', piso2: 'Planta alta' };
 const n0 = (n) => Math.round(n).toLocaleString('es-AR');
-const m2 = (n) => n.toFixed(2).replace('.', ',');
 const mm = (n) => `${n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n)} mm`;
 const estado = (uso) => (uso <= 80 ? 'bien' : uso <= 100 ? 'justo' : 'reforzar');
 

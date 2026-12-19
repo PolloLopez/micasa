@@ -34,7 +34,8 @@ import { largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.184.1
 import NivelarPiso2, { NivelarPlantaBaja } from './componentes/NivelarPiso2.jsx'; // v1.183.6; v1.183.7: planta baja
 import PanelTerreno from './componentes/PanelTerreno.jsx';
 import TarjetaUniones from './componentes/TarjetaUniones.jsx';
-import { useSubPestana, subDeTarjeta, BarraSubPestanas, PanelSub } from './componentes/SubPestanas.jsx';
+import { BarraSubPestanas, PanelSub } from './componentes/SubPestanas.jsx';
+import { useSubPestana, subDeTarjeta } from './hooks/useSubPestana.js'; // v1.184.3
 import PanelMesadas from './componentes/PanelMesadas.jsx';
 import PanelMuebles from './componentes/PanelMuebles.jsx';
 import PanelTabiques from './componentes/PanelTabiques.jsx';
@@ -106,7 +107,8 @@ import SelectorPerfil from './componentes/SelectorPerfil.jsx';
 import CorreasDelTecho from './componentes/CorreasDelTecho.jsx'; // v1.180
 import { voladizosDelTecho, piezaQueCoincide, correaDelAlero, LUZ_MAXIMA } from './motor/voladizoTecho.js'; // v1.182
 import { correasQueNoTocanElPanel } from './motor/correasSobreVigas.js'; // v1.182.1
-import Planos, { ElegirTiraContexto, CambiarSentidoContexto } from './componentes/Planos.jsx';
+import Planos from './componentes/Planos.jsx';
+import { ElegirTiraContexto, CambiarSentidoContexto } from './componentes/contextosPlanos.js'; // v1.184.3
 import { todasLasVistas } from './motor/planos.js';
 import { libroDeObra } from './proyecto/exportarExcel.js';
 import { resumenDeObra } from './proyecto/resumenObra.js';
@@ -1495,7 +1497,9 @@ export default function App() {
     return cambiarVarios([['escalera', { ...params.escalera, ...cambiosDeComoda(r.mismas) }], ['avancePiezas', conVerificada]]);
   };
   const ponerMedidaReal = (pieza, medida) => {
-    if (pieza.tipo === 'zanca' && medida !== null && params.escalera?.forma === 'recta' && !params.escalera?.compensada?.activa) return zancaAMedida(pieza, medida); // v1.183.4
+    // v1.184.3 (auditoría 19/12, punto 7): en TODAS las formas (recta, L, U, espiral) la medida real de una zanca mueve la
+    // pisada (los apoyos la siguen); antes, en L/U/espiral el pie se corría a lo largo de la zanca y atravesaba el piso.
+    if (pieza.tipo === 'zanca' && medida !== null && params.escalera?.activa) return zancaAMedida(pieza, medida);
     const avance = params.avancePiezas ?? {};
     const { medidaReal: _antes, ...resto } = avance[pieza.id] ?? {}; // eslint-disable-line no-unused-vars
     if (medida === null || Math.abs(medida - (pieza.largoPlano ?? -1)) < 0.0005) {
@@ -2271,7 +2275,8 @@ export default function App() {
                 <SelectorLado etiqueta="Apoyado en" valor={params.ladoEntrepiso} params={params}
                   onCambio={cambiar('ladoEntrepiso')} />
               )}
-              {params.anchoEntrepiso > 0 && medida('alturaPiso2', 'Altura del piso 2')}
+              {/* v1.184.3 (auditoría, punto 8): cada altura del piso 2 dice desde dónde hasta dónde mide. */}
+              {params.anchoEntrepiso > 0 && medida('alturaPiso2', 'Altura del piso 2 (eje del borde de abajo al eje del borde del piso 2)')}
               {params.anchoEntrepiso > 0 && opcional('largoEntrepiso', 'Parcial (no toda la pared)', 'Largo',
                 Math.max(1, Math.round(lados[params.ladoEntrepiso].largo / 2)))}
               {params.anchoEntrepiso > 0 && params.largoEntrepiso > 0 && (

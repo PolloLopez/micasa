@@ -161,3 +161,19 @@ describe('obra civil ya hecha', () => {
     expect(sinHacer.total.ladrilloComun).toBeGreaterThan(hecho.total.ladrilloComun);
   });
 });
+
+import { topeContraElPie } from './ubicarDesdePerfil.js';
+
+describe('v1.184.3: tope contra el pie de la escalera', () => {
+  it('lo corre sobre la bajada hasta el pie (donde la cara de arriba del larguero toca el piso)', () => {
+    // Zanca de 45° bajando hacia x negativo: pie en x = 0 (y 0,5), arriba en x = 2 (y 2,5). Caño de 80 mm.
+    const z = { id: 'esc-zanca:1', tipo: 'zanca', insumo: 'bordePiso', desde: [0, 0.5, 0], hasta: [2, 2.5, 0] };
+    // Tope (ángulo de 40 mm) de costado a la bajada, 30 cm más allá del pie.
+    const tope = { id: 'agr:9', tipo: 'tope-escalera', insumo: 'apoyoEscalon', desde: [-0.3, 0.5, -0.5], hasta: [-0.3, 0.5, 0.5] };
+    const r = topeContraElPie(tope, [z, tope], catalogo);
+    // El pie llega a x = −0,04 / sen45 = −0,0566; la cara del tope que mira a la escalera, a −0,3 + 0,02 = −0,28.
+    expect(r.distancia).toBeCloseTo(-(0.28 - 0.04 / Math.SQRT1_2), 3);
+    expect(r.mover[0]).toBeCloseTo(0.28 - 0.04 / Math.SQRT1_2, 3); // se corre hacia la escalera (x positivo)
+    expect(r.mover[2]).toBeCloseTo(0, 6);
+  });
+});

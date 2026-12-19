@@ -45,13 +45,14 @@ function PanelesAtornillados({ params, cambiar, rigidez, rigidezConPaneles, nomb
   const campo = (clave) => (v) => cambiar('panelesAtornillados')({ ...config, [clave]: v });
   const tornillo = rigidezDeTornillo(config);
   // Lo cargado y dos variantes para comparar: en el valle y, además, con costura (lo que no cambia, no se repite).
+  const claveConfig = JSON.stringify(config); // v1.184.3: cambia solo si cambia algún dato de los tornillos
   const variantes = useMemo(() => {
     if (!rigidezConPaneles) return [];
     const lista = [['Como los cargaste', config]];
     if (config.donde !== 'valle') lista.push(['En el valle', { ...config, donde: 'valle' }]);
     if (!config.costura) lista.push(['En el valle y con costura', { ...config, donde: 'valle', costura: true }]);
     return lista.map(([nombre, c]) => ({ nombre, k: rigidezDeTornillo(c).k, r: rigidezConPaneles(c) }));
-  }, [rigidezConPaneles, JSON.stringify(config)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rigidezConPaneles, claveConfig]); // eslint-disable-line react-hooks/exhaustive-deps -- v1.184.3: la config como texto (cambia solo si cambia un dato)
   if (!rigidez) return null;
   return (
     <details className="paneles-atornillados">

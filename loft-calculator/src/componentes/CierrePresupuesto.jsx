@@ -6,12 +6,12 @@
 // Cada cambio se valida en App (cambiar) y se guarda en el proyecto.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import CampoNumero from './CampoNumero.jsx';
 import CampoSelect from './CampoSelect.jsx';
 import { MODOS_MANO_DE_OBRA, IVAS, MODOS_SEGMENTO, segmentoNuevo, manoDeObra, completarCierre } from '../motor/cierre.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const SUFIJO = { global: '$', porM2: '$/m²', porKg: '$/kg', porcentaje: '%', porM2Revestimiento: '$/m²', porMetroTabique: '$/m', porPilotin: '$/u' };
 const ETIQUETA_VALOR = { global: 'Monto', porM2: 'Precio por m²', porKg: 'Precio por kg', porcentaje: 'Porcentaje' };
 

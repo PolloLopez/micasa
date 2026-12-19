@@ -1,6 +1,6 @@
 // v1.83: el nombre corto de los perfiles en los botones de "Qué perfil lleva cada parte". Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { nombreCorto } from './PerfilesDeLasPartes.jsx';
+import { nombreCorto } from './textosPerfil.js';
 
 describe('nombre corto de un perfil', () => {
   it('se queda con la medida (y la forma si no es un caño)', () => {

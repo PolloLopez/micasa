@@ -26,7 +26,7 @@ export const DE_TODA_LA_CASA = ['marco-piso', 'marco-piso2', 'viga-cierre', 'vig
 // Piezas que no sirven para medir (los apoyos de escalón van pegados a la zanca).
 const NO_SIRVEN = ['apoyo-escalon'];
 const MARGEN = 0.15; // m: la pieza tiene que quedar "enfrente" del perfil (a lo largo), con este margen en las puntas
-const esHorizontal = (p) => Math.abs(p.hasta[1] - p.desde[1]) < 0.02 * Math.max(largo(resta(p.hasta, p.desde)), 0.01);
+import { esHorizontal } from './segmentos.js'; // v1.184.3: una sola regla de horizontal
 
 /** Dirección en planta (x, z) de una pieza, de largo 1 (null si es vertical). */
 function enPlanta(p) {
@@ -193,4 +193,38 @@ export function pieDeZancaDesdePerfil(ref, desde, zanca, pie, valor = null) {
   const correr = valor - medida; // > 0: el pie se aleja del perfil (a lo largo de la normal)
   const aLoLargo = correr * (ref.normal[0] * pie.direccion[0] + ref.normal[2] * pie.direccion[1]); // + alarga la escalera
   return { medida, pisada: r4(pie.huella + aLoLargo / (pie.contrahuellas - 1)) };
+}
+
+/**
+ * v1.184.3 (Leandro: "necesito que el tope de escalera (ángulo) quede pegado contra el pie de la escalera"): cuánto
+ * correr el tope (en planta, a lo largo de la bajada) para que su cara de enfrente quede contra el pie de los largueros.
+ * El pie de un larguero es donde su cara de arriba toca el piso: (medio alto) / seno del ángulo más allá del eje.
+ * @returns {{ mover: [dx, 0, dz], distancia (m que se corre; + hacia afuera de la escalera), zancas } | null}
+ */
+export function topeContraElPie(tope, piezas = [], catalogo = []) {
+  const zancas = piezas.filter((p) => p.tipo === 'zanca' && p.desde && p.hasta);
+  if (zancas.length === 0 || !tope?.desde || !tope?.hasta) return null;
+  // La bajada (en planta): de arriba hacia el pie de la primera zanca.
+  const pieDe = (z) => (z.desde[1] <= z.hasta[1] ? [z.desde, z.hasta] : [z.hasta, z.desde]);
+  const [pie0, arriba0] = pieDe(zancas[0]);
+  const fx = pie0[0] - arriba0[0];
+  const fz = pie0[2] - arriba0[2];
+  const Lf = Math.hypot(fx, fz);
+  if (Lf < 1e-6) return null;
+  const f = [fx / Lf, 0, fz / Lf];
+  // Lo más adelantado de los pies (sobre la bajada).
+  const delPie = zancas.map((z) => {
+    const [pie, arriba] = pieDe(z);
+    const largo = Math.hypot(...resta(arriba, pie));
+    const seno = Math.max(0.05, (arriba[1] - pie[1]) / largo);
+    return punto(pie, f) + medidaAlto(z, catalogo) / 2 / seno;
+  });
+  const sPie = Math.max(...delPie);
+  // La cara del tope que mira a la escalera: lo más atrás del tope sobre la bajada.
+  const uT = [tope.hasta[0] - tope.desde[0], 0, tope.hasta[2] - tope.desde[2]];
+  const LT = Math.hypot(...uT);
+  const deCostado = LT < 1e-6 ? 1 : Math.sqrt(Math.max(0, 1 - (punto(uT, f) / LT) ** 2));
+  const sTope = Math.min(punto(tope.desde, f), punto(tope.hasta, f)) - (medidaVista(tope, catalogo) / 2) * deCostado;
+  const distancia = r4(sPie - sTope);
+  return { mover: [r4(f[0] * distancia), 0, r4(f[2] * distancia)], distancia, zancas: zancas.length };
 }

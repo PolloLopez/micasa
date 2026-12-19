@@ -132,7 +132,8 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vert
       <div className="punta-pieza">
         <strong>Punta {nombre}</strong>
         {toca ? (
-          <p className="nota">🔥 Apoya de costado en {articulo(toca)} {nombreDe(toca)} <small>({idBase(toca.id)})</small>: va soldada ahí (no se corta ninguna).</p>
+          <p className="nota">🔥 Apoya de costado en {articulo(toca)} {nombreDe(toca)} <small>({idBase(toca.id)})</small>: va soldada ahí (no se corta ninguna).
+            {soldar?.tocaTambien?.length > 0 && <> También toca {soldar.tocaTambien.slice(0, 3).map((q) => `${articulo(q)} ${nombreDe(q)}`).join(', ')}.</>}</p>
         ) : arreglo ? (<>
           <p className="nota">No toca otra pieza: {alarga ? `le faltan ${cm(arreglo.t)}` : `sobran ${cm(arreglo.t)}`} hasta {articulo(arreglo.con)} {nombreDe(arreglo.con)} <small>({idBase(arreglo.con.id)})</small>.</p>
           {onSoldar && <button type="button" className="btn-mini btn-soldar" onClick={() => onSoldar(soldar)}

@@ -11,6 +11,7 @@
 // lo que falta.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
@@ -19,7 +20,6 @@ import { compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras, partesDeC
 import { cantidadPedida } from '../motor/proveedores.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 const fecha = (f) => f.split('-').reverse().join('/');
 // Para qué se usó: sugerencias (se puede escribir cualquier cosa).
 const PARA = ['Pilotines', 'Zapatas', 'Estructura', 'Piso', 'Entrepiso', 'Paredes', 'Techo', 'Revestimiento', 'Tabiques', 'Escalera',

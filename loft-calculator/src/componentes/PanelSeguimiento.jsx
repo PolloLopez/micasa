@@ -8,6 +8,7 @@
 // Las cuentas están en motor/seguimiento.js; cada cambio se valida en App.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
@@ -19,7 +20,6 @@ import { esDeMateriales, trabajosPorContratista, contratistaNuevo } from '../mot
 import NotaPlegable from './NotaPlegable.jsx';
 import PagoRapido from './PagoRapido.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 /** Una fecha (input nativo del navegador: en el celular abre el calendario). */
 function CampoFecha({ etiqueta, valor, onCambio }) {

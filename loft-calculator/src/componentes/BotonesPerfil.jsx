@@ -9,7 +9,7 @@
 // ==========================================================
 
 import { nombrePerfil } from '../motor/perfiles.js';
-import { nombreCorto } from './PerfilesDeLasPartes.jsx';
+import { nombreCorto } from './textosPerfil.js';
 
 /**
  * @param catalogo   el de la obra (con la lista de perfiles, categoría 'hierro')

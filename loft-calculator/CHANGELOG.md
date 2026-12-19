@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.184.3] - 2026-12-19
+### Corregido (auditoría 19/12, puntos 7, 8, 10, 13 y 16)
+- **Medida real de la zanca en todas las escaleras** (L, U, espiral): cambia la pisada y los apoyos la siguen (antes, en
+  esas formas, el pie se corría a lo largo de la zanca y atravesaba el piso).
+- **Las alturas del piso 2 dicen qué miden**: "Altura del piso 2 (eje del borde de abajo al eje del borde del piso 2)" y,
+  en Pisos, las tres juntas: eje a eje, hierro a hierro y piso terminado a piso terminado.
+- **Una sola regla de "horizontal"** (las puntas a menos de 2 cm de alto) para nivelar, medir, apoyar y jabalcones.
+- **Formatos en un solo lugar** (`motor/formato.js`): plata, centímetros y metros en 21 archivos.
+- **Linter sin avisos**: dependencias del 3D estables, imports sin usar, y contextos y ayudantes en sus propios archivos.
+### Agregado
+- **Dónde apoya la zanca** (Leandro: "dice que apoya de costado en la columna del entrepiso; debe apoyar sobre la viga de
+  cierre"): en "Cómo termina cada punta", si una punta toca varias piezas se dice primero la que la sostiene (arriba,
+  la viga de cierre o el borde del piso 2; abajo, el piso) y las demás como "también toca".
+- **⇥ Pegar el tope contra el pie de la escalera** (Leandro): en Editar del tope, lo corre sobre la bajada hasta donde
+  la cara de arriba de los largueros toca el piso.
+- **Aviso de bordes del piso 2 corridos a mano** (Leandro: "las columnas del entrepiso no hacen contacto con la viga de
+  cierre"): las columnas y la escalera se arman con "Altura del piso 2"; el botón pasa la altura de los bordes ahí.
+
 ## [1.184.2] - 2026-12-19
 ### Corregido (auditoría 19/12, puntos 11, 6, 9 y 15)
 - **La firmeza se recalcula al cambiar "Vigas y correas"** (faltaba esa dependencia) y se arma una sola vez por cambio

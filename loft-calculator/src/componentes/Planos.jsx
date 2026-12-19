@@ -8,11 +8,12 @@
 // revestimiento. Los datos salen de motor/planos.js.
 // ==========================================================
 
+import { ElegirTiraContexto, CambiarSentidoContexto } from './contextosPlanos.js'; // v1.184.3: los contextos en su archivo (recarga en vivo)
 import { useRotulo } from './Rotulo.jsx'; // v1.162
 import ParteDesplegable from './ParteDesplegable.jsx'; // v1.162
 import DespieceOsb from './DespieceOsb.jsx';
 import { despiecesDeLaObra } from '../motor/despieceOsb.js';
-import { useId, createContext, useContext } from 'react';
+import { useId, useContext } from 'react';
 import { textoDeCodigo } from '../motor/hojaDeCorte.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlanoImplantacion from './PlanoImplantacion.jsx';
@@ -102,9 +103,9 @@ function CotasVerticales({ alturas, x, alto }) {
  * v1.174 (Leandro: "y al editar, que me marque sobre el 3D en qué panel estoy editando"): tocar una tira en el dibujo de
  * la pared (o un panel en "Plano de cada panel") la marca en el 3D. (lado, x a lo largo de la pared, h de alto) o null.
  */
-export const ElegirTiraContexto = createContext(null);
+
 // v1.175: para el botón "montala al revés" (cambia params.paredes.<lado>.sentidoPanel o sentidoPanelTecho).
-export const CambiarSentidoContexto = createContext(null);
+
 /** Una altura dentro de la tira [x0, x1] que no caiga en una abertura (para que el 3D encuentre el pedazo). */
 function alturaLibre(x0, x1, alto, huecos = []) {
   for (let h = 0.15; h < alto; h += 0.1) {
@@ -336,7 +337,7 @@ function DibujoPlanta({ vista, codigos = null }) {
 
 /** v1.63: los tamaños y cortes de cada tira de panel de la pared (de izquierda a derecha, vista desde afuera). */
 /** v1.175: adónde va lo que le sobra a lo ancho a una tira (la angosta de otra pared sale de ahí). */
-export function textoRetazoPara(t, anchoUtil, m) {
+function textoRetazoPara(t, anchoUtil, m) {
   if (!t.retazoPara?.length) return '';
   const sobra = Math.max(0, anchoUtil - t.ancho); // lo que queda del panel entero al cortarla a lo largo
   const queda = Math.max(0, sobra - t.retazoPara.reduce((a, x) => a + x.ancho, 0));

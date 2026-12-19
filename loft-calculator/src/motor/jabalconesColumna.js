@@ -31,7 +31,7 @@ const r3 = (v) => Number(v.toFixed(3));
 
 const esVertical = (p) => p.desde && p.hasta && Math.abs(p.desde[0] - p.hasta[0]) < 0.02 && Math.abs(p.desde[2] - p.hasta[2]) < 0.02
   && Math.abs(p.hasta[1] - p.desde[1]) > 0.3;
-const esHorizontal = (p) => p.desde && p.hasta && Math.abs(p.hasta[1] - p.desde[1]) < 0.03;
+import { esHorizontal } from './segmentos.js'; // v1.184.3: una sola regla de horizontal
 /** 0 = va a lo largo de x, 2 = a lo largo de z, null = en diagonal (no sirve). */
 const ejeDeHorizontal = (p) => {
   if (Math.abs(p.hasta[2] - p.desde[2]) < 0.02 && Math.abs(p.hasta[0] - p.desde[0]) > 0.05) return 0;

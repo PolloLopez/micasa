@@ -14,7 +14,7 @@ import { useState } from 'react';
 const aTexto = (lista) => lista.map((d) => d.toFixed(2).replace('.', ',')).join('; ');
 
 /** "1,10; 2.2 3,3" → [1.1, 2.2, 3.3] (o un mensaje de error). */
-export function leerDistancias(texto) {
+function leerDistancias(texto) {
   const partes = texto.split(/[;\s]+/).map((t) => t.trim()).filter(Boolean);
   const numeros = partes.map((t) => Number(t.replace(',', '.')));
   if (numeros.some((n) => !Number.isFinite(n) || n <= 0 || n >= 30)) return { error: 'Escribí distancias en metros, separadas con ";" (ej. 1,10; 2,20)' };

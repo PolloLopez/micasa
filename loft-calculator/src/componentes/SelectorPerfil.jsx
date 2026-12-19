@@ -3,10 +3,10 @@
 // Zanca, Caño de parantes…) elija un perfil de la lista de perfiles.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useId } from 'react';
 import { nombrePerfil } from '../motor/perfiles.js';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 // v1.74.1: el texto de cada perfil se arma una vez por objeto (WeakMap: se olvida solo cuando el perfil ya no se usa).
 // Hay ~40 desplegables con ~10 perfiles cada uno: armar los nombres en cada dibujo era lo más lento del panel.

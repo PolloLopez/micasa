@@ -8,12 +8,13 @@
 // madera encima. Las cuentas están en motor/nivelarPiso2.js.
 // ==========================================================
 
+import { metros3 as m3 } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from '../motor/nivelarPiso2.js';
+import { subidaDeLosBordes } from '../motor/pisos.js'; // v1.184.3
 
-const m3 = (v) => v.toFixed(3).replace('.', ',');
 const cm = (v) => `${(Math.abs(v) * 100).toFixed(1).replace('.', ',')} cm`;
 
 /**
@@ -26,8 +27,12 @@ export default function NivelarPiso2({ params, aberturas, catalogo, piezas, camb
   const [resultado, setResultado] = useState(null);
   if (hoy === null) return null;
   const valor = medida ?? hoy;
-  const nivelar = () => {
-    const r = nivelarPiso2(params, aberturas, catalogo, valor);
+  // v1.184.3 (Leandro: "las columnas del entrepiso no hacen contacto con la viga de cierre"): si los bordes o vigas del
+  // piso 2 están corridos a mano de alto, lo que la app arma contra ellos (columnas del entrepiso, la escalera) usa la
+  // altura de Estructura y no los toca. Nivelar a la medida de hoy pasa esa altura a "Altura del piso 2".
+  const corridos = subidaDeLosBordes(params, 'piso2');
+  const nivelar = (alturaPedida = valor) => {
+    const r = nivelarPiso2(params, aberturas, catalogo, alturaPedida);
     if (r.error) { setResultado({ error: r.error }); return; }
     const error = cambiarVarios(r.cambios);
     setResultado(error ? { error } : r);
@@ -36,17 +41,29 @@ export default function NivelarPiso2({ params, aberturas, catalogo, piezas, camb
   return (
     <div className="nivelar-piso2">
       <h4 className="subtitulo-pared">Piso 2 hierro a hierro</h4>
+      {/* v1.184.3 (auditoría, punto 8): las tres medidas del piso 2, una al lado de la otra, con lo que mide cada una. */}
+      {params.pisosTerminados?.piso2 && (
+        <p className="nota alturas-piso2" role="status">Las alturas del piso 2, desde planta baja:
+          {' '}<strong>eje a eje de los bordes</strong> {m3(params.alturaPiso2)} m ("Altura del piso 2") ·
+          {' '}<strong>hierro a hierro</strong> (cara de arriba a cara de arriba de los bordes) {m3(hoy)} m ·
+          {' '}<strong>piso terminado a piso terminado</strong> (lo que sube la escalera) {m3(params.pisosTerminados.piso2.terminado - params.pisosTerminados.piso.terminado)} m.</p>
+      )}
       <div className="grid-params">
         <CampoNumero etiqueta="De la cara de arriba del borde de planta baja a la cara de arriba del borde del piso 2" unidad="mm"
           valor={valor} onCambio={(v) => { if (v < 0.5 || v > 6) return 'Entre 0,5 y 6 m'; setMedida(v); setResultado(null); return null; }} />
       </div>
-      <button type="button" className="btn-sec" onClick={nivelar}>⎯ Nivelar todo el piso 2 a {m3(valor)} m (al ras de los bordes)</button>
+      {Math.abs(corridos) >= 0.002 && (
+        <p className="error bordes-corridos" role="alert">⚠ Los bordes o vigas del piso 2 están corridos a mano {cm(corridos)} {corridos > 0 ? 'arriba' : 'abajo'}: las columnas
+          del entrepiso y la escalera se arman con "Altura del piso 2" y no los tocan.{' '}
+          <button type="button" className="btn-mini" onClick={() => nivelar(hoy)}>Pasar esa altura a "Altura del piso 2" (quedan donde están)</button></p>
+      )}
+      <button type="button" className="btn-sec" onClick={() => nivelar()}>⎯ Nivelar todo el piso 2 a {m3(valor)} m (al ras de los bordes)</button>
       <small className="nota">Deja a esa altura la cara de arriba de los bordes, vigas de cierre, estructura de hierro y transversales del piso 2
         (los de la app y los agregados a mano). Los tirantes de madera van apoyados encima. Solo cambian alturas.</small>
       {resultado?.error && <p className="error" role="alert">{resultado.error}</p>}
       {resultado && !resultado.error && (
         <p className="nota ok" role="status">✓ La cara de arriba del piso 2 quedó a {m3(valor)} m de la cara de arriba del borde de planta baja (hierro a hierro);
-          {' '}"Altura del piso 2" = {m3(resultado.alturaPiso2)} m.
+          {' '}"Altura del piso 2" (eje a eje de los bordes) = {m3(resultado.alturaPiso2)} m.
           {resultado.movidas.length > 0 && <> Acomodé {resultado.movidas.length} corrida{resultado.movidas.length === 1 ? '' : 's'} a mano: {resultado.movidas.slice(0, 6).map((x) => `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()} ${x.subir > 0 ? 'sube' : 'baja'} ${cm(x.subir)}`).join(', ')}{resultado.movidas.length > 6 ? '…' : '.'}</>}
           {resultado.fajas.length > 0 && <> ⚠ {resultado.fajas.length === 1 ? 'Una faja de pared estaba' : `${resultado.fajas.length} fajas de pared estaban`} a la altura de los bordes ({resultado.fajas.join(', ')}): no la toqué; si hace de borde, subila en Paredes.</>}
           {' '}La escalera se recalcula sola (manda la regla de comodidad).</p>

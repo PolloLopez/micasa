@@ -32,7 +32,9 @@ export function corrimientoParaAlinear(pieza, objetivo) {
 }
 
 /** ¿Va horizontal? (para poner su altura) */
-export const esHorizontal = (p) => Boolean(p?.desde && p?.hasta) && Math.abs(p.hasta[1] - p.desde[1]) < 0.02;
+// v1.184.3: la regla de horizontal es una sola (motor/segmentos.js); se re-exporta para los que la importan de acá.
+import { esHorizontal } from './segmentos.js';
+export { esHorizontal };
 
 /**
  * Para cada pieza horizontal, cuánto subirla o bajarla para que su cara de arriba quede a `altura` desde `base`.

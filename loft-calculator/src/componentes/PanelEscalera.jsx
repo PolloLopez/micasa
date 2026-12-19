@@ -205,7 +205,6 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   };
   // El largo del larguero de punta a punta (la cara más larga, la que se corta): el de la cuenta con soportes, o el de
   // la pieza de la zanca.
-  const largoDe = (r) => largoDelLarguero(r); // v1.184.1: de punta a punta, en todos lados igual
   const largoHoy = largoDelLarguero(resumen, zancas[0]);
   const falta = largoReal && largoHoy ? largoHoy - largoReal : null; // > 0: el larguero no alcanza
   const usarLargoReal = () => {
@@ -298,7 +297,7 @@ const FORMAS_DOBLECES = [['recta', 'Sin doblez (recta)'], ['L', '1 doblez (en L)
  * ingresando altura); también para qué lado baja, y si no entra, la misma app me avisa que no entra y pregunta cuántos
  * dobleces le quiero dar: 1 en L, 2 en U, 3 en espiral").
  */
-function ArmarSimple({ esc, resumen, params, cambiar, cambiarEscalera, cambiarForma, cambiarBajaHacia, probarEscalera }) {
+function ArmarSimple({ esc, resumen, params, cambiar, cambiarForma, cambiarBajaHacia, probarEscalera }) {
   const [probadas, setProbadas] = useState(null); // las formas probadas (al tocar "¿cuántos dobleces?")
   if (!resumen) return null;
   const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;

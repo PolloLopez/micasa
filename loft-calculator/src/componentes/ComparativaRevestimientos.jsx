@@ -7,12 +7,12 @@
 // ahora. "Usar en las 4 paredes" lo elige. Cuentas en motor/comparativa.js.
 // ==========================================================
 
+import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 import { useMemo, useState } from 'react';
 import { compararRevestimientos } from '../motor/comparativa.js';
 import { LADOS } from '../motor/constantes.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
-const pesos = (n) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
 export default function ComparativaRevestimientos({ params, aberturas, catalogo, opciones, cambiarVarios }) {
   const [abierta, setAbierta] = useState(false);

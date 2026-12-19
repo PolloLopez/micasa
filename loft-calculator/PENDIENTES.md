@@ -40,17 +40,17 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
    arrastrando, Hasta la cara, Medir desde borde, ⤓ Apoyarla encima, ⎯ Nivelar con…, Nivelar los pisos, Medida real
    y el imán. La medida real se aplica al final y gana siempre: en una pieza con medida real, "Hasta la cara" y los
    recortes parecen no hacer nada. Además estira siempre la punta "hasta", sea la libre o la soldada.
-7. 🟡 [ ] **La escalera se cambia desde 7 lugares**: Armar (alzada y pisada), ¿Cuánto lugar tenés?, Dónde va (desde la
+7. 🟡 [x] (v1.184.3, hecho: la medida real de la zanca cambia la pisada en todas las formas) **La escalera se cambia desde 7 lugares**: Armar (alzada y pisada), ¿Cuánto lugar tenés?, Dónde va (desde la
    pared), Pie de la escalera, 🪜 Mover el pie (tarjeta), Medir desde borde (zanca) y Medida real. La medida real de la
    zanca tiene dos versiones: en escalera recta mueve la pisada (App); en L/U/espiral, el motor corre el pie a lo
    largo de la zanca (atraviesa el piso) y los apoyos no la siguen.
-8. 🟡 [ ] **Cuatro medidas para "la altura del piso 2"**, con nombres parecidos: "Altura del piso 2" (eje del borde de
+8. 🟡 [x] (v1.184.3, hecho: cada una dice desde dónde mide, las tres juntas en Pisos) **Cuatro medidas para "la altura del piso 2"**, con nombres parecidos: "Altura del piso 2" (eje del borde de
    abajo al eje del de arriba), "hierro a hierro", lo que sube la escalera (piso terminado) y la de los muebles (+9 cm).
    Hoy "Altura del piso 2" y "hierro a hierro" dan 2,385 los dos solo porque los bordes son iguales (80 mm).
 9. 🟡 [x] (v1.184.2, hecho: "Arriba al ras" de Uniones = Nivelar, también lo corrido y lo agregado) **"Al ras" tiene tres versiones**: la opción "al ras / eje a eje" de Uniones (que no mueve las piezas editadas
    ni las agregadas), "Nivelar con…" de la tarjeta y los botones "Nivelar el piso". Elegir "al ras" en Uniones
    parece no hacer nada si las piezas estaban corridas a mano.
-10. 🟡 [ ] **"¿Es horizontal?" con 6 tolerancias distintas** (de 5 mm a 5 cm según el archivo: `alinear`, `apoyoDePieza`,
+10. 🟡 [x] (v1.184.3, hecho: `segmentos.esHorizontal`, 2 cm) **"¿Es horizontal?" con 6 tolerancias distintas** (de 5 mm a 5 cm según el archivo: `alinear`, `apoyoDePieza`,
     `jabalconesColumna`, `medirAbertura`, `nivelarPiso2`, `ubicarDesdePerfil`). Una pieza apenas inclinada se nivela
     en una herramienta y en otra no. Arreglo: una sola en `segmentos.js`.
 11. 🟡 [x] (v1.184.2, hecho) **La firmeza no se recalcula al cambiar "vigas y correas"**: los cuatro `useMemo` de rigidez (App.jsx 539-565)
@@ -60,13 +60,13 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
     se presupuesta como 80×80 y se dibuja con el grosor de su tipo.
 
 ### 🟢 Prolijidad (no cambia resultados, pero hace crecer las contradicciones)
-13. 🟢 [ ] **Ayudantes copiados**: `pesos` en 19 archivos (uno con redondeo distinto), `cm` en 14, `m2` en 7, `r4` en 10,
+13. 🟢 [x] (v1.184.3, hecho en parte: `motor/formato.js` con pesos, textoCm, metros2/3 en 21 archivos; los `cm` que redondean números quedan, hacen otra cosa) **Ayudantes copiados**: `pesos` en 19 archivos (uno con redondeo distinto), `cm` en 14, `m2` en 7, `r4` en 10,
     `punto`/`resta` en 25 y 10, `base(id)` en 8. Un `formato.js` y un `vectores.js` para todos.
 14. 🟢 [ ] **Archivos gigantes**: App.jsx 2882 líneas, LoftCanvas.jsx 4284 (ya estaba en Código). La lógica de escalera
     vive repartida entre App (zancaAMedida), LoftCanvas (pieDeLaZanca), PanelEscalera y el motor.
 15. 🟢 [x] (v1.184.2, con el 11) **La firmeza se calcula 4 veces por cambio** (`piezasQueTraban` con `listarPiezas` en cada `useMemo`):
     calcularla una vez y pasarla.
-16. 🟢 [ ] **Linter**: 2 avisos de dependencias en LoftCanvas/App (el 11 y `avancePiezas` en LoftCanvas 2671), un
+16. 🟢 [x] (v1.184.3, hecho: 0 avisos) **Linter**: 2 avisos de dependencias en LoftCanvas/App (el 11 y `avancePiezas` en LoftCanvas 2671), un
     parámetro sin usar (`cambiarEscalera` en PanelEscalera 301) y 8 archivos de componentes que además exportan
     funciones (el recargado en vivo de Vite no anda bien en esos).
 
@@ -166,6 +166,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- 🔴 [ ] (v1.184.3) Mandar el archivo exportado de hoy (Proyecto → Exportar) para revisar con tus piezas: la columna del
+  entrepiso 1.22b contra la viga de cierre 1.11a, el larguero contra la viga y el tope de la escalera.
+- 🟡 [ ] (v1.184.3) Si en Pisos aparece "⚠ Los bordes o vigas del piso 2 están corridos a mano", tocar "Pasar esa altura a
+  Altura del piso 2" (las columnas del entrepiso y la escalera se arman con esa altura).
 - 🔴 [ ] (v1.184.1) **Piso 2: "Tirantes del piso 2" está en "De madera"** (Pisos y entrepiso): por eso la app pone 21
   tirantes de madera de 12,7 cm encima de los hierros y el piso del altillo sube 14,5 cm (madera + placa). Si no llevás
   madera, pasalo a "De hierro (perfil)": el piso terminado baja y la escalera se recalcula (con la regla de comodidad).

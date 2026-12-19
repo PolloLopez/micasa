@@ -1179,6 +1179,8 @@ function aplicarMedidasReales(e, avance = {}) {
     }
     // v1.157 (Leandro: "poniendo el largo del larguero se despega del borde de piso del segundo piso"): una zanca queda
     // soldada arriba (a la viga de cierre): con la medida real se corre su PIE, no su punta de arriba.
+    // v1.184.3: solo para medidas reales viejas (desde v1.183.4 la medida real de la zanca cambia la pisada y no se guarda);
+    // la tarjeta de la zanca ofrece "Llevar el pie hasta esa medida".
     if (p.tipo === 'zanca') {
       const [alta, baja] = p.hasta[1] >= p.desde[1] ? [p.hasta, p.desde] : [p.desde, p.hasta];
       const pie = alta.map((v, i) => v + ((baja[i] - v) / p.largo) * medida);

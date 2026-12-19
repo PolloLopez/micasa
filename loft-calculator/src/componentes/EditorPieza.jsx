@@ -8,6 +8,7 @@
 // motor con los parámetros), no sobre la ya recortada.
 // ==========================================================
 
+import { nombresExtremos } from '../motor/extremosPieza.js'; // v1.184.3: en el motor (este archivo exporta solo el componente)
 import { nombrePerfil } from '../motor/perfiles.js';
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js';
 import { useId } from 'react';
@@ -20,24 +21,11 @@ import NotaPlegable from './NotaPlegable.jsx';
 import { caraDeEnfrente, medidasDeControl } from '../motor/caraDeEnfrente.js'; // v1.180
 import { medidaAlto } from '../motor/uniones.js';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
-import { nombreCorto } from './PerfilesDeLasPartes.jsx';
+import { nombreCorto } from './textosPerfil.js';
 import UbicarDesdePerfil from './UbicarDesdePerfil.jsx'; // v1.183
 
-/**
- * Nombre de cada extremo de la pieza según hacia dónde apunta:
- * vertical => abajo / arriba; si no, la pared hacia la que mira cada punta.
- */
 /** ¿La pieza tiene un perfil elegido a mano? */
 const perfilElegidoOriginal = (edicion) => Boolean(edicion?.perfilLista || edicion?.perfil);
-
-export function nombresExtremos(original, obra) {
-  const d = original.hasta.map((v, i) => v - original.desde[i]);
-  const eje = [0, 1, 2].reduce((mayor, i) => (Math.abs(d[i]) > Math.abs(d[mayor]) ? i : mayor), 0);
-  const positivo = { 0: `hacia ${nombreDePared('B', obra)} (B)`, 1: 'arriba', 2: `hacia ${nombreDePared('A', obra)} (A)` }[eje];
-  const negativo = { 0: `hacia ${nombreDePared('D', obra)} (D)`, 1: 'abajo', 2: `hacia ${nombreDePared('C', obra)} (C)` }[eje];
-  // `desde` está del lado negativo si d[eje] > 0.
-  return d[eje] > 0 ? { inicio: negativo, fin: positivo } : { inicio: positivo, fin: negativo };
-}
 
 /**
  * @param pieza       pieza actual (puede venir ya editada; trae `original`)
