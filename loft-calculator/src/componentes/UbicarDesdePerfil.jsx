@@ -114,7 +114,7 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
           {deFrente
             ? <>📏 Hasta el pie: desde la {caras[0][1]} <strong>{m3(alPie('adentro'))} m</strong> · desde la {caras[1][1]} <strong>{m3(alPie('afuera'))} m</strong>.
               {' '}La zanca mide <strong>{m3(pieza.largo)} m</strong>. Al cambiar la medida, arriba queda fija y el pie corre sobre el piso: cambia
-              la pisada ({(pie.huella * 100).toFixed(1).replace('.', ',')} cm hoy), la zanca se alarga o acorta y los apoyos de escalón la siguen.</>
+              la pisada ({(pie.huella * 100).toFixed(1).replace('.', ',')} cm hoy), la zanca se alarga o acorta y los apoyos de escalón la siguen. Manda la regla de comodidad: si ahí no queda cómoda, no se mueve.</>
             : <>📏 De costado: desde la {caras[0][1]} <strong>{m3(medida)} m</strong> (hasta {carasPieza.find(([v]) => v === hasta)[1]}).
               {' '}La zanca no se corre de costado desde acá (los apoyos de escalón quedarían en el aire): se mueve la escalera entera con
               "Dónde va" en Escalera.</>}

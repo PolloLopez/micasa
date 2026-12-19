@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.183.5] - 2026-12-19
+### Cambiado
+- **En la escalera manda la regla de comodidad** (Leandro: "nunca debo perder la regla de comodidad, es lo que manda"):
+  2 alzadas + 1 pisada entre 60 y 65 cm, alzada de hasta 20 cm, pisada desde 22 cm. Una sola regla para toda la app
+  (`motor/comodidad.js`).
+  - Correr el pie, cargar la medida real de la zanca o "llevar el pie hasta donde llega tu larguero" siempre dejan una
+    escalera cómoda. Si hace falta, cambian la cantidad de escalones (con tu altura: 13 alzadas de 18,7 cm en vez de 14
+    de 17,3). Si no hay ninguna cómoda, no cambian nada y proponen la más cercana ("Llevarlo a la cómoda más cercana").
+  - Si la escalera de ahora no la cumple, se marca en rojo con "Hacerla cómoda" (sin mover el pie si se puede). Con tu
+    archivo: hoy da 58,7 cm; "Hacerla cómoda" la deja en 13 alzadas de 18,7 y pisadas de 26 cm (63,3 cm), mismo pie.
+  - "¿Cuánto lugar tenés en el piso?": "Usar esta" solo en las cómodas.
+  - Con la zanca de 3,734 m: 13 alzadas de 18,7 cm y pisadas de 24 cm (61,3 cm, cómoda).
+
 ## [1.183.4] - 2026-12-19
 ### Corregido
 - **La zanca ya no se corre entera ni queda flotando** (Leandro: "si muevo la zanca desde el borde de piso se mueve la

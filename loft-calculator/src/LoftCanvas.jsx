@@ -25,7 +25,8 @@ import { medidasJabalcon } from './motor/jabalcones.js'; // v1.135
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { LADOS, LIMITES_ESCALERA } from './motor/constantes.js';
+import { LADOS } from './motor/constantes.js';
+import { comodaParaBase, cambiosDeComoda } from './motor/comodidad.js'; // v1.183.5
 import { dibujoDelTapial } from './motor/obraCivil.js';
 import { CAPAS, AYUDAS, GRUPOS_LEYENDA, CAPAS_TERRENO, CAPAS_MESADAS, CAPAS_MUEBLES, CAPAS_PERSONAS, CAPAS_TABIQUES, CAPAS_INSTALACIONES, CAPA_DE_SISTEMA, COLORES_INICIALES, capaDelProyecto } from './capas.js';
 import { recorridoDelTramo, posicionDelPunto, pisoDeLaObra } from './motor/instalaciones.js';
@@ -3277,11 +3278,15 @@ export default function LoftCanvas({
     const arranque = arranqueEnPlanta(estructura.escalera);
     if (!arranque) return null;
     return { direccion: arranque.direccion, contrahuellas: estructura.escalera.resumen.contrahuellas, huella: params.escalera.huella,
+      // v1.183.5: manda la regla de comodidad: con el pie ahí, la escalera cómoda (con un escalón más o menos si hace falta).
       cambiarHuella: (h) => {
-        if (!(h >= LIMITES_ESCALERA.huella.min && h <= LIMITES_ESCALERA.huella.max)) {
-          return `Así la pisada quedaría en ${(h * 100).toFixed(1).replace('.', ',')} cm: tiene que estar entre ${LIMITES_ESCALERA.huella.min * 100} y ${LIMITES_ESCALERA.huella.max * 100} cm`;
+        const n = estructura.escalera.resumen.contrahuellas;
+        const r = comodaParaBase((n - 1) * h, estructura.escalera.resumen.alturaTotal, n);
+        if (!r.ok) {
+          const c = r.cercana;
+          return `Con el pie ahí ninguna escalera es cómoda (2 alzadas + 1 pisada de 60 a 65 cm)${c ? `: lo más cerca son ${c.contrahuellas} alzadas y pisadas de ${(c.pisada * 100).toFixed(1).replace('.', ',')} cm, con el pie ${(Math.abs(c.base - (n - 1) * h) * 100).toFixed(1).replace('.', ',')} cm ${c.base > (n - 1) * h ? 'más lejos de arriba' : 'más cerca de arriba'}` : ''}`;
         }
-        return onCambiarParam('escalera', { ...params.escalera, huella: h });
+        return onCambiarParam('escalera', { ...params.escalera, ...cambiosDeComoda(r) });
       } };
   };
   // v1.183.1: si algo del menú "⋯ Más" está prendido, el botón se marca (así no queda prendido sin que se vea).

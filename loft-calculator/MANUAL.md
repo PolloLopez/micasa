@@ -98,6 +98,10 @@ la casa) y escribí la medida: la pieza se corre hasta ahí. Muestra las dos med
 exterior; negativa = queda más afuera que esa cara (encima del caño). Sirve también para una zanca o una columna.
 **⤓ Apoyarla encima** la deja sobre la cara de arriba de lo que tiene debajo; **Altura sobre el piso** es desde la
 cara de arriba del borde de piso.
+**Regla de comodidad** (v1.183.5): manda. 2 alzadas + 1 pisada de 60 a 65 cm. Todo lo que mueve la escalera la respeta
+(cambiando la cantidad de escalones si hace falta); si la tuya no la cumple, se marca en rojo con "Hacerla cómoda". Las
+alzadas se miden de arriba de la madera a arriba de la madera (y del piso terminado al piso terminado): el espesor del
+peldaño baja la estructura, no cambia la alzada.
 **La zanca** (v1.183.4): medirla desde un borde que tiene enfrente o detrás, o cargarle la medida real, corre su pie sobre
 el piso (cambia la pisada): arriba no se mueve y los apoyos la siguen. Si quedó corrida a mano, la tarjeta ofrece "Volver a su lugar".
 **Desde la tarjeta de la pieza** (v1.183.3): **📐 Medir desde borde** abre ese bloque; en una zanca, **🪜 Mover el pie** muestra

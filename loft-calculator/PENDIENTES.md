@@ -100,8 +100,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
-- 🟡 [ ] (v1.183.4) Con el larguero de 3,734 m la pisada queda en 22,2 cm (2 alzadas + 1 pisada = 56,8 cm, por debajo de
-  60: incómoda). Decidir: aceptarla o agregarle un pedazo al larguero y llevar el pie más lejos.
+- 🟡 [ ] (v1.183.5) La escalera de tu archivo no cumple la regla de comodidad (58,7 cm). Con la zanca de 3,734 m queda
+  cómoda con 13 alzadas de 18,7 cm y pisadas de 24 cm (61,3 cm): cargar la medida real o "Hacerla cómoda" y revisar
+  que los apoyos de escalón ya soldados coincidan (cambia la alzada).
 - 🟡 [ ] (v1.183.1) Escalera: cargar "Tu larguero mide" 3,734 m y decidir: llevar el pie hasta donde llega (cambia la
   pisada) o agregarle el pedazo que falta. Cargar el piso flotante de 8 mm. Revisar que el piso del altillo figure como
   fenólico de 18 mm (en el archivo del 18-12 dice OSB; las dos son 18 mm, la altura no cambia). Si corriste los largueros

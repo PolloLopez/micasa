@@ -12,6 +12,7 @@ import { DESCANSOS_POR_FORMA, calcularEscalones, repartirDescansos, ESPESORES_PE
 import { geometriaLados, nombreDePared } from '../motor/geometria.js';
 import { LIMITES_ESCALERA, ALTO_PISO_TERMINADO } from '../motor/constantes.js';
 import { arranqueEnPlanta, distanciasDelPie, pisadaParaElPie } from '../motor/pieDeEscalera.js'; // v1.183.1
+import { esComoda, comodaParaBase, comodaParaLargo, cambiosDeComoda } from '../motor/comodidad.js'; // v1.183.5: la regla que manda
 import { LADOS } from '../motor/constantes.js';
 import Tarjeta from './Tarjeta.jsx';
 import PlantaEscalera from './PlantaEscalera.jsx';
@@ -140,7 +141,7 @@ function CalcularPorBase({ esc, resumen, cambiarEscalera }) {
               <td>{cm(o.alzada)}</td>
               <td>{cm(o.pisada)}</td>
               <td className={o.comoda ? 'ok' : 'falta'}>{o.comoda ? '✓ sí' : '✗ no'}</td>
-              <td>{entra(o) ? <button type="button" className="btn-mini" onClick={() => usar(o)}>Usar esta</button> : <small>fuera de medida</small>}</td>
+              <td>{entra(o) && o.comoda ? <button type="button" className="btn-mini" onClick={() => usar(o)}>Usar esta</button> : <small>{entra(o) ? 'no cómoda' : 'fuera de medida'}</small>}</td>
             </tr>
           ))}
         </tbody>
@@ -160,7 +161,7 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   const paredes = distanciasDelPie(arranque, geometriaLados(params), medioBorde);
   const [lado, setLado] = useState(null);
   const [cara, setCara] = useState('interior');
-  const [error, setError] = useState(null);
+  const [aviso, setAviso] = useState(null); // { texto, propuesta?: cambios cómodos para un botón }
   // v1.183.1 (Leandro: "la zanca figura de 4,03 m y realmente es de 3734 mm; si no alcanza le agrego pedazos"): el largo
   // real del larguero que tenés, para ver si alcanza con este pie (y con esta madera) o llevar el pie hasta donde llega.
   const realCargado = zancas.find((z) => z.medidaReal)?.largo ?? null;
@@ -168,48 +169,65 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
   if (!arranque || paredes.length === 0 || !(resumen?.contrahuellas > 1)) return null;
   const pared = paredes.find((p) => p.lado === lado) ?? paredes[0];
   const n = resumen.contrahuellas;
+  const altura = resumen.alturaTotal;
   const m = (v) => v.toFixed(3).replace('.', ',');
   const cm = (v) => `${(v * 100).toFixed(1).replace('.', ',')} cm`;
+  const baseHoy = (n - 1) * esc.huella;
+  const sentido = pared.alejarse[0] * arranque.direccion[0] + pared.alejarse[1] * arranque.direccion[1]; // ±1
+  const distanciaConBase = (b) => pared[cara] + (b - baseHoy) / sentido; // del borde elegido, con esa base
+  const textoDe = (o) => `${o.contrahuellas} alzadas de ${cm(o.alzada)} y ${o.contrahuellas - 1} pisadas de ${cm(o.pisada)}`;
+  /** Aplica una escalera cómoda (y avisa si cambió la cantidad de escalones). */
+  const aplicar = (o, texto = null) => {
+    const error = cambiarEscalera(cambiosDeComoda(o));
+    setAviso(error ? { texto: `No se pudo: ${error}` }
+      : { ok: true, texto: `✓ ${texto ?? ''}${textoDe(o)} (2 alzadas + 1 pisada = ${cm(2 * o.alzada + o.pisada)})${o.contrahuellas !== n ? `: cambió a ${o.contrahuellas} alzadas para seguir cómoda` : ''}.` });
+    return error;
+  };
+  // v1.183.5 (Leandro: "nunca debo perder la regla de comodidad, es lo que manda"): el pie va adonde se pide solo si ahí
+  // la escalera es cómoda (si hace falta, con un escalón más o menos). Si no, no se mueve y dice dónde sí.
+  const irABase = (base) => {
+    const r = comodaParaBase(base, altura, n);
+    if (r.ok) return aplicar(r);
+    const c = r.cercana;
+    const texto = c
+      ? `Con el pie ahí ninguna escalera es cómoda. Lo más cerca que puede ir: ${m(distanciaConBase(c.base))} m de la ${cara === 'interior' ? 'cara interior' : 'cara exterior'} de ${nombreDePared(pared.lado, params)} (${textoDe(c)}).`
+      : 'Con el pie ahí ninguna escalera es cómoda.';
+    setAviso({ texto, propuesta: c });
+    return texto;
+  };
   const llevarA = (distancia) => {
     const pisada = pisadaParaElPie(pared, cara, distancia, arranque.direccion, esc.huella, n);
-    const { min, max } = LIMITES_ESCALERA.huella;
-    if (pisada === null || pisada < min || pisada > max) {
-      const texto = `Así la pisada quedaría en ${pisada === null ? '?' : cm(pisada)}: tiene que estar entre ${cm(min)} y ${cm(max)}`;
-      setError(texto);
-      return texto;
-    }
-    setError(null);
-    return cambiarEscalera({ huella: pisada });
+    return pisada === null ? 'No se puede' : irABase((n - 1) * pisada);
   };
   // El largo del larguero de punta a punta (la cara más larga, la que se corta): el de la cuenta con soportes, o el de
   // la pieza de la zanca.
   const largoDe = (r) => r?.larguero?.largoArriba ?? null;
   const largoHoy = largoDe(resumen) ?? zancas[0]?.largo ?? null;
   const falta = largoReal && largoHoy ? largoHoy - largoReal : null; // > 0: el larguero no alcanza
-  /** La pisada con la que el larguero mide justo `largo` (busca por mitades; el largo crece con la pisada). */
-  const pisadaParaLarguero = (largo) => {
-    if (!probarEscalera) return null;
-    let { min: a, max: b } = LIMITES_ESCALERA.huella;
-    const de = (h) => largoDe(probarEscalera({ huella: h }));
-    if (de(a) === null || largo < de(a) - 1e-4 || largo > de(b) + 1e-4) return null;
-    for (let i = 0; i < 16; i++) { const mid = (a + b) / 2; if (de(mid) < largo) a = mid; else b = mid; }
-    return Number(((a + b) / 2).toFixed(4));
-  };
   const usarLargoReal = () => {
-    const h = pisadaParaLarguero(largoReal);
-    if (h === null) {
-      const texto = `Con ninguna pisada entre ${cm(LIMITES_ESCALERA.huella.min)} y ${cm(LIMITES_ESCALERA.huella.max)} el larguero mide ${m(largoReal)} m: agregale un pedazo (o cortalo)`;
-      setError(texto);
-      return;
-    }
-    setError(null);
-    cambiarEscalera({ huella: h });
+    if (!probarEscalera) return;
+    const r = comodaParaLargo(largoReal, altura, n, (h, k) => largoDe(probarEscalera({ huella: h, contrahuellaObjetivo: altura / k })));
+    if (r.ok) { aplicar(r, `Tu larguero de ${m(largoReal)} m alcanza con `); return; }
+    const c = r.cercana;
+    setAviso({ texto: c
+      ? `Con ${m(largoReal)} m ninguna escalera cómoda alcanza. La cómoda más cercana pide un larguero de ${m(c.largo)} m (${c.largo > largoReal ? `agregale ${cm(c.largo - largoReal)}` : `cortale ${cm(largoReal - c.largo)}`}): ${textoDe(c)}.`
+      : `Con ${m(largoReal)} m ninguna escalera cómoda alcanza.`, propuesta: c });
   };
+  const comoda = esComoda(resumen.contrahuella, esc.huella);
   const blondel = 2 * resumen.contrahuella + esc.huella;
-  const comoda = blondel >= 0.6 - 1e-9 && blondel <= 0.65 + 1e-9; // la regla de comodidad (BLONDEL en escalera.js)
+  const hacerlaComoda = () => {
+    const r = comodaParaBase(baseHoy, altura, n);
+    if (r.ok) return aplicar(r, 'Sin mover el pie: ');
+    return irABase(baseHoy);
+  };
   return (
     <div className="pie-de-escalera">
       <h3 className="subtitulo">Pie de la escalera (dónde arranca)</h3>
+      {!comoda && (
+        <p className="error regla-comodidad" role="alert">🔴 Hoy no cumple la regla de comodidad: 2 alzadas + 1 pisada = {cm(blondel)} (tiene que
+          ser de 60 a 65 cm, alzada hasta 20 cm y pisada desde 22 cm).{' '}
+          <button type="button" className="btn-mini" onClick={hacerlaComoda}>Hacerla cómoda</button></p>
+      )}
       <div className="grid-params">
         <label>Desde el borde de piso de
           <select value={pared.lado} onChange={(e) => setLado(e.target.value)}>
@@ -222,7 +240,7 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
             <option value="exterior">cara exterior</option>
           </select>
         </label>
-        <CampoNumero key={`${pared.lado}-${cara}-${esc.huella}`} etiqueta="Hasta la primera contrahuella" unidad="m"
+        <CampoNumero key={`${pared.lado}-${cara}-${esc.huella}-${n}`} etiqueta="Hasta la primera contrahuella" unidad="m"
           valor={Number(pared[cara].toFixed(3))} onCambio={llevarA} />
       </div>
       <div className="pie-acciones correr-pie">
@@ -243,18 +261,21 @@ export function PieDeLaEscalera({ esc, resumen, escalera, params, medioBorde, ca
             : <> El tuyo mide {m(largoReal)} m: <strong>te sobran {cm(-falta)}</strong> (cortalo, o llevá el pie más lejos).</>)}
           {falta !== null && Math.abs(falta) < 0.005 && <> ✓ El tuyo alcanza justo.</>}</p>
         {falta !== null && Math.abs(falta) >= 0.005 && probarEscalera && (
-          <button type="button" className="btn-sec" onClick={usarLargoReal}>↔ Llevar el pie hasta donde llega tu larguero de {m(largoReal)} m</button>
+          <button type="button" className="btn-sec" onClick={usarLargoReal}>↔ Llevar el pie hasta donde llega tu larguero de {m(largoReal)} m (cómoda)</button>
         )}
       </>)}
-      {error && <p className="error" role="alert">{error}</p>}
+      {aviso && (
+        <p className={aviso.ok ? 'nota ok' : 'error'} role={aviso.ok ? 'status' : 'alert'}>{aviso.texto}
+          {aviso.propuesta && <>{' '}<button type="button" className="btn-mini" onClick={() => aplicar(aviso.propuesta)}>Llevarlo a la cómoda más cercana</button></>}</p>
+      )}
       <p className="nota" role="status">📏 Hoy: {paredes.map((p) => `${nombreDePared(p.lado, params)} ${m(p.interior)} m de la cara interior (${m(p.exterior)} de la exterior)`).join(' · ')}.
         {' '}{n} alzadas de {cm(resumen.contrahuella)} y {n - 1} pisadas de {cm(esc.huella)}{' '}
-        <span className={comoda ? 'ok' : 'falta'}>(2 alzadas + 1 pisada = {cm(blondel)}{comoda ? ', cómoda' : ', fuera de 60–65 cm'})</span>.
+        <span className={comoda ? 'ok' : 'falta'}>(2 alzadas + 1 pisada = {cm(blondel)}{comoda ? ', cómoda' : ', no cumple la regla de comodidad'})</span>.
         {/* v1.183.1 (Leandro: "el piso del altillo es el último peldaño, con el fenólico de 18 mm encima"). */}
         {' '}La última alzada llega al piso del altillo terminado (es el último peldaño): sube {m(resumen.alturaTotal)} m
         {' '}de piso terminado a piso terminado{(esc.pisoFlotante ?? 0) > 0 ? `, con el piso flotante de ${cm(esc.pisoFlotante)} en los dos` : ''}.
-        Al correr el pie cambia la pisada y se vuelven a ubicar los apoyos de escalón; arriba la escalera no se mueve.
-        Si corriste los largueros a mano, esa edición se suma: usá "Rearmar escalera".</p>
+        {' '}<strong>Manda la regla de comodidad</strong>: al correr el pie la escalera queda siempre cómoda (si hace falta, con un escalón
+        más o menos); arriba no se mueve y los apoyos de escalón la siguen. Si corriste los largueros a mano, esa edición se suma.</p>
     </div>
   );
 }
@@ -274,7 +295,7 @@ function ArmarSimple({ esc, resumen, params, cambiar, cambiarEscalera, cambiarFo
   const m = (v) => `${v.toFixed(2).replace('.', ',')} m`;
   const aMano = esc.alturaTotal > 0;
   const entra = resumen.entra ?? { entra: true, falta: 0 };
-  const comoda = resumen.blondel >= 0.6 && resumen.blondel <= 0.65 && resumen.contrahuella <= 0.2 && esc.huella >= 0.25;
+  const comoda = esComoda(resumen.contrahuella, esc.huella); // v1.183.5: la misma regla en todos lados
   const nombre = (l) => (l ? nombreDePared(l, params) : '');
   // Cada forma, armada de verdad (con sus descansos repartidos), para ver si entra antes de elegirla.
   const probar = () => {
@@ -318,7 +339,7 @@ function ArmarSimple({ esc, resumen, params, cambiar, cambiarEscalera, cambiarFo
       <p className={`nota resultado-escalera ${comoda ? 'ok' : ''}`}>
         <strong>{resumen.contrahuellas} alzadas de {cm(resumen.contrahuella)}</strong> y <strong>{resumen.contrahuellas - 1} pisadas de {cm(esc.huella)}</strong>
         {Math.abs(resumen.contrahuella - esc.contrahuellaObjetivo) > 0.0005 && <> (pediste {cm(esc.contrahuellaObjetivo)}: la altura se reparte en partes iguales)</>}
-        {' · '}{comoda ? '✓ cómoda' : `✗ incómoda (2 alzadas + 1 pisada = ${cm(resumen.blondel)}; lo cómodo es de 60 a 65 cm, alzada hasta 20 y pisada desde 25)`}
+        {' · '}{comoda ? '✓ cómoda' : `✗ incómoda (2 alzadas + 1 pisada = ${cm(resumen.blondel)}; lo cómodo es de 60 a 65 cm, alzada hasta 20 y pisada desde 22)`}
       </p>
       <small className="nota">La alzada se mide de arriba de una madera a arriba de la siguiente (y del piso terminado al primer escalón):
         el espesor de la madera <strong>no la cambia</strong>, hace bajar los hierros. Por eso el largo del larguero sí cambia con la madera.</small>
