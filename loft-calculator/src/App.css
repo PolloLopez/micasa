@@ -1567,3 +1567,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.185: eliminar para siempre una pieza sacada del techo (se puede recuperar) */
 .btn-mini.btn-eliminar-siempre { color: #b91c1c; border-color: #fca5a5; }
 .descartadas-techo { font-size: 0.85rem; margin-bottom: 0.5rem; color: #57534e; }
+
+/* v1.186: la escalera como está en obra */
+.tabla-escalones { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
+.tabla-escalones th, .tabla-escalones td { border: 1px solid #334155; padding: 4px 6px; text-align: right; }
+.tabla-escalones th { font-weight: 600; font-size: 0.75rem; }
+.tabla-escalones td:first-child, .tabla-escalones th:first-child { text-align: center; }

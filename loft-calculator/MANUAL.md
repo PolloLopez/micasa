@@ -117,6 +117,13 @@ peldaño baja la estructura, no cambia la alzada.
 el piso (cambia la pisada): arriba no se mueve y los apoyos la siguen. Si quedó corrida a mano, la tarjeta ofrece "Volver a su lugar".
 **Desde la tarjeta de la pieza** (v1.183.3): **📐 Medir desde borde** abre ese bloque; en una zanca, **🪜 Mover el pie** muestra
 el pie de la escalera ahí mismo (distancia a los bordes, largo de la pieza y del larguero).
+**🪜 Escalera como está en obra** (v1.186, arriba de todo en Escalera): si la zanca ya está puesta (el pie contra el tope y
+arriba apoyada en la viga de cierre), cargá del tope a la cara de la viga (en planta), hierro a hierro, el largo real de la
+zanca, la alzada que querés, la madera y el piso flotante. Con la zanca fija manda la alzada: la app redondea a una
+cantidad entera de escalones y la pisada sale del ángulo de la zanca (si no es cómoda, te ofrece con cuántas alzadas sí).
+La tabla dice, para cada ángulo, a qué altura va (desde el piso terminado y desde el hierro, que es lo que medís hoy) y a
+cuánto queda sobre la zanca desde su punta de abajo. "Pasar al 3D" deja el dibujo igual y "🖨 Imprimir la tabla" la saca
+para llevar a la obra.
 **Pie de la escalera** (v1.183.1, escalera recta): en Escalera, elegí el borde de piso y su cara, y escribí la distancia
 hasta la primera contrahuella (o "← acercar / alejar →" de a 1 o 5 cm). Cambia la pisada y se vuelven a armar los
 apoyos de escalón. Abajo, **Tu larguero mide**: con tu medida real dice cuánto le falta o sobra, y "Llevar el pie hasta

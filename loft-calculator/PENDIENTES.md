@@ -180,6 +180,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   en 25,1 cm (2·17 + 25,1 = 59,1: no es cómoda). Cómodas: 13 alzadas de 18,3 cm con pisada de 27,2 (larguero de 4,11 m), o
   14 de 17 con pisada de 26 (el tope 11 cm más cerca de Calle, a unos 0,88 m). Además el modelo da 3,37 m del tope a la
   columna y vos mediste 3,32: revisar en obra dónde está la columna (o la viga) del entrepiso.
+- 🔴 [ ] (v1.186.0) Escalera → "Escalera como está en obra": cargar 3,32, el largo real de la zanca y el piso flotante de
+  10 mm; elegir 13 alzadas (18,4 cm, pisada 24,5: cómoda) o quedarse con 14 de 17 (pisada 22,8: no es cómoda); imprimir
+  la tabla. A la zanca de 3,734 le faltan ~41 cm para llegar a la viga.
 - 🔴 [ ] (v1.185.1) Decidir qué está corrido en la app, el tope o la columna: con 0,99 desde Calle, la columna queda a
   3,37; con 3,32 hasta la columna, el tope queda a 1,04 de Calle. Si las dos medidas de obra son buenas, la que está mal
   es la columna (y seguramente la viga de cierre): ubicar la columna desde el tope a 3,32 y, si la viga también está

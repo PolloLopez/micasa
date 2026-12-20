@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.186.0] - 2026-12-20
+### Agregado
+- **🪜 Escalera como está en obra** (Estructura → Escalera, arriba de todo) (Leandro: "no me parece práctico el motor de la
+  escalera; quiero poner cómo está realmente la zanca, la alzada y la pisada, y que la app calcule los escalones"). Se
+  carga la zanca puesta: del tope a la cara de la viga de cierre (en planta), hierro a hierro, su largo real, la alzada
+  que querés, la madera y el piso flotante. La app saca el ángulo de la zanca (su cara de abajo apoya en la arista de la
+  viga), la cantidad de alzadas (manda la alzada) y la pisada que da ese ángulo, si es cómoda y con cuántas sí lo es, y
+  cuánto le falta a la zanca para llegar a la viga. Para cada ángulo: altura de la madera y del ángulo desde el piso
+  terminado y desde el hierro (lo que se mide hoy: suma los 18 mm de fenólico + el piso flotante), y su medida sobre la
+  zanca desde la punta de abajo. "Pasar al 3D" y "🖨 Imprimir la tabla".
+- Con tu obra (3,32 m y 2,385 m): zanca a 36,8°; 14 alzadas de 17 cm dan pisada de 22,8 cm (no es cómoda); 13 de 18,4 cm
+  dan 24,5 cm (61,2 cm, cómoda). El primer ángulo con 17 cm y madera de 4,5: 12,5 cm del piso terminado, 15,3 del hierro.
+
 ## [1.185.3] - 2026-12-20
 ### Corregido
 - **Espesor del revestimiento desde 0,1 mm y con decimales** (Leandro: "para colocar chapa trapezoidal el mínimo es de

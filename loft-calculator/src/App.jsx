@@ -29,8 +29,10 @@ import TarjetaMateriales from './componentes/TarjetaMateriales.jsx';
 import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
 import { conPisos } from './motor/pisos.js'; // v1.184
+import EscaleraEnObra from './componentes/EscaleraEnObra.jsx'; // v1.186
+import { baseDeLaObra } from './motor/escaleraEnObra.js';
 import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from './motor/nivelarPiso2.js'; // v1.184.2: al ras = nivelar
-import { largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.184.1
+import { largoDelLarguero, arranqueEnPlanta } from './motor/pieDeEscalera.js'; // v1.184.1; v1.186 arranque
 import NivelarPiso2, { NivelarPlantaBaja } from './componentes/NivelarPiso2.jsx'; // v1.183.6; v1.183.7: planta baja
 import PanelTerreno from './componentes/PanelTerreno.jsx';
 import TarjetaUniones from './componentes/TarjetaUniones.jsx';
@@ -539,6 +541,10 @@ export default function App() {
   }, [esConstruccion, estructura, paneles]);
   // v1.21: cada uso con el nombre, la barra y el precio de su perfil (para el 3D y el editor de piezas).
   const catalogoResuelto = useMemo(() => resolverCatalogo(catalogoConPrecios), [catalogoConPrecios]);
+  // v1.186: la escalera como está en obra: lo que sale de la obra dibujada para empezar (tope → viga de cierre).
+  const baseEnObra = useMemo(() => (estructura.escalera && paramsObra.pisosTerminados?.piso
+    ? baseDeLaObra(piezasDeLaEstructura, arranqueEnPlanta(estructura.escalera)?.direccion, paramsObra.pisosTerminados.piso.borde, catalogoResuelto)
+    : null), [estructura.escalera, paramsObra.pisosTerminados, piezasDeLaEstructura, catalogoResuelto]);
   // v1.103: qué tan firme queda cada pared con viento fuerte (columnas, cruces y jabalcones; orientativo).
   // v1.161: los jabalcones y diagonales con una punta suelta no traban: no cuentan para la firmeza (y se avisa cuáles).
   // v1.184.2 (auditoría 19/12, punto 11: "la firmeza no se recalcula al cambiar vigas y correas"): `piezasQueTraban`
@@ -2451,6 +2457,11 @@ export default function App() {
 
           {/* ESCALERA */}
           <PanelSub grupo="estructura" activa={subEstructuraVista} clave="escalera">
+          {/* v1.186 (Leandro: "quiero poner cómo está realmente la zanca, la alzada y la pisada; que la app calcule los escalones"). */}
+          <Tarjeta id="escalera-en-obra" titulo="Escalera como está en obra">
+            <EscaleraEnObra escalera={params.escalera} pisos={paramsObra.pisosTerminados} base={baseEnObra}
+              cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })} />
+          </Tarjeta>
           <PanelEscalera params={params} resumen={estructura.escalera?.resumen} unidad={unidad}
             escalera={estructura.escalera} entrepiso={estructura.entrepiso} zancas={zancasDeLaEscalera} onRearmar={rearmarEscalera} piezasEscalera={piezasDeLaEscalera} medioColumna={medidaVista({ tipo: 'columna' }, catalogoResuelto) / 2} medioBorde={medidaVista({ tipo: 'marco-piso' }, catalogoResuelto) / 2}
             cambiar={cambiar} cambiarEscalera={(cambios) => cambiar('escalera')({ ...params.escalera, ...cambios })}
