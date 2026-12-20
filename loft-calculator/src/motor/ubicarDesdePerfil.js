@@ -22,6 +22,7 @@ const r4 = (v) => Number(v.toFixed(4));
 
 const ALCANCE = 3; // m: hasta dónde se buscan perfiles para medir
 const ALCANCE_BORDES = 12; // m: los bordes de piso y vigas de cierre, de toda la casa
+const ALCANCE_COLUMNAS = 6; // m (v1.185): de una pieza acostada a una columna (el tope y la columna del entrepiso)
 export const DE_TODA_LA_CASA = ['marco-piso', 'marco-piso2', 'viga-cierre', 'viga-apoyo'];
 // Piezas que no sirven para medir (los apoyos de escalón van pegados a la zanca).
 const NO_SIRVEN = ['apoyo-escalon'];
@@ -60,7 +61,7 @@ export function paralelasCercanas(p, piezas = [], catalogo = [], alcance = ALCAN
   const yMax = Math.max(p.desde[1], p.hasta[1]);
   const casa = centroDeLaCasa(piezas);
   const medioPropio = medidaVista(p, catalogo) / 2;
-  return piezas.filter((o) => o.desde && o.hasta && base(o.id) !== base(p.id) && esHorizontal(o) && !NO_SIRVEN.includes(o.tipo)).map((o) => {
+  const horizontales = piezas.filter((o) => o.desde && o.hasta && base(o.id) !== base(p.id) && esHorizontal(o) && !NO_SIRVEN.includes(o.tipo)).map((o) => {
     const u = enPlanta(o);
     if (!u) return null;
     // Solo los de su nivel (hasta 50 cm arriba o abajo): las fajas de las paredes o el techo no sirven para medir.
@@ -70,7 +71,9 @@ export function paralelasCercanas(p, piezas = [], catalogo = [], alcance = ALCAN
     // La pieza tiene que estar enfrente del perfil (a lo largo de él), si no, no se "miran".
     const a = punto(resta(p.desde, o.desde), u);
     const b = punto(resta(p.hasta, o.desde), u);
-    if (Math.max(a, b) < -MARGEN || Math.min(a, b) > Lo + MARGEN) return null;
+    // v1.185: una columna (vertical) se mide desde una pieza aunque quede hasta 1 m pasada de su punta (el tope y la columna).
+    const margen = uP ? MARGEN : 1;
+    if (Math.max(a, b) < -margen || Math.min(a, b) > Lo + margen) return null;
     const origen = [o.desde[0], 0, o.desde[2]];
     let n = [-u[2], 0, u[0]];
     const centro = por([p.desde[0] + p.hasta[0], 0, p.desde[2] + p.hasta[2]], 0.5);
@@ -87,11 +90,38 @@ export function paralelasCercanas(p, piezas = [], catalogo = [], alcance = ALCAN
     // Que la pieza no quede del otro lado (afuera de la casa, o detrás del perfil), ni demasiado lejos.
     if (sMax < -medioOtra - 0.01) return null;
     const distancia = Math.max(0, sMin);
-    const tope = DE_TODA_LA_CASA.includes(o.tipo) ? Math.max(alcance, ALCANCE_BORDES) : alcance;
+    const tope = DE_TODA_LA_CASA.includes(o.tipo) ? Math.max(alcance, ALCANCE_BORDES) : uP ? alcance : Math.max(alcance, ALCANCE_COLUMNAS); // v1.185: una columna, más lejos
     if (distancia > tope) return null;
     // sPuntas: dónde queda cada punta (desde, hasta) a lo largo de la normal (v1.183.4: el pie de una zanca).
     return { otra: o, normal: n, sMin, sMax, sPuntas: [s1, s2], medioOtra, paralela: deCostado > 0.98 || !uP, deLaCasa: Boolean(deLaCasa), distancia };
-  }).filter(Boolean).sort((x, y) => x.distancia - y.distancia);
+  }).filter(Boolean);
+  return [...horizontales, ...desdeColumnas(p, uP, piezas, catalogo, medioPropio)].sort((x, y) => x.distancia - y.distancia);
+}
+
+/**
+ * v1.185 (Leandro: "la medida real es 3,32 del tope a la columna del entrepiso; en la app no lo estoy pudiendo
+ * modificar"): una pieza acostada (el tope) también se mide desde una COLUMNA que pasa por su altura, aunque no esté
+ * enfrente: en planta la columna es un punto y se mide a lo largo de la normal de la pieza (perpendicular a ella).
+ */
+const TIPOS_COLUMNA = ['columna', 'columna-entrepiso', 'columna-escalera'];
+function desdeColumnas(p, uP, piezas, catalogo, medioPropio) {
+  if (!uP) return [];
+  const yP = (p.desde[1] + p.hasta[1]) / 2;
+  const centro = por([p.desde[0] + p.hasta[0], 0, p.desde[2] + p.hasta[2]], 0.5);
+  return piezas.filter((o) => o.desde && o.hasta && base(o.id) !== base(p.id) && TIPOS_COLUMNA.includes(o.tipo) && !enPlanta(o)
+    && yP >= Math.min(o.desde[1], o.hasta[1]) - 0.05 && yP <= Math.max(o.desde[1], o.hasta[1]) + 0.05).map((o) => {
+    const origen = [o.desde[0], 0, o.desde[2]];
+    let n = [-uP[2], 0, uP[0]]; // perpendicular a la pieza, en planta
+    if (punto(resta(centro, origen), n) < 0) n = por(n, -1); // de la columna hacia la pieza
+    const s1 = punto(resta(p.desde, origen), n);
+    const s2 = punto(resta(p.hasta, origen), n);
+    const medioOtra = medidaVista(o, catalogo) / 2;
+    const sMin = Math.min(s1, s2) - medioPropio;
+    const sMax = Math.max(s1, s2) + medioPropio;
+    const distancia = Math.max(0, sMin);
+    if (sMax < -medioOtra - 0.01 || distancia > ALCANCE_COLUMNAS) return null;
+    return { otra: o, normal: n, sMin, sMax, sPuntas: [s1, s2], medioOtra, paralela: true, deLaCasa: false, distancia, columna: true };
+  }).filter(Boolean);
 }
 
 /**

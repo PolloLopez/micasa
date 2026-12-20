@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.185.1] - 2026-12-20
+### Agregado
+- **Medir desde una columna** (Leandro: "la medida real es 3,32 del tope a la columna del entrepiso; en la app no lo estoy
+  pudiendo modificar"): en "Ubicarla midiendo desde otro perfil", una pieza acostada (el tope) ahora lista las columnas
+  que pasan por su altura, aunque no las tenga enfrente, hasta 6 m. Se mide en planta, perpendicular a la pieza. Y al
+  revés: la columna se puede ubicar midiendo desde el tope.
+
 ## [1.185.0] - 2026-12-20
 ### Agregado (con tu archivo del 20/12)
 - **Piezas que "no llegan por poco"**: una columna, sostén o jamba cuya punta queda entre 0,5 y 12 cm de la pieza

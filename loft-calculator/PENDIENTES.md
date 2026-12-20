@@ -178,6 +178,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   en 25,1 cm (2·17 + 25,1 = 59,1: no es cómoda). Cómodas: 13 alzadas de 18,3 cm con pisada de 27,2 (larguero de 4,11 m), o
   14 de 17 con pisada de 26 (el tope 11 cm más cerca de Calle, a unos 0,88 m). Además el modelo da 3,37 m del tope a la
   columna y vos mediste 3,32: revisar en obra dónde está la columna (o la viga) del entrepiso.
+- 🔴 [ ] (v1.185.1) Decidir qué está corrido en la app, el tope o la columna: con 0,99 desde Calle, la columna queda a
+  3,37; con 3,32 hasta la columna, el tope queda a 1,04 de Calle. Si las dos medidas de obra son buenas, la que está mal
+  es la columna (y seguramente la viga de cierre): ubicar la columna desde el tope a 3,32 y, si la viga también está
+  5 cm más cerca de Calle, pasar "Ancho del entrepiso" de 3,00 a 3,05.
 - 🔴 [ ] (v1.184.1) **Piso 2: "Tirantes del piso 2" está en "De madera"** (Pisos y entrepiso): por eso la app pone 21
   tirantes de madera de 12,7 cm encima de los hierros y el piso del altillo sube 14,5 cm (madera + placa). Si no llevás
   madera, pasalo a "De hierro (perfil)": el piso terminado baja y la escalera se recalcula (con la regla de comodidad).

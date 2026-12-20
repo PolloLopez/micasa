@@ -127,7 +127,9 @@ arranca plegada: tocá su título para verlas (v1.183.2).
 y "Va en: Piso"; el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
 arriba, midiendo desde el borde de piso. Si el tope ya está puesto en obra, **🪜 Llevar el pie de la escalera contra el
 tope** (v1.185) deja el tope donde está y cambia la pisada con tus alzadas (si no queda cómoda, no cambia y te dice qué
-opciones hay). Si es al revés, **⇥ Pegarlo contra el pie de la escalera** corre el tope.
+opciones hay). Si es al revés, **⇥ Pegarlo contra el pie de la escalera** corre el tope. También se mide **desde una
+columna** (v1.185.1): en "Medir desde" aparecen las columnas que pasan por la altura de la pieza (por ejemplo, del tope
+a la columna del entrepiso), y la columna se puede ubicar midiendo desde el tope.
 **Apoyar una ventana** (v1.180): en su tarjeta, "⤓ Apoyarla sobre horizontal" la baja (o sube) hasta la faja de abajo.
 **Piso 2 igual que el de abajo**: Estructura → Pisos y entrepiso, debajo de los campos del entrepiso: "Igual que la planta
 baja" (aparece mientras sean distintos).

@@ -38,7 +38,9 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
   const esBorde = (c) => DE_TODA_LA_CASA.includes(c.otra.tipo);
   // v1.183.3: primero los bordes de piso de planta baja (lo que se mide en obra), después los del piso 2 y las vigas.
   const esDeAbajo = (c) => c.otra.tipo === 'marco-piso';
-  const cercanas = [...todas.filter(esDeAbajo), ...todas.filter((c) => esBorde(c) && !esDeAbajo(c)), ...todas.filter((c) => !esBorde(c)).slice(0, 5)];
+  // v1.185: después de los bordes, las columnas (el tope se mide hasta la columna del entrepiso), después el resto.
+  const cercanas = [...todas.filter(esDeAbajo), ...todas.filter((c) => esBorde(c) && !esDeAbajo(c)), ...todas.filter((c) => c.columna),
+    ...todas.filter((c) => !esBorde(c) && !c.columna).slice(0, 5)];
   const apoyo = apoyoDebajo(pieza, piezas, catalogo); // v1.183.1: "no lo puedo apoyar sobre el piso"
   // v1.184.3 (Leandro: "que el tope de escalera quede pegado contra el pie de la escalera").
   const contraElPie = pieza.tipo === 'tope-escalera' ? topeContraElPie(pieza, piezas, catalogo) : null;
