@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.185.3] - 2026-12-20
+### Corregido
+- **Espesor del revestimiento desde 0,1 mm y con decimales** (Leandro: "para colocar chapa trapezoidal el mínimo es de
+  1 mm y la cincalum viene de 0,25"). La chapa común y la trapezoidal que se agregan desde el selector vienen con 0,5 mm.
+
 ## [1.185.2] - 2026-12-20
 ### Corregido (Leandro: "no la pude pegar sola… moviéndola es estirar o acortar; mover sería mover la pieza entera como
 está; tampoco me deja que llegue hasta el próximo perfil")

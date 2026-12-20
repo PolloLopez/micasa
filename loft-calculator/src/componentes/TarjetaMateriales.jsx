@@ -178,7 +178,7 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
   return (
     <FichaPlegable clave={`revestimiento:${tipo.id}`} className="rubro ficha-revestimiento" abiertaAlInicio={nuevo}
       encabezado={<><span className="muestra-chica" style={{ background: tipo.color }} aria-hidden="true" /><strong>{tipo.nombre}</strong>
-        <small>{esTira ? 'en tiras' : 'en placas'} · {tipo.espesor} mm · {textoCobro}</small>
+        <small>{esTira ? 'en tiras' : 'en placas'} · {String(tipo.espesor).replace('.', ',')} mm · {textoCobro}</small>
         {/* v1.103 (Leandro: "no muestra bien cuál es el seleccionado"): dónde se usa, a la vista (antes "en 3 lugares"). */}
         <span className={`chip-uso${usos.length ? ' en-uso' : ''}`} title={usos.join(', ')}>{usos.length > 0 ? `✓ ${usosVista.join(', ')}` : 'sin uso'}</span>
         <PrecioCorto precio={precioDelEncabezado(tipo, precio)} /></>}>
@@ -208,7 +208,8 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
         </div>
         <CampoSelect etiqueta="Viene en" valor={tipo.venta} onCambio={cambiar('venta')}
           opciones={[['medida', 'Tiras (paneles, chapas): se piden del alto de la pared'], ['estandar', 'Placas de medida fija (fenólico, OSB, Durlock)']]} />
-        <CampoNumero etiqueta="Espesor" sufijo="mm" decimales={0} valor={tipo.espesor}
+        {/* v1.185.3 (Leandro: "el mínimo es de 1 mm y la cincalum viene de 0,25"): con decimales, desde 0,1 mm. */}
+        <CampoNumero etiqueta="Espesor (chapa: 0,25 a 0,5 · panel o placa: su grosor)" sufijo="mm" decimales={2} valor={tipo.espesor}
           onCambio={conLimites(LIMITES_REVESTIMIENTO.espesor, cambiar('espesor'), (n) => `${n} mm`)} />
         <CampoSelect etiqueta="Va" valor={tipo.ubicacion} onCambio={cambiar('ubicacion')}
           opciones={[['cara', 'Sobre los perfiles (los tapa)'], ['eje', 'Entre los perfiles (embutido)']]} />

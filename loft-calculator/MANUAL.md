@@ -394,8 +394,8 @@ ni reemplaza a un ingeniero; sirve para ver qué se gana con cada refuerzo. Ahí
 
 **Chapa común o trapezoidal, sola** (v1.185): en el selector de revestimiento del techo o de cualquier pared, si
 todavía no la cargaste aparecen "+ Agregar chapa común (sinusoidal)" y "+ Agregar chapa trapezoidal": se agrega a
-Materiales → Revestimientos (1,10 m de ancho total, 1,00 m útil, a medida, por m², precio 0 para que lo cargues) y
-queda elegida.
+Materiales → Revestimientos (1,10 m de ancho total, 1,00 m útil, 0,5 mm, a medida, por m², precio 0 para que lo
+cargues) y queda elegida. El espesor acepta decimales desde 0,1 mm (la cincalum de 0,25, por ejemplo).
 
 **Techo: repartir las correas desde** (v1.185, con "Medida"): desde la pared baja (lo que sobra queda arriba) o desde la
 alta (lo que sobra queda abajo). Las **piezas que sacaste del techo** se pueden **eliminar definitivamente** (dejan de

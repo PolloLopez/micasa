@@ -115,8 +115,8 @@ export function sistemaChapaPoliuretano(catalogo = []) {
  * @returns {object} el renglón nuevo del catálogo
  */
 export const CHAPAS_SOLAS = {
-  comun: { nombre: 'Chapa común (sinusoidal)', perfil: 'Chapa sinusoidal galvanizada C25', espesor: 18, color: '#a8b3bf' },
-  trapezoidal: { nombre: 'Chapa trapezoidal', perfil: 'Chapa trapezoidal T101 C25', espesor: 25, color: '#94a3b8' },
+  comun: { nombre: 'Chapa común (sinusoidal)', perfil: 'Chapa sinusoidal cincalum C25 (0,5 mm)', espesor: 0.5, color: '#a8b3bf' },
+  trapezoidal: { nombre: 'Chapa trapezoidal', perfil: 'Chapa trapezoidal T101 cincalum C25 (0,5 mm)', espesor: 0.5, color: '#94a3b8' },
 };
 export function chapaSola(catalogo = [], tipo = 'comun') {
   const datos = CHAPAS_SOLAS[tipo] ?? CHAPAS_SOLAS.comun;

@@ -237,7 +237,7 @@ export const LIMITES_REVESTIMIENTO = {
   solape: { min: 0, max: 1 },
   anchoPlaca: { min: 0.2, max: 3 },
   largoPlaca: { min: 0.2, max: 6 },
-  espesor: { min: 1, max: 300 },
+  espesor: { min: 0.1, max: 300 }, // v1.185.3: la chapa cincalum viene de 0,25 mm
   costadoMinimo: { min: 0, max: 1 },
   anchoTotal: { min: 0, max: 3.5 },
   largoTira: { min: 0, max: 20 }, // v1.81 (0 = el largo máximo)
