@@ -146,7 +146,11 @@ export function dondeSoldar(p, extremo, piezas, catalogo = []) {
     const p2 = q.desde.map((v, i) => v + e[i] * u);
     if (largoDe(resta(p1, p2)) > (medidaVista(p, catalogo) + medidaVista(q, catalogo)) / 2) return; // no la cruza
     // La punta llega a la cara de q que mira hacia el cuerpo de p.
-    const media = medidaVista(q, catalogo) / 2 / Math.sqrt(den);
+    // v1.185.2: una pieza parada que llega a una acostada desde abajo o desde arriba llega a su cara de arriba o de
+    // abajo: cuenta su ALTO (un perfil C de 80×40 acostado tiene 8 cm de alto y 4 de vista). Antes se usaba la vista y
+    // decía "le faltan 2 cm" a columnas que ya tocaban una faja o una solera C.
+    const llegaDeArribaOAbajo = Math.abs(d[1]) > 0.7 && Math.abs(e[1]) < 0.3;
+    const media = (llegaDeArribaOAbajo ? medidaAlto(q, catalogo) : medidaVista(q, catalogo)) / 2 / Math.sqrt(den);
     const t = extremo === 'desde' ? s + media : (s - media) - L;
     if (Math.abs(t) > BUSCAR_HASTA) return;
     if (L + (extremo === 'desde' ? -t : t) < 0.1) return; // quedaría de menos de 10 cm: no es eso

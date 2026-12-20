@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.185.2] - 2026-12-20
+### Corregido (Leandro: "no la pude pegar sola… moviéndola es estirar o acortar; mover sería mover la pieza entera como
+está; tampoco me deja que llegue hasta el próximo perfil")
+- **Mover una pieza agregada la mueve entera.** Las agregadas con "hasta la cara" en sus puntas se volvían a enganchar
+  solas a la cara de lo que cruzan al armar la obra: moverlas las estiraba o acortaba, y una punta no pasaba de la primera
+  pieza. Ahora, si la movés, se sueltan las dos puntas; si cambiás el largo de una punta, se suelta esa. La pieza queda
+  como se veía (no salta) y donde la dejás.
+- **"Pegar" en esas piezas** prueba también soltando las puntas: la columna de 2,41 m de Vecino sube 2 cm entera hasta el
+  borde de techo.
+- **"No llegan por poco" contaba mal los perfiles C acostados**: una columna que llega desde abajo cuenta el ALTO de la
+  pieza de arriba (8 cm), no su vista (4 cm). Daba "le faltan 2 cm" a 5 piezas que ya tocaban: en tu obra quedan 4.
+- **Cuando no se puede pegar una pieza con medida real**, dice cuánto falta y las tres salidas posibles (la medida, la
+  otra pieza o donde apoya la otra punta), en vez del aviso genérico.
+
 ## [1.185.1] - 2026-12-20
 ### Agregado
 - **Medir desde una columna** (Leandro: "la medida real es 3,32 del tope a la columna del entrepiso; en la app no lo estoy

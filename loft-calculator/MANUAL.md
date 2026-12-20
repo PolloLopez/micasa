@@ -250,6 +250,9 @@ se puede sola (la corta una abertura o un cruce), te dice qué hacer a mano. Las
 **No llegan por poco** (v1.185): en la misma lista salen las piezas paradas (columnas, sostenes, jambas) a las que les
 faltan entre 0,5 y 12 cm para llegar a la pieza de arriba o de abajo que las sostiene, aunque de costado toquen otra.
 "Pegar" la alarga; si tiene medida real, la corre entera (no le cambia el largo).
+**Mover una pieza agregada** (v1.185.2): con "✥ Mover" o con Subir/Mover en Editar, la pieza se mueve entera. Si tenía
+"hasta la cara" en sus puntas (Cómo termina cada punta), al moverla se suelta de esa cara y queda donde la dejaste; si
+arrastrás una sola punta, se suelta esa.
 
 **Elegir por pared o piso y alinear** (v1.149): con Varias abierta, "Elegir todas las de…" → Frente, Calle, Planta baja,
 Techo… (y si querés "solo columnas", "solo horizontales"…). Las columnas de esquina son de las dos paredes. En "📐 Alinear"

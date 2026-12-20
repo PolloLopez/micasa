@@ -171,8 +171,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - [x] (v1.184.3) Mandar el archivo exportado (llegó el del 20/12).
 - 🔴 [ ] (v1.185.0) Pisos y entrepiso: en el aviso de bordes corridos tocar **"Llevarlos a Altura del piso 2 (2,385 m)"**
   (tus bordes del piso 2 están 4 cm arriba por una edición vieja).
-- 🔴 [ ] (v1.185.0) Abrir ⚠ puntas sin soldar: hay 9 que **no llegan por poco** (la columna del entrepiso 4,5 cm, la columna
-  agr:14 4,8 cm, una jamba 4,5 cm, varias de 2 a 2,5 cm). Revisar cada una con "Ver" y "Pegar" la que en obra esté soldada.
+- 🔴 [ ] (v1.185.2) Abrir ⚠ puntas sin soldar: quedan 4 que **no llegan por poco** (la columna del entrepiso 4,5 cm, la
+  columna de Patio´ 4,8 cm, la columna de 2,41 m de Vecino 2 cm hasta el borde de techo y una jamba de Frente 2,5 cm).
+  Revisar cada una con "Ver" y "Pegar" la que en obra esté soldada. Ojo con la de 2,41 m: con esa medida real no llega a
+  las dos (si la pegás arriba, abajo quedan 2 cm): medila de nuevo o revisá la altura del borde de techo.
 - 🔴 [ ] (v1.185.0) Tope de escalera: ubicarlo a 0,99 m de la cara exterior del borde de Calle (Editar → Ubicarla midiendo
   desde otro perfil) y después "🪜 Llevar el pie de la escalera contra el tope". Con 14 alzadas de 17 cm la pisada queda
   en 25,1 cm (2·17 + 25,1 = 59,1: no es cómoda). Cómodas: 13 alzadas de 18,3 cm con pisada de 27,2 (larguero de 4,11 m), o

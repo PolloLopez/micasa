@@ -1165,9 +1165,55 @@ export default function App() {
     if (r.error) return cambiar('uniones.ras')({ ...completarUniones(params.uniones).ras, [nivel]: 'ras' });
     return cambiarVarios(r.cambios);
   };
+  /**
+   * v1.185.2 (Leandro: "moviéndola es estirar o acortar; mover sería mover la pieza entera como está" y "no me deja que
+   * llegue hasta el próximo perfil"): en una AGREGADA con "hasta la cara" en sus puntas, al armar la obra cada punta se
+   * vuelve a enganchar a la cara de lo que cruza: moverla la estiraba y una punta no pasaba de la primera pieza.
+   * Si la movés, se sueltan las dos; si cambiás el largo de una punta, esa. La pieza tal como se ve hoy pasa a la
+   * edición (así no salta al soltarlas) y queda donde la dejás.
+   * @returns {{ edicion, puntas } | null} null si no hay nada que soltar
+   */
+  const soltarPuntasElegidas = (id, edicionPedida, forzar = false) => {
+    const elegidas = params.puntasAgregadas?.[id];
+    if (!elegidas) return null;
+    const previa = { ...EDICION_VACIA, ...(params.piezasEditadas[id] ?? {}) };
+    const pedida = { ...EDICION_VACIA, ...edicionPedida };
+    const mueve = forzar || ['moverX', 'moverY', 'moverZ'].some((k) => Math.abs(pedida[k] - previa[k]) > 1e-9);
+    const soltar = new Set([...(mueve ? ['desde', 'hasta'] : []), ...(pedida.recorteInicio !== previa.recorteInicio ? ['desde'] : []),
+      ...(pedida.recorteFin !== previa.recorteFin ? ['hasta'] : [])]);
+    if (!soltar.size) return null;
+    const quedan = Object.fromEntries(Object.entries(elegidas).filter(([k]) => !soltar.has(k)));
+    const { [id]: _p, ...otras } = params.puntasAgregadas; // eslint-disable-line no-unused-vars
+    const puntas = Object.keys(quedan).length ? { ...otras, [id]: quedan } : otras;
+    let edicion = pedida;
+    const hoyPieza = piezasDeLaEstructura.find((p) => p.id === id);
+    const original = (params.piezasAgregadas ?? []).find((a) => a.id === id);
+    if (hoyPieza && original) {
+      const d = original.hasta.map((v, i) => v - original.desde[i]);
+      const L = Math.hypot(...d);
+      const u = d.map((v) => v / L);
+      const sobre = (q) => q.reduce((a, v, i) => a + (v - original.desde[i]) * u[i], 0); // a lo largo, desde el "desde" original
+      const sinMover = (q) => q.map((v, i) => v - previa[['moverX', 'moverY', 'moverZ'][i]]);
+      // Lo que la pieza se ve hoy (enganchada) en recortes; si además se pidió un recorte nuevo, se suma lo que cambió.
+      const ini = sobre(sinMover(hoyPieza.desde)) + (pedida.recorteInicio - previa.recorteInicio);
+      const fin = L - sobre(sinMover(hoyPieza.hasta)) + (pedida.recorteFin - previa.recorteFin);
+      if (soltar.has('desde')) edicion = { ...edicion, recorteInicio: Number(ini.toFixed(4)) };
+      if (soltar.has('hasta')) edicion = { ...edicion, recorteFin: Number(fin.toFixed(4)) };
+    }
+    return { edicion, puntas };
+  };
   const editarPieza = (id, edicionPedida) => {
     const { [id]: _anterior, ...resto } = params.piezasEditadas; // eslint-disable-line no-unused-vars
     let edicion = edicionPedida;
+    // v1.185.2 (Leandro: "moviéndola es estirar o acortar; mover sería mover la pieza entera como está" y "no me deja que
+    // llegue hasta el próximo perfil"): en una AGREGADA con "hasta la cara" en sus puntas, al armar la obra cada punta se
+    // vuelve a enganchar a la cara de lo que cruza, así que moverla la estiraba y una punta no pasaba de la primera
+    // pieza. Si la movés, se sueltan las dos; si cambiás el largo de una punta, esa. La pieza queda donde la dejás.
+    const soltadas = soltarPuntasElegidas(id, edicionPedida);
+    if (soltadas) {
+      const ediciones = esEdicionVacia(soltadas.edicion) ? resto : { ...resto, [id]: soltadas.edicion };
+      return cambiarVarios([['piezasEditadas', ediciones], ['puntasAgregadas', soltadas.puntas]]);
+    }
     // v1.184.2 (auditoría 19/12, punto 6: "la medida real gana siempre: en una pieza con medida real, Hasta la cara y los
     // recortes parecen no hacer nada"): el último cambio manda. Si se cambia el largo de una pieza que tenía medida
     // real, esa medida pasa a la edición (como recorte de la punta que había corrido) y se saca: así el cambio nuevo se
@@ -1270,17 +1316,30 @@ export default function App() {
     // al lado (ej. "horiz:A:1:1~2"), volver a poner ese tramo: así la punta vuelve a llegar.
     const base = String(suelta.pieza.id).split('~')[0];
     const eliminadas = params.piezasEliminadas ?? [];
+    // v1.185.2 (Leandro: "no la pude pegar sola… moviéndola es estirar o acortar"): una AGREGADA con "hasta la cara"
+    // elegido en sus puntas se vuelve a enganchar sola a la cara de lo que cruza al armar la obra, y deshace el pegado.
+    // Se prueba también sin esa elección (la pieza queda donde la deja "Pegar").
+    const elegidas = params.puntasAgregadas?.[base];
+    const conEdicion = (edicion) => [['piezasEditadas', { ...params.piezasEditadas, [suelta.pieza.id]: edicion }]];
+    const conCambios = (cambios) => cambios.reduce((p, [ruta, valor]) => conValor(p, ruta, valor), params);
     const opciones = [
-      ...opcionesParaPegar(suelta, actual, catalogoResuelto).map((edicion) => ({
-        params: conValor(params, 'piezasEditadas', { ...params.piezasEditadas, [suelta.pieza.id]: edicion }), ruta: 'piezasEditadas', texto: 'pegado a' })),
+      ...opcionesParaPegar(suelta, actual, catalogoResuelto).flatMap((edicion) => [
+        { cambios: conEdicion(edicion), texto: 'pegado a' },
+        ...(elegidas ? (() => {
+          const sueltas = soltarPuntasElegidas(base, edicion, true);
+          return sueltas ? [{ cambios: [['piezasEditadas', { ...params.piezasEditadas, [base]: sueltas.edicion }], ['puntasAgregadas', sueltas.puntas]],
+            texto: 'pegado (ya no se engancha sola a la cara de lo que cruza) a' }] : [];
+        })() : []),
+      ]),
       ...[...new Set(eliminadas.filter((id) => id.startsWith(`${base}~`) && id !== suelta.pieza.id))].map((tramo) => ({
-        params: conValor(params, 'piezasEliminadas', eliminadas.filter((id) => id !== tramo)), ruta: 'piezasEliminadas', texto: 'unido otra vez (volvió el tramo que habías sacado) a' })),
+        cambios: [['piezasEliminadas', eliminadas.filter((id) => id !== tramo)]], texto: 'unido otra vez (volvió el tramo que habías sacado) a' })),
     ];
+    opciones.forEach((o) => { o.params = conCambios(o.cambios); });
     // 3) v1.158: si nada de eso alcanza (la corta una abertura o un cruce), un tramo agregado del mismo perfil hasta la otra.
     const tramo = tramoDeUnion(suelta, insumoDePieza(suelta.pieza));
     if (tramo) {
       const nueva = { id: idNuevaAgregada(params.piezasAgregadas ?? []), ...tramo };
-      opciones.push({ params: conValor(params, 'piezasAgregadas', [...(params.piezasAgregadas ?? []), nueva]), ruta: 'piezasAgregadas',
+      opciones.push({ cambios: [['piezasAgregadas', [...(params.piezasAgregadas ?? []), nueva]]], params: conValor(params, 'piezasAgregadas', [...(params.piezasAgregadas ?? []), nueva]),
         texto: `unido con un tramo nuevo de ${(Math.abs(suelta.arreglo.t) * 100).toFixed(1).replace('.', ',')} cm (pieza agregada, del mismo perfil) a` });
     }
     for (const opcion of opciones) {
@@ -1290,9 +1349,17 @@ export default function App() {
       const sigue = suelta.casi ? sigueSuelta(noLleganPorPoco(piezas, catalogoResuelto), id, suelta.extremo)
         : sigueSuelta(puntasSueltas(piezas, catalogoResuelto, { apoyadas }), id, suelta.extremo);
       if (!id || sigue) continue;
-      const error = cambiar(opcion.ruta)(opcion.params[opcion.ruta]);
+      const error = cambiarVarios(opcion.cambios);
       setAviso(error ? { tipo: 'error', texto: `No se pudo pegar: ${error}` }
         : { tipo: 'ok', texto: `🔥 ${nombre[0].toUpperCase()}${nombre.slice(1)} ${opcion.texto} ${(NOMBRE_TIPO_PIEZA[suelta.arreglo.con.tipo] ?? 'la pieza').toLowerCase()} (se deshace con Ctrl+Z).` });
+      return;
+    }
+    // v1.185.2: con medida real, lo más común es que la medida y la pieza de enfrente no cierren: se dice cuánto falta.
+    if (suelta.pieza.medidaReal) {
+      const cm1 = (v) => (Math.abs(v) * 100).toFixed(1).replace('.', ',');
+      setAviso({ tipo: 'error', texto: `No la pude pegar: con su medida real (${suelta.pieza.largo.toFixed(3).replace('.', ',')} m) y su otra punta donde está, `
+        + `le faltan ${cm1(suelta.falta ?? suelta.arreglo.t)} cm hasta ${(NOMBRE_TIPO_PIEZA[suelta.arreglo.con.tipo] ?? 'la pieza').toLowerCase()}. En obra: o la medida real es `
+        + `${(suelta.pieza.largo + Math.abs(suelta.falta ?? suelta.arreglo.t)).toFixed(3).replace('.', ',')} m, o esa pieza está ${cm1(suelta.falta ?? suelta.arreglo.t)} cm más cerca (corréla a ella), o la otra punta no apoya donde la app cree.` });
       return;
     }
     setAviso({ tipo: 'error', texto: `No la pude pegar sola: al armar la obra, la ${nombre} vuelve a quedar cortada ahí (la corta una abertura, un cruce `

@@ -4,10 +4,10 @@ import { describe, it, expect } from 'vitest';
 import { noLleganPorPoco, opcionesParaPegar } from './puntasSueltas.js';
 import { pieza } from './segmentos.js';
 import { CATALOGO_INICIAL as CAT } from './presupuesto.js';
-import { medidaVista } from './uniones.js';
+import { medidaAlto } from './uniones.js';
 
 const viga = pieza('viga', 'viga-cierre', ['piso2'], [0.7, 2.835, -2.2], [0.7, 2.835, 2.2]); // cara de abajo a 2,795
-const caraAbajo = () => 2.835 - medidaVista(viga, CAT) / 2;
+const caraAbajo = () => 2.835 - medidaAlto(viga, CAT) / 2; // v1.185.2: desde abajo cuenta el alto
 const zanca = pieza('zanca', 'zanca', ['escalera'], [-2.5, 0.49, -1.07], [0.66, 2.74, -1.07]); // la toca de costado arriba
 
 describe('noLleganPorPoco', () => {
@@ -30,5 +30,14 @@ describe('noLleganPorPoco', () => {
     const [ed] = opcionesParaPegar(x, { moverY: -0.5, recorteFin: -0.145 }, CAT);
     expect(ed.moverY).toBeCloseTo(-0.5 + caraAbajo() - 2.75, 3);
     expect(ed.recorteFin).toBe(-0.145);
+  });
+});
+
+describe('v1.185.2: una columna que llega desde abajo a un perfil C acostado', () => {
+  it('cuenta el ALTO del perfil (8 cm), no su vista (4 cm): la que ya toca no sale', () => {
+    // Faja C 80×40 acostada: eje a 2,835; su cara de abajo, a 2,795 (por el alto). La columna llega justo ahí.
+    const faja = { ...pieza('faja', 'horizontal', ['A'], [-2, 2.835, 2.2], [2, 2.835, 2.2]), insumo: 'correa' };
+    const col = pieza('agr:33', 'columna', ['A'], [-0.67, 0.495, 2.2], [-0.67, 2.795, 2.2]);
+    expect(noLleganPorPoco([faja, col], CAT)).toHaveLength(0);
   });
 });
