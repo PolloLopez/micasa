@@ -125,7 +125,9 @@ donde llega tu larguero" busca la pisada que alcanza justo. El **piso flotante a
 arranca plegada: tocá su título para verlas (v1.183.2).
 **Tope de escalera (ángulo)** (v1.183): duplicá una pieza del piso, en "Qué pieza es" elegí **Tope de escalera (ángulo)**
 y "Va en: Piso"; el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
-arriba, midiendo desde el borde de piso.
+arriba, midiendo desde el borde de piso. Si el tope ya está puesto en obra, **🪜 Llevar el pie de la escalera contra el
+tope** (v1.185) deja el tope donde está y cambia la pisada con tus alzadas (si no queda cómoda, no cambia y te dice qué
+opciones hay). Si es al revés, **⇥ Pegarlo contra el pie de la escalera** corre el tope.
 **Apoyar una ventana** (v1.180): en su tarjeta, "⤓ Apoyarla sobre horizontal" la baja (o sube) hasta la faja de abajo.
 **Piso 2 igual que el de abajo**: Estructura → Pisos y entrepiso, debajo de los campos del entrepiso: "Igual que la planta
 baja" (aparece mientras sean distintos).
@@ -243,6 +245,9 @@ para abajo y la estructura baja con ella.
 Tocalo: la lista dice qué pieza, qué punta y cuánto le falta; "Ver" la muestra y "Pegar" la arregla (sube el jabalcón
 hasta la viga o solera, alarga la punta, o vuelve a poner el tramo que sacaste), solo si de verdad queda soldada. Si no
 se puede sola (la corta una abertura o un cruce), te dice qué hacer a mano. Las puntas sueltas se ven como bolas rojas.
+**No llegan por poco** (v1.185): en la misma lista salen las piezas paradas (columnas, sostenes, jambas) a las que les
+faltan entre 0,5 y 12 cm para llegar a la pieza de arriba o de abajo que las sostiene, aunque de costado toquen otra.
+"Pegar" la alarga; si tiene medida real, la corre entera (no le cambia el largo).
 
 **Elegir por pared o piso y alinear** (v1.149): con Varias abierta, "Elegir todas las de…" → Frente, Calle, Planta baja,
 Techo… (y si querés "solo columnas", "solo horizontales"…). Las columnas de esquina son de las dos paredes. En "📐 Alinear"
@@ -381,6 +386,15 @@ abajo (columna → piso) o arriba (columna → viga) y hacia qué lado (← → 
 **"¿Qué tan firme queda?"** dice, con viento fuerte, cuánto se movería arriba cada pared (🟢 firme, 🟡 aceptable, 🔴 floja)
 y cuánto daría con jabalcones en todas sus columnas. Es orientativo: no cuenta los paneles atornillados (que ayudan mucho)
 ni reemplaza a un ingeniero; sirve para ver qué se gana con cada refuerzo. Ahí también se cargan las medidas del jabalcón.
+
+**Chapa común o trapezoidal, sola** (v1.185): en el selector de revestimiento del techo o de cualquier pared, si
+todavía no la cargaste aparecen "+ Agregar chapa común (sinusoidal)" y "+ Agregar chapa trapezoidal": se agrega a
+Materiales → Revestimientos (1,10 m de ancho total, 1,00 m útil, a medida, por m², precio 0 para que lo cargues) y
+queda elegida.
+
+**Techo: repartir las correas desde** (v1.185, con "Medida"): desde la pared baja (lo que sobra queda arriba) o desde la
+alta (lo que sobra queda abajo). Las **piezas que sacaste del techo** se pueden **eliminar definitivamente** (dejan de
+aparecer en el aviso y se recuperan desde "Eliminadas para siempre").
 
 **Revestimiento por capas** (v1.102): en Materiales → Revestimientos, **"+ Sistema por capas: chapa + lana +
 fenólico"** agrega la chapa trapezoidal (por fuera) que "por dentro va con" el fenólico, y sus capas: lana de vidrio,

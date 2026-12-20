@@ -62,8 +62,10 @@ contradicen". Todo verificado en el código y con tu archivo del 18-12; no se ca
 ### 🟢 Prolijidad (no cambia resultados, pero hace crecer las contradicciones)
 13. 🟢 [x] (v1.184.3, hecho en parte: `motor/formato.js` con pesos, textoCm, metros2/3 en 21 archivos; los `cm` que redondean números quedan, hacen otra cosa) **Ayudantes copiados**: `pesos` en 19 archivos (uno con redondeo distinto), `cm` en 14, `m2` en 7, `r4` en 10,
     `punto`/`resta` en 25 y 10, `base(id)` en 8. Un `formato.js` y un `vectores.js` para todos.
-14. 🟢 [ ] **Archivos gigantes**: App.jsx 2882 líneas, LoftCanvas.jsx 4284 (ya estaba en Código). La lógica de escalera
+14. 🟢 [~] **Archivos gigantes**: App.jsx 2882 líneas, LoftCanvas.jsx 4284 (ya estaba en Código). La lógica de escalera
     vive repartida entre App (zancaAMedida), LoftCanvas (pieDeLaZanca), PanelEscalera y el motor.
+    (v1.185.0) Hecho: el dibujo del 3D a `tresD/dibujo.js` (LoftCanvas ~2930 líneas). Falta: App.jsx en hooks por tema
+    (escalera, pisos, compras, firmeza) y las tarjetas del 3D en componentes.
 15. 🟢 [x] (v1.184.2, con el 11) **La firmeza se calcula 4 veces por cambio** (`piezasQueTraban` con `listarPiezas` en cada `useMemo`):
     calcularla una vez y pasarla.
 16. 🟢 [x] (v1.184.3, hecho: 0 avisos) **Linter**: 2 avisos de dependencias en LoftCanvas/App (el 11 y `avancePiezas` en LoftCanvas 2671), un
@@ -166,10 +168,16 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
-- 🔴 [ ] (v1.184.3) Mandar el archivo exportado de hoy (Proyecto → Exportar) para revisar con tus piezas: la columna del
-  entrepiso 1.22b contra la viga de cierre 1.11a, el larguero contra la viga y el tope de la escalera.
-- 🟡 [ ] (v1.184.3) Si en Pisos aparece "⚠ Los bordes o vigas del piso 2 están corridos a mano", tocar "Pasar esa altura a
-  Altura del piso 2" (las columnas del entrepiso y la escalera se arman con esa altura).
+- [x] (v1.184.3) Mandar el archivo exportado (llegó el del 20/12).
+- 🔴 [ ] (v1.185.0) Pisos y entrepiso: en el aviso de bordes corridos tocar **"Llevarlos a Altura del piso 2 (2,385 m)"**
+  (tus bordes del piso 2 están 4 cm arriba por una edición vieja).
+- 🔴 [ ] (v1.185.0) Abrir ⚠ puntas sin soldar: hay 9 que **no llegan por poco** (la columna del entrepiso 4,5 cm, la columna
+  agr:14 4,8 cm, una jamba 4,5 cm, varias de 2 a 2,5 cm). Revisar cada una con "Ver" y "Pegar" la que en obra esté soldada.
+- 🔴 [ ] (v1.185.0) Tope de escalera: ubicarlo a 0,99 m de la cara exterior del borde de Calle (Editar → Ubicarla midiendo
+  desde otro perfil) y después "🪜 Llevar el pie de la escalera contra el tope". Con 14 alzadas de 17 cm la pisada queda
+  en 25,1 cm (2·17 + 25,1 = 59,1: no es cómoda). Cómodas: 13 alzadas de 18,3 cm con pisada de 27,2 (larguero de 4,11 m), o
+  14 de 17 con pisada de 26 (el tope 11 cm más cerca de Calle, a unos 0,88 m). Además el modelo da 3,37 m del tope a la
+  columna y vos mediste 3,32: revisar en obra dónde está la columna (o la viga) del entrepiso.
 - 🔴 [ ] (v1.184.1) **Piso 2: "Tirantes del piso 2" está en "De madera"** (Pisos y entrepiso): por eso la app pone 21
   tirantes de madera de 12,7 cm encima de los hierros y el piso del altillo sube 14,5 cm (madera + placa). Si no llevás
   madera, pasalo a "De hierro (perfil)": el piso terminado baja y la escalera se recalcula (con la regla de comodidad).

@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.185.0] - 2026-12-20
+### Agregado (con tu archivo del 20/12)
+- **Piezas que "no llegan por poco"**: una columna, sostén o jamba cuya punta queda entre 0,5 y 12 cm de la pieza
+  acostada que la tiene que sostener, aunque de costado toque otra cosa (la zanca, un jabalcón). Salen en la lista de
+  puntas sin soldar ("le faltan 4,5 cm") con **Pegar**. Si la pieza tiene medida real, "Pegar" la corre entera sin
+  cambiarle el largo. En tu obra aparecen 9; la columna del entrepiso (1.22b) sube 4,5 cm y queda soldada a la viga de
+  cierre (1.11a), con sus 2,80 m.
+- **Piso 2: llevar los bordes a "Altura del piso 2"**: el aviso de bordes corridos ahora tiene las dos salidas: bajarlos a
+  la altura de Estructura (manda la medida de Estructura) o pasar su altura a Estructura. Tus bordes estaban 4 cm arriba
+  de 2,385.
+- **🪜 Llevar el pie de la escalera contra el tope** (en Editar del tope): el tope queda donde lo mediste y la pisada
+  cambia con tus alzadas. Si no queda cómoda, no cambia nada y dice las opciones (regla de comodidad).
+- **Techo: "Repartir las correas desde"** la pared baja o la alta (con "Medida"; lo que sobra queda del otro lado).
+- **Piezas sacadas del techo: "Eliminar definitivamente"**: dejan de aparecer en el aviso; se recuperan desde
+  "Eliminadas para siempre".
+- **Chapa común y chapa trapezoidal desde el selector**: en el techo y en cada pared, si no están en Materiales, se
+  agregan desde el mismo selector (con precio 0 para cargarlo) y quedan elegidas.
+### Corregido
+- **Jabalcones hechos con dos toques**: al recortarlos, moverlos o cargarles la medida real, cada cara se corre con su
+  punta. Antes el 3D los dibujaba rectos y el lado largo no se recalculaba.
+### Código (auditoría 19/12, punto 14, primera parte)
+- El dibujo del 3D (materiales, paneles, barras con cortes, modelo, cotas, cámara) pasó a `src/tresD/dibujo.js`:
+  LoftCanvas.jsx baja de 4327 a unas 2930 líneas y queda con la interacción y las tarjetas.
+- `medidasDeCortes` vive en `motor/cortesEnAngulo.js`.
+
 ## [1.184.3] - 2026-12-19
 ### Corregido (auditoría 19/12, puntos 7, 8, 10, 13 y 16)
 - **Medida real de la zanca en todas las escaleras** (L, U, espiral): cambia la pisada y los apoyos la siguen (antes, en

@@ -2460,7 +2460,8 @@ export default function App() {
               {!(params.correasTechoA ?? []).length && separacion('separacionCorreasTecho', 'Sep. correas (s/ pendiente)',
                 params.techoConBorde ? 'Correas de pared a pared (contando los 2 bordes de techo)' : 'Correas (con las puntas)', ['correa', 'correas'])}
               {/* v1.185 (Leandro: "que las correas empiecen desde la parte más alta hasta la más baja"). */}
-              {!(params.correasTechoA ?? []).length && (
+              {/* Solo con "Medida" (separación): por cantidad van parejas y no importa desde dónde se cuenta. */}
+              {!(params.correasTechoA ?? []).length && !Number.isFinite(params.cantidades?.separacionCorreasTecho) && (
                 <CampoSelect etiqueta="Repartir las correas desde" valor={params.correasTechoDesde ?? 'bajo'}
                   opciones={[['bajo', `la pared baja (${nombreDePared(params.caidaTecho, params)}): lo que sobra queda arriba`],
                     ['alto', `la pared alta (${nombreDePared(ladoOpuesto(params.caidaTecho), params)}): lo que sobra queda abajo`]]}
