@@ -105,6 +105,7 @@ export function migrarParams(params) {
   nuevos.techoConBorde = nuevos.techoConBorde === true;
   nuevos.correasSobreMarco = nuevos.correasSobreMarco === true; // v1.118
   // v1.180: correas del medio a mano (distancias sobre la viga desde la pared baja); [] = parejas.
+  nuevos.correasTechoDesde = nuevos.correasTechoDesde === 'alto' ? 'alto' : 'bajo'; // v1.185
   nuevos.correasTechoA = Array.isArray(nuevos.correasTechoA)
     ? nuevos.correasTechoA.filter((d) => Number.isFinite(d) && d > 0 && d < 30).slice(0, 40) : [];
   // v1.28: altura del piso 2 (antes fija) y columnas del entrepiso.
@@ -112,6 +113,7 @@ export function migrarParams(params) {
   nuevos.filaColumnasEntrepiso = nuevos.filaColumnasEntrepiso === true;
   nuevos.columnasEntrepisoHastaPiso2 = nuevos.columnasEntrepisoHastaPiso2 === true;
   nuevos.piezasEliminadas ??= []; // v1.5
+  nuevos.piezasDescartadas ??= []; // v1.185: sacadas del techo eliminadas para siempre (no se listan en el aviso)
   // v1.7: los proyectos viejos se abren SIN escalera (no se agrega nada que no tenían).
   nuevos.escalera = esObjeto(nuevos.escalera) ? { ...ESCALERA_INICIAL, activa: false, ...nuevos.escalera } : { ...ESCALERA_INICIAL, activa: false };
   // v1.8: el descanso único de la L pasa a una lista de descansos.

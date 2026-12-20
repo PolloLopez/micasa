@@ -17,6 +17,7 @@
 
 import { INSUMO } from './constantes.js';
 import { pieza } from './segmentos.js';
+import { medidasDeCortes } from './cortesEnAngulo.js'; // v1.185
 
 /** Una pieza no puede quedar más corta que esto (no se fabrica). */
 export const LARGO_MINIMO_EDITADA = 0.05;
@@ -147,7 +148,28 @@ export function aplicarEdicion(original, edicion) {
     deLaOriginal.ladoLargo = Number((original.ladoLargo + cambio).toFixed(3));
     deLaOriginal.ladoCorto = Number((original.ladoCorto + cambio).toFixed(3));
   }
+  // v1.185 (Leandro: "agregué jabalcones a mano y no realiza el corte en el ángulo correspondiente"): un jabalcón hecho
+  // tocando dos puntos tiene una cara por punta (no una esquina común). Al recortarlo, moverlo o cargarle la medida real,
+  // cada cara se corre con SU punta: el corte sigue en ángulo (antes las caras quedaban donde estaban y el 3D lo
+  // dibujaba recto, ver barraConPuntas en LoftCanvas).
+  if (!puntas && original.puntas?.length === 2 && original.puntas[0]?.punto && original.puntas[1]?.punto) {
+    const corre = (pl, viejo, nuevo) => ({ ...pl, punto: pl.punto.map((v, i) => Number((v + nuevo[i] - viejo[i]).toFixed(4))), eje: nuevo });
+    puntas = [corre(original.puntas[0], desde, nuevoDesde), corre(original.puntas[1], hasta, nuevoHasta)];
+  }
   if (puntas) deLaOriginal.puntas = puntas; // v1.132: sus caras corridas con él (así el 3D lo sigue dibujando en ángulo)
+  // v1.185: con las caras corridas, el lado largo, el corto y los grados se recalculan (antes solo se sumaba el cambio de largo).
+  if (puntas && original.normalPared && original.ladoLargo) {
+    const m = medidasDeCortes({ desde: nuevoDesde, hasta: nuevoHasta, puntas, normalPared: original.normalPared });
+    deLaOriginal.ladoLargo = m.ladoLargo;
+    deLaOriginal.ladoCorto = m.ladoCorto;
+    if (original.cortes?.texto) {
+      // Mismo texto con los grados de ahora: "cortes a 49° (viga) y 41° (columna)".
+      let k = 0;
+      deLaOriginal.cortes = { ...original.cortes, texto: original.cortes.texto.replace(/\d+°/g, () => `${m.grados[k++] ?? 0}°`) };
+    } else if (original.cortes) {
+      deLaOriginal.cortes = { ...original.cortes };
+    }
+  }
   return {
     ...deLaOriginal,
     ...pieza(original.id, original.tipo, original.grupos, nuevoDesde, nuevoHasta),

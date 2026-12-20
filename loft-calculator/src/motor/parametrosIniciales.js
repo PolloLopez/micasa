@@ -89,6 +89,7 @@ export const PARAMS_INICIALES = {
   proveedorElegido: '', // v1.25: id del proveedor con el que se calcula ('' = el primero); 'mas-barato' = cada material al menor precio
   formaPago: 'efectivo', // v1.25: 'efectivo' | 'tarjeta'
   techoConBorde: true,
+  correasTechoDesde: 'bajo', // v1.185: desde qué pared se cuenta la separación de las correas ('bajo' | 'alto')
   correasTechoA: [], // v1.180: correas del medio a mano (m sobre la viga desde la pared baja); [] = parejas
   correasSobreMarco: false, // v1.118: true = las correas (también las de las puntas) van apoyadas ARRIBA del marco
   alturaPiso2: 2.3, // v1.28: altura del piso 2 desde el piso de planta baja (antes fija)
@@ -110,6 +111,7 @@ export const PARAMS_INICIALES = {
   grada: { ...GRADA_INICIAL }, // solo se usa si tipoProyecto = 'grada'
   montaje: structuredClone(MONTAJE_INICIAL), // solo se usa si tipoProyecto = 'montaje'
   piezasEliminadas: [],
+  piezasDescartadas: [], // v1.185
   piezasAgregadas: [], // v1.16: [{ id: 'agr:1', tipo, grupos, desde, hasta, insumo }] (duplicadas a mano)
   puntasAgregadas: {}, // v1.109: { 'agr:3': { desde: 'cara' } } dónde llega cada punta de una agregada (ver puntasAgregadas.js)
   sostenes: {}, // v1.117: { idFaja: { cantidad } | { cada } } verticales de sostén debajo de las fajas

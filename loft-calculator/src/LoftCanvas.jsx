@@ -82,7 +82,7 @@ import { medidaVista, medidaAlto } from './motor/uniones.js'; // v1.120; v1.184:
 import { INSUMO_DE_TIPO } from './motor/piezasAgregadas.js'; // v1.184
 import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo, paredesDePieza } from './motor/gruposDeObra.js'; // v1.149
-import { puntasSueltas, nombreDePunta } from './motor/puntasSueltas.js'; // v1.150
+import { puntasSueltas, nombreDePunta, noLleganPorPoco } from './motor/puntasSueltas.js'; // v1.150
 import { perfilesDeReferencia, medidaDesde, corrimientoParaMedida } from './motor/medirAbertura.js'; // v1.156
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
@@ -1690,9 +1690,14 @@ export default function LoftCanvas({
   const piezasPorId = useMemo(() => new Map(listarPiezas(estructura).map((p) => [p.id, p])), [estructura]);
   // v1.150 (Leandro: "¿qué hay de perfiles que no los veo soldados a otros?"): las puntas que no tocan nada.
   const correasApoyadas = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas';
-  const sueltas = useMemo(() => (params.tipoProyecto === 'construccion'
-    ? puntasSueltas([...piezasPorId.values()], catalogo, { apoyadas: correasApoyadas ? ['correa-techo'] : [] }) : []),
-  [params.tipoProyecto, piezasPorId, catalogo, correasApoyadas]);
+  // v1.185: + las que "no llegan por poco" (una columna 4,5 cm debajo de la viga que la tendría que sostener).
+  const sueltas = useMemo(() => {
+    if (params.tipoProyecto !== 'construccion') return [];
+    const todas = [...piezasPorId.values()];
+    const deVerdad = puntasSueltas(todas, catalogo, { apoyadas: correasApoyadas ? ['correa-techo'] : [] });
+    const ya = new Set(deVerdad.map((x) => `${x.pieza.id}:${x.extremo}`));
+    return [...deVerdad, ...noLleganPorPoco(todas, catalogo).filter((x) => !ya.has(`${x.pieza.id}:${x.extremo}`))];
+  }, [params.tipoProyecto, piezasPorId, catalogo, correasApoyadas]);
   const [verSueltas, setVerSueltas] = useState(false);
   const [listaSueltasAbierta, setListaSueltasAbierta] = useState(false); // v1.183.2: arranca plegada (solo el título)
   // Esc suelta las elegidas (y apaga "☑ Varias").
@@ -3229,6 +3234,8 @@ export default function LoftCanvas({
   const pegarPunta = (x) => { if (x.arreglo) onPegarPunta?.(x); }; // App prueba cómo dejarla soldada (ver pegarPuntaSuelta)
   const textoDeSuelta = (x) => {
     const nombre = (q) => (NOMBRE_TIPO_PIEZA[q.tipo] ?? q.tipo).toLowerCase();
+    if (x.casi) return `${nombreDePunta(x.pieza, x.extremo)} no llega por ${(x.falta * 100).toFixed(1).replace('.', ',')} cm a la ${nombre(x.arreglo.con)}`
+      + ` (de costado toca otra pieza, pero no apoya en esa)${x.pieza.medidaReal ? '. Tiene medida real: "Pegar" la corre entera, sin cambiarle el largo' : ''}`;
     if (!x.arreglo) {
       // v1.158: aunque no se pueda pegar sola, que diga qué tiene más cerca y cuánto falta (y para dónde).
       const c = x.cercana;
@@ -3300,7 +3307,8 @@ export default function LoftCanvas({
 
   // v1.183.4: para mover el pie de una zanca desde Editar (cambia la pisada de la escalera recta; arriba no se mueve).
   const pieDeLaZanca = (p) => {
-    if (p?.tipo !== 'zanca' || !onCambiarParam || !estructura.escalera || params.escalera?.forma !== 'recta' || params.escalera?.compensada?.activa) return null;
+    // v1.185: también para el tope de escalera ("Llevar el pie de la escalera contra el tope").
+    if (!['zanca', 'tope-escalera'].includes(p?.tipo) || !onCambiarParam || !estructura.escalera || params.escalera?.forma !== 'recta' || params.escalera?.compensada?.activa) return null;
     const arranque = arranqueEnPlanta(estructura.escalera);
     if (!arranque) return null;
     return { direccion: arranque.direccion, contrahuellas: estructura.escalera.resumen.contrahuellas, huella: params.escalera.huella,
@@ -3517,13 +3525,15 @@ export default function LoftCanvas({
           <div className="seleccion-cabecera">
             <button type="button" className="btn-link titulo-sueltas" aria-expanded={listaSueltasAbierta} onClick={() => setListaSueltasAbierta((v) => !v)}
               title='No tocan ningún otro perfil (bolas rojas en el 3D). "Pegar" la alarga o la acorta hasta la cara del que tiene más cerca'>
-              {listaSueltasAbierta ? '▾' : '▸'} ⚠ {sueltas.length} punta{sueltas.length === 1 ? '' : 's'} sin soldar</button>
+              {listaSueltasAbierta ? '▾' : '▸'} ⚠ {sueltas.length} punta{sueltas.length === 1 ? '' : 's'} sin soldar
+              {sueltas.some((x) => x.casi) && <small> ({sueltas.filter((x) => x.casi).length} no llegan por poco)</small>}</button>
             <button type="button" className="btn-cerrar" onClick={() => setVerSueltas(false)} aria-label="Cerrar">✕</button>
           </div>
           {listaSueltasAbierta && <ul>
             {sueltas.map((x) => (
               <li key={`${x.pieza.id}:${x.extremo}`} title={textoDeSuelta(x)}>
                 <span className="nombre-suelta">{NOMBRE_TIPO_PIEZA[x.pieza.tipo] ?? x.pieza.tipo} · {x.pieza.largo.toFixed(2).replace('.', ',')} m
+                  {x.casi ? ` · le faltan ${(x.falta * 100).toFixed(1).replace('.', ',')} cm` : ''}
                   {x.pieza.grupos?.[0] ? ` · ${nombreZonaDe(x.pieza.grupos[0])}` : ''}</span>
                 <span className="botones-suelta">
                   <button type="button" className="btn-mini" onClick={() => irAPieza(x.pieza)}>Ver</button>

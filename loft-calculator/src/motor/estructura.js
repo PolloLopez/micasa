@@ -1302,7 +1302,11 @@ export function correasDelMedio(params) {
   const aMano = Array.isArray(params.correasTechoA) ? params.correasTechoA.filter((d) => Number.isFinite(d)) : [];
   if (aMano.length) return [...new Set(aMano.map((d) => Number(d.toFixed(3))))].sort((a, b) => a - b).filter((d) => d > EPSILON && d < luz * factor - EPSILON);
   const paso = cantidadDe(params, 'separacionCorreasTecho') !== null ? separacionDe(params, 'separacionCorreasTecho', luz) : params.separacionCorreasTecho / factor;
-  return paso > 0 ? interiores(luz, paso).map((s) => Number((s * factor).toFixed(3))) : [];
+  if (!(paso > 0)) return [];
+  // v1.185 (Leandro: "que las correas empiecen desde la parte más alta hasta la más baja"): con 'alto', la separación
+  // se cuenta desde la pared alta (lo que sobra queda abajo, junto a la pared baja).
+  const desdeArriba = params.correasTechoDesde === 'alto';
+  return interiores(luz, paso).map((s) => (desdeArriba ? luz - s : s)).sort((a, b) => a - b).map((s) => Number((s * factor).toFixed(3)));
 }
 
 /** Correas del techo: la medida va sobre la pendiente, el reparto sobre la luz horizontal. */

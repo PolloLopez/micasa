@@ -56,8 +56,24 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
       onClick={() => onMover(Number((actual.moverX + contraElPie.mover[0]).toFixed(4)), actual.moverY, Number((actual.moverZ + contraElPie.mover[2]).toFixed(4)))}>
       ⇥ Pegarlo contra el pie de la escalera ({contraElPie.distancia > 0 ? 'alejarlo' : 'acercarlo'} {`${Math.round(Math.abs(contraElPie.distancia) * 1000) / 10}`.replace('.', ',')} cm)</button>
   );
+  // v1.185 (Leandro: "el tope ya sé que mide 0,99 m hasta la cara exterior del borde de piso Calle: es la medida real;
+  // ahora debe calcular cómo se acomodan los peldaños con la alzada que ingreso y la pisada"): al revés que el botón de
+  // arriba, el TOPE queda donde está y se lleva el PIE de la escalera contra él. Arriba no se mueve: cambia la pisada
+  // (con tus alzadas). Manda la regla de comodidad: si no queda cómoda, no se cambia y se dice qué opciones hay.
+  const pisadaContraElTope = contraElPie && pie?.contrahuellas > 1 && Math.abs(contraElPie.distancia) >= 0.002
+    ? Number((pie.huella - contraElPie.distancia / (pie.contrahuellas - 1)).toFixed(4)) : null;
+  const [avisoPie, setAvisoPie] = useState(null);
+  const cm1 = (v) => (v * 100).toFixed(1).replace('.', ',');
+  const botonPieAlTope = pisadaContraElTope !== null && (
+    <>
+      <button type="button" className="btn-sec pie-al-tope"
+        onClick={() => setAvisoPie(pie.cambiarHuella(pisadaContraElTope) || '✓ El pie de la escalera quedó contra el tope.')}>
+        🪜 Llevar el pie de la escalera contra el tope (pisada {cm1(pie.huella)} → {cm1(pisadaContraElTope)} cm)</button>
+      {avisoPie && <p className={avisoPie.startsWith('✓') ? 'nota ok' : 'error'} role="status">{avisoPie}</p>}
+    </>
+  );
   const pegado = contraElPie && Math.abs(contraElPie.distancia) < 0.002 && <p className="nota ok">✓ Pegado contra el pie de la escalera.</p>;
-  if (cercanas.length === 0) return <div className="ubicar-desde-perfil">{botonApoyo}{botonPie}{pegado}<div className="grid-params">{campoAltura}</div></div>;
+  if (cercanas.length === 0) return <div className="ubicar-desde-perfil">{botonApoyo}{botonPie}{botonPieAlTope}{pegado}<div className="grid-params">{campoAltura}</div></div>;
   // Por defecto, la más cercana (o el borde de piso, si está entre las cercanas: es lo que se mide en obra).
   const porDefecto = cercanas[0];
   const ref = cercanas.find((c) => c.otra.id === elegida) ?? porDefecto;
@@ -134,7 +150,7 @@ export default function UbicarDesdePerfil({ pieza, piezas, catalogo, unidad, act
     <div className="ubicar-desde-perfil">
       <h3 className="subtitulo">Ubicarla midiendo desde otro perfil</h3>
       {botonApoyo}
-      {botonPie}
+      {botonPie}{botonPieAlTope}
       {pegado}
       <div className="grid-params">
         <label>Medir desde

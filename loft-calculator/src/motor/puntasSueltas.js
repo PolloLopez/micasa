@@ -187,6 +187,33 @@ export function puntasSueltas(piezas = [], catalogo = [], { apoyadas = [] } = {}
   return sueltas;
 }
 
+/**
+ * v1.185 (Leandro: "la columna del entrepiso no hace contacto con la viga de cierre"; con su archivo del 20/12 le faltan
+ * 4,5 cm): una pieza parada (columna, sostén, jamba) cuya punta queda POR POCO debajo (o arriba) de una acostada que
+ * cruza su línea. No sale en las sueltas porque de costado toca otra cosa (la zanca, un jabalcón), pero no llega a la
+ * pieza que la tendría que sostener. "Pegar" la alarga hasta esa cara (si tiene medida real, queda de esa medida y se
+ * corre la otra punta).
+ * @returns [{ pieza, extremo, arreglo: { con, t }, falta (m), casi: true }]
+ */
+export const POR_POCO = { desde: 0.005, hasta: 0.12 }; // m: menos de 5 mm es soldadura; más de 12 cm ya es otra cosa
+export function noLleganPorPoco(piezas = [], catalogo = []) {
+  const conEje = piezas.filter((p) => p?.desde && p?.hasta && !NO_SE_SUELDAN.has(p.tipo) && !p.madera);
+  const parada = (p) => Math.abs(p.hasta[1] - p.desde[1]) > 0.9 * largoDe(resta(p.hasta, p.desde));
+  const acostada = (q) => Math.abs(q.hasta[1] - q.desde[1]) < 0.02 && largoDe(resta(q.hasta, q.desde)) > 0.2;
+  const contra = conEje.filter(acostada);
+  const casi = [];
+  conEje.filter((p) => parada(p) && !String(p.id).startsWith('esc-')).forEach((p) => {
+    ['desde', 'hasta'].forEach((extremo) => {
+      const arreglo = dondeSoldar(p, extremo, contra, catalogo);
+      if (!arreglo) return;
+      const alarga = extremo === 'hasta' ? arreglo.t > 0 : arreglo.t < 0;
+      const falta = Math.abs(arreglo.t);
+      if (alarga && falta > POR_POCO.desde && falta <= POR_POCO.hasta) casi.push({ pieza: p, extremo, arreglo, falta: r3(falta), casi: true });
+    });
+  });
+  return casi;
+}
+
 /** "la de arriba", "la de abajo" o "la de un lado": para que se entienda cuál de las dos puntas es. */
 export function nombreDePunta(p, extremo) {
   const otra = extremo === 'desde' ? 'hasta' : 'desde';
@@ -240,6 +267,14 @@ export function opcionesParaPegar(suelta, edicion, catalogo = []) {
   const { pieza, extremo, arreglo } = suelta;
   if (!arreglo) return [];
   const opciones = [];
+  // v1.185: si la pieza tiene medida real, alargarla no sirve (vuelve a su medida corriendo la punta que llegó): se la
+  // CORRE entera por su línea hasta la cara (la columna de 2,80 m sube 4,5 cm y queda soldada a la viga).
+  if (pieza.medidaReal) {
+    const L = pieza.largo ?? largoDe(resta(pieza.hasta, pieza.desde));
+    const d = resta(pieza.hasta, pieza.desde).map((v) => v / L);
+    const mov = d.map((v) => v * arreglo.t);
+    return [{ ...edicion, moverX: r3((edicion.moverX ?? 0) + mov[0]), moverY: r3((edicion.moverY ?? 0) + mov[1]), moverZ: r3((edicion.moverZ ?? 0) + mov[2]) }];
+  }
   const dy = subirHastaLaCara(pieza, arreglo.con, catalogo);
   if (dy !== null) opciones.push({ ...edicion, moverY: r3((edicion.moverY ?? 0) + dy) });
   opciones.push(edicionParaCorrerPunta(pieza, extremo, arreglo.t, edicion));

@@ -14,6 +14,7 @@ import CampoNumero from './CampoNumero.jsx';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from '../motor/nivelarPiso2.js';
 import { subidaDeLosBordes } from '../motor/pisos.js'; // v1.184.3
+import { medidaAlto } from '../motor/uniones.js';
 
 const cm = (v) => `${(Math.abs(v) * 100).toFixed(1).replace('.', ',')} cm`;
 
@@ -31,6 +32,10 @@ export default function NivelarPiso2({ params, aberturas, catalogo, piezas, camb
   // piso 2 están corridos a mano de alto, lo que la app arma contra ellos (columnas del entrepiso, la escalera) usa la
   // altura de Estructura y no los toca. Nivelar a la medida de hoy pasa esa altura a "Altura del piso 2".
   const corridos = subidaDeLosBordes(params, 'piso2');
+  // v1.185 (con el archivo del 20/12: "Altura del piso 2" ya en 2,385 y los bordes todavía 4 cm arriba por una edición
+  // vieja): la otra salida es bajar los bordes a la altura de Estructura (manda la medida de Estructura).
+  const segunEstructura = Number((params.alturaPiso2 + medidaAlto({ tipo: 'marco-piso2' }, catalogo) / 2
+    - medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2).toFixed(4));
   const nivelar = (alturaPedida = valor) => {
     const r = nivelarPiso2(params, aberturas, catalogo, alturaPedida);
     if (r.error) { setResultado({ error: r.error }); return; }
@@ -55,7 +60,8 @@ export default function NivelarPiso2({ params, aberturas, catalogo, piezas, camb
       {Math.abs(corridos) >= 0.002 && (
         <p className="error bordes-corridos" role="alert">⚠ Los bordes o vigas del piso 2 están corridos a mano {cm(corridos)} {corridos > 0 ? 'arriba' : 'abajo'}: las columnas
           del entrepiso y la escalera se arman con "Altura del piso 2" y no los tocan.{' '}
-          <button type="button" className="btn-mini" onClick={() => nivelar(hoy)}>Pasar esa altura a "Altura del piso 2" (quedan donde están)</button></p>
+          <button type="button" className="btn-mini" onClick={() => nivelar(segunEstructura)}>Llevarlos a "Altura del piso 2" ({m3(segunEstructura)} m hierro a hierro)</button>
+          {' '}<button type="button" className="btn-mini" onClick={() => nivelar(hoy)}>Pasar su altura ({m3(hoy)} m) a "Altura del piso 2" (quedan donde están)</button></p>
       )}
       <button type="button" className="btn-sec" onClick={() => nivelar()}>⎯ Nivelar todo el piso 2 a {m3(valor)} m (al ras de los bordes)</button>
       <small className="nota">Deja a esa altura la cara de arriba de los bordes, vigas de cierre, estructura de hierro y transversales del piso 2

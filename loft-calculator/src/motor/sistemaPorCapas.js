@@ -105,3 +105,26 @@ export function sistemaChapaPoliuretano(catalogo = []) {
   });
   return [chapa, poliuretano];
 }
+
+/**
+ * v1.185 (Leandro: "en el techo no puedo seleccionar chapa común como revestimiento; en todas las paredes también debo
+ * poder seleccionar chapa trapezoidal"): una chapa SOLA (sin capas), común (sinusoidal) o trapezoidal, por m² y a medida.
+ * Medidas de fábrica habituales: 1,10 m de ancho total, 1,00 m útil (se solapa una onda), hasta 12 m de largo.
+ * El precio queda en 0 para cargarlo (como los otros sistemas).
+ * @param tipo 'comun' | 'trapezoidal'
+ * @returns {object} el renglón nuevo del catálogo
+ */
+export const CHAPAS_SOLAS = {
+  comun: { nombre: 'Chapa común (sinusoidal)', perfil: 'Chapa sinusoidal galvanizada C25', espesor: 18, color: '#a8b3bf' },
+  trapezoidal: { nombre: 'Chapa trapezoidal', perfil: 'Chapa trapezoidal T101 C25', espesor: 25, color: '#94a3b8' },
+};
+export function chapaSola(catalogo = [], tipo = 'comun') {
+  const datos = CHAPAS_SOLAS[tipo] ?? CHAPAS_SOLAS.comun;
+  const usados = new Set(catalogo.map((i) => i.id));
+  return {
+    ...REVESTIMIENTO_POR_DEFECTO, id: idLibre(usados, `panel-chapa-${tipo}`), categoria: 'panel', nombre: datos.nombre, perfil: datos.perfil,
+    unidad: 'm²', largoBarra: null, precio: 0, precios: {}, color: datos.color, colorInterior: datos.color,
+    venta: 'medida', anchoUtil: 1, anchoTotal: 1.1, largoMaximo: 12, solape: 0.2, espesor: datos.espesor, ubicacion: 'cara', cobro: 'm2',
+    interior: '', manoDeObraM2: 0, precioComo: 'unidad', totalPresupuestado: 0,
+  };
+}

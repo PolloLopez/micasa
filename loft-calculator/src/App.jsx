@@ -52,7 +52,7 @@ import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARG
 import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './motor/edicionPiezas.js';
 import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio, gemeloDeLarguero } from './motor/estructura.js';
-import { largoLado, luzTecho } from './motor/geometria.js';
+import { largoLado, luzTecho, ladoOpuesto } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
 import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista, nombrePerfil } from './motor/perfiles.js';
@@ -82,13 +82,13 @@ import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes, grupoParaListar, GRUPOS_FIJOS, PAREDES } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
-import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion, sinRefuerzosSueltos } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
+import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion, sinRefuerzosSueltos, noLleganPorPoco } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
 import { cambiosDeNivel } from './motor/cambiosDeFirmeza.js'; // v1.136
 import { devolverColumnasDeLaPared, columnasSacadasPorPared } from './motor/columnasDeVuelta.js'; // v1.135
 import { asomanDelRevestimiento, colocarEntrePerfiles } from './motor/asomanDelRevestimiento.js'; // v1.119; v1.121
-import { sistemaChapaLanaFenolico, sistemaChapaPoliuretano, capaNueva } from './motor/sistemaPorCapas.js';
+import { sistemaChapaLanaFenolico, sistemaChapaPoliuretano, capaNueva, chapaSola, CHAPAS_SOLAS } from './motor/sistemaPorCapas.js';
 import { baseDeRevestimiento } from './motor/consumibles.js';
 import { partesAFuturo, cambiosParteAFuturo, asignacionesConFuturo, subtotalAFuturo, materialesSinPrecio, resumenDelTotal, montoDeObraCivilAFuturo } from './motor/totalDeLaObra.js';
 import { A_FUTURO, usaPlanDeCompra } from './motor/proveedores.js';
@@ -1286,7 +1286,10 @@ export default function App() {
     for (const opcion of opciones) {
       const piezas = listarPiezas(generarEstructura(opcion.params, aberturasObra, catalogo));
       const id = piezas.some((p) => p.id === suelta.pieza.id) ? suelta.pieza.id : null;
-      if (!id || sigueSuelta(puntasSueltas(piezas, catalogoResuelto, { apoyadas }), id, suelta.extremo)) continue;
+      // v1.185: una que "no llega por poco" (de costado toca otra cosa) se revisa contra la pieza que no alcanzaba.
+      const sigue = suelta.casi ? sigueSuelta(noLleganPorPoco(piezas, catalogoResuelto), id, suelta.extremo)
+        : sigueSuelta(puntasSueltas(piezas, catalogoResuelto, { apoyadas }), id, suelta.extremo);
+      if (!id || sigue) continue;
       const error = cambiar(opcion.ruta)(opcion.params[opcion.ruta]);
       setAviso(error ? { tipo: 'error', texto: `No se pudo pegar: ${error}` }
         : { tipo: 'ok', texto: `🔥 ${nombre[0].toUpperCase()}${nombre.slice(1)} ${opcion.texto} ${(NOMBRE_TIPO_PIEZA[suelta.arreglo.con.tipo] ?? 'la pieza').toLowerCase()} (se deshace con Ctrl+Z).` });
@@ -1914,12 +1917,32 @@ export default function App() {
 
   /** Select de tipo de panel (paredes y techo). */
   // `opcional` agrega "Sin revestimiento" (para el revestimiento interior: '' = no lleva).
+  // v1.185 (Leandro: "en el techo no puedo seleccionar chapa común; en todas las paredes debo poder elegir chapa
+  // trapezoidal"): si todavía no está en Materiales → Revestimientos, se agrega desde el mismo selector (con precio 0
+  // para cargarlo) y queda elegida. Se elige después de que el catálogo la tenga (si no, la validación no la encuentra).
+  const [panelPendiente, setPanelPendiente] = useState(null);
+  useEffect(() => {
+    if (!panelPendiente || !catalogo.some((p) => p.id === panelPendiente.id)) return;
+    cambiar(panelPendiente.ruta)(panelPendiente.id);
+    setPanelPendiente(null);
+  }, [catalogo, panelPendiente]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chapasQueFaltan = Object.keys(CHAPAS_SOLAS).filter((tipo) => !paneles.some((p) => p.nombre === CHAPAS_SOLAS[tipo].nombre));
   const selectorPanel = (ruta, etiqueta, valor, opcional = false) => (
     <div className="group" key={ruta}>
       <label htmlFor={`panel-${ruta}`}>{etiqueta}</label>
-      <select id={`panel-${ruta}`} value={valor} onChange={(e) => cambiar(ruta)(e.target.value)}>
+      <select id={`panel-${ruta}`} value={valor} onChange={(e) => {
+        const v = e.target.value;
+        if (v.startsWith('__nueva:')) {
+          const nueva = chapaSola(catalogo, v.slice('__nueva:'.length));
+          setCatalogo((prev) => [...prev, nueva]);
+          setPanelPendiente({ ruta, id: nueva.id });
+          return;
+        }
+        cambiar(ruta)(v);
+      }}>
         {opcional && <option value="">Sin revestimiento</option>}
         {paneles.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        {chapasQueFaltan.map((tipo) => <option key={tipo} value={`__nueva:${tipo}`}>+ Agregar {CHAPAS_SOLAS[tipo].nombre.toLowerCase()} (precio en Materiales)</option>)}
       </select>
     </div>
   );
@@ -2373,8 +2396,23 @@ export default function App() {
             {/* v1.130 (Leandro: "dice que tengo 5 correas, pero muestra las 3 internas; faltan la del 0 y la última"): las piezas
                 del techo que sacaste a mano siguen contando en la cantidad; acá se ven y se vuelven a poner. */}
             {(() => {
-              const sacadas = (estructura.eliminadasEncontradas ?? []).filter((p) => p.grupos?.includes('techo'));
-              if (!sacadas.length) return null;
+              // v1.185 (Leandro: "debo tener la opción de eliminar definitivamente"): las que elimina para siempre dejan de
+              // aparecer acá (siguen sin dibujarse ni comprarse) y se pueden recuperar desde "Eliminadas para siempre".
+              const descartadas = params.piezasDescartadas ?? [];
+              const delTecho = (estructura.eliminadasEncontradas ?? []).filter((p) => p.grupos?.includes('techo'));
+              const sacadas = delTecho.filter((p) => !descartadas.includes(p.id));
+              const yaDescartadas = delTecho.filter((p) => descartadas.includes(p.id));
+              const descartar = (lista) => cambiar('piezasDescartadas')([...new Set([...descartadas, ...lista])]);
+              const recuperar = (lista) => cambiar('piezasDescartadas')(descartadas.filter((id) => !lista.includes(id)));
+              if (!sacadas.length && !yaDescartadas.length) return null;
+              if (!sacadas.length) {
+                return (
+                  <details className="descartadas-techo">
+                    <summary>Eliminadas para siempre del techo: {yaDescartadas.length}</summary>
+                    <button type="button" className="btn-mini" onClick={() => recuperar(yaDescartadas.map((p) => p.id))}>Recuperarlas (vuelven al aviso de sacadas)</button>
+                  </details>
+                );
+              }
               const ids = sacadas.map((p) => p.id);
               // v1.182.1 (Leandro: "si las vuelvo a poner me duplica las soleras superiores de los bordes"): de a una, y
               // diciendo si cae sobre otra pieza (una solera de pared): esas no hace falta volver a ponerlas.
@@ -2396,14 +2434,19 @@ export default function App() {
                           : ` · iría ${cm(coincide.dy)} cm ${coincide.dy > 0 ? 'arriba' : 'abajo'} de ${nombreDe(coincide.otra).toLowerCase()}`}</small>}
                         {params.piezasEditadas?.[p.id] && <small className="detalle"> · la habías corrido a mano: vuelve corrida</small>}
                         {' '}<button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: [p.id], nombre: nombreDe(p) })}>ver</button>
-                        {!coincide?.duplica && <> <button type="button" className="btn-mini" onClick={() => poner([p.id])}>Volver a ponerla</button></>}</li>
+                        {!coincide?.duplica && <> <button type="button" className="btn-mini" onClick={() => poner([p.id])}>Volver a ponerla</button></>}
+                        {' '}<button type="button" className="btn-mini btn-eliminar-siempre" onClick={() => descartar([p.id])}
+                          title="Deja de aparecer en este aviso. No se dibuja ni se compra. Se puede recuperar.">Eliminar definitivamente</button></li>
                     ))}
                   </ul>
                   <div className="pie-acciones">
                     <button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: ids, nombre: 'Sacadas del techo' })}>ver dónde iban</button>
                     {sinDuplicar.length > 0 && <button type="button" className="btn-sec" onClick={() => poner(sinDuplicar)}>
                       Volver a poner las {sinDuplicar.length} que no duplican</button>}
+                    <button type="button" className="btn-mini btn-eliminar-siempre" onClick={() => descartar(ids)}>Eliminar definitivamente {sacadas.length > 1 ? `las ${sacadas.length}` : 'la pieza'}</button>
                   </div>
+                  {yaDescartadas.length > 0 && <p className="detalle"><small>Además eliminaste para siempre {yaDescartadas.length}.</small>
+                    {' '}<button type="button" className="btn-mini" onClick={() => recuperar(yaDescartadas.map((p) => p.id))}>Recuperarlas</button></p>}
                 </div>
               );
             })()}
@@ -2416,6 +2459,13 @@ export default function App() {
               {/* v1.182 (Leandro: "me cuenta un borde de techo"): con borde de techo, las de las puntas SON los bordes. */}
               {!(params.correasTechoA ?? []).length && separacion('separacionCorreasTecho', 'Sep. correas (s/ pendiente)',
                 params.techoConBorde ? 'Correas de pared a pared (contando los 2 bordes de techo)' : 'Correas (con las puntas)', ['correa', 'correas'])}
+              {/* v1.185 (Leandro: "que las correas empiecen desde la parte más alta hasta la más baja"). */}
+              {!(params.correasTechoA ?? []).length && (
+                <CampoSelect etiqueta="Repartir las correas desde" valor={params.correasTechoDesde ?? 'bajo'}
+                  opciones={[['bajo', `la pared baja (${nombreDePared(params.caidaTecho, params)}): lo que sobra queda arriba`],
+                    ['alto', `la pared alta (${nombreDePared(ladoOpuesto(params.caidaTecho), params)}): lo que sobra queda abajo`]]}
+                  onCambio={cambiar('correasTechoDesde')} />
+              )}
               {selectorPanel('panelTecho', 'Revestimiento del techo', params.panelTecho)}
               <CampoSelect etiqueta="Se monta (mirando el techo desde el lado bajo)" valor={params.sentidoPanelTecho ?? 'izqDer'} opciones={SENTIDOS}
                 onCambio={cambiar('sentidoPanelTecho')} />

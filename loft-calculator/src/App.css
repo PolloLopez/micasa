@@ -1563,3 +1563,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .lista-sueltas .nombre-suelta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .lista-sueltas .btn-cerrar { padding: 0 6px; min-height: 0; font-size: 0.8rem; line-height: 1.4; }
 .lista-sueltas .seleccion-cabecera { gap: 6px; }
+
+/* v1.185: eliminar para siempre una pieza sacada del techo (se puede recuperar) */
+.btn-mini.btn-eliminar-siempre { color: #b91c1c; border-color: #fca5a5; }
+.descartadas-techo { font-size: 0.85rem; margin-bottom: 0.5rem; color: #57534e; }
