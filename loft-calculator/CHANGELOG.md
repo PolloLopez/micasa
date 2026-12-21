@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.186.1] - 2026-12-21
+### Corregido
+- **Las chapas de las paredes suben hasta la chapa del techo** (Leandro, con una foto: "las chapas de las paredes deberían
+  subir hasta la chapa de techo"). Antes subían parejo hasta la cara de arriba de la pieza más alta de la pared y entre
+  la solera y el techo quedaban las vigas a la vista. Ahora cada punta llega al panel del techo; las de los costados
+  siguen la pendiente. Con tu obra: Vecino sube 14 cm más, Frente 7 cm y los costados hasta el techo en cada punta. Los
+  m² de chapa de las paredes suben en lo mismo.
+
 ## [1.186.0] - 2026-12-20
 ### Agregado
 - **🪜 Escalera como está en obra** (Estructura → Escalera, arriba de todo) (Leandro: "no me parece práctico el motor de la

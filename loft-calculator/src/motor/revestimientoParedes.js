@@ -37,6 +37,7 @@ const horizontal = (p) => Math.abs(p.hasta[1] - p.desde[1]) < 0.02;
  */
 export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
   if (!catalogo.length || !e.paredes?.length) return e;
+  const yDelTecho = alturaDelPanelDelTecho(e.techo?.esquinas);
   const paredes = e.paredes.map((pared) => {
     if (!pared.esquinas || pared.esquinas.length < 4 || !(pared.largo > 0)) return pared;
     const [a, b] = pared.esquinas;
@@ -115,14 +116,24 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
     });
     bajar = baja ? Number(Math.max(0, bajar).toFixed(4)) : 0;
     subir = sube ? Number(Math.max(0, subir).toFixed(4)) : 0;
+    // v1.186.1 (Leandro, con una foto: "las chapas de las paredes deberían subir hasta la chapa de techo"): en cada punta,
+    // hasta el panel del techo (en las paredes de los costados sigue la pendiente). Antes subía parejo hasta la cara de
+    // arriba de la pieza más alta de la pared, y entre la solera y la chapa del techo quedaban las vigas a la vista.
+    const hastaElTecho = (q, h) => {
+      if (!sube || !yDelTecho) return h + subir;
+      const yT = yDelTecho(q[0], q[2]);
+      return yT === null ? h + subir : Math.max(h + subir, Number((yT - y0).toFixed(4)));
+    };
+    const [arriba1, arriba2] = [hastaElTecho(a, h1), hastaElTecho(b, h2)];
     // Solo las muecas que caen en el panel (si no sube hasta el techo, las vigas de arriba no lo tocan).
     const enElPanel = muecas.filter((m) => m.arriba > -bajar && m.abajo < Math.max(h1, h2) + subir);
     muecas.length = 0;
     muecas.push(...enElPanel);
-    if (bajar === 0 && subir === 0 && muecas.length === 0 && muecasInterior.length === 0) return pared;
+    const alTecho = arriba1 > h1 + subir + 1e-4 || arriba2 > h2 + subir + 1e-4;
+    if (bajar === 0 && subir === 0 && !alTecho && muecas.length === 0 && muecasInterior.length === 0) return pared;
 
     // 2) La pared revestida: las alturas, las esquinas y los huecos (medidos desde la base nueva).
-    const nuevas = [h1 + bajar + subir, h2 + bajar + subir];
+    const nuevas = [arriba1 + bajar, arriba2 + bajar];
     const base = y0 - bajar;
     const correr = (h) => ({ ...h, abajo: h.abajo + bajar, arriba: h.arriba + bajar });
     const recortar = (h) => ({ ...h, desde: Math.max(0, h.desde), hasta: Math.min(pared.largo, h.hasta), abajo: Math.max(0, h.abajo) });
@@ -142,7 +153,7 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
       alturas: nuevas,
       huecos,
       muecas: conMueca, // v1.120: donde sale una pieza (el alero): { desde, hasta, abajo, arriba, mueca, pieza }
-      revestido: { bajar, subir, muecas: muecas.length, muecasInterior: muecasInterior.length },
+      revestido: { bajar, subir, alTecho, muecas: muecas.length, muecasInterior: muecasInterior.length },
       superficieBruta: bruta,
       superficieAberturas: agujeros,
       superficieNeta: Math.max(0, bruta - agujeros),
@@ -155,4 +166,24 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
     };
   });
   return { ...e, paredes };
+}
+
+/**
+ * v1.186.1: la altura (y) del panel del techo en un punto de la planta (x, z), con el plano de sus 4 esquinas; null si el
+ * punto queda fuera del techo (con aleros) o no hay techo.
+ */
+export function alturaDelPanelDelTecho(esquinas) {
+  if (!Array.isArray(esquinas) || esquinas.length < 3) return null;
+  const [p0, p1, p2] = esquinas;
+  const u = p1.map((v, i) => v - p0[i]);
+  const w = p2.map((v, i) => v - p0[i]);
+  const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  if (Math.abs(n[1]) < 1e-9) return null; // un plano vertical no es un techo
+  const xs = esquinas.map((q) => q[0]);
+  const zs = esquinas.map((q) => q[2]);
+  const MARGEN = 0.2; // m: el panel de la pared está un poco afuera del eje
+  return (x, z) => {
+    if (x < Math.min(...xs) - MARGEN || x > Math.max(...xs) + MARGEN || z < Math.min(...zs) - MARGEN || z > Math.max(...zs) + MARGEN) return null;
+    return p0[1] - (n[0] * (x - p0[0]) + n[2] * (z - p0[2])) / n[1];
+  };
 }

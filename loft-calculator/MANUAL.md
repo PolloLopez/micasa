@@ -310,7 +310,7 @@ que quede adentro del revestimiento. Después corregí a mano lo que haga falta.
 firmeza: con el marco queda cortada. Movela a un vano sin aberturas.
 
 **Revestimiento que tapa todo** (v1.120): las chapas de las paredes van por fuera de los perfiles, de la cara de abajo del borde
-de piso hasta tapar el techo, con el corte donde salen las vigas del alero y donde van las ventanas.
+de piso hasta tapar el techo, con el corte donde salen las vigas del alero y donde van las ventanas. Desde la v1.186.1 suben hasta la chapa del techo (en las paredes de los costados, siguiendo la pendiente).
 
 **Sostenes en un lugar** (v1.120): en la faja, "Dónde": escribí los metros desde la punta (ej. 0,60 1,20). Abajo ves las
 distancias libres entre cada uno.
