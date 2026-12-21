@@ -105,6 +105,15 @@ export function migrarParams(params) {
   nuevos.techoConBorde = nuevos.techoConBorde === true;
   nuevos.correasSobreMarco = nuevos.correasSobreMarco === true; // v1.118
   // v1.180: correas del medio a mano (distancias sobre la viga desde la pared baja); [] = parejas.
+  // v1.186.3: vigas extra del techo.
+  {
+    const v = nuevos.vigasTechoExtra;
+    nuevos.vigasTechoExtra = {
+      en: Array.isArray(v?.en) ? v.en.filter((d) => Number.isFinite(d) && d > 0 && d < 30).slice(0, 30) : [],
+      doble: v?.doble === true,
+      perfil: typeof v?.perfil === 'string' ? v.perfil : '',
+    };
+  }
   nuevos.correasTechoDesde = nuevos.correasTechoDesde === 'alto' ? 'alto' : 'bajo'; // v1.185
   nuevos.correasTechoA = Array.isArray(nuevos.correasTechoA)
     ? nuevos.correasTechoA.filter((d) => Number.isFinite(d) && d > 0 && d < 30).slice(0, 40) : [];

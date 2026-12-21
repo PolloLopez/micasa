@@ -43,6 +43,7 @@ import { puntaQueSeMueve, conLaMedida } from './medidaReal.js'; // v1.184.2
 import { aplicarUniones, completarUniones, medidaAlto, medidaVista } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
 import { tornillosDeChapa } from './tornillosDeChapa.js'; // v1.186.2
+import { vigasExtra, MEDIO_C_ENFRENTADO } from './vigasExtra.js'; // v1.186.3
 import { completarPaneles } from './panelesAtornillados.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
@@ -641,6 +642,7 @@ export function alerosDelTecho(params) {
   };
 }
 
+
 function generarTecho(params, lados) {
   const bajo = lados[params.caidaTecho];
   const [ax, az] = haciaAdentro(bajo); // de la pared baja hacia la alta
@@ -675,6 +677,18 @@ function generarTecho(params, lados) {
   const vigas = posicionesVigas.map((d) =>
     pieza(`viga-techo:${cm(d)}`, 'viga-techo', ['techo'], puntoTecho(d, sMin), puntoTecho(d, sMax))
   );
+  // v1.186.3 (Leandro: "tengo que agregar 3 vigas de techo hechas con dos perfiles C 80x40 enfrentados, a 1,38 m de las
+  // otras"): vigas EXTRA a mano (metros sobre el lado bajo desde su punta 1, como las de la app), además de las de la
+  // separación. Con `doble`, cada una son dos perfiles C enfrentados (un cajón): dos piezas pegadas, cada una a media
+  // medida del eje, que se cortan y se compran como dos barras.
+  vigas.push(...vigasExtra(params.vigasTechoExtra, bajo.largo).flatMap(({ d, doble, perfil }) => {
+    const id = `viga-extra:${cm(d)}`;
+    const conPerfil = (p) => (perfil ? { ...p, perfilPared: perfil, ladoPared: 'editada a mano' } : p);
+    if (!doble) return [conPerfil(pieza(id, 'viga-techo', ['techo'], puntoTecho(d, sMin), puntoTecho(d, sMax)))];
+    const media = MEDIO_C_ENFRENTADO; // cada C a medio ancho (2 cm de un C de 40 mm de ala) del eje de la viga
+    return [-1, 1].map((lado, i) => ({ ...conPerfil(pieza(`${id}:${i ? 'b' : 'a'}`, 'viga-techo', ['techo'],
+      puntoTecho(d + lado * media, sMin), puntoTecho(d + lado * media, sMax))), dobleC: true }));
+  }));
 
   // Por cantidad (v1.27): las correas se reparten parejo a lo largo del faldón (luz horizontal).
   const pasoHorizontal = cantidadDe(params, 'separacionCorreasTecho') !== null

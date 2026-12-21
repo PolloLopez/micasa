@@ -31,6 +31,7 @@ import PanelEscalera from './componentes/PanelEscalera.jsx';
 import { conPisos } from './motor/pisos.js'; // v1.184
 import EscaleraEnObra from './componentes/EscaleraEnObra.jsx'; // v1.186
 import TornillosDeChapa from './componentes/TornillosDeChapa.jsx'; // v1.186.2
+import VigasExtraDelTecho from './componentes/VigasExtraDelTecho.jsx'; // v1.186.3
 import { baseDeLaObra } from './motor/escaleraEnObra.js';
 import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from './motor/nivelarPiso2.js'; // v1.184.2: al ras = nivelar
 import { largoDelLarguero, arranqueEnPlanta } from './motor/pieDeEscalera.js'; // v1.184.1; v1.186 arranque
@@ -2514,6 +2515,11 @@ export default function App() {
                         {params.piezasEditadas?.[p.id] && <small className="detalle"> · la habías corrido a mano: vuelve corrida</small>}
                         {' '}<button type="button" className="btn-mini" onClick={() => setResaltadoFijo({ tipo: 'pieza', id: [p.id], nombre: nombreDe(p) })}>ver</button>
                         {!coincide?.duplica && <> <button type="button" className="btn-mini" onClick={() => poner([p.id])}>Volver a ponerla</button></>}
+                        {/* v1.186.3 (Leandro: "al final del alero pondría la 5ta correa"): la del alero había quedado corrida 50 cm. */}
+                        {!coincide?.duplica && params.piezasEditadas?.[p.id] && <> <button type="button" className="btn-mini"
+                          onClick={() => { const { [p.id]: _e, ...resto } = params.piezasEditadas; // eslint-disable-line no-unused-vars
+                            cambiarVarios([['piezasEliminadas', (params.piezasEliminadas ?? []).filter((id) => id !== p.id)], ['piezasEditadas', resto]]); }}>
+                          Ponerla en su lugar (sin lo corrido)</button></>}
                         {' '}<button type="button" className="btn-mini btn-eliminar-siempre" onClick={() => descartar([p.id])}
                           title="Deja de aparecer en este aviso. No se dibuja ni se compra. Se puede recuperar.">Eliminar definitivamente</button></li>
                     ))}
@@ -2551,6 +2557,21 @@ export default function App() {
                 onCambio={cambiar('sentidoPanelTecho')} />
             </div>
             {/* v1.180 (Leandro: "distribuir las correas parejas por cantidad o ingresando distancia"). */}
+            {/* v1.186.3 (Leandro: "tengo que agregar 3 vigas de techo con dos perfiles C enfrentados, a 1,38 m de las otras"). */}
+            {(() => {
+              const bajo = geometriaLados(params)[params.caidaTecho];
+              const dir = [(bajo.p2[0] - bajo.p1[0]) / bajo.largo, (bajo.p2[1] - bajo.p1[1]) / bajo.largo];
+              const sobre = (p) => ((p.desde[0] + p.hasta[0]) / 2 - bajo.p1[0]) * dir[0] + ((p.desde[2] + p.hasta[2]) / 2 - bajo.p1[1]) * dir[1];
+              // Las de hoy: vigas de la app (no las extra) y los bordes que van con la pendiente.
+              const hoy = piezasDeLaEstructura.filter((p) => (p.tipo === 'viga-techo' && !String(p.id).startsWith('viga-extra'))
+                || (['borde-techo', 'solera'].includes(p.tipo) && Math.abs(p.hasta[1] - p.desde[1]) > 0.02)) // los bordes y las soleras de los costados (van con la pendiente)
+                .map((p) => ({ d: Number(sobre(p).toFixed(3)), borde: p.tipo !== 'viga-techo' }))
+                .filter((v, i, l) => l.findIndex((w) => Math.abs(w.d - v.d) < 0.03) === i).sort((a, b) => a.d - b.d);
+              const inicio = nombreDePared(LADOS[(LADOS.indexOf(params.caidaTecho) + 3) % 4], params);
+              return <VigasExtraDelTecho config={params.vigasTechoExtra ?? {}} hoy={hoy} largo={bajo.largo}
+                inicio={inicio} perfiles={catalogo.filter((c) => c.categoria === 'hierro').map((c) => ({ id: c.id, nombre: nombrePerfil(c) }))}
+                onCambiar={cambiar('vigasTechoExtra')} />;
+            })()}
             <CorreasDelTecho key={(params.correasTechoA ?? []).join(';')} lista={params.correasTechoA ?? []} actuales={correasDelMedio({ ...params, correasTechoA: [] })}
               largoViga={luzTecho(params) * Math.sqrt(1 + (params.pendienteTecho / 100) ** 2)} onCambiar={cambiar('correasTechoA')} />
             {/* v1.182 (Leandro: "tampoco tiene en cuenta el alero … ¿es seguro?"): dónde apoya el panel y cuánto vuela. */}

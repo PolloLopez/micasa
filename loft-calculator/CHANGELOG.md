@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.186.3] - 2026-12-21
+### Agregado
+- **Vigas extra del techo** (Techo) (Leandro: "tengo que agregar 3 vigas de techo hechas con dos perfiles C 80x40x1.6
+  enfrentados, que quedan a 1,38 m de las otras"). Además de las de la separación: dónde va cada una (m desde la esquina
+  de Calle, sobre la pared baja), "Cada una con dos perfiles C enfrentados (cajón)" (dos piezas pegadas que se cortan y
+  se compran como dos barras) y su perfil. "Proponer cada 1,38 m desde la viga de 4,42" las pone a los dos lados sin
+  pisar los bordes: 1,66 · 3,04 · 5,80, y quedan de eje a eje 1,66 · 1,38 · 1,38 · 1,38 · 1,60.
+- **"Ponerla en su lugar (sin lo corrido)"** en las piezas sacadas del techo que habías corrido a mano (Leandro: "al final
+  del alero pondría la 5ta correa"): la del alero vuelve a la punta del alero, no 50 cm adentro.
+
 ## [1.186.2] - 2026-12-21
 ### Agregado
 - **Tornillos de la chapa contados por fila, y la distancia entre apoyos** (Leandro: "¿los tornillos los está calculando

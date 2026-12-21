@@ -180,6 +180,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   en 25,1 cm (2·17 + 25,1 = 59,1: no es cómoda). Cómodas: 13 alzadas de 18,3 cm con pisada de 27,2 (larguero de 4,11 m), o
   14 de 17 con pisada de 26 (el tope 11 cm más cerca de Calle, a unos 0,88 m). Además el modelo da 3,37 m del tope a la
   columna y vos mediste 3,32: revisar en obra dónde está la columna (o la viga) del entrepiso.
+- 🔴 [ ] (v1.186.3) Techo: (1) Sep. correas en "Medida" 1,10 y "Repartir las correas desde: la pared alta (Vecino)";
+  (2) en el aviso de las sacadas, en el Borde de techo del alero, "Ponerla en su lugar (sin lo corrido)"; (3) Vigas
+  extra: "Proponer cada 1,38 desde la viga de 4,42", marcar "dos perfiles C enfrentados" y elegir el Perfil C 80x40x15x1.6.
+  Revisar que las posiciones (1,66 · 3,04 · 5,80 m desde Calle) sean las que querés.
 - 🟡 [ ] (v1.186.2) Paredes → "Tornillos de la chapa y apoyos": tocar "Calcularla con este conteo" y revisar Patio´ (de
   3,07 a 4,42 m sin perfil: 1,35 m) y Calle (de 3,03 a 4,82 m: 1,79 m): agregar una faja en el medio si va chapa ahí.
   Confirmar con el proveedor la separación de apoyos de la chapa que vas a usar (1 a 1,25 m).

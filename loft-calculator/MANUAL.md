@@ -399,6 +399,12 @@ abajo (columna → piso) o arriba (columna → viga) y hacia qué lado (← → 
 y cuánto daría con jabalcones en todas sus columnas. Es orientativo: no cuenta los paneles atornillados (que ayudan mucho)
 ni reemplaza a un ingeniero; sirve para ver qué se gana con cada refuerzo. Ahí también se cargan las medidas del jabalcón.
 
+**Vigas extra del techo** (v1.186.3, en Techo): además de las de la separación, escribí dónde va cada una (m desde la esquina
+de la pared de inicio, sobre la pared baja) o usá "Proponer cada X m desde la viga de…". Marcá "dos perfiles C
+enfrentados (cajón)" si van así: se cortan y se compran como dos barras. Debajo dice cuánto quedan de eje a eje.
+**Correas desde la pared alta**: con "Medida" 1,10 y "Repartir las correas desde: la pared alta", la primera va en la pared
+alta y las demás cada 1,10. La del alero: en el aviso de las sacadas, "Ponerla en su lugar (sin lo corrido)".
+
 **Tornillos de la chapa y apoyos** (v1.186.2, Paredes, arriba de todo): cuenta una fila de tornillos en cada perfil
 acostado que cruza la chapa (y en el techo, en cada correa y borde), con los tornillos por metro de Paneles atornillados.
 Dice por pared la distancia entre filas seguidas: con más de 1,25 m falta un perfil; con menos de 1 m, te avisa. Con
