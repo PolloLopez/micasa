@@ -166,7 +166,7 @@ export const TIPOS_PANEL_INICIALES = [
  */
 export const ACCESORIOS_INICIALES = [
   // v1.48: estimados de fábrica (modo 'estimado': cantidad = medida de la obra x coeficiente, ver consumibles.js).
-  { id: 'acc-tornilleria', categoria: 'accesorio', nombre: 'Tornillería', perfil: 'Autoperforantes / bulones', unidad: 'caja', cantidad: 0, largoBarra: null, precio: 0, precios: {}, modo: 'estimado', base: 'm2Paneles', coeficiente: 0.06 },
+  { id: 'acc-tornilleria', categoria: 'accesorio', nombre: 'Tornillería', perfil: 'Autoperforantes / bulones', unidad: 'caja', cantidad: 0, largoBarra: null, precio: 0, precios: {}, modo: 'estimado', base: 'tornillosChapa', coeficiente: 0.01 }, // v1.186.2: contados por fila
   { id: 'acc-electrodos', categoria: 'accesorio', nombre: 'Electrodos', perfil: 'Electrodos 2.5 mm', unidad: 'kg', cantidad: 0, largoBarra: null, precio: 0, precios: {}, modo: 'estimado', base: 'kgHierro', coeficiente: 0.0125 },
   { id: 'acc-selladores', categoria: 'accesorio', nombre: 'Selladores', perfil: 'Sellador poliuretánico', unidad: 'cartucho', cantidad: 0, largoBarra: null, precio: 0, precios: {}, modo: 'estimado', base: 'm2Paneles', coeficiente: 0.08 },
   { id: 'acc-antioxido', categoria: 'accesorio', nombre: 'Antióxido', perfil: 'Convertidor de óxido / antióxido', unidad: 'litro', cantidad: 0, largoBarra: null, precio: 0, precios: {}, modo: 'estimado', base: 'm2Hierro', coeficiente: 0.17 },
@@ -602,7 +602,7 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
   // v1.102: + los m² (netos) de cada revestimiento, para las capas que van con él (lana, listones, tacos…).
   const m2PorRevestimiento = Object.fromEntries(Object.entries(panos).map(([id, lista]) =>
     [id, lista.reduce((a, p) => a + (Number.isFinite(p.neto) ? p.neto : (p.largo * (p.h1 + p.h2)) / 2), 0)]));
-  const medidas = medidasParaConsumibles(todos, catalogo, s, m2PorRevestimiento);
+  const medidas = medidasParaConsumibles(todos, catalogo, s, m2PorRevestimiento, estructura.tornillosChapa?.total ?? 0); // v1.186.2
   catalogo.filter((i) => i.categoria === 'accesorio').forEach((a) => {
     const { cantidad, detalle } = cantidadDeConsumible(a, medidas);
     // Un estimado sin precio en ningún proveedor se muestra (para saber cuánto comprar) pero no se avisa como

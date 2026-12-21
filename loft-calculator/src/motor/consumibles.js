@@ -17,6 +17,8 @@ export const BASES_CONSUMIBLE = {
   kgHierro: { nombre: 'kg de hierro', unidad: 'kg' },
   m2Hierro: { nombre: 'm² de hierro a pintar', unidad: 'm²' },
   m2Paneles: { nombre: 'm² de paneles (paredes y techo)', unidad: 'm²' },
+  // v1.186.2: los tornillos contados (una fila por perfil que cruza la chapa, ver tornillosDeChapa.js).
+  tornillosChapa: { nombre: 'tornillos de la chapa (una fila por perfil)', unidad: 'u' },
 };
 
 /**
@@ -26,7 +28,8 @@ export const BASES_CONSUMIBLE = {
  */
 export const ESTIMACION_DE_FABRICA = {
   'acc-electrodos': { base: 'kgHierro', coeficiente: 0.0125, ayuda: '1 kg cada 80 kg de hierro' },
-  'acc-tornilleria': { base: 'm2Paneles', coeficiente: 0.06, ayuda: '6 autoperforantes por m², cajas de 100' },
+  // v1.186.2: contados por fila (antes: 6 por m² de panel, base m2Paneles 0,06); coeficiente 0,01 = cajas de 100.
+  'acc-tornilleria': { base: 'tornillosChapa', coeficiente: 0.01, ayuda: 'una fila por perfil que cruza la chapa, cajas de 100' },
   'acc-selladores': { base: 'm2Paneles', coeficiente: 0.08, ayuda: '1 cartucho cada 12 m² de panel' },
   'acc-antioxido': { base: 'm2Hierro', coeficiente: 0.17, ayuda: '2 manos, 12 m² por litro y mano' },
 };
@@ -39,7 +42,7 @@ const DENSIDAD_ACERO = 7.85; // kg por dm³: 1 m² de chapa de 1 mm pesa 7,85 kg
  * @param catalogo  catálogo resuelto (perfiles de la lista con su `espesor` en mm)
  * @param superficies estructura.superficies (murosNetos, techo)
  */
-export function medidasParaConsumibles(items, catalogo, superficies = {}, m2PorRevestimiento = {}) {
+export function medidasParaConsumibles(items, catalogo, superficies = {}, m2PorRevestimiento = {}, tornillosChapa = 0) {
   const espesorDe = (item) => catalogo.find((c) => c.categoria === 'hierro' && c.id === item.perfilId)?.espesor ?? 0;
   let kgHierro = 0;
   let m2Hierro = 0;
@@ -53,7 +56,7 @@ export function medidasParaConsumibles(items, catalogo, superficies = {}, m2PorR
   const m2Paneles = (superficies.murosNetos ?? 0) + (superficies.techo ?? 0);
   // v1.102: los m² de cada revestimiento ('rev:<id>'), para las capas que van con él.
   const porRevestimiento = Object.fromEntries(Object.entries(m2PorRevestimiento).map(([id, m2]) => [baseDeRevestimiento(id), m2]));
-  return { kgHierro, m2Hierro, m2Paneles, ...porRevestimiento };
+  return { kgHierro, m2Hierro, m2Paneles, tornillosChapa, ...porRevestimiento };
 }
 
 // v1.102 (Leandro: revestimiento por capas, "que incluya lana de vidrio, maderas y tacos para sostenerla"): un

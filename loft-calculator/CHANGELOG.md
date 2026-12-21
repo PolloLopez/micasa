@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.186.2] - 2026-12-21
+### Agregado
+- **Tornillos de la chapa contados por fila, y la distancia entre apoyos** (Leandro: "¿los tornillos los está calculando
+  poniendo una fila por perfil / caño estructural? Distancia mínima y máxima entre 1 m y 1,25 m"). Antes la Tornillería
+  se estimaba por m² de panel (6 por m²). Ahora (Paredes, arriba de todo) se cuenta una fila en cada perfil acostado que
+  cruza la chapa: bordes de piso, fajas, soleras, dinteles, alféizares y el borde del techo que va en el plano de la
+  pared; en el techo, las correas y los bordes. Con los tornillos por metro de "Paneles atornillados". Y se revisa la
+  distancia entre filas seguidas: más de 1,25 m, falta un perfil; menos de 1 m, se avisa.
+- "Calcularla con este conteo": la Tornillería del presupuesto pasa a salir de ese conteo (cajas de 100). En los
+  proyectos nuevos ya viene así.
+- Con tu obra: 742 tornillos (8 cajas); en Patio´ y en Calle hay un tramo arriba con más de 1,25 m sin perfil (1,35 y
+  1,79 m) y 8 tramos con menos de 1 m.
+
 ## [1.186.1] - 2026-12-21
 ### Corregido
 - **Las chapas de las paredes suben hasta la chapa del techo** (Leandro, con una foto: "las chapas de las paredes deberían

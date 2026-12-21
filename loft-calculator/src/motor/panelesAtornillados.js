@@ -134,13 +134,13 @@ export function rigidezDePanelesEnPlanta(filas, huecos, planta, largo, config = 
   return { k: (kT * suma) / (h * h), paneles: trabajan, tornillos, kTornillo: kT };
 }
 
-const HORIZONTALES = new Set(['marco-piso', 'marco-piso2', 'viga-cierre', 'horizontal', 'solera', 'alfeizar', 'dintel']);
+export const HORIZONTALES = new Set(['marco-piso', 'marco-piso2', 'viga-cierre', 'horizontal', 'solera', 'alfeizar', 'dintel']);
 
 /**
  * Las filas de tornillos de una pared: los perfiles horizontales en su plano (bordes de piso, fajas, solera, dintel y
  * alféizar de las ventanas), en el marco de la pared (m sobre la pared y m de alto desde su esquina de abajo).
  */
-export function filasDeTornillos(piezas, pared) {
+export function filasDeTornillos(piezas, pared, tipos = HORIZONTALES) {
   const [a, b] = pared?.esquinasEstructura ?? pared?.esquinas ?? [];
   if (!a || !b || !(pared.largo > 0)) return [];
   const dir = [(b[0] - a[0]) / pared.largo, (b[2] - a[2]) / pared.largo];
@@ -148,7 +148,7 @@ export function filasDeTornillos(piezas, pared) {
   const afuera = (q) => Math.abs((q[0] - a[0]) * dir[1] - (q[2] - a[2]) * dir[0]);
   // Horizontales o poco inclinadas (la solera de una pared con pendiente): no las verticales ni las diagonales.
   const acostada = (p) => Math.abs(p.hasta[1] - p.desde[1]) <= 0.5 * Math.hypot(p.hasta[0] - p.desde[0], p.hasta[2] - p.desde[2]);
-  return piezas.filter((p) => HORIZONTALES.has(p.tipo) && p.desde && p.hasta && acostada(p)
+  return piezas.filter((p) => tipos.has(p.tipo) && p.desde && p.hasta && acostada(p)
     && afuera(p.desde) < 0.15 && afuera(p.hasta) < 0.15)
     .map((p) => {
       const [i, j] = sobre(p.desde) <= sobre(p.hasta) ? [p.desde, p.hasta] : [p.hasta, p.desde];

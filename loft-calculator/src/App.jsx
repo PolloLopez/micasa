@@ -30,6 +30,7 @@ import BarraPestanas from './componentes/BarraPestanas.jsx';
 import PanelEscalera from './componentes/PanelEscalera.jsx';
 import { conPisos } from './motor/pisos.js'; // v1.184
 import EscaleraEnObra from './componentes/EscaleraEnObra.jsx'; // v1.186
+import TornillosDeChapa from './componentes/TornillosDeChapa.jsx'; // v1.186.2
 import { baseDeLaObra } from './motor/escaleraEnObra.js';
 import { nivelarPiso2, nivelarPlantaBaja, alturaHierroAHierro } from './motor/nivelarPiso2.js'; // v1.184.2: al ras = nivelar
 import { largoDelLarguero, arranqueEnPlanta } from './motor/pieDeEscalera.js'; // v1.184.1; v1.186 arranque
@@ -2818,6 +2819,16 @@ export default function App() {
           <BarraSubPestanas grupo="paredes" opciones={opcionesParedes} activa={subParedes} onElegir={setSubParedes} />
           {/* PAREDES (PANELES) */}
           <PanelSub grupo="paredes" activa={subParedes} clave="paredes">
+          {/* v1.186.2 (Leandro: "¿los tornillos los está calculando poniendo una fila por perfil? Distancia mínima y máxima
+              entre 1 m y 1,25 m"). */}
+          {esConstruccion && estructura.tornillosChapa && (
+            <Tarjeta id="tornillos-chapa" titulo={`Tornillos de la chapa y apoyos (${estructura.tornillosChapa.total} tornillos)`}>
+              <TornillosDeChapa resultado={estructura.tornillosChapa} nombrePared={(l) => nombreDePared(l, params)}
+                tornilleria={catalogo.find((c) => c.id === 'acc-tornilleria') ?? null}
+                onUsarConteo={catalogo.some((c) => c.id === 'acc-tornilleria') ? () => setCatalogo((prev) => prev.map((c) => (c.id === 'acc-tornilleria'
+                  ? { ...c, modo: 'estimado', base: 'tornillosChapa', coeficiente: c.unidad === 'caja' ? 0.01 : 1 } : c))) : null} />
+            </Tarjeta>
+          )}
           <Tarjeta id="paredes" titulo="Paredes">
             {/* v1.103: qué tan firme queda (columnas, cruces y jabalcones; orientativo). */}
             <PanelRigidez rigidez={rigidez} params={params} nombreDe={(l) => nombreDePared(l, params)} cambiar={cambiar}

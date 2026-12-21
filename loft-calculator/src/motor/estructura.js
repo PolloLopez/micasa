@@ -42,6 +42,8 @@ import { pisoTerminado, estructuraDePiso, conPisos } from './pisos.js'; // v1.18
 import { puntaQueSeMueve, conLaMedida } from './medidaReal.js'; // v1.184.2
 import { aplicarUniones, completarUniones, medidaAlto, medidaVista } from './uniones.js';
 import { aplicarPuntasAgregadas } from './puntasAgregadas.js';
+import { tornillosDeChapa } from './tornillosDeChapa.js'; // v1.186.2
+import { completarPaneles } from './panelesAtornillados.js';
 import { cortesDeAgregadas, partirSiHace } from './crucesAgregadas.js';
 import { generarSostenes } from './sostenes.js';
 import { apoyarPanelDelTecho } from './asomanDelRevestimiento.js';
@@ -1136,6 +1138,9 @@ export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
   const opcionesRevestimiento = Object.fromEntries(LADOS.map((l) => [l, {
     baja: params.paredes?.[l]?.revestimientoBaja !== false, sube: params.paredes?.[l]?.revestimientoSube !== false }]));
   if (catalogo && params.revestirTodo !== false) Object.assign(final, revestirParedes(final, listarPiezas(final), catalogo, opcionesRevestimiento));
+  // v1.186.2 (Leandro: "¿los tornillos los está calculando poniendo una fila por perfil?"): una fila por cada perfil
+  // acostado que la chapa cruza, y la distancia entre apoyos (motor/tornillosDeChapa.js).
+  final.tornillosChapa = tornillosDeChapa(final, listarPiezas(final), completarPaneles(params.panelesAtornillados).tornillosPorMetro);
   // v1.164 (Leandro: "seleccionar varias piezas y dejarlas como 'Pared Frente'"): las paredes corregidas a mano, al final
   // de todo (así valen también para los jabalcones automáticos y los tramos).
   // v1.169: antes, la que está en el plano de otra pared (anotada mal) pasa a ser de esa pared.

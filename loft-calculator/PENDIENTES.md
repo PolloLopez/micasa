@@ -180,6 +180,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
   en 25,1 cm (2·17 + 25,1 = 59,1: no es cómoda). Cómodas: 13 alzadas de 18,3 cm con pisada de 27,2 (larguero de 4,11 m), o
   14 de 17 con pisada de 26 (el tope 11 cm más cerca de Calle, a unos 0,88 m). Además el modelo da 3,37 m del tope a la
   columna y vos mediste 3,32: revisar en obra dónde está la columna (o la viga) del entrepiso.
+- 🟡 [ ] (v1.186.2) Paredes → "Tornillos de la chapa y apoyos": tocar "Calcularla con este conteo" y revisar Patio´ (de
+  3,07 a 4,42 m sin perfil: 1,35 m) y Calle (de 3,03 a 4,82 m: 1,79 m): agregar una faja en el medio si va chapa ahí.
+  Confirmar con el proveedor la separación de apoyos de la chapa que vas a usar (1 a 1,25 m).
 - 🔴 [ ] (v1.186.0) Escalera → "Escalera como está en obra": cargar 3,32, el largo real de la zanca y el piso flotante de
   10 mm; elegir 13 alzadas (18,4 cm, pisada 24,5: cómoda) o quedarse con 14 de 17 (pisada 22,8: no es cómoda); imprimir
   la tabla. A la zanca de 3,734 le faltan ~41 cm para llegar a la viga.

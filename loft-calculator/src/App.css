@@ -1573,3 +1573,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .tabla-escalones th, .tabla-escalones td { border: 1px solid #334155; padding: 4px 6px; text-align: right; }
 .tabla-escalones th { font-weight: 600; font-size: 0.75rem; }
 .tabla-escalones td:first-child, .tabla-escalones th:first-child { text-align: center; }
+
+/* v1.186.2: tornillos de la chapa y distancia entre apoyos */
+.tornillos-chapa details { margin: 0.25rem 0; }
+.tramos-apoyo { margin: 0.25rem 0 0.5rem 1rem; padding: 0; font-size: 0.85rem; }

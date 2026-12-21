@@ -399,6 +399,11 @@ abajo (columna → piso) o arriba (columna → viga) y hacia qué lado (← → 
 y cuánto daría con jabalcones en todas sus columnas. Es orientativo: no cuenta los paneles atornillados (que ayudan mucho)
 ni reemplaza a un ingeniero; sirve para ver qué se gana con cada refuerzo. Ahí también se cargan las medidas del jabalcón.
 
+**Tornillos de la chapa y apoyos** (v1.186.2, Paredes, arriba de todo): cuenta una fila de tornillos en cada perfil
+acostado que cruza la chapa (y en el techo, en cada correa y borde), con los tornillos por metro de Paneles atornillados.
+Dice por pared la distancia entre filas seguidas: con más de 1,25 m falta un perfil; con menos de 1 m, te avisa. Con
+"Calcularla con este conteo", la Tornillería del presupuesto sale de ahí (cajas de 100).
+
 **Chapa común o trapezoidal, sola** (v1.185): en el selector de revestimiento del techo o de cualquier pared, si
 todavía no la cargaste aparecen "+ Agregar chapa común (sinusoidal)" y "+ Agregar chapa trapezoidal": se agrega a
 Materiales → Revestimientos (1,10 m de ancho total, 1,00 m útil, 0,5 mm, a medida, por m², precio 0 para que lo
