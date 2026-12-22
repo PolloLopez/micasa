@@ -633,6 +633,10 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Esquinas** (v1.199): elegí la columna (o la solera) y en "Cómo termina" tocá cómo va: encima, al costado o debajo de
+la otra. La altura de una pieza se escribe en "Medidas para la obra", desde la cara de abajo del borde de piso hasta la
+cara de arriba de la pieza (la app descuenta los perfiles); en una inclinada, elegí qué punta medís.
+
 **Apoyar sobre lo de abajo** (v1.198): elegí una pieza (o varias, ej. todas las correas) y tocá "⤓ Apoyar sobre lo de
 abajo". Cada una sube o baja hasta tocar lo más alto que tiene debajo; la app dice cuánto se movió y si en otro apoyo
 queda hueco.

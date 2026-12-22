@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.199.0] - 2026-12-22
+### Cambiado
+- **Esquinas dichas como en obra** (Leandro, con la foto de una esquina: "debo poder seleccionar cuál va encima de cuál
+  y cuál va al costado"): entre una pieza acostada y una parada, las opciones de cada punta dicen "Encima de la
+  columna", "Al costado de la columna", "Debajo de la solera (la solera va encima)" o, abajo, "Encima del borde de piso".
+- **Medidas para la obra en piezas inclinadas** (Leandro: "a una viga le pongo antepecho y en el frente queda a distinta
+  medida que en Vecino"): una viga de techo o una solera de costado muestra la altura en sus dos puntas y se escribe la
+  de la punta que medís. Antes se tomaba siempre la misma punta (y en las vigas de techo no aparecía).
+### Arreglado
+- **"Desde qué piso" se mide queda elegido** (Leandro: "en las correas de techo se reestablece la forma de medir"):
+  antes volvía a cambiar en cada pieza.
+
 ## [1.198.0] - 2026-12-22
 ### Agregado
 - **"⤓ Apoyar sobre lo de abajo"** en una pieza y en varias elegidas (Leandro: "seleccionar todas las correas de techo y

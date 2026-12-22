@@ -129,6 +129,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
 0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. ✅ (v1.190) "Qué pieza es" en dos pasos (Parte → Pieza) con Contramarco de abertura y de qué abertura es.
+0. ✅ (v1.199) Esquinas con encima/al costado/debajo; altura de piezas inclinadas en cada punta; "desde qué piso" queda elegido.
 0. ✅ (v1.198) "Apoyar sobre lo de abajo" (una o varias piezas); medidas del techo hasta la viga; espesor de caños y C solo en mm.
 0. 🟡 (v1.198) "Apoyar" que también gire una viga para que apoye en sus dos puntas (hoy solo sube o baja; avisa el hueco).
 0. ✅ (v1.197) Techo apilado (borde → viga → correa → chapa) y las alturas como se miden en obra.

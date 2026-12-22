@@ -14,9 +14,9 @@
 
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { idBase } from '../motor/crucesElegidos.js';
-import { useState } from 'react';
-import { vecinosDePieza, fueraDeSuPared } from '../motor/vecinosDePieza.js';
+import { vecinosDePieza, fueraDeSuPared, acostada } from '../motor/vecinosDePieza.js';
 import { medidaVista, medidaAlto } from '../motor/uniones.js';
+import { useState } from 'react';
 import { useEstadoGuardado } from '../hooks/useEstadoGuardado.js';
 import { corrimientoAntepecho } from '../motor/antepecho.js';
 import CampoNumero from './CampoNumero.jsx';
@@ -48,16 +48,27 @@ export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 
   // v1.122 (Leandro: "manejo con movimientos de pieza, no con medidas de antepecho; también debe ser antepecho de segunda
   // planta"): desde qué piso se mide, y la medida se escribe (la pieza sube o baja).
   const enPiso2 = alturaPiso2 !== null && pieza.desde[1] > alturaPiso2 + 0.05;
-  const [desde, setDesde] = useState(enPiso2 ? 'piso2' : 'piso');
+  // v1.198 (Leandro: "en las correas de techo también se reestablece la forma de medir"): desde qué piso queda elegido
+  // para la próxima pieza (antes volvía a "el piso de abajo de la pieza" en cada una). 'auto' = el de abajo de la pieza.
+  const [desdeGuardado, setDesde] = useEstadoGuardado('medidas.desdePiso', 'auto', (x) => ['auto', 'piso', 'piso2'].includes(x));
+  const desde = alturaPiso2 === null ? 'piso' : desdeGuardado === 'auto' ? (enPiso2 ? 'piso2' : 'piso') : desdeGuardado;
   // v1.163 (Leandro: "los marcos de ventanas (horizontales) están a 115 cm de la cara superior del borde de piso"): desde
   // qué cara del borde se mide (queda elegido para la próxima vez). Antes era siempre desde el eje del borde.
   const [cara, setCara] = useEstadoGuardado('medidas.caraDelBorde', 'arriba', (x) => ['arriba', 'eje', 'abajo'].includes(x));
+  const [puntaMedida, setPuntaMedida] = useState('baja'); // v1.198: en una pieza inclinada, qué punta se mide
   const corrida = fueraDeSuPared(pieza, paredes);
-  if (!v && !corrida) return null;
+  // v1.198: una pieza acostada con pendiente (viga de techo) también tiene su altura, aunque no tenga vecinas en su plano.
+  const conAltura = v?.tipo === 'horizontal' || (acostada(pieza) && Math.abs(pieza.hasta[1] - pieza.desde[1]) > 0.005);
+  if (!v && !corrida && !conAltura) return null;
   const altoBorde = medidaAlto({ tipo: desde === 'piso2' ? 'marco-piso2' : 'marco-piso' }, catalogo);
   const base = (desde === 'piso2' && alturaPiso2 !== null ? alturaPiso2 : elevacion) + corrimientoAntepecho(cara, altoBorde);
   const mitad = medidaVista(pieza, catalogo) / 2;
-  const caraArriba = v?.tipo === 'horizontal' ? pieza.desde[1] + mitad - base : null;
+  // v1.198 (Leandro: "a una viga le pongo antepecho y en el frente queda a distinta medida que en Vecino"): una pieza
+  // inclinada (viga de techo, solera de los costados) tiene una altura en cada punta; se muestran las dos y se escribe la
+  // de la punta que medís (la pieza sube o baja pareja). Antes se tomaba siempre la punta "desde".
+  const inclinada = Math.abs(pieza.hasta[1] - pieza.desde[1]) > 0.005;
+  const yPunta = inclinada ? (puntaMedida === 'alta' ? Math.max(pieza.desde[1], pieza.hasta[1]) : Math.min(pieza.desde[1], pieza.hasta[1])) : pieza.desde[1];
+  const caraArriba = conAltura ? yPunta + mitad - base : null;
   return (
     <div className="medidas-pieza">
       <h4 className="subtitulo-pared">Medidas para la obra</h4>
@@ -67,10 +78,10 @@ export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 
           su pared{corrida.d > 0 ? ' (asoma del revestimiento)' : ''}.{' '}
           {onMover && <button type="button" className="btn-mini" onClick={() => onMover(pieza, corrida.mover)}>Mover adentro de la estructura (al plano de la pared)</button>}</p>
       )}
-      {v?.tipo === 'horizontal' && (<>
+      {conAltura && (<>
         <div className="altura-editable">
           {alturaPiso2 !== null && (
-            <select aria-label="Desde qué piso" value={desde} onChange={(e) => setDesde(e.target.value)}>
+            <select aria-label="Desde qué piso" value={desde} onChange={(e) => setDesde(e.target.value)} title="Queda elegido para las próximas piezas">
               <option value="piso">Desde el piso (planta baja)</option>
               <option value="piso2">Desde el piso 2 (planta alta)</option>
             </select>
@@ -80,19 +91,29 @@ export default function MedidasDeLaPieza({ pieza, piezas, catalogo, elevacion = 
             <option value="eje">desde el eje del borde</option>
             <option value="abajo">desde la cara de abajo del borde</option>
           </select>
+          {inclinada && (
+            <select aria-label="En qué punta" value={puntaMedida} onChange={(e) => setPuntaMedida(e.target.value)}>
+              <option value="baja">en la punta más baja</option>
+              <option value="alta">en la punta más alta</option>
+            </select>
+          )}
           {onMover ? (
-            <CampoNumero key={`${pieza.id}-${desde}`} etiqueta={pieza.tipo === 'alfeizar' ? 'Antepecho (cara de arriba)' : 'Altura de la cara de arriba (antepecho)'}
+            <CampoNumero key={`${pieza.id}-${desde}-${puntaMedida}-${cara}`} etiqueta={pieza.tipo === 'alfeizar' ? 'Antepecho (cara de arriba)' : 'Altura de la cara de arriba (antepecho)'}
               unidad={unidad} valor={Number(caraArriba.toFixed(4))}
               onCambio={(nueva) => (nueva < -0.5 || nueva > 15 ? 'Fuera de la obra' : onMover(pieza, [0, Number((nueva - caraArriba).toFixed(4)), 0]))} />
           ) : (
             <p className="altura-pieza">Cara de arriba: <strong>{metros(caraArriba)}</strong></p>
           )}
-          <small className="detalle">al eje de esta pieza: {metros(pieza.desde[1] - base)} · {desde === 'piso2' ? 'desde el piso 2' : 'desde el piso'}, {cara === 'eje' ? 'eje del borde' : `cara de ${cara} del borde`}</small>
+          {inclinada && <small className="detalle">Va inclinada: cara de arriba {metros(Math.min(pieza.desde[1], pieza.hasta[1]) + mitad - base)} en la punta baja y
+            {' '}{metros(Math.max(pieza.desde[1], pieza.hasta[1]) + mitad - base)} en la alta. </small>}
+          <small className="detalle">al eje de esta pieza: {metros(yPunta - base)} · {desde === 'piso2' ? 'desde el piso 2' : 'desde el piso'}, {cara === 'eje' ? 'eje del borde' : `cara de ${cara} del borde`}</small>
         </div>
-        <ul className="vecinas">
-          <FilaVecina etiqueta="Arriba:" v={v.arriba} onElegir={onElegir} />
-          <FilaVecina etiqueta="Abajo:" v={v.abajo} onElegir={onElegir} />
-        </ul>
+        {v?.tipo === 'horizontal' && (
+          <ul className="vecinas">
+            <FilaVecina etiqueta="Arriba:" v={v.arriba} onElegir={onElegir} />
+            <FilaVecina etiqueta="Abajo:" v={v.abajo} onElegir={onElegir} />
+          </ul>
+        )}
       </>)}
       {v?.tipo === 'vertical' && (
         <ul className="vecinas">

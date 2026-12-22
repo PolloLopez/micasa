@@ -75,6 +75,28 @@ function DibujoDelEncuentro({ modo, medidaOtra, espejo, vertical = false }) {
 const CORTO_PUNTA = { afuera: 'Pasa hasta afuera (la otra se corta)', eje: 'A la mitad (eje a eje)', cara: 'Se corta contra la otra',
   arriba: 'Pasa por arriba (apoyada, sin cortar)' }; // v1.118
 
+/**
+ * v1.198 (Leandro, con una foto de una esquina: "debo poder seleccionar cuál va encima de cuál y cuál va al costado"):
+ * entre una pieza acostada y una parada, las opciones dicho como en obra (encima, al costado, debajo).
+ */
+function textoDeLaPunta(modo, estaParada, otra, otraAbajo = false) {
+  const n = nombreDe(otra);
+  const la = `${articulo(otra)} ${n}`;
+  const deLa = articulo(otra) === 'el' ? `del ${n}` : `de la ${n}`;
+  const otraParada = !acostada(otra);
+  if (!estaParada && otraParada) {
+    return { afuera: `Encima ${deLa} (${la} se corta debajo)`, cara: `Al costado ${deLa} (se corta contra su cara)`,
+      eje: 'A la mitad (eje a eje)' }[modo] ?? CORTO_PUNTA[modo];
+  }
+  if (estaParada && !otraParada) {
+    // La punta de arriba de una columna (la otra encima) o la de abajo (la otra debajo, ej. el borde de piso).
+    return otraAbajo
+      ? { cara: `Encima ${deLa} (se corta en su cara de arriba)`, afuera: `Al costado ${deLa}, hasta su cara de abajo`, eje: 'A la mitad (eje a eje)' }[modo] ?? CORTO_PUNTA[modo]
+      : { cara: `Debajo ${deLa} (${la} va encima)`, afuera: `Al costado ${deLa}, hasta su cara de arriba`, eje: 'A la mitad (eje a eje)' }[modo] ?? CORTO_PUNTA[modo];
+  }
+  return CORTO_PUNTA[modo];
+}
+
 /** v1.112: una opción que se elige tocando su dibujo. */
 function TarjetaUnion({ activa, onElegir, dibujo, texto, detalle, titulo, bloqueada = null }) {
   return (
@@ -118,7 +140,7 @@ function DibujoDelCruce({ modo, medidaOtra, vertical = false }) {
 }
 
 /** Una punta: con qué choca, el dibujo y las tres opciones. */
-function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, marcadaEntera = false, bloqueos = {}, horizontal = false,
+function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vertical = false, pieza = null, marcadaEntera = false, bloqueos = {}, horizontal = false,
   soldar = null, onSoldar = null, onFijar = null }) {
   if (!info) {
     // v1.163 (Leandro: "debería poder seleccionar 'soldar' o algo similar"): no la cruza ninguna, pero puede tocar
@@ -151,6 +173,8 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vert
     );
   }
   const noSeTocan = info.modo === 'debajo';
+  // v1.198: ¿la otra está debajo de esta punta? (la de abajo de una columna contra el borde de piso)
+  const otraAbajo = Boolean(vertical && info.otra && pieza && (info.otra.desde[1] + info.otra.hasta[1]) / 2 < (pieza.desde[1] + pieza.hasta[1]) / 2);
   // v1.118: "pasa por arriba" sube la pieza: solo entre dos horizontales (piso, techo), no contra una columna.
   const puedeArriba = !agregada && horizontal && acostada(info.otra);
   return (
@@ -168,7 +192,7 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vert
         {[...OPCIONES_PUNTA, ...(puedeArriba ? [['arriba', 'Pasa por arriba de la otra, apoyada, sin cortar']] : [])].map(([modo, texto]) => (
           <TarjetaUnion key={modo} activa={info.modo === modo} onElegir={() => onElegir(modo)}
             dibujo={<DibujoDelEncuentro modo={modo} medidaOtra={info.medidaOtra} vertical={vertical} espejo={vertical ? punta === 'hasta' : punta === 'desde'} />}
-            texto={CORTO_PUNTA[modo]} detalle={modo === 'arriba' ? 'sube hasta apoyar' : centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))} titulo={texto} bloqueada={bloqueos[modo]} />
+            texto={textoDeLaPunta(modo, vertical, info.otra, otraAbajo)} detalle={modo === 'arriba' ? 'sube hasta apoyar' : centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))} titulo={texto} bloqueada={bloqueos[modo]} />
         ))}
       </div>
       <small className="origen-punta">
@@ -336,9 +360,9 @@ export default function ComoTerminaLaPieza({ pieza, estructura, piezas, params, 
         <p className="nota apoyada-sobre">{pieza.sobreMarco ? 'Va apoyada encima del marco y de las vigas (Estructura → Techo).'
           : 'Va apoyada sobre las vigas: es la regla del techo (Estructura → Techo, "correas apoyadas").'}</p>
       )}
-      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')}
+      <Punta pieza={pieza} horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.desde)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.inicio} punta="desde" info={puntas.desde} onElegir={elegir('desde')} onVolver={volver('desde')}
         soldar={soldarDesde} onSoldar={onSoldar} onFijar={fijarEn === 'desde' ? onFijar : null} />
-      <Punta horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')}
+      <Punta pieza={pieza} horizontal={acostada(pieza)} bloqueos={bloqueosPunta(puntas.hasta)} marcadaEntera={marcadaEntera} vertical={parada} agregada={Boolean(pieza.agregada)} nombre={nombres.fin} punta="hasta" info={puntas.hasta} onElegir={elegir('hasta')} onVolver={volver('hasta')}
         soldar={soldarHasta} onSoldar={onSoldar} onFijar={fijarEn === 'hasta' ? onFijar : null} />
 
       {medio.length > 0 && (
