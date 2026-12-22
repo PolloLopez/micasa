@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.194.0] - 2026-12-22
+### Agregado
+- **"Usar en toda la obra"** en cada revestimiento en tiras (Leandro: "quiero poder ingresar que ahora es todo ch-ch con
+  celulosa proyectada, veo duplicados"): lo pone de revestimiento exterior en las 4 paredes y el techo, sin tramos con
+  otro panel. **"Quitar los N que no se usan"** saca los que quedaron sin uso (lo que llevaban por dentro pasa a este).
+### Arreglado
+- **Una ventana que tapa la tira justo de borde a borde no la partía** con "costado mínimo" 0 (Leandro: "la tira se pide
+  de 5,02 m: hay que descontarle el 1,33 de la ventana"): ahora se pide en dos pedazos.
+- **El Durlok decía "sin uso"** aunque lo usan la mesada y los tabiques: ahora cuentan (y no se lo puede quitar sin querer).
+
 ## [1.193.0] - 2026-12-22
 ### Agregado
 - **Revestimiento por metro lineal** (Materiales → Revestimientos → Cómo te lo cobran: "Por metro lineal de tira")

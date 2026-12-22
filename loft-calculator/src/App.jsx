@@ -1044,7 +1044,23 @@ export default function App() {
     ...((params.tramosPanelTecho ?? []).some((t) => t.panel === id) ? ['Techo (un tramo)'] : []),
     // v1.102: el interior que va con otro revestimiento.
     ...paneles.filter((p) => p.interior === id).map((p) => `por dentro de "${p.nombre}"`),
+    // v1.194: las mesadas y los tabiques también los usan (antes el Durlok de la mesada y los tabiques decía "sin uso").
+    ...(params.mesadas ?? []).filter((m) => m.revestimiento === id).map((m) => `mesada "${m.nombre}"`),
+    ...(params.tabiques ?? []).filter((t) => t.revestimientoA === id || t.revestimientoB === id).map((t) => `tabique "${t.nombre}"`),
   ];
+  /**
+   * v1.194 (Leandro: "quiero poder ingresar que ahora es todo ch-ch con celulosa proyectada, veo duplicados"): un
+   * revestimiento en todas las paredes (exterior) y el techo, sin tramos con otro panel.
+   */
+  const usarEnTodaLaObra = (id) => cambiarVarios([
+    ...LADOS.flatMap((l) => [[`paredes.${l}.panel`, id], [`paredes.${l}.tramosPanel`, []]]),
+    ['panelTecho', id], ['tramosPanelTecho', []],
+  ]);
+  /** v1.194: saca los revestimientos que no usa nada; sus capas (ej. la celulosa) pasan a `id`. */
+  const quitarOtrosSinUso = (id, ids) => setCatalogo((prev) => prev
+    .filter((p) => !ids.includes(p.id))
+    .map((p) => (ids.some((x) => p.base === baseDeRevestimiento(x)) ? { ...p, base: baseDeRevestimiento(id) } : p))
+    .map((p) => (p.categoria === 'panel' && ids.includes(p.interior) ? { ...p, interior: '' } : p)));
   // v1.102: con el revestimiento se van sus capas (lana, listones… estimados con sus m²) y deja de ser interior de otro.
   const quitarTipoPanel = (id) => setCatalogo((prev) => prev.filter((p) => p.id !== id && p.base !== baseDeRevestimiento(id))
     .map((p) => (p.categoria === 'panel' && p.interior === id ? { ...p, interior: '' } : p)));
@@ -3026,6 +3042,7 @@ export default function App() {
             compartirCortes={params.compartirCortes !== false} onCambiarCompartir={cambiar('compartirCortes')}
             onActualizarPerfil={actualizarInsumo} onAgregarPerfil={agregarPerfil} onQuitarPerfil={quitarPerfil}
             onAgregarRevestimiento={agregarTipoPanel} onQuitarRevestimiento={quitarTipoPanel} onDuplicarRevestimiento={duplicarTipoPanel}
+            onUsarEnTodaLaObra={usarEnTodaLaObra} onQuitarOtrosSinUso={quitarOtrosSinUso}
             onAgregarSistemaPorCapas={agregarSistemaPorCapas} onAgregarCapa={agregarCapa} onAgregarChapaPoliuretano={agregarChapaPoliuretano}
             proveedor={proveedorElegido} pago={formaPago} onCambiarPrecio={cambiarPrecio}
             onActualizarProveedor={actualizarInsumo} onAgregarProveedor={agregarProveedor} onQuitarProveedor={quitarProveedor}

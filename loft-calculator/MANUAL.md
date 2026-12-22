@@ -633,6 +633,9 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Todo con un mismo revestimiento** (v1.194): en la ficha del revestimiento, **Usar en toda la obra** lo pone en las 4
+paredes y el techo (sin tramos con otro panel). Después, **Quitar los N que no se usan** saca los que quedaron sin uso.
+
 **Lo que ya compraste** (v1.193): en un revestimiento en tiras, paso 3b, cargá las tiras que compraste (cantidad y
 largo, ej. 8 de 4,50 m y 24 de 5,00 m) y lo que pagaste. La app te dice qué cortar de cada tira, cuánto sobra (tiras sin
 abrir y recortes), qué falta y cuánto te salió el metro. "Usar lo que pagaste en el presupuesto" pone ese monto como el

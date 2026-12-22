@@ -313,7 +313,10 @@ export const COSTADO_MINIMO = 0.3; // m
 export const costadoEfectivo = (tipo) => (tipo?.descontarAberturas === false ? -1 : tipo?.costadoMinimo ?? COSTADO_MINIMO);
 
 /** ¿La abertura parte esta tira en dos? (la tapa de lado a lado, o le deja costados de menos de COSTADO_MINIMO) */
-export const parteLaTira = (h, x0, x1, costado = COSTADO_MINIMO) => h.desde - x0 < costado - EPSILON && x1 - h.hasta < costado - EPSILON
+// v1.194 (Leandro: "la tira 1 de 3 se pide de 5,02 m: hay que descontarle el 1,33 de la ventana"): con costado mínimo 0,
+// una ventana que tapa la tira justo de borde a borde también la parte (antes, "0 < 0" no la partía).
+const costadoAngosto = (margen, costado) => margen < costado - EPSILON || (costado >= 0 && margen <= EPSILON);
+export const parteLaTira = (h, x0, x1, costado = COSTADO_MINIMO) => costadoAngosto(h.desde - x0, costado) && costadoAngosto(x1 - h.hasta, costado)
   && Math.min(h.hasta, x1) - Math.max(h.desde, x0) > EPSILON;
 
 /**

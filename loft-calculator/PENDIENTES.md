@@ -129,6 +129,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
 0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. ✅ (v1.190) "Qué pieza es" en dos pasos (Parte → Pieza) con Contramarco de abertura y de qué abertura es.
+0. ✅ (v1.194) Usar un revestimiento en toda la obra y quitar los que no se usan; ventana de borde a borde parte la tira.
 0. ✅ (v1.193) Revestimiento por metro lineal; lo que ya compraste (cortes desde tus tiras, sobra/falta).
 0. 🟡 Formas de pago con cuotas en el proveedor (hoy: efectivo y tarjeta; ej. Itatí 3 × $ 342.000).
 0. ✅ (v1.192) Ctrl/Alt + arrastrar; eliminar un tramo de una agregada; lo editado en tramos de agregadas ya se aplica.
@@ -177,6 +178,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- (v1.194) **Alto de las chapas de Vecino**: la app las pide de 5,19 m = 4,97 m de estructura (altura 4,68 + la pendiente) + 7,5 cm que baja al borde de piso + 6,4 cm hasta la chapa del techo. Vos calculaste 5 m. Medí en obra desde dónde hasta dónde va la chapa y elegí en Paredes → "El revestimiento exterior" (Tapa todo / No baja / Baja pero hasta la solera / De eje a eje: 4,97 m). En el Frente pasa lo mismo: la app pide 4,86 m (4,68 + 4 + 14 cm) y vos contaste 4,50.
+- (v1.194) Panel ch - ch y Ch - Fo tienen "costado mínimo" 0: con una ventana que deja menos de 30 cm de tira al costado, la tira igual se pide entera (y se recorta la ventana en obra). Si preferís que se parta, poné 0,30 en el revestimiento (cómo se coloca y se corta).
 - (v1.193) Con las chapas que compraste (8 × 4,50 + 24 × 5,00) **faltan 13 pedazos de más de 5 m** (8 × 5,19 · 2 × 5,15 · 2 × 5,09 · 1 × 5,02, en las paredes más altas) y te quedan 13 tiras sin abrir: decidí si se empalman (con solape) o si el alto real es menor, y cargá en el revestimiento las tiras compradas para verlo.
 - (v1.193) La "celulosa proyectada" (acc-5) está calculada sobre el Durlok (21,6 m²): si va con la chapa, cambiá su base al revestimiento de la chapa y su descripción (hoy dice "espuma rígida de celda cerrada"). Para pagarla por el total: en su ficha, "Cómo lo pagás → Total presupuestado".
 - (v1.193) Fenólicos de Maderas Itatí (18 placas 18 mm): la app pide 14 para la planta baja + 5 para el entrepiso si es fenólico (hoy el entrepiso dice OSB). Cargá el proveedor "Maderas Itatí" con $ 51.111 por placa en efectivo y $ 54.111 con débito/transferencia/QR (o el total presupuestado $ 920.000).

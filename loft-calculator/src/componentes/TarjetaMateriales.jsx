@@ -137,7 +137,8 @@ function FormaDePrecio({ material, unidad, cantidad = 0, cambiar, soloTotal = fa
 }
 
 function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nuevo, onCambiar, onQuitar, onCambiarPrecio, ahorro = null, precioUnitario = null, onDuplicar = null,
-  otrosRevestimientos = [], capas = null, onAgregarCapa = null, cantidadEnObra = 0, piezasEnObra = [] }) {
+  otrosRevestimientos = [], capas = null, onAgregarCapa = null, cantidadEnObra = 0, piezasEnObra = [], onUsarEnTodaLaObra = null,
+  onQuitarOtrosSinUso = null, otrosSinUso = [] }) {
   const cambiar = (campo) => (valor) => onCambiar(tipo.id, campo, valor);
   const medida = (campo, etiqueta) => (
     <CampoNumero key={campo} etiqueta={etiqueta} unidad={unidad} valor={tipo[campo]}
@@ -320,6 +321,16 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
       <div className="pie-acciones no-print">
         {onDuplicar && <button type="button" className="btn-sec" onClick={() => onDuplicar(tipo.id)}
           title="Otro modelo igual (medidas y precios) para cambiarle el nombre y lo que haga falta, ej. chapa-foil">Duplicar</button>}
+        {/* v1.194: este en todas las paredes y el techo; y sacar los que quedan sin uso (sus capas pasan a este). */}
+        {onUsarEnTodaLaObra && tipo.venta !== 'estandar' && (
+          <button type="button" className="btn-sec" title="Lo pone de revestimiento exterior en las 4 paredes y en el techo (sin tramos con otro panel)"
+            onClick={() => onUsarEnTodaLaObra(tipo.id)}>Usar en toda la obra</button>
+        )}
+        {onQuitarOtrosSinUso && usos.length > 0 && otrosSinUso.length > 0 && (
+          <button type="button" className="btn-sec" title={`Se quitan: ${otrosSinUso.map((r) => r.nombre).join(', ')}. Lo que llevaban por dentro (ej. celulosa) pasa a este.`}
+            onClick={() => onQuitarOtrosSinUso(tipo.id, otrosSinUso.map((r) => r.id))}>
+            Quitar los {otrosSinUso.length} que no se usan ({otrosSinUso.map((r) => r.nombre).join(', ')})</button>
+        )}
         <button className="btn-del eliminar-aparte" onClick={() => onQuitar(tipo.id)}
           disabled={Boolean(motivoNoBorrar)} title={motivoNoBorrar ?? 'Eliminar revestimiento'}
           aria-label={`Eliminar ${tipo.nombre}`}>Eliminar</button>
@@ -411,6 +422,7 @@ export default function TarjetaMateriales({
   onCambiarExcedente, onCambiarInsumo, onAgregarRevestimiento, onQuitarRevestimiento, onDuplicarRevestimiento = null,
   onAgregarSistemaPorCapas = null, onAgregarCapa = null, // v1.102
   onAgregarChapaPoliuretano = null, // v1.178
+  onUsarEnTodaLaObra = null, onQuitarOtrosSinUso = null, // v1.194
   compartirCortes, onCambiarCompartir, onActualizarPerfil, onAgregarPerfil, onQuitarPerfil,
   proveedor, pago, onCambiarPrecio, onActualizarProveedor, onAgregarProveedor, onQuitarProveedor,
   onAgregarAccesorio, onQuitarAccesorio, mermaCorte = 3, retazoMinimo = 0.3, empalmesSobreApoyo = true, onCambiarCorte = null, ahorrosAberturas = {},
@@ -611,6 +623,8 @@ export default function TarjetaMateriales({
                 otrosRevestimientos={revestimientos.filter((r) => r.id !== tipo.id)} onAgregarCapa={onAgregarCapa}
                 cantidadEnObra={items.find((i) => i.id === tipo.id)?.cantidad ?? 0}
                 piezasEnObra={items.find((i) => i.id === tipo.id)?.piezasRealesRevestimiento ?? []}
+                onUsarEnTodaLaObra={onUsarEnTodaLaObra} onQuitarOtrosSinUso={onQuitarOtrosSinUso}
+                otrosSinUso={revestimientos.filter((r) => r.id !== tipo.id && usosDeRevestimiento(r.id).length === 0)}
                 capas={capasDe(tipo.id).length > 0 && (
                   <div className="lista-fichas">
                     {capasDe(tipo.id).map((a) => (
