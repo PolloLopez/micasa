@@ -2715,7 +2715,7 @@ export default function LoftCanvas({
           {/* v1.117 (Leandro: "los estructurales 80×80 figuran como Solera superior… deberían ser Estructura de piso"). */}
           {onAgregadas && piezaSeleccionada.agregada && (
             <QuePiezaEs agregada={params.piezasAgregadas.find((a) => a.id === piezaSeleccionada.id.split('~')[0])} agregadas={params.piezasAgregadas}
-              catalogo={catalogo} params={params} onCambiar={onAgregadas} />
+              catalogo={catalogo} params={params} aberturas={aberturas} onCambiar={onAgregadas} />
           )}
           {/* v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas"). */}
           {onSostenes && aceptaSostenes(piezaSeleccionada) && (() => {

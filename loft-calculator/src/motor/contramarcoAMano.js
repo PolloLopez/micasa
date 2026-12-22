@@ -38,7 +38,7 @@ export function contramarcoAMano(op, params, catalogo, agregadas = [], piezasDeL
   const piezas = [];
   const lista = [...agregadas];
   const agregar = (tipo, desde, hasta) => {
-    const p = { id: idNuevaAgregada(lista), tipo, grupos: [op.lado], desde, hasta, insumo: INSUMO.MARCO_ABERTURA };
+    const p = { id: idNuevaAgregada(lista), tipo, grupos: [op.lado], desde, hasta, insumo: INSUMO.MARCO_ABERTURA, abertura: op.id }; // v1.190: de qué abertura es
     lista.push(p);
     piezas.push(p);
   };

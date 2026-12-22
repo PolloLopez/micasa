@@ -130,8 +130,8 @@ apoyos de escalón. Abajo, **Tu larguero mide**: con tu medida real dice cuánto
 donde llega tu larguero" busca la pisada que alcanza justo. El **piso flotante a futuro** se carga en Grosor de los pisos.
 **Barra del 3D** (v1.183.1): solo íconos; lo que se usa menos está en **⋯ Más**. La lista de **puntas sin soldar** (⚠)
 arranca plegada: tocá su título para verlas (v1.183.2).
-**Tope de escalera (ángulo)** (v1.183): duplicá una pieza del piso, en "Qué pieza es" elegí **Tope de escalera (ángulo)**
-y "Va en: Piso"; el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
+**Tope de escalera (ángulo)** (v1.183): duplicá una pieza del piso, en "Qué pieza es" elegí Parte **Escalera** y Pieza **Tope de escalera (ángulo)**
+(v1.190: va solo en el piso); el perfil se elige en Editar → Perfil y va al renglón de Apoyos de escalón. Ubicalo con el bloque de
 arriba, midiendo desde el borde de piso. Si el tope ya está puesto en obra, **🪜 Llevar el pie de la escalera contra el
 tope** (v1.185) deja el tope donde está y cambia la pisada con tus alzadas (si no queda cómoda, no cambia y te dice qué
 opciones hay). Si es al revés, **⇥ Pegarlo contra el pie de la escalera** corre el tope. También se mide **desde una
@@ -333,8 +333,11 @@ barra). Si ya tenés uno igual, usa ese; si no, lo agrega a tu lista sin precio.
 **Sostenes debajo de una faja** (v1.117): tocá la faja y en "Sostenes verticales debajo" usá + / − o "cada 60 cm". Van de la
 pieza de abajo a la faja, cortados cara a cara.
 
-**Qué es una pieza que agregaste** (v1.117): si duplicaste una solera para hacer la estructura del piso 2, tocala y en "Qué
-pieza es" elegí "Estructura de piso 2" y "Piso 2" (y pasá las demás copias de un toque). El perfil, en Editar → Perfil.
+**Qué es una pieza que agregaste** (v1.117; v1.190): tocala y en "Qué pieza es" elegí en dos pasos, como un perfil:
+**Parte** (Pared, **Contramarco de abertura**, Piso, Piso 2 y entrepiso, Techo, Escalera) y **Pieza** dentro de esa
+parte (en el contramarco: Jamba, Dintel, Antepecho, Travesaño). Dónde va se pide solo si hace falta: en Pared, la pared;
+en Contramarco, **de qué abertura** (va en su pared). Ej.: si duplicaste una solera para el piso 2, Parte "Piso 2 y
+entrepiso" y Pieza "Estructura de piso 2"; y pasá las demás copias de un toque. El perfil, en Editar → Perfil.
 
 **Un trabajo de varias partes** (v1.116): en Obra → Avance y contratistas, en la ficha del trabajo tildá todas sus partes
 (ej. José: Pilotines y Pilar de luz). O en Obra → Partes, en cada parte, "Unir un trabajo".

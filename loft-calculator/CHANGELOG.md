@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.190.0] - 2026-12-21
+### Cambiado
+- **"Qué pieza es (agregada a mano)" en dos pasos** (Leandro: "me falta contramarco de ventana y creo que se podría
+  unificar con el mismo criterio que el armado de los caños y perfiles, como de las aberturas"): **Parte** (Pared,
+  Contramarco de abertura, Piso, Piso 2 y entrepiso, Techo, Escalera) y **Pieza** dentro de esa parte, en vez de una
+  lista de 27 tipos. Dónde va se pide solo cuando hace falta: la pared, o la abertura del contramarco.
+### Agregado
+- **Contramarco de abertura**: jamba (costado), dintel (arriba), antepecho (abajo) y travesaño, y **de qué abertura es**
+  ("#4 Ventana “cocina patio”"): la pieza va en la pared de esa abertura. Las de "Contramarco a mano" ya la anotan; las de
+  antes se reconocen por la abertura más cerca en su pared.
+
 ## [1.189.0] - 2026-12-21
 ### Agregado
 - **De qué perfil son las piezas elegidas** (☑ Varias) (Leandro: "seleccionar varias piezas y que muestren el tipo de
