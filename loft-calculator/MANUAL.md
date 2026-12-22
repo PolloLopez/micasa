@@ -324,7 +324,11 @@ marco" si en tu obra las C van arriba del borde de 80×80.
 **Pasa por arriba** (v1.118): en un cruce entre piezas del piso o del techo, la tarjeta "Pasa por arriba" la apoya encima
 de la otra sin cortar.
 
-**Perfil de varias piezas** (v1.118): ☑ Varias, elegí las piezas y "Perfil: cambiar a…".
+**Perfil de varias piezas** (v1.118; v1.189): ☑ Varias y elegí las piezas. La barra dice **de qué perfil son**
+(un renglón por perfil, con cuántas, cuántos metros y de qué tipo: "Perfil C 80×40×15×1.6 · 3 piezas · 22,20 m · 3 correa
+de techo"); **solo estas** te deja elegidas nada más las de ese perfil. **Pasar las N a**: tocá un caño, elegí "otro…"
+de tu lista o **＋ Perfil nuevo…** (los mismos campos que en Materiales → Perfiles: tipo, material, medidas, pulgadas,
+barra). Si ya tenés uno igual, usa ese; si no, lo agrega a tu lista sin precio.
 
 **Sostenes debajo de una faja** (v1.117): tocá la faja y en "Sostenes verticales debajo" usá + / − o "cada 60 cm". Van de la
 pieza de abajo a la faja, cortados cara a cara.

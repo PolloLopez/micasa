@@ -1593,3 +1593,11 @@ option { background: var(--tarjeta); color: var(--texto); }
 .bloque-carpinteria select { width: auto; max-width: 100%; }
 .editor-carpinteria input.campo-corto, .vigas-extra input.campo-corto { width: 4.2rem; min-width: 0; padding: 2px 4px; }
 .carpinteria-campos input[type="color"] { width: 3rem; height: 1.8rem; padding: 0; }
+
+/* v1.189: de qué perfil son las piezas elegidas y "Pasar las N a" (con perfil nuevo) */
+.perfiles-elegidas { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.lista-perfiles-elegidas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lista-perfiles-elegidas li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.perfil-nuevo-elegidas { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed #38bdf8; border-radius: 8px;
+  max-height: 45vh; overflow-y: auto; }
+.perfil-nuevo-elegidas .grid-params { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }

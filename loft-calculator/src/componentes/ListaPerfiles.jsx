@@ -38,18 +38,19 @@ function CampoPulgadas({ etiqueta, milimetros, onCambio }) {
 }
 
 /**
- * Un perfil de la lista, editable.
+ * v1.189: los campos de un perfil (tipo, material, medidas en mm y en pulgadas, largo de barra). Los usan la lista de
+ * perfiles y "Pasar todas a → perfil nuevo" de las piezas elegidas en el 3D (el mismo formulario en los dos lugares).
  * Cada cambio se revisa antes de guardarse: si las medidas no tienen sentido, queda el error en el campo.
+ * @param onCambios (cambios) => void  los campos que cambiaron
  */
-function FilaPerfil({ perfil, usadoEn, repetido, proveedores, idElegido, pago, onActualizar, onQuitar, onCambiarPrecio }) {
+export function CamposDePerfil({ perfil, onCambios }) {
   const tipo = TIPOS_PERFIL[perfil.tipo];
-
   /** Cambia un campo si el perfil sigue siendo válido. @returns error o null (para CampoNumero). */
   const cambiar = (campo) => (valor) => {
     const nuevo = { ...perfil, [campo]: valor };
     const error = revisarPerfil(nuevo);
     if (error) return error;
-    onActualizar(perfil.id, { [campo]: valor });
+    onCambios({ [campo]: valor });
     return null;
   };
 
@@ -62,9 +63,50 @@ function FilaPerfil({ perfil, usadoEn, repetido, proveedores, idElegido, pago, o
     if (!(perfil.b > 0)) cambios.b = perfil.a;
     if (nuevoTipo === 'otro' && !perfil.texto) cambios.texto = nombrePerfil(perfil);
     if (perfil.tipo === 'otro' && !(perfil.a > 0)) Object.assign(cambios, { a: 50, b: 50, espesor: 2 });
-    onActualizar(perfil.id, cambios);
+    onCambios(cambios);
   };
 
+  return (
+    <div className="grid-params">
+      <CampoSelect etiqueta="Tipo" valor={perfil.tipo} opciones={OPCIONES_TIPO} onCambio={cambiarTipo} />
+      {/* v1.188: de qué es (hierro, galvanizado, Durlok, zinguería, madera): cambia el nombre y el peso. */}
+      {perfil.tipo !== 'tirante' && (
+        <CampoSelect etiqueta="Material" valor={perfil.material ?? 'hierro'} opciones={OPCIONES_MATERIAL}
+          onCambio={(m) => onCambios({ material: m === 'hierro' ? undefined : m })} />
+      )}
+      {tipo.medidas.flatMap(([campo, etiqueta, opciones]) => [(opciones?.opcional ? (
+        // El labio del perfil C: casilla "Con labio" + medida (sin labio = perfil C liso).
+        <CampoOpcional key={campo} casilla={`Con ${etiqueta.toLowerCase()}`} etiqueta={etiqueta} sufijo="mm" decimales={2}
+          valorPorDefecto={15} valor={perfil[campo] ?? 0} onCambio={cambiar(campo)} />
+      ) : (
+        <CampoNumero key={campo} etiqueta={etiqueta} sufijo="mm" decimales={2}
+          valor={perfil[campo] ?? 0} onCambio={cambiar(campo)} />
+      )), seDiceEnPulgadas(perfil.tipo, campo) && (perfil[campo] ?? 0) > 0 && (
+        <CampoPulgadas key={`${campo}-pulgadas`} etiqueta={etiqueta} milimetros={perfil[campo]} onCambio={cambiar(campo)} />
+      )])}
+      {perfil.tipo === 'cajon' && (
+        <small className="nota-cajon">Cada pieza son dos perfiles C enfrentados: el precio y el largo de barra son de UN perfil C, y el presupuesto pide dos barras por pieza.</small>
+      )}
+      {perfil.tipo === 'otro' && (<>
+        <div className="group">
+          <label htmlFor={`texto-${perfil.id}`}>Descripción</label>
+          <input id={`texto-${perfil.id}`} type="text" maxLength={120} value={perfil.texto}
+            onChange={(e) => onCambios({ texto: e.target.value })} placeholder="ej. Hierro torsionado 12 mm" />
+        </div>
+        <CampoNumero etiqueta="Peso" sufijo="kg/m" decimales={3} valor={perfil.kgm ?? 0}
+          onCambio={conLimites(LIMITES_PERFIL.kgm, 'kgm', 'kg/m')} />
+      </>)}
+      <CampoNumero etiqueta="Largo de barra" sufijo="m" valor={perfil.largoBarra}
+        onCambio={conLimites(LIMITES_PERFIL.largoBarra, 'largoBarra', 'm')} />
+    </div>
+  );
+}
+
+/**
+ * Un perfil de la lista, editable.
+ * Cada cambio se revisa antes de guardarse: si las medidas no tienen sentido, queda el error en el campo.
+ */
+function FilaPerfil({ perfil, usadoEn, repetido, proveedores, idElegido, pago, onActualizar, onQuitar, onCambiarPrecio }) {
   const enUso = usadoEn.length > 0;
   // Plegado: una línea con lo importante. Arranca abierto si hay que revisarlo o si es nuevo (sin precio).
   // v1.65: "sin precio" = en NINGÚN proveedor (antes, en el elegido: con uno que no vende hierro se abrían todos).
@@ -108,38 +150,7 @@ function FilaPerfil({ perfil, usadoEn, repetido, proveedores, idElegido, pago, o
       {abierto && (<>
 
 
-      <div className="grid-params">
-        <CampoSelect etiqueta="Tipo" valor={perfil.tipo} opciones={OPCIONES_TIPO} onCambio={cambiarTipo} />
-        {/* v1.188: de qué es (hierro, galvanizado, Durlok, zinguería, madera): cambia el nombre y el peso. */}
-        {perfil.tipo !== 'tirante' && (
-          <CampoSelect etiqueta="Material" valor={perfil.material ?? 'hierro'} opciones={OPCIONES_MATERIAL}
-            onCambio={(m) => onActualizar(perfil.id, { material: m === 'hierro' ? undefined : m })} />
-        )}
-        {tipo.medidas.flatMap(([campo, etiqueta, opciones]) => [(opciones?.opcional ? (
-          // El labio del perfil C: casilla "Con labio" + medida (sin labio = perfil C liso).
-          <CampoOpcional key={campo} casilla={`Con ${etiqueta.toLowerCase()}`} etiqueta={etiqueta} sufijo="mm" decimales={2}
-            valorPorDefecto={15} valor={perfil[campo] ?? 0} onCambio={cambiar(campo)} />
-        ) : (
-          <CampoNumero key={campo} etiqueta={etiqueta} sufijo="mm" decimales={2}
-            valor={perfil[campo] ?? 0} onCambio={cambiar(campo)} />
-        )), seDiceEnPulgadas(perfil.tipo, campo) && (perfil[campo] ?? 0) > 0 && (
-          <CampoPulgadas key={`${campo}-pulgadas`} etiqueta={etiqueta} milimetros={perfil[campo]} onCambio={cambiar(campo)} />
-        )])}
-        {perfil.tipo === 'cajon' && (
-          <small className="nota-cajon">Cada pieza son dos perfiles C enfrentados: el precio y el largo de barra son de UN perfil C, y el presupuesto pide dos barras por pieza.</small>
-        )}
-        {perfil.tipo === 'otro' && (<>
-          <div className="group">
-            <label htmlFor={`texto-${perfil.id}`}>Descripción</label>
-            <input id={`texto-${perfil.id}`} type="text" maxLength={120} value={perfil.texto}
-              onChange={(e) => onActualizar(perfil.id, { texto: e.target.value })} placeholder="ej. Hierro torsionado 12 mm" />
-          </div>
-          <CampoNumero etiqueta="Peso" sufijo="kg/m" decimales={3} valor={perfil.kgm ?? 0}
-            onCambio={conLimites(LIMITES_PERFIL.kgm, 'kgm', 'kg/m')} />
-        </>)}
-        <CampoNumero etiqueta="Largo de barra" sufijo="m" valor={perfil.largoBarra}
-          onCambio={conLimites(LIMITES_PERFIL.largoBarra, 'largoBarra', 'm')} />
-      </div>
+      <CamposDePerfil perfil={perfil} onCambios={(cambios) => onActualizar(perfil.id, cambios)} />
       {/* v1.25: precio por barra en cada proveedor (efectivo y tarjeta). */}
       <PreciosProveedores material={{ ...perfil, nombre }} proveedores={proveedores} unidad="barra"
         onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(perfil.id, idProveedor, campo, valor)} />

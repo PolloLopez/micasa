@@ -42,6 +42,7 @@ import { EDICION_VACIA } from './motor/edicionPiezas.js'; // v1.131
 import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { compraDePieza } from './motor/resaltado.js'; // v1.133
 import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
+import PerfilesDeLasElegidas from './componentes/PerfilesDeLasElegidas.jsx'; // v1.189
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza from './componentes/EditorPieza.jsx';
 import { nombresExtremos } from './motor/extremosPieza.js'; // v1.184.3
@@ -171,7 +172,7 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onMoverPieza = null, // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
   pedidoVerTerreno = 0, // v1.32: cada vez que cambia, la cámara muestra todo el lote
@@ -2393,11 +2394,13 @@ export default function LoftCanvas({
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'verificada', true)}>Medida ✓</button>
             {/* v1.118 (Leandro: la correa "Perfil C 80x40… · el perfil" está mal): el mismo perfil a todas las elegidas. */}
             {/* v1.133: los mismos botones de caño que en la tarjeta de una pieza. */}
-            {onPerfilVarias && (() => {
-              const ids = [...new Set(varias.map((id) => piezasPorId.get(id)).filter(Boolean).map(perfilDeId))];
-              return <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={ids.length === 1 ? ids[0] : null}
-                cambiado={varias.some((id) => params.piezasEditadas?.[id]?.perfilLista)} onElegir={(id) => onPerfilVarias(varias, id)} />;
-            })()}
+            {/* v1.189: de qué perfil son (con el tipo de cada pieza) y "Pasar las N a" (también a un perfil nuevo). */}
+            {onPerfilVarias && (
+              <PerfilesDeLasElegidas piezas={varias.map((id) => piezasPorId.get(id)).filter(Boolean)} catalogo={catalogo}
+                rapidos={perfilesRapidos} cambiado={varias.some((id) => params.piezasEditadas?.[id]?.perfilLista)}
+                onElegir={(id) => onPerfilVarias(varias, id)} onQuedarse={setVarias}
+                onPerfilNuevo={onPerfilNuevoVarias ? (perfil) => onPerfilNuevoVarias(varias, perfil) : null} />
+            )}
             {/* v1.149 (Leandro: "agrupar por pared Frente y poder alinearlas todas… todo lo posible, pero ordenado y simple"):
                 un botón que hace todo (plomo + nivel por filas) y dice antes cuánto hay que corregir. */}
             {onAlinearElegidas && (() => {

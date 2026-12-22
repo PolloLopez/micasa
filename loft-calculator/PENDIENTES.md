@@ -127,7 +127,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 
 ## 📌 Lo que sigue (orden sugerido)
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
-0. 🟡 Etapa 2: "Elegir varias" muestra el perfil de cada grupo ("C 80x40x15x1.6") y **"Pasar todas a: …"**.
+0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. 🟡 Etapa 3: un solo panel **Ubicar** (Mover entera / Estirar punta · Al comienzo de [pieza] [cara interior/exterior/eje] · A la misma altura que · A X m de) que reemplaza Mover X/Y/Z, Ubicarla desde perfil, Altura sobre el piso, Apoyarla encima, Nivelar con, Alinear y Hasta la cara; Duplicar deja la copia en el mismo lugar y abre Ubicar.
 0. 🟡 Etapa 4: "Agregar material" único (Durlok y zinguería por barra, madera por metro, el uso = el material por defecto de cada tipo de pieza) y totales unificados.
 0. 🟡 (v1.169) Escalera compensada: ya se decide en el plano (hacia dónde, cuántos, lado angosto). Falta la ESTRUCTURA de

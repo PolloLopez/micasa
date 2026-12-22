@@ -9,6 +9,7 @@
 // válidos. Un valor inválido se muestra en el campo pero no se guarda.
 // ==========================================================
 
+import { perfilIgualEnLaLista, idDePerfilNuevo } from './motor/perfilesElegidas.js'; // v1.189
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import TramosPanel from './componentes/TramosPanel.jsx'; // v1.96
 import LoftCanvas from './LoftCanvas.jsx';
@@ -980,12 +981,7 @@ export default function App() {
 
   // --- Lista de perfiles (v1.21) ---
   /** "+ Agregar perfil": uno nuevo al final de la lista (caño 50x50x2.0, sin precio). */
-  const agregarPerfil = () => setCatalogo((prev) => {
-    const usados = new Set(prev.map((p) => p.id));
-    let n = 1;
-    while (usados.has(`perfil-${n}`)) n++;
-    return [...prev, { ...PERFIL_NUEVO, id: `perfil-${n}`, precios: {} }]; // sin precios hasta que se carguen
-  });
+  const agregarPerfil = () => setCatalogo((prev) => [...prev, { ...PERFIL_NUEVO, id: idDePerfilNuevo(prev), precios: {} }]); // sin precios hasta que se carguen
   /** Quitar un perfil: solo si ningún renglón lo usa (la pantalla ya deshabilita el botón). */
   const quitarPerfil = (id) => setCatalogo((prev) =>
     (prev.some((p) => p.categoria === 'perfil' && p.perfilId === id) ? prev : prev.filter((p) => p.id !== id)));
@@ -1118,6 +1114,16 @@ export default function App() {
     ]);
   };
   /** v1.118: el mismo perfil (de la lista) a varias piezas elegidas; null = el de su tipo. Se guarda como edición de cada una. */
+  /**
+   * v1.189 (Leandro: "Pasar todas las piezas a: … y un ingreso de tipo de pieza"): un perfil que no está en la lista se
+   * agrega (sin precios) y pasa a las elegidas. Si ya hay uno igual, se usa ese (no se repite).
+   */
+  const perfilNuevoDeVarias = (ids, perfil) => {
+    const igual = perfilIgualEnLaLista(catalogo, perfil);
+    const id = igual?.id ?? idDePerfilNuevo(catalogo);
+    if (!igual) setCatalogo((prev) => [...prev, { ...PERFIL_NUEVO, ...perfil, id, categoria: 'hierro', precios: {} }]);
+    return perfilDeVarias(ids, id);
+  };
   const perfilDeVarias = (ids, perfilId) => {
     const nuevo = { ...params.piezasEditadas };
     ids.forEach((id) => {
@@ -2191,7 +2197,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}

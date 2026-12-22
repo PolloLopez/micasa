@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.189.0] - 2026-12-21
+### Agregado
+- **De qué perfil son las piezas elegidas** (☑ Varias) (Leandro: "seleccionar varias piezas y que muestren el tipo de
+  pieza 'C 80 x 40 x 15 - 1.6 mm' y poder 'Pasar todas las piezas a:'"): un renglón por perfil con cuántas piezas,
+  cuántos metros y de qué tipo son ("3 correa de techo"), y **solo estas** para quedarte con las de ese perfil.
+- **"Pasar las N a"**: los botones de caño de siempre y **＋ Perfil nuevo…**, con los mismos campos que la lista de
+  perfiles (tipo, material, medidas, pulgadas, largo de barra). Arranca copiando el perfil de las elegidas. Si ya hay uno
+  igual en la lista se usa ese (con sus precios); si no, se agrega sin precio. Avisa si hay uno igual con otra barra.
+### Cambiado
+- Los campos de un perfil salen de un solo componente (`CamposDePerfil`), que usan la lista y el perfil nuevo.
+
 ## [1.188.0] - 2026-12-21
 ### Agregado
 - **Perfiles nuevos en la lista** (Materiales → Perfiles y cortes) (Leandro: "tipo: U, C, T, caño redondo, caño
