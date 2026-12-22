@@ -2676,7 +2676,8 @@ export default function LoftCanvas({
               <div className="perfil-rapido">
                 {onEditarPieza && <small className="detalle">Supr: eliminar</small>}
                 <BotonesPerfil catalogo={catalogo} rapidos={perfilesRapidos} actual={actual} cambiado={cambiado}
-                  onElegir={(id) => onPerfilVarias([p.id], id)} />
+                  onElegir={(id) => onPerfilVarias([p.id], id)}
+                  onPerfilNuevo={onPerfilNuevoVarias ? (perfil) => onPerfilNuevoVarias([p.id], perfil) : null} />
                 {distintas.length > 0 && actual && (
                   <button type="button" className="btn-mini" onClick={() => onPerfilVarias(distintas.map((q) => q.id), actual)}
                     title={`Las ${iguales.length} de ${nombreZonaDe(pared)} quedan con este caño`}>

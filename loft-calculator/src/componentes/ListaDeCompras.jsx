@@ -10,6 +10,8 @@
 //     "Pagado": crea sola la compra en Obra → Compras hechas.
 //   - "Pagar lo retirado": la deuda de ese renglón pasa a pagada.
 //   - v1.74: "↶ Deshacer": borra la última marca de ese renglón.
+//   - v1.195 (Leandro: "ya lo compré en Mercedes Madera y no me permite agregar
+//     proveedor"): "＋ Proveedor nuevo…" lo crea y se lo asigna al renglón.
 // La usan el Presupuesto (sub-pestaña) y la pestaña Obra. Cuentas en
 // motor/listaCompras.js.
 // ==========================================================
@@ -27,8 +29,15 @@ const num = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
 
 const estadoDe = estadoDeFila; // v1.74: la cuenta vive en el motor (también la usan el PDF y el Excel)
 
-function Fila({ f, proveedores, opcionesDe, onAsignar, onMarcar, onPagarRetirado, ultima, onDeshacer }) {
+function Fila({ f, proveedores, opcionesDe, onAsignar, onMarcar, onPagarRetirado, ultima, onDeshacer, onNuevoProveedor = null }) {
   const [cantidad, setCantidad] = useState(null); // null = lo que falta
+  const [nombreNuevo, setNombreNuevo] = useState(null); // v1.195: el proveedor nuevo que se está escribiendo (null = cerrado)
+  const agregarNuevo = () => {
+    const nombre = (nombreNuevo ?? '').trim().slice(0, 60);
+    if (!nombre) return;
+    onAsignar(f.id, onNuevoProveedor(nombre));
+    setNombreNuevo(null);
+  };
   const valor = cantidad ?? f.falta;
   const [texto, clase] = estadoDe(f);
   const sinProveedor = f.proveedor !== PROPIO && !proveedores.some((p) => p.id === f.proveedor);
@@ -45,13 +54,23 @@ function Fila({ f, proveedores, opcionesDe, onAsignar, onMarcar, onPagarRetirado
         {f.deOtros > 0 && <small className="detalle"> · {num(f.deOtros)} de compras de otro renglón del mismo material</small>}</td>
       <td>
         {f.proveedor === PROPIO ? <small className="detalle">{f.aparte ? 'presupuestado aparte' : 'precio propio'}</small> : (
-          <select value={f.aMano ?? ''} aria-label={`Proveedor de ${f.material}`} onChange={(e) => onAsignar(f.id, e.target.value || null)}
+          <select value={f.aMano ?? ''} aria-label={`Proveedor de ${f.material}`}
+            onChange={(e) => (e.target.value === '__nuevo' ? setNombreNuevo('') : onAsignar(f.id, e.target.value || null))}
             className={sinProveedor ? 'falta' : ''}>
             <option value="">Automático{f.aMano ? '' : ` (${proveedores.find((p) => p.id === f.proveedor)?.nombre ?? 'nadie lo vende'})`}</option>
             {opcionesDe(f).map((o) => <option key={o.id} value={o.id}>{o.texto}</option>)}
             <option value={A_FUTURO}>A futuro (todavía no: no entra en el total)</option>
-            <option value={NINGUNO}>No se lo compro a nadie (lo consigo yo / ya lo tengo)</option>
+            <option value={NINGUNO}>No se lo compro a nadie (lo consigo yo, ya lo tengo o lo pone el contratista)</option>
+            {onNuevoProveedor && <option value="__nuevo">＋ Proveedor nuevo…</option>}
           </select>
+        )}
+        {nombreNuevo !== null && (
+          <div className="fila-sostenes">
+            <input type="text" maxLength={60} autoFocus placeholder="ej. Mercedes Madera" value={nombreNuevo} aria-label="Nombre del proveedor nuevo"
+              onChange={(e) => setNombreNuevo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') agregarNuevo(); if (e.key === 'Escape') setNombreNuevo(null); }} />
+            <button type="button" className="btn-mini" disabled={!nombreNuevo.trim()} onClick={agregarNuevo}>Agregar</button>
+            <button type="button" className="btn-mini" onClick={() => setNombreNuevo(null)}>Cancelar</button>
+          </div>
         )}
       </td>
       <td className="acciones-compra no-print">
@@ -86,7 +105,7 @@ function Fila({ f, proveedores, opcionesDe, onAsignar, onMarcar, onPagarRetirado
  * @param futuras        v1.100: las partes de la obra a futuro (Set de claves)
  * @param onParteAFuturo v1.100: (clave, siONo, idsDeSusRenglones) => void: el mismo cambio que en Obra → Partes
  */
-export default function ListaDeCompras({ filas, proveedores, compras, asignaciones = {}, futuras = new Set(), onParteAFuturo = null, precioEnProveedor, cambiar }) {
+export default function ListaDeCompras({ filas, proveedores, compras, asignaciones = {}, futuras = new Set(), onParteAFuturo = null, precioEnProveedor, cambiar, onNuevoProveedor = null }) {
   const [ver, setVer] = useEstadoGuardado('listaComprasVer', 'todo', (v) => ['todo', 'falta', 'debe'].includes(v));
   // v1.84: buscador (material, parte de la obra o proveedor).
   const [buscar, setBuscar] = useState('');
@@ -185,7 +204,7 @@ export default function ListaDeCompras({ filas, proveedores, compras, asignacion
                   <tbody>
                     {p.filas.map((f) => (
                       <Fila key={f.id} f={f} proveedores={proveedores} opcionesDe={opcionesDe} onAsignar={asignar} onMarcar={marcar} onPagarRetirado={pagar}
-                        ultima={ultimaDesdeLista(compras, f.id)} onDeshacer={deshacer} />
+                        ultima={ultimaDesdeLista(compras, f.id)} onDeshacer={deshacer} onNuevoProveedor={onNuevoProveedor} />
                     ))}
                   </tbody>
                 </table>

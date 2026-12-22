@@ -89,6 +89,8 @@ export function validarCierre(c) {
       else if (!MODOS_SEGMENTO.some(([m]) => m === x.modo)) errores[`cierre.segmentos.${i}`] = 'Elegí cómo se cobra';
       else if (!(Number.isFinite(x.valor) && x.valor >= 0 && x.valor <= 1e12)) errores[`cierre.segmentos.${i}`] = 'No puede ser negativo';
       else if (x.aFuturo !== undefined && typeof x.aFuturo !== 'boolean') errores[`cierre.segmentos.${i}`] = 'A futuro: sí o no';
+      // v1.195: el rubro del seguimiento donde se paga (opcional).
+      else if (x.rubro != null && !Number.isInteger(x.rubro)) errores[`cierre.segmentos.${i}`] = 'Rubro inválido';
     });
   }
   porcentaje('imprevistos');

@@ -489,7 +489,7 @@ export default function App() {
   const listaDeCompras = (
     <ListaDeCompras filas={filasCompra} proveedores={proveedores} compras={params.seguimiento?.compras ?? []} asignaciones={params.seguimiento?.asignaciones ?? {}}
       futuras={futuras} onParteAFuturo={(clave, si, ids) => cambiarParteAFuturo(clave, si, ids)}
-      precioEnProveedor={precioEnProveedor} cambiar={(ruta) => cambiar(ruta)} />
+      precioEnProveedor={precioEnProveedor} cambiar={(ruta) => cambiar(ruta)} onNuevoProveedor={(nombre) => agregarProveedor(nombre)} />
   );
   const resumenCompras = useMemo(() => resumenDeCompras(listaConPrecioReal, params.seguimiento?.compras ?? [], totalObra, terminado),
     [listaConPrecioReal, params.seguimiento?.compras, totalObra, terminado]);
@@ -3060,7 +3060,8 @@ export default function App() {
             onCambiarPrecio={(item, valor) => cambiarPrecio(item.perfilId ?? item.id, proveedorElegido, formaPago, valor)} onIrAPrecio={irAPrecio}
             plan={planCompra} nombreProyecto={nombreProyecto} materiales={listaMateriales} compras={resumenCompras} onIrALista={irALista} onCambiarRevestimiento={cambiarInsumo} masBaratoDe={(item) => masBaratoEn(item, catalogoResuelto, formaPago)}
             cierre={params.cierre} resultadoCierre={cierre} medidasCierre={medidasCierre} cambiar={cambiar}
-            resumenTotal={resumenTotal} nombresAFuturo={nombresAFuturo} tapialSinPrecio={tapialAFuturo.sinPrecio} onIrAPartes={irAPartes} />
+            resumenTotal={resumenTotal} nombresAFuturo={nombresAFuturo} tapialSinPrecio={tapialAFuturo.sinPrecio} onIrAPartes={irAPartes}
+            seguimiento={params.seguimiento} />
           {/* v1.59: la obra con cada panel en las 4 paredes, para elegir el revestimiento. */}
           {esConstruccion && (
             <ComparativaRevestimientos params={paramsObra} aberturas={aberturasObra} catalogo={catalogo} cambiarVarios={cambiarVarios}

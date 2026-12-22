@@ -137,7 +137,7 @@ function FormaDePrecio({ material, unidad, cantidad = 0, cambiar, soloTotal = fa
 }
 
 function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nuevo, onCambiar, onQuitar, onCambiarPrecio, ahorro = null, precioUnitario = null, onDuplicar = null,
-  otrosRevestimientos = [], capas = null, onAgregarCapa = null, cantidadEnObra = 0, piezasEnObra = [], onUsarEnTodaLaObra = null,
+  otrosRevestimientos = [], capas = null, onAgregarCapa = null, capasDeOtros = [], onTraerCapa = null, cantidadEnObra = 0, piezasEnObra = [], onUsarEnTodaLaObra = null,
   onQuitarOtrosSinUso = null, otrosSinUso = [] }) {
   const cambiar = (campo) => (valor) => onCambiar(tipo.id, campo, valor);
   const medida = (campo, etiqueta) => (
@@ -270,6 +270,18 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
         <small className="nota">Las paredes con este revestimiento llevan por dentro el que elijas (ej. el fenólico), salvo que
           una pared tenga otro. Las capas (aislante, membrana, listones…) se calculan solas con los m² de este revestimiento.</small>
         {capas}
+        {/* v1.195 (Leandro: "en Qué lleva por dentro no me deja poner que lleva celulosa"): las capas que ya cargaste
+            en otro revestimiento (ej. la celulosa en el Durlok) se pasan a este de un toque. */}
+        {onTraerCapa && capasDeOtros.length > 0 && (
+          <div className="traer-capas no-print">
+            <small>Capas cargadas en otro revestimiento:</small>
+            {capasDeOtros.map(({ capa, de }) => (
+              <button key={capa.id} type="button" className="btn-mini" onClick={() => onTraerCapa(capa.id, tipo.id)}
+                title={`Deja de contarse con los m² de ${de} y pasa a contarse con los de ${tipo.nombre}`}>
+                ⇢ Pasar "{capa.nombre}" (hoy en {de}) a este</button>
+            ))}
+          </div>
+        )}
         {onAgregarCapa && <button type="button" className="btn-sec no-print" onClick={() => onAgregarCapa(tipo.id)}>+ Capa (aislante, membrana, listones, tacos…)</button>}
       </div>
 
@@ -625,6 +637,8 @@ export default function TarjetaMateriales({
                 piezasEnObra={items.find((i) => i.id === tipo.id)?.piezasRealesRevestimiento ?? []}
                 onUsarEnTodaLaObra={onUsarEnTodaLaObra} onQuitarOtrosSinUso={onQuitarOtrosSinUso}
                 otrosSinUso={revestimientos.filter((r) => r.id !== tipo.id && usosDeRevestimiento(r.id).length === 0)}
+                capasDeOtros={revestimientos.filter((r) => r.id !== tipo.id).flatMap((r) => capasDe(r.id).map((capa) => ({ capa, de: r.nombre })))}
+                onTraerCapa={(idCapa, idRev) => onActualizarPerfil(idCapa, { base: baseDeRevestimiento(idRev), modo: 'estimado' })}
                 capas={capasDe(tipo.id).length > 0 && (
                   <div className="lista-fichas">
                     {capasDe(tipo.id).map((a) => (

@@ -34,6 +34,10 @@ export default function EscaleraEnObra({ escalera, pisos, base, cambiarEscalera 
   const r = escaleraEnObra({ corrida, subida, alto: base.alto, pisoAbajo, alturaTotal, alzadaObjetivo: escalera.contrahuellaObjetivo ?? 0.17,
     espesorPeldano: escalera.espesorPeldano ?? 0.045, largoReal, anchoViga: base.anchoViga });
   const guardar = (campo) => (v) => cambiarEscalera({ enObra: { ...enObra, [campo]: v } });
+  // v1.195 (Leandro: "al seleccionar 12 alzadas de 19,5 (pisada 25,8) la zanca pasó de 37,1° a 39,2° y la pisada a
+  // 23,9"): la zanca ya está puesta. Sin corrida y subida cargadas se tomaban las de la escalera planeada, que cambian
+  // con la alzada: al cambiar la alzada se fijan las de ahora, así el ángulo no se mueve y queda lo que se eligió.
+  const conAlzada = (alzada) => cambiarEscalera({ contrahuellaObjetivo: alzada, enObra: { ...enObra, corrida, subida } });
   const imprimir = () => {
     if (r.error) return;
     const filas = r.peldanos.map((p) => `<tr><td>${p.numero}</td><td>${cm1(p.caraDeArriba)}</td><td>${cm1(p.anguloDesdePiso)}</td>`
@@ -63,7 +67,7 @@ export default function EscaleraEnObra({ escalera, pisos, base, cambiarEscalera 
         <CampoNumero etiqueta="Largo real de la zanca (cara de arriba, punta a punta; 0 = no la midas)" unidad="m" valor={largoReal} onCambio={(v) => {
           if (!(v >= 0 && v < 10)) return 'Entre 0 y 10 m'; return guardar('largoReal')(v); }} />
         <CampoNumero etiqueta="Alzada que querés (con la madera)" sufijo="cm" decimales={1} valor={(escalera.contrahuellaObjetivo ?? 0.17) * 100}
-          onCambio={(v) => { if (!(v >= 10 && v <= 25)) return 'Entre 10 y 25 cm'; return cambiarEscalera({ contrahuellaObjetivo: v / 100 }); }} />
+          onCambio={(v) => { if (!(v >= 10 && v <= 25)) return 'Entre 10 y 25 cm'; return conAlzada(v / 100); }} />
         <CampoNumero etiqueta="Espesor de la madera del peldaño" sufijo="cm" decimales={1} valor={(escalera.espesorPeldano ?? 0.045) * 100}
           onCambio={(v) => { if (!(v >= 1 && v <= 10)) return 'Entre 1 y 10 cm'; return cambiarEscalera({ espesorPeldano: v / 100 }); }} />
         <CampoNumero etiqueta="Piso flotante a futuro (en los dos pisos)" sufijo="mm" decimales={0} valor={Math.round((escalera.pisoFlotante ?? 0) * 1000)}
@@ -80,10 +84,23 @@ export default function EscaleraEnObra({ escalera, pisos, base, cambiarEscalera 
           {!r.comoda && r.opciones.some((o) => o.comoda) && (
             <p className="nota">Con esta zanca es cómoda con:{' '}
               {r.opciones.filter((o) => o.comoda).map((o) => (
-                <button key={o.alzadas} type="button" className="btn-mini" onClick={() => cambiarEscalera({ contrahuellaObjetivo: o.alzada })}>
+                <button key={o.alzadas} type="button" className="btn-mini" onClick={() => conAlzada(o.alzada)}>
                   {o.alzadas} alzadas de {cm1(o.alzada)} cm (pisada {cm1(o.pisada)}, {cm1(o.blondel)} cm)</button>
               ))}</p>
           )}
+          {/* v1.195: por qué la alzada elegida no entra con esta zanca (el ángulo decide la pisada). */}
+          {!r.comoda && (() => {
+            const tan = Math.tan((r.angulo * Math.PI) / 180);
+            const objetivo = escalera.contrahuellaObjetivo ?? 0.17;
+            const pisada = objetivo / tan;
+            const rango = [Math.max(0.22, 0.6 - 2 * objetivo), 0.65 - 2 * objetivo];
+            const angulos = rango.map((p) => ((Math.atan(objetivo / p) * 180) / Math.PI).toFixed(1).replace('.', ',')).reverse();
+            return rango[0] <= rango[1] && (
+              <p className="nota">Con una alzada de {cm1(objetivo)} cm, a {r.angulo.toString().replace('.', ',')}° la pisada da {cm1(pisada)} cm
+                (2 alzadas + pisada = {cm1(2 * objetivo + pisada)} cm). Para que sea cómoda con esa alzada la pisada tiene que ser de
+                {' '}{cm1(rango[0])} a {cm1(rango[1])} cm: la zanca a {angulos[0]}°–{angulos[1]}° (más acostada: correr el pie).</p>
+            );
+          })()}
           {!r.comoda && !r.opciones.some((o) => o.comoda) && <p className="nota">Con esta zanca no hay cantidad de escalones cómoda: el ángulo es muy
             parado o muy acostado (correr el pie cambia el ángulo).</p>}
           <p className="nota">Para llegar a la cara de la viga, la cara de arriba de la zanca mide <strong>{m3(r.largo.hastaLaViga)} m</strong> (hasta el

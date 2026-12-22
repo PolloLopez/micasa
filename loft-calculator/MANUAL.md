@@ -633,6 +633,16 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Perfil nuevo para una pieza** (v1.195): en la fila "Caño:" de la pieza, "otro…" → **＋ Perfil nuevo**. Arranca con el
+que tiene; para un cajón elegí "Cajón: dos C enfrentados" con las medidas de UN C y tocá "Usar este perfil en la pieza".
+
+**Pagado en el cierre** (v1.195): en "Mano de obra, imprevistos, ganancia e IVA", cada segmento tiene "Se paga en" (el
+rubro de Obra → Seguimiento) y lo pagado; tildarlo carga un pago por lo que falta.
+
+**Una capa de otro revestimiento** (v1.195): en el paso 4 de la ficha, "⇢ Pasar … a este" (ej. la celulosa).
+
+**Correr un empalme** (v1.195): en "⛓ Empalmes" de la pieza, ◀ / ▶ de 1 y 10 cm en cada unión.
+
 **Todo con un mismo revestimiento** (v1.194): en la ficha del revestimiento, **Usar en toda la obra** lo pone en las 4
 paredes y el techo (sin tramos con otro panel). Después, **Quitar los N que no se usan** saca los que quedaron sin uso.
 

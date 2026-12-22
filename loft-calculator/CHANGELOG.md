@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.195.0] - 2026-12-22
+### Agregado
+- **"＋ Perfil nuevo (cajón, otra medida…)"** en la fila "Caño:" de una pieza (Leandro: "en la viga de techo no puedo
+  cambiarla a cajón de perfiles enfrentados"): arranca del perfil que tiene, se cambia el tipo o las medidas y se le pone.
+- **Pagado y falta pagar en el cierre** (Leandro: "debería ver y/o tildar cuánto está pago y cuánto falta"): el resumen
+  dice pagado y falta de toda la obra; cada segmento de mano de obra elige en qué rubro del seguimiento se paga
+  ("Se paga en", ej. Albañil · Jose), muestra lo pagado y, tildado, carga un pago por lo que falta.
+- **Pasar una capa de otro revestimiento** (Leandro: "en Qué lleva por dentro no me deja poner celulosa"): en el paso 4,
+  "⇢ Pasar 'celulosa' (hoy en Durlok) a este".
+- **Correr los empalmes con botones** (◀ 10 · ◀ 1 · 1 ▶ · 10 ▶ cm) en cada unión (Leandro: "mover las soldaduras /
+  empalmes entre los fierros").
+- **"＋ Proveedor nuevo…" en la lista de compras** (Leandro: "ya lo compré en Mercedes Madera y no me permite agregar
+  proveedor"): lo crea y se lo asigna al renglón.
+### Arreglado
+- **Escalera en obra: al elegir una opción cómoda la zanca cambiaba de ángulo** (37,1° → 39,2°, pisada 25,8 → 23,9): sin
+  corrida y subida cargadas se tomaban las de la escalera planeada, que cambian con la alzada. Ahora se fijan las de ese
+  momento. Y se explica por qué la alzada elegida no entra con ese ángulo (y a qué ángulo entraría).
+
 ## [1.194.0] - 2026-12-22
 ### Agregado
 - **"Usar en toda la obra"** en cada revestimiento en tiras (Leandro: "quiero poder ingresar que ahora es todo ch-ch con

@@ -9,7 +9,9 @@
 //   - "Tiene un empalme" → la medida desde una punta hasta la unión;
 //   - v1.123: varias uniones (cortada en 3 o más partes) y "en N partes iguales";
 //   - se ven los dos tramos que quedan (se cortan así en la hoja de corte);
-//   - "Ya está hecho así" y "sacar el empalme" (o volver al automático).
+//   - "Ya está hecho así" y "sacar el empalme" (o volver al automático);
+//   - v1.195 (Leandro: "debería poder mover las soldaduras / empalmes entre los
+//     fierros"): cada unión se corre con botones (1 y 10 cm), sin tipear.
 // Se guarda en params.empalmesPieza[id] = { en: [m desde la punta], hecho }.
 // ==========================================================
 
@@ -83,6 +85,22 @@ export default function EmpalmeDePieza({ pieza, empalme, elegido, punta, onCambi
       {conEmpalme && (
         <p className="tramos-empalme">{tramos.length} partes: {tramos.map((t, i) => <span key={i}>{i > 0 ? ' + ' : ''}<strong>{m(t)} m</strong></span>)}
           {empalme && <small>{empalme.sobreApoyo ? ' · las uniones caen sobre un apoyo' : ' · ⚠ alguna unión no cae sobre un apoyo'}</small>}</p>
+      )}
+      {conEmpalme && (
+        <div className="mover-uniones" role="group" aria-label="Correr las uniones">
+          {uniones.map((u, k) => {
+            // Corre una sola unión; las demás quedan donde están (guardar revisa que no se pase ni se junte).
+            const correr = (cm) => guardar(uniones.map((x, j) => (j === k ? x + cm / 100 : x)).sort((a, b) => a - b));
+            return (
+              <div key={k} className="fila-sostenes">
+                <span className="detalle">{uniones.length > 1 ? `Unión ${k + 1}` : 'Unión'} a <strong>{m(u)} m</strong>:</span>
+                {[-10, -1].map((cm) => <button key={cm} type="button" className="btn-mini" aria-label={`Correr ${-cm} cm hacia la punta`} onClick={() => correr(cm)}>◀ {-cm}</button>)}
+                {[1, 10].map((cm) => <button key={cm} type="button" className="btn-mini" aria-label={`Correr ${cm} cm hacia la otra punta`} onClick={() => correr(cm)}>{cm} ▶</button>)}
+                <small className="detalle"> cm</small>
+              </div>
+            );
+          })}
+        </div>
       )}
       {empalme?.noEntra && <small className="error">Algún tramo queda más largo que la barra: en la hoja de corte va el automático.</small>}
       {elegido && (<>

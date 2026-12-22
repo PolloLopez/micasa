@@ -505,7 +505,7 @@ export default function TablaPresupuesto({
   items, total, gruposCortes = [], proveedores = [], proveedor, pago = 'efectivo', comparacion = [],
   onElegirProveedor, onElegirPago, onCambiarPrecio, onIrAPrecio = null, plan = null, masBaratoDe = () => null, nombreProyecto = '',
   materiales = [], cierre = null, resultadoCierre = null, medidasCierre = { m2: 0, kg: 0 }, cambiar = null, compras = null, onIrALista = null, onCambiarRevestimiento = null,
-  resumenTotal = null, nombresAFuturo = [], tapialSinPrecio = 0, onIrAPartes = null,
+  resumenTotal = null, nombresAFuturo = [], tapialSinPrecio = 0, onIrAPartes = null, seguimiento = null,
 }) {
   // v1.31.0: la sub-pestaña elegida se recuerda en este navegador.
   // v1.70: hay compras cargadas o partes terminadas: la lista dice qué ya no falta.
@@ -565,7 +565,8 @@ export default function TablaPresupuesto({
       </div>
 
       {cierre && resultadoCierre && cambiar && (
-        <CierrePresupuesto cierre={cierre} resultado={resultadoCierre} medidas={medidasCierre} cambiar={cambiar} />
+        <CierrePresupuesto cierre={cierre} resultado={resultadoCierre} medidas={medidasCierre} cambiar={cambiar}
+          seguimiento={seguimiento} pagadoObra={resumenTotal?.pagado ?? null} />
       )}
 
       {/* v1.74: aviso si el presupuesto usa precios de más de un mes (se cargan en Materiales → Proveedores). */}
