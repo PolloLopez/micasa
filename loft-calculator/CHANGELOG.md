@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.188.0] - 2026-12-21
+### Agregado
+- **Perfiles nuevos en la lista** (Materiales → Perfiles y cortes) (Leandro: "tipo: U, C, T, caño redondo, caño
+  cuadrado, macizo, de construcción…" y "me falta el caño para el techo de perfiles enfrentados"): **Perfil T**,
+  **Cajón: dos C enfrentados**, **Macizo redondo**, **Macizo cuadrado**, **Hierro de construcción** (aletado) y **Tirante
+  o tabla de madera**, cada uno con sus medidas, nombre y peso.
+- **El cajón de dos C** se carga con las medidas de UN C (precio y largo de barra de un C): en el 3D y en las uniones mide
+  2 alas × el alto (80×80 con dos C 80×40), dobla como dos C y en el presupuesto **cada pieza pide dos barras**.
+- **Material** de cada perfil: hierro, galvanizado, perfilería Durlok, zinguería o madera. Cambia el nombre ("…
+  galvanizado") y el peso (la madera pesa ≈ 13 veces menos).
+- **Medidas en pulgadas**: al lado del espesor (y de las medidas de ángulos, planchuelas, macizos y tirantes) se elige la
+  medida en pulgadas de una lista (1/16" … 6"); se guarda en mm. La ficha del pedido dice las pulgadas de macizos,
+  planchuelas y tirantes (no la de un caño de 1,6 mm, que no se pide así).
+
 ## [1.187.0] - 2026-12-21
 ### Agregado
 - **Carpintería de las aberturas** (Paredes → cada abertura → "🪟 Carpintería") (Leandro: "en el 3D son vidrios

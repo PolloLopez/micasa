@@ -82,6 +82,12 @@ export function seccionDelPerfil(perfil) {
     const inercia = a * t * xc ** 2 + 2 * (t * b ** 3 / 12 + b * t * (b / 2 - xc) ** 2) + 2 * c * t * (b - xc) ** 2;
     return { area, inercia };
   }
+  if (tipo === 'cajon') {
+    // v1.188: dos C enfrentados (labio contra labio): almas a ±b del medio, alas del medio a cada alma.
+    const area = 2 * t * (a + 2 * b + 2 * c);
+    const inercia = 2 * (a * t * b ** 2 + (2 * t * b ** 3) / 3); // los labios quedan en el medio: casi no suman
+    return { area, inercia };
+  }
   if (tipo === 'angulo') {
     const area = t * (a + b - t);
     const y = (b * t * (t / 2) + (a - t) * t * (t + (a - t) / 2)) / area; // baricentro desde el ala horizontal

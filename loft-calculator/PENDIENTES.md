@@ -126,6 +126,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 - 🟢 En el celular, en la obra: probar el panel con pantalla al sol (contraste) y botones de 44 px.
 
 ## 📌 Lo que sigue (orden sugerido)
+0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
+0. 🟡 Etapa 2: "Elegir varias" muestra el perfil de cada grupo ("C 80x40x15x1.6") y **"Pasar todas a: …"**.
+0. 🟡 Etapa 3: un solo panel **Ubicar** (Mover entera / Estirar punta · Al comienzo de [pieza] [cara interior/exterior/eje] · A la misma altura que · A X m de) que reemplaza Mover X/Y/Z, Ubicarla desde perfil, Altura sobre el piso, Apoyarla encima, Nivelar con, Alinear y Hasta la cara; Duplicar deja la copia en el mismo lugar y abre Ubicar.
+0. 🟡 Etapa 4: "Agregar material" único (Durlok y zinguería por barra, madera por metro, el uso = el material por defecto de cada tipo de pieza) y totales unificados.
 0. 🟡 (v1.169) Escalera compensada: ya se decide en el plano (hacia dónde, cuántos, lado angosto). Falta la ESTRUCTURA de
    los compensados (dónde apoya cada uno: marco en L, soportes en los bordes de cada madera) y sus cortes.
 0. ✅ (v1.162) Rótulo (nombre y medidas) al pasar el cursor en todos los dibujos; tarjetas de planos por partes desplegables.
@@ -168,6 +172,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- (v1.188) Para tus 3 vigas extra del techo: en Materiales → Perfiles agregá **Cajón: dos C enfrentados** 80 × 40 × 15 × 1,6 (con el precio de UN C y su largo de barra), y en Techo → Vigas extra elegilo con "doble" apagado (así es una sola pieza por viga y el presupuesto pide las 2 barras). Si preferís seguir con "doble", queda igual que antes.
 - [x] (v1.184.3) Mandar el archivo exportado (llegó el del 20/12).
 - 🔴 [ ] (v1.185.0) Pisos y entrepiso: en el aviso de bordes corridos tocar **"Llevarlos a Altura del piso 2 (2,385 m)"**
   (tus bordes del piso 2 están 4 cm arriba por una edición vieja).

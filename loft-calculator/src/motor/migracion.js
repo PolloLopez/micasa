@@ -68,7 +68,7 @@ import { completarSol } from './sol.js';
 import { GRADA_INICIAL } from './grada.js';
 import { MONTAJE_INICIAL } from './montaje.js';
 import { REVESTIMIENTO_POR_DEFECTO, TIRA_ANGOSTA, LIMITES_REVESTIMIENTO, VENTAS, UBICACIONES, COBROS, RECORTES } from './revestimientos.js';
-import { TIPOS_PERFIL, LIMITES_PERFIL, revisarPerfil, armarListaDePerfiles } from './perfiles.js';
+import { TIPOS_PERFIL, LIMITES_PERFIL, MATERIALES_PERFIL, revisarPerfil, armarListaDePerfiles } from './perfiles.js';
 import { conProveedores, FORMAS_DE_PAGO } from './proveedores.js';
 import { completarConsumible } from './consumibles.js';
 import { normalizarJabalcones, medidasJabalcon } from './jabalcones.js';
@@ -419,6 +419,8 @@ function normalizarPerfil(p) {
     largoBarra: Number.isFinite(p.largoBarra) && p.largoBarra >= LIMITES_PERFIL.largoBarra.min && p.largoBarra <= LIMITES_PERFIL.largoBarra.max ? p.largoBarra : 6,
     precio: esPrecio(p.precio) ? p.precio : 0,
     ...(p.revisarPrecio === true ? { revisarPrecio: true } : {}),
+    // v1.188: de qué material es (hierro si no dice).
+    ...(MATERIALES_PERFIL[p.material] && p.material !== 'hierro' ? { material: p.material } : {}),
   };
   return revisarPerfil(perfil) ? null : perfil;
 }

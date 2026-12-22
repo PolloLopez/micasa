@@ -39,8 +39,30 @@ export const TIPOS_PERFIL = {
   u: { nombre: 'Perfil U', medidas: [['a', 'Alto'], ['b', 'Ala'], ['espesor', 'Espesor']] },
   angulo: { nombre: 'Ángulo', medidas: [['a', 'Ala'], ['b', 'Otra ala'], ['espesor', 'Espesor']] },
   planchuela: { nombre: 'Planchuela', medidas: [['a', 'Ancho'], ['espesor', 'Espesor']] },
+  // v1.188 (Leandro: "tipo: U, C, T, caño redondo, caño cuadrado, macizo, de construcción… medidas según cuál: diámetro,
+  // ancho por alto, más ala si tiene"; y "me falta el caño para el techo de perfiles enfrentados"):
+  t: { nombre: 'Perfil T', medidas: [['a', 'Alto'], ['b', 'Ala'], ['espesor', 'Espesor']] },
+  cajon: { nombre: 'Cajón: dos C enfrentados', medidas: [['a', 'Alto del C'], ['b', 'Ala del C'], ['c', 'Labio', { opcional: true }], ['espesor', 'Espesor']] },
+  macizoRedondo: { nombre: 'Macizo redondo', medidas: [['a', 'Diámetro']] },
+  macizoCuadrado: { nombre: 'Macizo cuadrado', medidas: [['a', 'Lado']] },
+  construccion: { nombre: 'Hierro de construcción (aletado)', medidas: [['a', 'Diámetro']] },
+  tirante: { nombre: 'Tirante o tabla (madera)', medidas: [['a', 'Alto'], ['b', 'Ancho']] },
   otro: { nombre: 'Otro (texto libre)', medidas: [] },
 };
+
+/**
+ * v1.188 (Leandro: "un ingreso de tipo de pieza: hierro, madera, galvanizado, perfilería Durlok, zinguería"): de qué
+ * material es (cambia el nombre y el peso). Lo de antes, sin material: hierro.
+ */
+export const MATERIALES_PERFIL = {
+  hierro: { nombre: 'Hierro', sufijo: '', densidad: 7.85 },
+  galvanizado: { nombre: 'Galvanizado', sufijo: ' galvanizado', densidad: 7.85 },
+  durlok: { nombre: 'Perfilería Durlok', sufijo: ' (Durlok)', densidad: 7.85 },
+  zingueria: { nombre: 'Zinguería', sufijo: ' (zinguería)', densidad: 7.85 },
+  madera: { nombre: 'Madera', sufijo: '', densidad: 0.6 },
+};
+/** Un cajón de dos C se compra como dos barras de C por cada pieza. */
+export const BARRAS_POR_PIEZA = (p) => (p?.tipo === 'cajon' ? 2 : 1);
 
 /** Límites de cada medida (mm), largo de barra (m) y kg/m. */
 export const LIMITES_PERFIL = {
@@ -75,16 +97,38 @@ export function enPulgadas(milimetros) {
   return `${[entero || '', fraccion].filter(Boolean).join(' ')}"`;
 }
 
+/**
+ * v1.188 (Leandro: "espesor: en mm y en pulgadas"): las medidas en pulgadas que más se venden, para elegirlas de una
+ * lista en vez de hacer la cuenta. [texto, mm]
+ */
+export const PULGADAS_COMUNES = ['1/16', '1/8', '3/16', '1/4', '5/16', '3/8', '1/2', '5/8', '3/4', '1', '1 1/4', '1 1/2', '2', '2 1/2', '3', '4', '6']
+  .map((t) => [`${t}"`, pulgadasAMm(t)]);
+
+/** '1 1/2', '3/16"' o '2' -> milímetros (null si no se entiende). */
+export function pulgadasAMm(texto) {
+  const limpio = String(texto ?? '').replace(/["”]/g, '').trim();
+  // entero solo ("2"), fracción sola ("3/16") o entero y fracción ("1 1/2")
+  const m = limpio.match(/^(\d+)$|^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+  if (!m) return null;
+  const pulgadas = m[1] !== undefined ? Number(m[1]) : Number(m[2] ?? 0) + Number(m[3]) / Number(m[4]);
+  if (!(pulgadas > 0) || !Number.isFinite(pulgadas)) return null;
+  return Number((pulgadas * PULGADA_MM).toFixed(3));
+}
+
+/** Qué medidas de un perfil se dicen también en pulgadas (los ángulos, planchuelas, macizos y tirantes). */
+const SE_DICE_EN_PULGADAS = ['angulo', 'planchuela', 'macizoRedondo', 'macizoCuadrado', 'tirante'];
+export const seDiceEnPulgadas = (tipo, campo) => SE_DICE_EN_PULGADAS.includes(tipo) || (campo === 'espesor' && tipo !== 'otro');
+
 /** Nombre que se muestra y que usa el resto de la app: "Caño estructural 80x80x2.0". */
 export function nombrePerfil(p) {
   if (!p) return '';
   const b = p.b || p.a;
   switch (p.tipo) {
-    case 'cuadrado': return `Caño estructural ${mm(p.a)}x${mm(p.a)}x${esp(p.espesor)}`;
-    case 'rectangular': return `Caño estructural ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}`;
-    case 'redondo': return `Caño redondo ${mm(p.a)}x${esp(p.espesor)}`;
-    case 'c': return `Perfil C ${mm(p.a)}x${mm(b)}${p.c > 0 ? `x${mm(p.c)}` : ''}x${esp(p.espesor)}`;
-    case 'u': return `Perfil U ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}`;
+    case 'cuadrado': return `Caño estructural ${mm(p.a)}x${mm(p.a)}x${esp(p.espesor)}${suf(p)}`;
+    case 'rectangular': return `Caño estructural ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}${suf(p)}`;
+    case 'redondo': return `Caño redondo ${mm(p.a)}x${esp(p.espesor)}${suf(p)}`;
+    case 'c': return `Perfil C ${mm(p.a)}x${mm(b)}${p.c > 0 ? `x${mm(p.c)}` : ''}x${esp(p.espesor)}${suf(p)}`;
+    case 'u': return `Perfil U ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}${suf(p)}`;
     case 'angulo': {
       // Los ángulos se piden en pulgadas: si las medidas son fracciones comunes, se muestran así.
       const ala = enPulgadas(p.a);
@@ -96,10 +140,22 @@ export function nombrePerfil(p) {
       if (ala && otra && e) return `${ala === otra ? `Ángulo ${ala} x ${e}` : `Ángulo ${ala} x ${otra} x ${e}`} ${enMm}`;
       return `Ángulo ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}`;
     }
-    case 'planchuela': return `Planchuela ${mm(p.a)}x${esp(p.espesor)}`;
+    case 'planchuela': return `Planchuela ${mm(p.a)}x${esp(p.espesor)}${suf(p)}`;
+    case 't': return `Perfil T ${mm(p.a)}x${mm(b)}x${esp(p.espesor)}${suf(p)}`;
+    case 'cajon': return `Cajón de 2 C ${mm(p.a)}x${mm(b)}${p.c > 0 ? `x${mm(p.c)}` : ''}x${esp(p.espesor)} (${mm(p.a)}x${mm(2 * b)})${suf(p)}`;
+    case 'macizoRedondo': return `Hierro macizo redondo ${enPulgadas(p.a) ?? `${mm(p.a)} mm`}${suf(p)}`;
+    case 'macizoCuadrado': return `Hierro macizo cuadrado ${enPulgadas(p.a) ?? `${mm(p.a)} mm`}${suf(p)}`;
+    case 'construccion': return `Hierro de construcción ø${mm(p.a)}${suf(p)}`;
+    case 'tirante': {
+      const [x, y] = [enPulgadas(b), enPulgadas(p.a)];
+      return `Tirante ${x && y ? `${x} x ${y}` : `${mm(b)}x${mm(p.a)} mm`}`;
+    }
     default: return (p.texto ?? '').trim();
   }
 }
+
+/** v1.188: lo que se le agrega al nombre por el material (galvanizado, Durlok, zinguería). */
+const suf = (p) => MATERIALES_PERFIL[p?.material]?.sufijo ?? '';
 
 // ---------- Peso ----------
 
@@ -119,6 +175,12 @@ export function seccionMm2(p) {
     case 'u': return e * (p.a + 2 * b - 2 * e);
     case 'angulo': return e * (p.a + b - e);
     case 'planchuela': return p.a * e;
+    case 't': return e * (p.a + b - e);
+    // El cajón se compra y se pesa por barra de C (cada pieza lleva dos barras): la sección de UN perfil C.
+    case 'cajon': return seccionMm2({ ...p, tipo: 'c' });
+    case 'macizoRedondo': case 'construccion': return (Math.PI / 4) * p.a * p.a;
+    case 'macizoCuadrado': return p.a * p.a;
+    case 'tirante': return p.a * b;
     default: return 0;
   }
 }
@@ -127,7 +189,9 @@ export function seccionMm2(p) {
 export function kgPorMetro(p) {
   if (!p) return 0;
   if (p.tipo === 'otro') return Number.isFinite(p.kgm) ? p.kgm : 0;
-  return Math.max(0, seccionMm2(p) * KG_POR_MM2_POR_M);
+  // v1.188: la madera pesa menos (0,6 contra 7,85 del acero); un tirante es siempre de madera.
+  const densidad = p.tipo === 'tirante' ? MATERIALES_PERFIL.madera.densidad : (MATERIALES_PERFIL[p.material]?.densidad ?? 7.85);
+  return Math.max(0, seccionMm2(p) * KG_POR_MM2_POR_M * (densidad / 7.85));
 }
 
 // ---------- Validación ----------
@@ -143,6 +207,7 @@ export function revisarPerfil(p) {
     if (!Number.isFinite(v) || v < min || v > max) return `${etiqueta}: entre ${min} y ${max} mm`;
   }
   const lados = TIPOS_PERFIL[p.tipo].medidas.map(([c]) => c).filter((c) => c !== 'espesor' && c !== 'c').map((c) => p[c]);
+  if (p.material !== undefined && !MATERIALES_PERFIL[p.material]) return 'Material inválido';
   if (['cuadrado', 'rectangular', 'redondo'].includes(p.tipo) && 2 * p.espesor >= Math.min(...lados)) {
     return 'El espesor es demasiado grande para ese caño';
   }
@@ -288,7 +353,7 @@ export function resolverCatalogo(catalogo) {
     if (item.categoria !== 'perfil') return item;
     const p = porId.get(item.perfilId);
     if (!p) return { ...item, perfil: '', precio: 0, largoBarra: item.largoBarra ?? PERFIL_NUEVO.largoBarra, kgm: 0 };
-    return { ...item, perfil: nombrePerfil(p), largoBarra: p.largoBarra, precio: p.precio, sinPrecio: p.sinPrecio, proveedorDelPrecio: p.proveedorDelPrecio, idProveedorDelPrecio: p.idProveedorDelPrecio, kgm: kgPorMetro(p) };
+    return { ...item, perfil: nombrePerfil(p), largoBarra: p.largoBarra, precio: p.precio, sinPrecio: p.sinPrecio, proveedorDelPrecio: p.proveedorDelPrecio, idProveedorDelPrecio: p.idProveedorDelPrecio, kgm: kgPorMetro(p), barrasPorPieza: BARRAS_POR_PIEZA(p) };
   });
 }
 
@@ -314,9 +379,13 @@ export function fichaDePerfil(p) {
     .filter(([clave, , opciones]) => !(opciones?.opcional && !(p[clave] > 0)))
     .map(([clave, nombre]) => {
       const valor = clave === 'b' && !p.b ? p.a : p[clave]; // sin "b" es igual a "a" (cuadrados)
-      const pulgadas = p.tipo === 'angulo' ? enPulgadas(valor) : null;
+      // v1.188: también los macizos, planchuelas y tirantes (y no el espesor de un caño: 1,6 mm no es 1/16").
+      const pulgadas = SE_DICE_EN_PULGADAS.includes(p.tipo) ? enPulgadas(valor) : null;
       return `${nombre} ${clave === 'espesor' ? esp(valor) : mm(valor)} mm${pulgadas ? ` (${pulgadas})` : ''}`;
     })
     .join(' · ');
-  return { tipo: tipo.nombre, medidas, kgPorBarra: kgPorMetro(p) * (p.largoBarra || 0) };
+  // v1.188: el material (si no es hierro) y, en el cajón, que se piden dos C por pieza.
+  const material = p.material && p.material !== 'hierro' ? ` · ${MATERIALES_PERFIL[p.material]?.nombre ?? ''}` : '';
+  const cajon = p.tipo === 'cajon' ? ' · se compran 2 perfiles C por pieza' : '';
+  return { tipo: tipo.nombre, medidas: medidas + material + cajon, kgPorBarra: kgPorMetro(p) * (p.largoBarra || 0) };
 }

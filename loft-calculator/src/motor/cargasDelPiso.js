@@ -59,6 +59,8 @@ const idBase = (id) => String(id).split('~')[0];
 export function seccionDeCanto(perfil) {
   if (!perfil) return null;
   const { tipo, a, b, c = 0, espesor: t } = perfil;
+  // v1.188: un tirante de madera de la lista (b de ancho, a de alto).
+  if (tipo === 'tirante' && a > 0 && b > 0) return { I: (b * a ** 3) / 12, W: (b * a ** 2) / 6, E: E_MADERA, admisible: TENSION_MADERA, alto: a, madera: true };
   if (!(a > 0 && b > 0 && t > 0)) return null;
   let I = null;
   if (tipo === 'cuadrado' || tipo === 'rectangular') I = (b * a ** 3 - (b - 2 * t) * (a - 2 * t) ** 3) / 12;
@@ -66,6 +68,8 @@ export function seccionDeCanto(perfil) {
     // Alma de alto a, dos alas de b y dos labios de c (pared delgada, eje horizontal por el medio del alma).
     I = (t * a ** 3) / 12 + 2 * b * t * (a / 2 - t / 2) ** 2 + (c > 0 ? 2 * ((t * c ** 3) / 12 + c * t * (a / 2 - t - c / 2) ** 2) : 0);
   }
+  // v1.188: el cajón de dos C enfrentados dobla como los dos C juntos.
+  if (tipo === 'cajon') I = 2 * seccionDeCanto({ ...perfil, tipo: 'c' }).I;
   if (tipo === 'angulo') return null;
   return I ? { I, W: I / (a / 2), E: E_ACERO, admisible: TENSION_ACERO, alto: a } : null;
 }

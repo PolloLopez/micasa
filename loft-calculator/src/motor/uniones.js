@@ -197,7 +197,9 @@ export function medidaVista(p, catalogo) {
     texto = uso?.perfil ?? null;
   }
   if (perfil && perfil.tipo !== 'otro') {
-    const mm = perfil.tipo === 'cuadrado' || perfil.tipo === 'redondo' ? perfil.a : (perfil.b || perfil.a);
+    // v1.188: los macizos y el de construcción, su diámetro o lado; el cajón de dos C, dos alas.
+    const mm = ['cuadrado', 'redondo', 'macizoRedondo', 'macizoCuadrado', 'construccion'].includes(perfil.tipo) ? perfil.a
+      : perfil.tipo === 'cajon' ? 2 * (perfil.b || perfil.a) : (perfil.b || perfil.a);
     if (mm > 0) return mm / 1000;
   }
   return seccionDesdePerfil(texto) ?? 0.05; // sin datos: 5 cm (un perfil chico)
@@ -219,7 +221,7 @@ export function esEstructural(p, catalogo = []) {
     perfil = uso?.perfilId ? deLista(uso.perfilId) : null;
     if (!perfil) return /caño/i.test(uso?.perfil ?? uso?.nombre ?? '');
   }
-  return ['cuadrado', 'rectangular', 'redondo'].includes(perfil.tipo);
+  return ['cuadrado', 'rectangular', 'redondo', 'cajon'].includes(perfil.tipo); // v1.188: el cajón de dos C es un caño
 }
 
 /** ¿Se cuidaría `p` frente a `q`? (p estructural, q no, y p pasa de largo por el cruce: no termina ahí). */

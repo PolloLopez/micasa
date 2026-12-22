@@ -13,7 +13,7 @@ import CampoNumero from './CampoNumero.jsx';
 import CampoSelect from './CampoSelect.jsx';
 import CampoOpcional from './CampoOpcional.jsx';
 import PreciosProveedores from './PreciosProveedores.jsx';
-import { TIPOS_PERFIL, LIMITES_PERFIL, nombrePerfil, kgPorMetro, revisarPerfil } from '../motor/perfiles.js';
+import { TIPOS_PERFIL, LIMITES_PERFIL, MATERIALES_PERFIL, PULGADAS_COMUNES, nombrePerfil, kgPorMetro, revisarPerfil, enPulgadas, seDiceEnPulgadas } from '../motor/perfiles.js';
 import { BotonResaltar } from './Resaltar.jsx';
 import { usePasarParaResaltar } from './contextoResaltado.js';
 import { useEnFoco } from './contextoFoco.js';
@@ -21,6 +21,21 @@ import { textoDePrecio } from '../motor/resumenPrecios.js';
 import NotaPlegable from './NotaPlegable.jsx';
 
 const OPCIONES_TIPO = Object.entries(TIPOS_PERFIL).map(([valor, { nombre }]) => [valor, nombre]);
+const OPCIONES_MATERIAL = Object.entries(MATERIALES_PERFIL).map(([valor, { nombre }]) => [valor, nombre]);
+
+/**
+ * v1.188 (Leandro: "espesor: en mm y en pulgadas"): al lado de una medida, la misma en pulgadas. Si es una fracción
+ * común se ve elegida; elegir otra la pasa a mm (lo que se guarda son siempre mm).
+ */
+function CampoPulgadas({ etiqueta, milimetros, onCambio }) {
+  const actual = enPulgadas(milimetros) ?? '';
+  const opciones = [['', actual ? '—' : `${milimetros} mm (no es fracción)`], ...PULGADAS_COMUNES.map(([t]) => [t, t])];
+  if (actual && !opciones.some(([v]) => v === actual)) opciones.push([actual, actual]);
+  return (
+    <CampoSelect etiqueta={`${etiqueta} en pulgadas`} valor={actual} opciones={opciones}
+      onCambio={(t) => { const par = PULGADAS_COMUNES.find(([x]) => x === t); if (par) onCambio(par[1]); }} />
+  );
+}
 
 /**
  * Un perfil de la lista, editable.
@@ -95,14 +110,24 @@ function FilaPerfil({ perfil, usadoEn, repetido, proveedores, idElegido, pago, o
 
       <div className="grid-params">
         <CampoSelect etiqueta="Tipo" valor={perfil.tipo} opciones={OPCIONES_TIPO} onCambio={cambiarTipo} />
-        {tipo.medidas.map(([campo, etiqueta, opciones]) => (opciones?.opcional ? (
+        {/* v1.188: de qué es (hierro, galvanizado, Durlok, zinguería, madera): cambia el nombre y el peso. */}
+        {perfil.tipo !== 'tirante' && (
+          <CampoSelect etiqueta="Material" valor={perfil.material ?? 'hierro'} opciones={OPCIONES_MATERIAL}
+            onCambio={(m) => onActualizar(perfil.id, { material: m === 'hierro' ? undefined : m })} />
+        )}
+        {tipo.medidas.flatMap(([campo, etiqueta, opciones]) => [(opciones?.opcional ? (
           // El labio del perfil C: casilla "Con labio" + medida (sin labio = perfil C liso).
           <CampoOpcional key={campo} casilla={`Con ${etiqueta.toLowerCase()}`} etiqueta={etiqueta} sufijo="mm" decimales={2}
             valorPorDefecto={15} valor={perfil[campo] ?? 0} onCambio={cambiar(campo)} />
         ) : (
           <CampoNumero key={campo} etiqueta={etiqueta} sufijo="mm" decimales={2}
             valor={perfil[campo] ?? 0} onCambio={cambiar(campo)} />
-        )))}
+        )), seDiceEnPulgadas(perfil.tipo, campo) && (perfil[campo] ?? 0) > 0 && (
+          <CampoPulgadas key={`${campo}-pulgadas`} etiqueta={etiqueta} milimetros={perfil[campo]} onCambio={cambiar(campo)} />
+        )])}
+        {perfil.tipo === 'cajon' && (
+          <small className="nota-cajon">Cada pieza son dos perfiles C enfrentados: el precio y el largo de barra son de UN perfil C, y el presupuesto pide dos barras por pieza.</small>
+        )}
         {perfil.tipo === 'otro' && (<>
           <div className="group">
             <label htmlFor={`texto-${perfil.id}`}>Descripción</label>

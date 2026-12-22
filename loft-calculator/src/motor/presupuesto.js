@@ -12,7 +12,7 @@
 // ==========================================================
 
 import { panosDeLaPared, panosDelTecho } from './tramosPanel.js'; // v1.96
-import { armarListaDePerfiles, resolverCatalogo, nombrePerfil, kgPorMetro } from './perfiles.js';
+import { armarListaDePerfiles, resolverCatalogo, nombrePerfil, kgPorMetro, BARRAS_POR_PIEZA } from './perfiles.js';
 import { conProveedores, aplicarProveedor, renglonesDeFlete } from './proveedores.js';
 import { compartirCortes } from './cortesCompartidos.js';
 import { optimizarCortes } from './optimizadorCortes.js';
@@ -228,7 +228,9 @@ const buscar = (catalogo, id) => catalogo.find((p) => p.id === id);
 function itemPerfil(producto, piezasObra, excedente, corte = {}, todas = []) {
   const largoReal = producto.largoBarra * (1 + excedente / 100);
   // v1.68: cada pieza con su id (hoja de corte y 3D) y, si es más larga que la barra, dónde se apoya (empalmes).
-  const piezasCorte = piezasObra.map((p) => ({
+  // v1.188: un cajón de dos C enfrentados: cada pieza son dos barras de C (se cortan las dos).
+  const veces = producto.barrasPorPieza > 1 ? producto.barrasPorPieza : 1;
+  const piezasCorte = piezasObra.flatMap((p) => Array(veces).fill(p)).map((p) => ({
     largo: p.largo, id: p.id ?? null,
     apoyos: corte.sobreApoyo !== false && p.largo > largoReal && p.desde && p.hasta ? apoyosDePieza(p, todas) : null,
     // v1.86: dónde lo empalma Leandro; v1.112: también en piezas más cortas que la barra (empalmadas con retazos).
@@ -635,6 +637,7 @@ function renglonDePared(producto, perfilElegido, piezas) {
     proveedorDelPrecio: perfilElegido.proveedorDelPrecio,
     idProveedorDelPrecio: perfilElegido.idProveedorDelPrecio,
     kgm: kgPorMetro(perfilElegido),
+    barrasPorPieza: BARRAS_POR_PIEZA(perfilElegido), // v1.188: el cajón de dos C
     derivadoDe: producto.id,
   };
 }

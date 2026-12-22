@@ -594,6 +594,13 @@ tabiques se abren cuando pasa una persona.
 
 Perfiles de tu lista, largo de barra, revestimientos, proveedores y precios.
 
+**Tipos de perfil** (v1.188): C, U, T, caño cuadrado, rectangular y redondo, ángulo, planchuela, **cajón de dos C
+enfrentados**, macizo redondo y cuadrado, hierro de construcción, tirante de madera u "otro" (texto libre). Cada uno
+pide sus medidas en mm; al lado del espesor (y de las medidas de ángulos, planchuelas, macizos y tirantes) podés
+**elegirla en pulgadas** (1/8", 3/16"…) y la app la pasa a mm. **Material**: hierro, galvanizado, perfilería Durlok,
+zinguería o madera (cambia el nombre y el peso). **El cajón** se carga con las medidas, el precio y el largo de barra de
+UN perfil C: en el 3D mide dos alas de ancho, y el presupuesto pide dos barras por cada pieza.
+
 Cada apartado (Proveedores, Perfiles, Qué perfil va en cada parte, Otros materiales, Materiales que agregás vos,
 Revestimientos) se pliega tocando su título, y cada material o proveedor es una ficha plegable. Plegada, cada ficha
 dice lo importante: el material, su precio en el proveedor elegido en el Presupuesto y, si ese no lo vende o hay uno
