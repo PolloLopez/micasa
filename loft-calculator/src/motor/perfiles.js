@@ -117,7 +117,9 @@ export function pulgadasAMm(texto) {
 
 /** Qué medidas de un perfil se dicen también en pulgadas (los ángulos, planchuelas, macizos y tirantes). */
 const SE_DICE_EN_PULGADAS = ['angulo', 'planchuela', 'macizoRedondo', 'macizoCuadrado', 'tirante'];
-export const seDiceEnPulgadas = (tipo, campo) => SE_DICE_EN_PULGADAS.includes(tipo) || (campo === 'espesor' && tipo !== 'otro');
+// v1.198 (Leandro: "al poner el espesor en mm lo transforma a pulgadas, desconfío que esté bien"): el espesor de la chapa
+// de un caño o un perfil C se dice en mm (1,6 no es 1/16" = 1,59 mm); en pulgadas, solo los que se venden así.
+export const seDiceEnPulgadas = (tipo) => SE_DICE_EN_PULGADAS.includes(tipo);
 
 /** Nombre que se muestra y que usa el resto de la app: "Caño estructural 80x80x2.0". */
 export function nombrePerfil(p) {

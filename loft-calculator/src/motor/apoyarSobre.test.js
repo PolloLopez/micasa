@@ -1,0 +1,35 @@
+import { describe, it, expect } from 'vitest';
+import { apoyoDePieza } from './apoyarSobre.js';
+
+// Perfiles de 8 cm (el catálogo vacío usa 0,08 de alto y de vista).
+const pieza = (id, tipo, desde, hasta) => ({ id, tipo, desde, hasta });
+
+describe('apoyar sobre lo de abajo (v1.198)', () => {
+  it('una correa baja hasta la viga más alta que cruza; en la otra queda el hueco', () => {
+    const correa = pieza('correa', 'correa-techo', [-3, 5.3, 0], [3, 5.3, 0]);
+    const vigas = [pieza('v1', 'viga-techo', [-2, 5.1, -2], [-2, 5.1, 2]), pieza('v2', 'viga-techo', [2, 5.12, -2], [2, 5.12, 2])];
+    const r = apoyoDePieza(correa, vigas, []);
+    // Cara de abajo de la correa 5,26; cara de arriba de v2 5,16 → baja 10 cm; v1 queda a 2 cm.
+    expect(r.subir).toBeCloseTo(-0.1, 4);
+    expect(r.apoyos.map((a) => [a.id, a.hueco])).toEqual([['v2', 0], ['v1', 0.02]]);
+  });
+  it('una solera sube hasta la punta de las columnas', () => {
+    const solera = pieza('solera', 'solera', [-3.7, 5.0, -2.2], [3.7, 5.0, -2.2]);
+    const cols = [pieza('c1', 'columna', [-3.7, 0.5, -2.2], [-3.7, 5.1, -2.2]), pieza('c2', 'columna', [3.7, 0.5, -2.2], [3.7, 5.1, -2.2])];
+    expect(apoyoDePieza(solera, cols, []).subir).toBeCloseTo(0.14, 4); // cara de abajo 4,96 → 5,10
+  });
+  it('lo que va encima (las vigas sobre la solera) no es apoyo', () => {
+    const solera = pieza('solera', 'solera', [-3.7, 5.0, -2.2], [3.7, 5.0, -2.2]);
+    const viga = pieza('v', 'viga-techo', [0, 5.08, -2.5], [0, 5.3, 2.2]);
+    const col = pieza('c1', 'columna', [-3.7, 0.5, -2.2], [-3.7, 4.96, -2.2]);
+    const r = apoyoDePieza(solera, [viga, col], []);
+    expect(r.apoyos.map((a) => a.id)).toEqual(['c1']);
+    expect(r.subir).toBeCloseTo(0, 4);
+  });
+  it('lo que está muy abajo o la atraviesa no es apoyo; una columna no se apoya', () => {
+    const correa = pieza('correa', 'correa-techo', [-3, 5.3, 0], [3, 5.3, 0]);
+    expect(apoyoDePieza(correa, [pieza('lejos', 'horizontal', [0, 2, -2], [0, 2, 2])], [])).toBeNull();
+    expect(apoyoDePieza(correa, [pieza('pasa', 'columna', [0, 0.5, 0], [0, 6, 0])], [])).toBeNull();
+    expect(apoyoDePieza(pieza('c', 'columna', [0, 0, 0], [0, 3, 0]), [correa], [])).toBeNull();
+  });
+});

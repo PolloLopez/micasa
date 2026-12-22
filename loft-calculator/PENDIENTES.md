@@ -129,6 +129,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
 0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. ✅ (v1.190) "Qué pieza es" en dos pasos (Parte → Pieza) con Contramarco de abertura y de qué abertura es.
+0. ✅ (v1.198) "Apoyar sobre lo de abajo" (una o varias piezas); medidas del techo hasta la viga; espesor de caños y C solo en mm.
+0. 🟡 (v1.198) "Apoyar" que también gire una viga para que apoye en sus dos puntas (hoy solo sube o baja; avisa el hueco).
 0. ✅ (v1.197) Techo apilado (borde → viga → correa → chapa) y las alturas como se miden en obra.
 0. 🟡 (v1.197) Lista de tiras del revestimiento con el nombre de la pared o del techo en cada una (hoy se ven por pared en la ficha, no en el resumen).
 0. 🟡 (v1.196) Despiece de placas del entrepiso con los tirantes reales (los agregados a mano): hoy usa los de la app y marca 3 juntas sin apoyo.
@@ -187,6 +189,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- (v1.198) **Vecino: tus piezas del 3D dicen otra cosa que la medida.** La viga de techo que acomodaste (viga-techo:370, 5,00 m) tiene su cara de arriba a ≈5,07 m de la cara de abajo del borde de piso, y el borde de techo de Vecino a ≈4,98. Si los 4,97 m llegan a la cara de arriba de la viga, la viga del 3D está ≈10 cm alta. Mientras tanto la chapa de Vecino sigue pidiéndose de ≈5,18 m, porque sube hasta lo que dibujaste (lo editado a mano gana). Usá "⤓ Apoyar sobre lo de abajo" en la viga y en las correas para que queden donde están en obra.
+- (v1.198) **"Se monta (vista desde afuera)"**: no lo pude reproducir (cambia, se guarda y al recargar sigue). Contame cómo recargás (F5, abrir el archivo .json, Mis proyectos) y en qué pared.
 - (v1.197) **Frente: 16 cm de diferencia.** Mediste 4,60 m (cara de abajo del borde de piso → cara de arriba de la solera del Frente), pero la solera del Frente que marcaste verificada en la app está a 4,76 m con esa misma regla, y las columnas del Frente llegan a esa altura. En Vecino tu medida (4,97) coincide con el borde que acomodaste (4,98). Volvé a medir el Frente antes de cargarlo en Techo → "Techo apilado".
 - (v1.197) Con tus medidas y todo en ch-ch, las tiras de Vecino salen de ≈5,18 m (no entran en las de 5 m) y las del Frente de ≈4,83 m (no entran en las de 4,50). Las del techo, ≈4,92 m (entran en las de 5 m).
 - (v1.195) **Fenólicos**: la planta baja pide 14 placas (cada junta sobre un tirante, 32,6 m²). El entrepiso está cargado como **OSB** (5 placas): si va fenólico, cambialo en Estructura → Pisos (cubierta del piso 2) y quedan 14 + 5 = **19**; Itatí te cotizó 18. Ver abajo "retazos entre pisos".

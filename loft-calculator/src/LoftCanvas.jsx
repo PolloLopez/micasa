@@ -47,6 +47,7 @@ import PiezaNueva from './componentes/PiezaNueva.jsx'; // v1.191
 import { PIEZA_NUEVA_INICIAL, dondeDeLaPiezaNueva } from './motor/partesDeObra.js';
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza from './componentes/EditorPieza.jsx';
+import { apoyoDePieza } from './motor/apoyarSobre.js'; // v1.198
 import { nombresExtremos } from './motor/extremosPieza.js'; // v1.184.3
 import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
 import { arranqueEnPlanta, largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.183.4; v1.184.1
@@ -184,7 +185,8 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
+  // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
   pedidoVerTerreno = 0, // v1.32: cada vez que cambia, la cámara muestra todo el lote
@@ -268,6 +270,8 @@ export default function LoftCanvas({
   // v1.89 (Leandro: "seleccionar varias para registrar como instaladas, más rápido… manteniendo apretado Shift"):
   // Shift + clic suma o saca una pieza de las elegidas; en el celular, el botón "☑ Varias" hace lo mismo con cada toque.
   const [varias, setVarias] = useState([]);
+  // v1.198: lo que pasó al apoyar piezas sobre lo de abajo (para avisarlo).
+  const [avisoApoyo, setAvisoApoyo] = useState(null);
   const [diaVarias, setDiaVarias] = useState(() => fechaDeHoy()); // v1.115: el día para marcar puestas las elegidas
   const [buscandoPieza, setBuscandoPieza] = useState(false); // v1.115: "🔎 Ir a pieza"
   const [textoBuscarPieza, setTextoBuscarPieza] = useState('');
@@ -1841,6 +1845,27 @@ export default function LoftCanvas({
   }, [seleccionada, estructura]);
   // v1.115: las piezas para buscar y recorrer, y lo que se busca de cada una (tipo, pared, largo, código de corte).
   const piezasDeLaVista = useMemo(() => listarPiezas(estructura), [estructura]);
+  /**
+   * v1.198 (Leandro: "seleccionar todas las correas de techo y apoyarlas sobre las vigas"; "que la solera se apoye
+   * sobre la columna"): cada elegida sube o baja hasta tocar lo más alto que tiene debajo (ver motor/apoyarSobre.js).
+   */
+  const apoyarElegidas = (ids) => {
+    if (!onMoverVarias) return;
+    const resultados = ids.map((id) => piezasDeLaVista.find((p) => p.id === id)).filter(Boolean)
+      .map((p) => ({ pieza: p, r: apoyoDePieza(p, piezasDeLaVista, catalogo) }));
+    const mover = resultados.filter((x) => x.r && Math.abs(x.r.subir) > 0.0005).map((x) => ({ pieza: x.pieza, mover: [0, x.r.subir, 0] }));
+    const sinApoyo = resultados.filter((x) => !x.r).length;
+    const conHueco = resultados.filter((x) => x.r?.apoyos.some((a) => a.hueco > 0.005)).length;
+    if (mover.length) onMoverVarias(mover);
+    const cm = (m) => (Math.abs(m) * 100).toFixed(1).replace('.', ',');
+    const detalle = resultados.length === 1 && resultados[0].r
+      ? ` (${resultados[0].r.subir >= 0 ? 'sube' : 'baja'} ${cm(resultados[0].r.subir)} cm${resultados[0].r.apoyos.filter((a) => a.hueco > 0.005)
+        .map((a) => `; queda un hueco de ${cm(a.hueco)} cm sobre ${(NOMBRE_TIPO_PIEZA[a.tipo] ?? a.tipo).toLowerCase()}`).join('')})` : '';
+    setAvisoApoyo(`${mover.length} apoyada${mover.length === 1 ? '' : 's'}${detalle}`
+      + (resultados.length - mover.length - sinApoyo > 0 ? ` · ${resultados.length - mover.length - sinApoyo} ya apoyaban` : '')
+      + (sinApoyo ? ` · ${sinApoyo} sin nada debajo (no se movieron)` : '')
+      + (conHueco && resultados.length > 1 ? ` · ${conHueco} apoyan en una y en otra queda hueco (no están parejas)` : '') + '.');
+  };
   // v1.149: elegir de un toque por pared (las columnas de esquina son de las dos), piso, techo… y por clase de pieza.
   const planosParedes = useMemo(() => planosDeParedes(piezasDeLaVista), [piezasDeLaVista]);
   const cuantasDeGrupo = useMemo(() => cuantasPorGrupo(piezasDeLaVista, planosParedes), [piezasDeLaVista, planosParedes]);
@@ -2442,6 +2467,11 @@ export default function LoftCanvas({
                 onClick={() => onMarcarAvance(varias.filter((id) => avancePiezas[id]?.instalada), 'fecha', diaVarias)}>Poner este día a las ya puestas</button>
             )}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'verificada', true)}>Medida ✓</button>
+            {onMoverVarias && (
+              <button type="button" className="btn-mini" title="Cada una sube o baja hasta tocar lo que tiene debajo (las correas sobre las vigas, la solera sobre las columnas)"
+                onClick={() => apoyarElegidas(varias)}>⤓ Apoyar sobre lo de abajo</button>
+            )}
+            {avisoApoyo && <small className="detalle" role="status"> {avisoApoyo}</small>}
             {/* v1.118 (Leandro: la correa "Perfil C 80x40… · el perfil" está mal): el mismo perfil a todas las elegidas. */}
             {/* v1.133: los mismos botones de caño que en la tarjeta de una pieza. */}
             {/* v1.189: de qué perfil son (con el tipo de cada pieza) y "Pasar las N a" (también a un perfil nuevo). */}
@@ -2895,6 +2925,11 @@ export default function LoftCanvas({
             {editandoId !== piezaSeleccionada.id && (
               <button className="btn-ctrl" onClick={() => setEditandoId(piezaSeleccionada.id)}>Editar (recortar, mover, perfil)</button>
             )}
+            {onMoverVarias && (
+              <button className="btn-ctrl" title="Sube o baja hasta tocar lo que tiene debajo (ej. la solera sobre las columnas)"
+                onClick={() => apoyarElegidas([piezaSeleccionada.id])}>⤓ Apoyar sobre lo de abajo</button>
+            )}
+            {avisoApoyo && <small className="detalle" role="status">{avisoApoyo}</small>}
             <button className="btn-ctrl" title="Crea una igual al lado (Ctrl+C y Ctrl+V hace lo mismo)" onClick={() => {
               const id = onDuplicarPieza(piezaSeleccionada);
               if (id) { setSeleccionada(id); setEditandoId(id); }

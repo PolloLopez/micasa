@@ -58,5 +58,10 @@ describe('techo apilado (v1.197)', () => {
     expect(alturaDesdeMedidaDeObra(4.97, CATALOGO_INICIAL, 'borde-techo')).toBeCloseTo(4.97 - medios('borde-techo'), 4);
     expect(medidaDeObraDesdeAltura(alturaDesdeMedidaDeObra(4.6, CATALOGO_INICIAL), CATALOGO_INICIAL)).toBeCloseTo(4.6, 4);
     expect(validarParametros({ ...P, techoApilado: 'si' }, ABERTURAS_INICIALES)).toHaveProperty('techoApilado');
+    // v1.198: la medida hasta la cara de arriba de la viga descuenta también la viga.
+    const viga = medidaAlto({ tipo: 'viga-techo' }, CATALOGO_INICIAL);
+    expect(alturaDesdeMedidaDeObra(4.97, CATALOGO_INICIAL, 'borde-techo', 'viga')).toBeCloseTo(4.97 - medios('borde-techo') - viga, 4);
+    expect(medidaDeObraDesdeAltura(alturaDesdeMedidaDeObra(4.97, CATALOGO_INICIAL, 'borde-techo', 'viga'), CATALOGO_INICIAL, 'borde-techo', 'viga')).toBeCloseTo(4.97, 4);
+    expect(validarParametros({ ...P, techoMedidaHasta: 'x' }, ABERTURAS_INICIALES)).toHaveProperty('techoMedidaHasta');
   });
 });

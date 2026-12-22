@@ -59,7 +59,7 @@ import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './mot
 import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza, INSUMO_DE_TIPO } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio, gemeloDeLarguero } from './motor/estructura.js';
 import { largoLado, luzTecho, ladoOpuesto } from './motor/geometria.js';
-import { edicionesQueQuedanQuietas, alturaDesdeMedidaDeObra, medidaDeObraDesdeAltura } from './motor/techoApilado.js'; // v1.197
+import { edicionesQueQuedanQuietas, alturaDesdeMedidaDeObra, medidaDeObraDesdeAltura, MEDIDA_HASTA } from './motor/techoApilado.js'; // v1.197
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
 import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista, nombrePerfil } from './motor/perfiles.js';
@@ -1165,6 +1165,11 @@ export default function App() {
    * v1.122: correr una pieza [dx, dy, dz] (m): una agregada, en su lugar guardado; una de la app, con su edición (se suma).
    * Lo usan "Altura (antepecho)" y "Mover adentro de la estructura" del panel de la pieza.
    */
+  /** v1.198: correr varias piezas de una vez ([{ pieza, mover: [dx, dy, dz] }]), en un solo cambio (un solo deshacer). */
+  const moverVarias = (lista) => {
+    const r = colocarEntrePerfiles(lista, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+    return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]);
+  };
   const moverPieza = (pieza, mover) => {
     const r = colocarEntrePerfiles([{ pieza, mover }], params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
     return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]);
@@ -2226,7 +2231,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
@@ -2681,6 +2686,7 @@ export default function App() {
             {completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas' && (() => {
               const bajo = nombreDePared(params.caidaTecho, params);
               const alto = nombreDePared(ladoOpuesto(params.caidaTecho), params);
+              const hasta = params.techoMedidaHasta === 'viga' ? 'viga' : 'apoyo';
               // Cambiar algo del techo deja quietas las piezas que corriste a mano (su "subir" se recalcula).
               const cambiarTecho = (cambios) => {
                 const despues = cambios.reduce((p, [k, v]) => ({ ...p, [k]: v }), params);
@@ -2699,18 +2705,21 @@ export default function App() {
                       medidas, como se toman en obra: desde la <strong>cara de abajo del borde de piso</strong> hasta la <strong>cara de
                       arriba</strong> del apoyo. La pendiente sale de las dos.</p>
                     <div className="grid-params">
-                      <CampoNumero etiqueta={`${bajo}: cara de arriba de la solera`} unidad="m" decimales={3}
-                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera')}
+                      {/* v1.198 (Leandro: "solo debe sumar la correa, la viga de techo ya está contada en la medida"). */}
+                      <CampoSelect etiqueta="Las medidas llegan hasta" valor={params.techoMedidaHasta ?? 'apoyo'} opciones={MEDIDA_HASTA}
+                        onCambio={cambiar('techoMedidaHasta')} />
+                      <CampoNumero etiqueta={`${bajo}: ${hasta === 'viga' ? 'cara de arriba de la viga (sobre la solera)' : 'cara de arriba de la solera'}`} unidad="m" decimales={3}
+                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera', hasta)}
                         onCambio={(v) => {
-                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera');
+                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera', hasta);
                           const p = pendienteParaAltos(altura, alturaMaxima(params), params);
                           if (p === null) return `No puede quedar más alta que ${alto}`;
                           return cambiarTecho([['altura', altura], ['pendienteTecho', p]]);
                         }} />
-                      <CampoNumero etiqueta={`${alto}: cara de arriba del borde de techo`} unidad="m" decimales={3}
-                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo')}
+                      <CampoNumero etiqueta={`${alto}: ${hasta === 'viga' ? 'cara de arriba de la viga (sobre el borde de techo)' : 'cara de arriba del borde de techo'}`} unidad="m" decimales={3}
+                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo', hasta)}
                         onCambio={(v) => {
-                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo'), params);
+                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo', hasta), params);
                           if (p === null) return `Igual o más alta que ${bajo} (hasta 60 % de pendiente)`;
                           return cambiarTecho([['pendienteTecho', p]]);
                         }} />

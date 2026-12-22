@@ -40,15 +40,27 @@ export function edicionesQueQuedanQuietas(antes, despues, catalogo) {
   return { piezasEditadas, corregidas };
 }
 
+/** Hasta dónde llega la medida de obra (v1.198): la cara de arriba del apoyo, o la de la viga que va encima. */
+export const MEDIDA_HASTA = [['apoyo', 'la cara de arriba del apoyo (solera o borde): la viga va encima'],
+  ['viga', 'la cara de arriba de la viga de techo: encima solo van las correas']];
+
+/** Lo que hay entre el eje del borde de piso y el punto medido, además de la altura (eje a eje). */
+function deMas(catalogo, apoyo, hasta) {
+  const viga = hasta === 'viga' ? medidaAlto({ tipo: 'viga-techo' }, catalogo) : 0;
+  return medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2 + medidaAlto({ tipo: apoyo }, catalogo) / 2 + viga;
+}
+
 /**
  * De la medida de obra a la altura de la app: desde la cara de abajo del borde de piso hasta la cara de arriba del
  * apoyo (la solera, o el borde de techo) → eje a eje (menos medio borde de piso y medio apoyo).
+ * v1.198 (Leandro: "solo debe sumar la correa, la viga de techo ya está contada en la medida"): con hasta = 'viga',
+ * la medida llega a la cara de arriba de la viga (se descuenta también la viga).
  */
-export function alturaDesdeMedidaDeObra(medida, catalogo, apoyo = 'solera') {
-  return Number((medida - medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2 - medidaAlto({ tipo: apoyo }, catalogo) / 2).toFixed(4));
+export function alturaDesdeMedidaDeObra(medida, catalogo, apoyo = 'solera', hasta = 'apoyo') {
+  return Number((medida - deMas(catalogo, apoyo, hasta)).toFixed(4));
 }
 
 /** Lo contrario: la altura de la app como se mide en obra. */
-export function medidaDeObraDesdeAltura(altura, catalogo, apoyo = 'solera') {
-  return Number((altura + medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2 + medidaAlto({ tipo: apoyo }, catalogo) / 2).toFixed(4));
+export function medidaDeObraDesdeAltura(altura, catalogo, apoyo = 'solera', hasta = 'apoyo') {
+  return Number((altura + deMas(catalogo, apoyo, hasta)).toFixed(4));
 }

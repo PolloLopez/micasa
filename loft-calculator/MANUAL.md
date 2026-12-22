@@ -633,6 +633,10 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Apoyar sobre lo de abajo** (v1.198): elegí una pieza (o varias, ej. todas las correas) y tocá "⤓ Apoyar sobre lo de
+abajo". Cada una sube o baja hasta tocar lo más alto que tiene debajo; la app dice cuánto se movió y si en otro apoyo
+queda hueco.
+
 **Techo apilado** (v1.197): Estructura → Techo, con "Correas apoyadas sobre las vigas": tildá "Techo apilado". El borde
 de techo queda abajo, las vigas apoyadas encima (del lado bajo, sobre la solera), las correas encima de las vigas y la
 chapa arriba. Debajo cargá las dos medidas como en obra, desde la cara de abajo del borde de piso: la cara de arriba de

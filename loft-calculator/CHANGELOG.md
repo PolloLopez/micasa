@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.198.0] - 2026-12-22
+### Agregado
+- **"⤓ Apoyar sobre lo de abajo"** en una pieza y en varias elegidas (Leandro: "seleccionar todas las correas de techo y
+  apoyarlas sobre las vigas"; "que la solera se apoye sobre la columna"): cada una sube o baja hasta que su cara de abajo
+  toque lo más alto que tiene DEBAJO (lo que la cruza en planta, o la punta de una columna). Avisa cuánto se movió y
+  dónde queda hueco (si los apoyos no están parejos). Lo que va encima (ej. las vigas sobre la solera) no cuenta.
+- **Techo apilado: "Las medidas llegan hasta"** la cara de arriba del apoyo o la de la viga (Leandro: "solo debe sumar
+  la correa, la viga de techo ya está contada en la medida").
+### Arreglado
+- **El espesor de un caño o un perfil C ya no se muestra en pulgadas** (Leandro: "al poner el espesor en mm lo
+  transforma a pulgadas, desconfío"): 1,6 mm aparecía como 1/16" (que es 1,59 mm). En pulgadas, solo los perfiles que se
+  venden así (ángulos, planchuelas, macizos, tirantes).
+
 ## [1.197.0] - 2026-12-22
 ### Agregado
 - **Techo apilado** (Leandro: "las vigas van apoyadas y soldadas sobre el borde de techo y las correas apoyadas sobre

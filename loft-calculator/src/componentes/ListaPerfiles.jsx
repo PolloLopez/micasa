@@ -32,7 +32,7 @@ function CampoPulgadas({ etiqueta, milimetros, onCambio }) {
   const opciones = [['', actual ? '—' : `${milimetros} mm (no es fracción)`], ...PULGADAS_COMUNES.map(([t]) => [t, t])];
   if (actual && !opciones.some(([v]) => v === actual)) opciones.push([actual, actual]);
   return (
-    <CampoSelect etiqueta={`${etiqueta} en pulgadas`} valor={actual} opciones={opciones}
+    <CampoSelect etiqueta={`${etiqueta} en pulgadas (o elegí una y pasa a mm)`} valor={actual} opciones={opciones}
       onCambio={(t) => { const par = PULGADAS_COMUNES.find(([x]) => x === t); if (par) onCambio(par[1]); }} />
   );
 }
