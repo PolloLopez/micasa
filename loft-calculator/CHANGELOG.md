@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.192.0] - 2026-12-22
+### Agregado
+- **Ctrl + arrastrar mueve una pieza** y **Alt + arrastrar estira o acorta la punta más cercana** (Leandro: "para mover
+  una pieza, seleccionándola y manteniendo Ctrl apretado puede funcionar sencillo y sin riesgo… cambiar el largo con
+  otra tecla"), sin prender "✥ Mover". Con Ctrl, si la pieza no estaba elegida, se elige.
+- **Eliminar un solo tramo** de una pieza agregada ("Eliminar este tramo"), y "Eliminar la pieza entera" aparte.
+### Arreglado
+- **No se podía sacar el pedazo de la faja agr:59 que atraviesa la ventana #6 “hab frente patio”** (Leandro): la caja de
+  la ventana se llevaba el clic (ahora, con un hierro a menos de 30 cm detrás, se elige el hierro), y eliminar un tramo
+  de una agregada borraba la pieza entera.
+- **Lo editado en un tramo de una pieza agregada se perdía** (recortarlo, correrlo, su perfil, y por eso estirar sus
+  puntas no hacía nada): ahora se aplica después de que sus cruces la cortan.
+
 ## [1.191.0] - 2026-12-21
 ### Agregado
 - **＋ Pieza (2 puntos)** (⋯ Más → Herramientas; reemplaza "＋ Jabalcón (2 puntos)") (Leandro: "en herramientas debería

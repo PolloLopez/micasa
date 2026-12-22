@@ -860,16 +860,45 @@ export default function LoftCanvas({
           return;
         }
       }
+      // v1.192 (Leandro: "para mover una pieza, seleccionándola y manteniendo Ctrl apretado… y cambiar el largo con otra
+      // tecla"): Alt + arrastrar sobre la pieza elegida estira (o acorta) la punta más cercana al toque, sin prender "Mover".
+      if (ev.button === 0 && ev.altKey && !ev.shiftKey && seleccionadaRef.current && editarPuntaRef.current) {
+        rayo.setFromCamera(puntoEnPantalla(ev), camara);
+        const toque = rayo.intersectObjects(grupo.children, true).find((i) => i.object.isMesh && i.object.userData?.idPieza === seleccionadaRef.current);
+        const pieza = toque ? piezaPorIdRef.current(seleccionadaRef.current) : null;
+        if (toque && pieza) {
+          const a = new THREE.Vector3(...pieza.desde);
+          const b = new THREE.Vector3(...pieza.hasta);
+          const extremo = toque.point.distanceTo(a) <= toque.point.distanceTo(b) ? 'desde' : 'hasta';
+          const punta = extremo === 'desde' ? a : b;
+          const d = b.clone().sub(a).normalize();
+          const hacia = camara.position.clone().sub(punta);
+          const normal = hacia.sub(d.clone().multiplyScalar(hacia.dot(d))).normalize();
+          // Una bolita de muestra mientras se arrastra (se saca al soltar).
+          const bolita = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+          bolita.position.copy(punta);
+          grupo.add(bolita);
+          arrastre = { tipo: 'punta', bolita, bolitaTemporal: true, pieza, extremo, plano: new THREE.Plane().setFromNormalAndCoplanarPoint(normal, punta),
+            punta: punta.clone(), d, t: 0, enganches: enganchesDeLaPieza(pieza, piezasDeLaVistaRef.current, catalogoRef.current), cartel: null };
+          controles.enabled = false;
+          renderer.domElement.setPointerCapture?.(ev.pointerId);
+          return;
+        }
+      }
       // v1.133: con "Mover" prendido, arrastrar la pieza elegida entera.
       // v1.136 (Leandro: "las piezas debería poder moverlas en los perfiles, arrastrándolas"): la pieza ELEGIDA se
       // arrastra directo (sin "Mover"). Arranca "pendiente": recién se mueve si el mouse corre más de 6 px (así un clic
       // sigue siendo un clic). Con imán se desliza a lo largo del perfil donde apoya (ver motor/apoyoDePieza.js).
       // v1.152: solo con "✥ Mover" prendido (antes, cualquier toque que corría 6 px la movía sin querer).
-      if (ev.button === 0 && !ev.shiftKey && seleccionadaRef.current && moverPiezaArrastrada.current && moviendoPiezaRef.current) {
+      // v1.192: o manteniendo Ctrl apretado (sin prender "Mover"; si la pieza no estaba elegida, se elige).
+      const conCtrl = ev.ctrlKey || ev.metaKey;
+      if (ev.button === 0 && !ev.shiftKey && (seleccionadaRef.current || conCtrl) && moverPiezaArrastrada.current && (moviendoPiezaRef.current || conCtrl)) {
         rayo.setFromCamera(puntoEnPantalla(ev), camara);
-        const toque = rayo.intersectObjects(grupo.children, true).find((i) => i.object.isMesh && !i.object.userData?.manija
-          && i.object.userData?.idPieza === seleccionadaRef.current);
-        const pieza = toque ? piezaPorIdRef.current(seleccionadaRef.current) : null;
+        const toque = rayo.intersectObjects(grupo.children, true).find((i) => i.object.isMesh && !i.object.userData?.manija && !i.object.userData?.cruce
+          && (conCtrl ? i.object.userData?.idPieza : i.object.userData?.idPieza === seleccionadaRef.current));
+        const idTocada = toque?.object.userData.idPieza;
+        const pieza = toque ? piezaPorIdRef.current(idTocada) : null;
+        if (pieza && conCtrl && idTocada !== seleccionadaRef.current) setSeleccionada(idTocada);
         if (toque && pieza) {
           // Una pieza de una pared se mueve en el plano de la pared; las demás, en horizontal.
           const lado = pieza.grupos?.find((g) => LADOS.includes(g));
@@ -998,6 +1027,7 @@ export default function LoftCanvas({
       if (arrastre?.tipo === 'punta') {
         const { pieza, extremo, t } = arrastre;
         if (arrastre.cartel) grupo.remove(arrastre.cartel);
+        if (arrastre.bolitaTemporal) { grupo.remove(arrastre.bolita); arrastre.bolita.geometry.dispose(); arrastre.bolita.material.dispose(); }
         arrastre = null;
         controles.enabled = true;
         inicioClic = null;
@@ -1118,7 +1148,12 @@ export default function LoftCanvas({
 
       // v1.42.1: también los muebles (el id está en el grupo del mueble, no en cada caja).
       const idMuebleDe = (obj) => { for (let o = obj; o; o = o.parent) if (o.userData?.idMueble !== undefined) return o.userData.idMueble; return null; };
-      const tocado = tocados.find((i) => i.object.userData.idPieza || i.object.userData.idAbertura || idMuebleDe(i.object) !== null);
+      const primero = tocados.find((i) => i.object.userData.idPieza || i.object.userData.idAbertura || idMuebleDe(i.object) !== null);
+      // v1.192 (Leandro: "no puedo quitar el pedazo que queda atravesando la ventana"): la caja de la abertura tapaba los
+      // hierros que pasan por el vano. Si detrás de ella (a menos de 30 cm) hay un hierro, se elige el hierro.
+      const hierroDetras = primero?.object.userData.idAbertura
+        ? tocados.find((i) => i.object.userData.idPieza && !i.object.userData.manija && i.distance - primero.distance < 0.3) : null;
+      const tocado = hierroDetras ?? primero;
       // v1.65: si no se tocó un hierro, una abertura ni un mueble, ¿se tocó un panel? (el primero que se ve)
       const visible = (o) => { for (let x = o; x; x = x.parent) if (x.visible === false) return false; return true; };
       const enPanel = !tocado ? tocados.find((i) => i.object.userData.panelPared && visible(i.object)) : null;
@@ -2570,12 +2605,13 @@ export default function LoftCanvas({
             )}
             {/* v1.152 (Leandro: "al tocar muevo piezas sin querer"): tocar una pieza solo la ELIGE. Para moverla o estirar sus
                 puntas hay que prender "✥ Mover" (se apaga solo al elegir otra pieza). */}
-            {onEditarPieza && (
+            {onEditarPieza && (<>
               <button type="button" className={`btn-ctrl${moviendoPieza ? ' activo' : ''}`} aria-pressed={moviendoPieza}
                 onClick={() => setMoviendoPieza((v) => !v)}
                 title="Prendido: arrastrá la pieza para moverla o las bolitas naranjas de sus puntas para alargarla o acortarla. Apagado: tocarla no la mueve">
                 ✥ {moviendoPieza ? 'Moviendo: arrastrá la pieza o sus puntas' : 'Mover'}</button>
-            )}
+              {!moviendoPieza && <small className="detalle atajo-mover" title="Sin prender Mover">o Ctrl + arrastrar (mueve) · Alt + arrastrar (estira la punta)</small>}
+            </>)}
             {/* v1.183.3 (Leandro: "no encuentro cómo medir la zanca a borde de piso"): a la vista, abre Editar en ese bloque. */}
             {onEditarPieza && (
               <button type="button" className="btn-ctrl" title="Medir y ubicar esta pieza desde la cara interior o exterior de un borde de piso"
@@ -2863,9 +2899,15 @@ export default function LoftCanvas({
               if (id) { setSeleccionada(id); setEditandoId(id); }
             }}>Duplicar</button>
             {/* Eliminar va aparte, a la derecha del pie, para no tocarlo sin querer. */}
-            <button className="btn-del-texto eliminar-aparte" onClick={() => { onEliminarPieza(piezaSeleccionada.id); setSeleccionada(null); }}>
-              Eliminar pieza
+            <button className="btn-del-texto eliminar-aparte" onClick={() => { onEliminarPieza(piezaSeleccionada.id); setSeleccionada(null); }}
+              title={piezaSeleccionada.id.includes('~') ? 'Saca solo este tramo (el pedazo entre dos cruces)' : undefined}>
+              {piezaSeleccionada.id.includes('~') ? 'Eliminar este tramo' : 'Eliminar pieza'}
             </button>
+            {/* v1.192: un tramo de una pieza agregada: también se puede sacar la pieza entera (todos sus tramos). */}
+            {piezaSeleccionada.agregada && piezaSeleccionada.id.includes('~') && (
+              <button className="btn-del-texto" onClick={() => { onEliminarPieza(piezaSeleccionada.id, { entera: true }); setSeleccionada(null); }}>
+                Eliminar la pieza entera</button>
+            )}
           </div>
         </div>
       )}

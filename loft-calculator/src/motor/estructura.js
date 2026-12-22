@@ -1086,6 +1086,20 @@ export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
     conAgregadas = cortes.size ? transformarPiezas(conCambios, partirSiHace(cortes)) : { ...conCambios };
     ['uniones', 'eliminadasEncontradas', 'editadasEncontradas'].forEach((k) => { conAgregadas[k] = conCambios[k]; });
     conAgregadas.crucesDePiezas = anotar(conCambios.crucesDePiezas);
+    // v1.192: los tramos de las agregadas recién existen acá (las cortan sus cruces): un tramo sacado a mano ("agr:59~2",
+    // el pedazo que atravesaba una ventana) se saca ahora.
+    // También lo editado en esos tramos (recortarlo, correrlo, su perfil): antes se perdía. Solo los tramos que NO
+    // existían antes de estos cortes (los otros ya se editaron arriba).
+    const yaEstaban = new Set(listarPiezas(conCambios).map((p) => p.id));
+    const esTramoNuevo = (id) => id.startsWith('agr:') && esTramo(id) && !yaEstaban.has(id);
+    const tramosSacados = new Set(eliminadas.filter(esTramoNuevo));
+    const tramosEditados = Object.fromEntries(Object.entries(editadas).filter(([id]) => esTramoNuevo(id)));
+    if (tramosSacados.size || Object.keys(tramosEditados).length) {
+      const sinTramos = aplicarCambiosManuales(conAgregadas, tramosSacados, tramosEditados);
+      conAgregadas = { ...sinTramos, uniones: conAgregadas.uniones, crucesDePiezas: conAgregadas.crucesDePiezas,
+        eliminadasEncontradas: [...(conAgregadas.eliminadasEncontradas ?? []), ...sinTramos.eliminadasEncontradas],
+        editadasEncontradas: [...(conAgregadas.editadasEncontradas ?? []), ...sinTramos.editadasEncontradas] };
+    }
   }
   // v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas, y cortes entre las
   // mismas"): con la estructura ya unida (así miden cara a cara contra la faja y la de abajo).

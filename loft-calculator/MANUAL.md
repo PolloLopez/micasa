@@ -70,6 +70,10 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 
 **Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Pieza (2 puntos)" en la barra del 3D (⋯ Más → Herramientas), tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
 
+**Atajos para mover y estirar** (v1.192): **Ctrl + arrastrar** una pieza la mueve entera (sin prender "✥ Mover");
+**Alt + arrastrar** sobre la pieza elegida estira o acorta la punta más cercana. Un tramo de una pieza agregada se puede
+eliminar solo ("Eliminar este tramo") o con toda la pieza ("Eliminar la pieza entera").
+
 **＋ Pieza (2 puntos)** (v1.191): sirve para cualquier pieza, no solo jabalcones. Antes de tocar elegí **Parte → Pieza**
 (ej. Pared → Horizontal (faja), Contramarco → Jamba de "#4 cocina patio", Techo → Correa), **dónde** (la pared, o "la de
 los dos puntos") y el **perfil**: el de su tipo, uno de tu lista o **＋ Perfil nuevo…** (material, tipo, medidas y

@@ -129,6 +129,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
 0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. ✅ (v1.190) "Qué pieza es" en dos pasos (Parte → Pieza) con Contramarco de abertura y de qué abertura es.
+0. ✅ (v1.192) Ctrl/Alt + arrastrar; eliminar un tramo de una agregada; lo editado en tramos de agregadas ya se aplica.
 0. ✅ (v1.191) ＋ Pieza (2 puntos): Parte → Pieza, dónde, perfil (o nuevo) y desde dónde hasta dónde. Lo acomodado a mano no se corre con la abertura.
 0. 🟡 Etapa 3: un solo panel **Ubicar** (Mover entera / Estirar punta · Al comienzo de [pieza] [cara interior/exterior/eje] · A la misma altura que · A X m de) que reemplaza Mover X/Y/Z, Ubicarla desde perfil, Altura sobre el piso, Apoyarla encima, Nivelar con, Alinear y Hasta la cara; Duplicar deja la copia en el mismo lugar y abre Ubicar.
 0. 🟡 Etapa 4: "Agregar material" único (Durlok y zinguería por barra, madera por metro, el uso = el material por defecto de cada tipo de pieza) y totales unificados.

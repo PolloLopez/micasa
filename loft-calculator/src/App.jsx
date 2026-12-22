@@ -1102,8 +1102,10 @@ export default function App() {
 
   // --- Piezas eliminadas a mano (se guardan en params.piezasEliminadas) ---
   // Una pieza agregada a mano (agr:…) se saca de su lista; las del motor van a "eliminadas".
-  const eliminarPieza = (id) => (id.startsWith('sost:') ? quitarUnSosten(id) : id.startsWith(PREFIJO_AGREGADA)
-    ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: un tramo saca la agregada entera
+  // v1.192 (Leandro: "no puedo quitar el pedazo que queda atravesando la ventana"): un TRAMO de una agregada ("agr:59~2")
+  // se saca solo (va a eliminadas, como los de la app); { entera: true } saca la agregada con todos sus tramos.
+  const eliminarPieza = (id, { entera = false } = {}) => (id.startsWith('sost:') ? quitarUnSosten(id) : id.startsWith(PREFIJO_AGREGADA) && (entera || !id.includes('~'))
+    ? cambiar('piezasAgregadas')(params.piezasAgregadas.filter((p) => p.id !== id.split('~')[0])) // v1.111: la agregada entera
     : cambiar('piezasEliminadas')([...new Set([...params.piezasEliminadas, id])])); // v1.152: sin repetirla
   /**
    * v1.135: saca de una vez los jabalcones / diagonales de más (los que están encima de otro). Las agregadas a mano
