@@ -12,7 +12,8 @@
 // "Desde dónde hasta dónde" son los dos toques en el 3D.
 // ==========================================================
 
-import { CamposDePerfil } from './ListaPerfiles.jsx';
+import PerfilNuevo from './PerfilNuevo.jsx'; // v1.203: el mismo formulario que en los otros dos lugares
+import { perfilNuevoDesde } from '../motor/perfilesElegidas.js';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js';
 import { LADOS } from '../motor/constantes.js';
@@ -34,9 +35,7 @@ export default function PiezaNueva({ eleccion, catalogo, params, aberturas = [],
     if (valor === 'nuevo') {
       // Arranca copiando el perfil de su tipo (lo normal es cambiar una medida o el material).
       const uso = catalogo.find((i) => i.id === INSUMO_DE_TIPO[eleccion.tipo]);
-      const base = lista.find((p) => p.id === uso?.perfilId) ?? PERFIL_NUEVO;
-      const medidas = Object.fromEntries(Object.entries(base).filter(([k]) => !['id', 'precios', 'revisarPrecio'].includes(k)));
-      cambiar({ perfil: null, perfilNuevo: { ...PERFIL_NUEVO, ...medidas, id: 'nuevo' } });
+      cambiar({ perfil: null, perfilNuevo: { ...perfilNuevoDesde(lista.find((p) => p.id === uso?.perfilId), PERFIL_NUEVO), id: 'nuevo' } });
     } else cambiar({ perfil: valor || null, perfilNuevo: null });
   };
   return (
@@ -79,11 +78,7 @@ export default function PiezaNueva({ eleccion, catalogo, params, aberturas = [],
         </label>
       </div>
       {eleccion.perfilNuevo && (
-        <div className="perfil-nuevo-elegidas">
-          <strong>Perfil nuevo: {nombrePerfil(eleccion.perfilNuevo) || '…'}</strong>
-          <CamposDePerfil perfil={eleccion.perfilNuevo} onCambios={(c) => cambiar({ perfilNuevo: { ...eleccion.perfilNuevo, ...c } })} />
-          <small>Se agrega a tu lista de perfiles sin precio (si ya tenés uno igual, usa ese).</small>
-        </div>
+        <PerfilNuevo perfil={eleccion.perfilNuevo} catalogo={catalogo} onCambios={(c) => cambiar({ perfilNuevo: { ...eleccion.perfilNuevo, ...c } })} />
       )}
     </div>
   );

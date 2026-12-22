@@ -73,7 +73,7 @@ function DibujoDelEncuentro({ modo, medidaOtra, espejo, vertical = false }) {
 
 /** v1.112: textos cortos de cada opción de punta (el largo va en el title). */
 const CORTO_PUNTA = { afuera: 'Pasa hasta afuera (la otra se corta)', eje: 'A la mitad (eje a eje)', cara: 'Se corta contra la otra',
-  arriba: 'Pasa por arriba (apoyada, sin cortar)' }; // v1.118
+  arriba: 'Apoyada encima (queda así aunque cambies medidas)' }; // v1.118; v1.203: el mismo nombre que "Apoyar sobre lo de abajo"
 
 /**
  * v1.198 (Leandro, con una foto de una esquina: "debo poder seleccionar cuál va encima de cuál y cuál va al costado"):
@@ -189,7 +189,7 @@ function Punta({ nombre, punta, info, onElegir, onVolver, agregada = false, vert
       {noSeTocan && <p className="nota">Va por {info.modo === 'debajo' ? 'debajo' : 'encima'} de la otra pieza: no se tocan. Elegí un dibujo para unirlas.</p>}
       {/* v1.112 (Leandro: "no es tan intuitivo, mejorala"): se elige tocando el DIBUJO que se parece a la obra. */}
       <div className="tarjetas-union" role="radiogroup" aria-label={`Cómo termina la punta ${nombre}`}>
-        {[...OPCIONES_PUNTA, ...(puedeArriba ? [['arriba', 'Pasa por arriba de la otra, apoyada, sin cortar']] : [])].map(([modo, texto]) => (
+        {[...OPCIONES_PUNTA, ...(puedeArriba ? [['arriba', 'Apoyada encima de la otra, sin cortar: queda así aunque cambies medidas (el botón "⤓ Apoyar sobre lo de abajo" la corre una sola vez)']] : [])].map(([modo, texto]) => (
           <TarjetaUnion key={modo} activa={info.modo === modo} onElegir={() => onElegir(modo)}
             dibujo={<DibujoDelEncuentro modo={modo} medidaOtra={info.medidaOtra} vertical={vertical} espejo={vertical ? punta === 'hasta' : punta === 'desde'} />}
             texto={textoDeLaPunta(modo, vertical, info.otra, otraAbajo)} detalle={modo === 'arriba' ? 'sube hasta apoyar' : centimetros(cambioDeLaPunta(modo, info.medidaOtra, info.luz))} titulo={texto} bloqueada={bloqueos[modo]} />
@@ -227,7 +227,7 @@ function CruceDelMedio({ c, otra, base, elegido, activo, onActivar, onCambiar, m
     ['corta:esta', 'entera', 'Esta pasa entera', 'la otra se corta y se suelda a ella'],
     ['corta:otra', 'corta', 'Esta se corta', 'queda en dos, soldada a la otra'],
     ...(c.conAgregada ? [['', 'encima', 'Sin cortar', 'se cruzan, como estaba']]
-      : entreHorizontales ? [['debajo:otra:esta', 'arriba', 'Pasa por arriba', 'apoyada encima de la otra, sin cortar']] : []), // v1.118
+      : entreHorizontales ? [['debajo:otra:esta', 'arriba', 'Apoyada encima', 'sin cortar; queda así aunque cambies medidas']] : []), // v1.118
   ];
   const nombreOtra = otra ? nombreDe(otra) : c.otra;
   return (

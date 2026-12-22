@@ -24,6 +24,7 @@
 
 import { esComoda } from './comodidad.js';
 import { medidaAlto, medidaVista } from './uniones.js';
+import { PIE_SE_BUSCA_HASTA, MARGEN_COMODIDAD, PIE_RECOMENDADO_HASTA } from './reglasDeObra.js'; // v1.203
 
 const r4 = (v) => Number(v.toFixed(4));
 
@@ -134,7 +135,7 @@ export function baseDeLaObra(piezas, direccion, hierro, catalogo = []) {
  * @param rangoPie hasta cuánto se puede correr el pie (m, para cada lado)
  * @returns {{ alzadas, alzada, pisada, blondel, angulo, corrida, mover, largo, falta, recomendada }[]}  de más escalones a menos
  */
-export function escalerasComodasEnObra(d, rangoPie = 0.8) {
+export function escalerasComodasEnObra(d, rangoPie = PIE_SE_BUSCA_HASTA) {
   const { corrida, alturaTotal } = d;
   if (!(alturaTotal > 0.5) || !(corrida > 0)) return [];
   const conPie = (c, n) => {
@@ -146,7 +147,7 @@ export function escalerasComodasEnObra(d, rangoPie = 0.8) {
   for (let n = centro - 3; n <= centro + 3; n++) {
     if (n < 2 || alturaTotal / n > 0.2) continue; // alzadas de más de 20 cm: nunca
     let elegida = null;
-    for (const margen of [0.005, 0]) {
+    for (const margen of [MARGEN_COMODIDAD, 0]) {
       for (let paso = 0; paso <= rangoPie + 1e-9 && !elegida; paso += 0.005) {
         for (const signo of paso === 0 ? [1] : [1, -1]) {
           const c = corrida + signo * paso;
@@ -164,7 +165,7 @@ export function escalerasComodasEnObra(d, rangoPie = 0.8) {
       mover: r4(c - corrida), largo: r.largo.hastaLaViga, falta: r.largo.falta });
   }
   // La recomendada: la de MÁS escalones (más bajos) que pide correr el pie 25 cm o menos; si ninguna, la que menos lo mueve.
-  const cerca = opciones.filter((o) => Math.abs(o.mover) <= 0.25);
+  const cerca = opciones.filter((o) => Math.abs(o.mover) <= PIE_RECOMENDADO_HASTA);
   const recomendada = cerca.length ? cerca.reduce((a, o) => (o.alzadas > a.alzadas ? o : a))
     : opciones.reduce((a, o) => (a === null || Math.abs(o.mover) < Math.abs(a.mover) ? o : a), null);
   return opciones.sort((a, b) => b.alzadas - a.alzadas).map((o) => ({ ...o, recomendada: o === recomendada }));

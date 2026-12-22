@@ -59,3 +59,13 @@ export function idDePerfilNuevo(catalogo) {
   while (usados.has(`perfil-${n}`)) n++;
   return `perfil-${n}`;
 }
+
+/**
+ * v1.203: un perfil nuevo para cargar, copiando las medidas de `base` (o el de fábrica): sin id, precios ni aviso de
+ * precio. Lo usan los tres lugares con "＋ Perfil nuevo" (componentes/PerfilNuevo.jsx).
+ */
+export function perfilNuevoDesde(base, deFabrica) {
+  const medidas = Object.fromEntries(Object.entries(base ?? deFabrica).filter(([k]) => !['id', 'precios', 'revisarPrecio', 'precio', 'sinPrecio', 'proveedorDelPrecio', 'idProveedorDelPrecio'].includes(k)));
+  return { ...deFabrica, ...medidas };
+}
+

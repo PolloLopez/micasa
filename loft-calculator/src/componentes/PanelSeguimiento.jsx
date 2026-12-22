@@ -13,7 +13,7 @@ import { useState } from 'react';
 import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
-import { MEDIOS_PAGO, hoy, rubroNuevo, pagoNuevo, rubrosDesdePresupuesto, cuentasDelRubro, resumenSeguimiento,
+import { juntarRubros, MEDIOS_PAGO, hoy, rubroNuevo, pagoNuevo, rubrosDesdePresupuesto, cuentasDelRubro, resumenSeguimiento,
   etapaDelRubro, estadoSegunAvance, partesDelTrabajo, conPartes } from '../motor/seguimiento.js';
 import { PlanDeCuotas, EstadoDeCuotas, SelectorCuota, SelectorAcreedor } from './Cuotas.jsx';
 import { esDeMateriales, trabajosPorContratista, contratistaNuevo } from '../motor/compras.js';
@@ -59,7 +59,7 @@ function Pago({ p, ruta, cambiar, onQuitar, plan, acreedores }) {
   );
 }
 
-function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, contratistas = [], compras = [], partesObra = [], avanceDeHierros = null }) {
+function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, contratistas = [], compras = [], partesObra = [], avanceDeHierros = null, otros = [], onJuntar = null }) {
   const ruta = `seguimiento.rubros.${i}`;
   const c = cuentasDelRubro(r, partes, compras);
   const contratista = contratistas.find((x) => x.id === r.contratista);
@@ -200,6 +200,16 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
       {c.pagado > r.pagos.reduce((a, p) => a + p.monto, 0) && (
         <NotaPlegable>Incluye {pesos(c.pagado - r.pagos.reduce((a, p) => a + p.monto, 0))} de las compras hechas a {r.quien}.</NotaPlegable>
       )}
+      {/* v1.203 (auditoría 22/12, punto 8): un rubro repetido se junta con otro (pasan sus pagos y su renglón del presupuesto). */}
+      {onJuntar && otros.length > 0 && (
+        <label className="juntar-rubro">Es el mismo trabajo que{' '}
+          <select value="" aria-label={`Juntar ${r.nombre} con otro rubro`} onChange={(e) => e.target.value && onJuntar(Number(e.target.value))}>
+            <option value="">— juntarlo con… —</option>
+            {otros.map((o) => <option key={o.id} value={o.id}>{o.nombre}{o.quien ? ` · ${o.quien}` : ''}</option>)}
+          </select>
+          <small> (sus pagos pasan a ese y este se va)</small>
+        </label>
+      )}
     </FichaPlegable>
   );
 }
@@ -222,6 +232,13 @@ export default function PanelSeguimiento({ params, partes, precioObra, cambiar, 
     setAviso(cambiar('seguimiento.rubros')([...rubros, nuevo]));
   };
   const quitar = (id) => cambiar('seguimiento.rubros')(rubros.filter((r) => r.id !== id));
+  // v1.203: juntar dos rubros; los segmentos del cierre que se pagaban en el que se va pasan al otro.
+  const juntar = (de, en) => {
+    const error = cambiar('seguimiento.rubros')(juntarRubros(rubros, de, en));
+    const segmentos = params.cierre?.segmentos ?? [];
+    if (!error && segmentos.some((x) => x.rubro === de)) cambiar('cierre.segmentos')(segmentos.map((x) => (x.rubro === de ? { ...x, rubro: en } : x)));
+    return error;
+  };
   const acreedores = params.finanzas?.acreedores ?? [];
   // v1.54: en proceso primero, después lo presupuestado y al final lo finalizado (sin cambiar el orden guardado).
   const orden = { enProceso: 0, finalizadoFaltaPagar: 1, pagadoSinFinalizar: 2, presupuestado: 3, finalizadoPagado: 4 };
@@ -253,6 +270,7 @@ export default function PanelSeguimiento({ params, partes, precioObra, cambiar, 
       {rubros.length === 0 && <p className="vacio">Todavía no hay rubros. Armalos desde el presupuesto o agregá uno a mano.</p>}
       {ordenados.map(({ r, i }) => (
         <Rubro key={r.id} r={r} i={i} partes={partes} acreedores={acreedores} cambiar={cambiar} onQuitar={() => quitar(r.id)} abiertaAlInicio={r.id === recien} avanceDeHierros={avanceDeHierros}
+          otros={rubros.filter((o) => o.id !== r.id)} onJuntar={(en) => juntar(r.id, en)}
           contratistas={contratistas} compras={compras} partesObra={partesObra} />
       ))}
       <div className="acciones-seguimiento">

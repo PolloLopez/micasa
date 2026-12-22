@@ -14,6 +14,7 @@
 
 import { piezasCrudasDelTecho } from './estructura.js';
 import { medidaAlto } from './uniones.js';
+import { corrimientoAntepecho } from './antepecho.js'; // v1.203
 
 const medioY = (p) => (p.desde[1] + p.hasta[1]) / 2;
 
@@ -44,10 +45,14 @@ export function edicionesQueQuedanQuietas(antes, despues, catalogo) {
 export const MEDIDA_HASTA = [['apoyo', 'la cara de arriba del apoyo (solera o borde): la viga va encima'],
   ['viga', 'la cara de arriba de la viga de techo: encima solo van las correas']];
 
-/** Lo que hay entre el eje del borde de piso y el punto medido, además de la altura (eje a eje). */
-function deMas(catalogo, apoyo, hasta) {
+/**
+ * Lo que hay entre el punto desde donde se mide y el punto medido, además de la altura (eje a eje).
+ * v1.203 (auditoría 22/12, punto 9: "cada lugar mide desde otro punto"): desde la cara del borde de piso que elegiste en
+ * "Medidas para la obra" ('abajo', 'eje' o 'arriba'; la misma elección en los dos lugares).
+ */
+function deMas(catalogo, apoyo, hasta, cara = 'abajo') {
   const viga = hasta === 'viga' ? medidaAlto({ tipo: 'viga-techo' }, catalogo) : 0;
-  return medidaAlto({ tipo: 'marco-piso' }, catalogo) / 2 + medidaAlto({ tipo: apoyo }, catalogo) / 2 + viga;
+  return -corrimientoAntepecho(cara, medidaAlto({ tipo: 'marco-piso' }, catalogo)) + medidaAlto({ tipo: apoyo }, catalogo) / 2 + viga;
 }
 
 /**
@@ -56,11 +61,11 @@ function deMas(catalogo, apoyo, hasta) {
  * v1.198 (Leandro: "solo debe sumar la correa, la viga de techo ya está contada en la medida"): con hasta = 'viga',
  * la medida llega a la cara de arriba de la viga (se descuenta también la viga).
  */
-export function alturaDesdeMedidaDeObra(medida, catalogo, apoyo = 'solera', hasta = 'apoyo') {
-  return Number((medida - deMas(catalogo, apoyo, hasta)).toFixed(4));
+export function alturaDesdeMedidaDeObra(medida, catalogo, apoyo = 'solera', hasta = 'apoyo', cara = 'abajo') {
+  return Number((medida - deMas(catalogo, apoyo, hasta, cara)).toFixed(4));
 }
 
 /** Lo contrario: la altura de la app como se mide en obra. */
-export function medidaDeObraDesdeAltura(altura, catalogo, apoyo = 'solera', hasta = 'apoyo') {
-  return Number((altura + deMas(catalogo, apoyo, hasta)).toFixed(4));
+export function medidaDeObraDesdeAltura(altura, catalogo, apoyo = 'solera', hasta = 'apoyo', cara = 'abajo') {
+  return Number((altura + deMas(catalogo, apoyo, hasta, cara)).toFixed(4));
 }

@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.203.0] - 2026-12-23
+Los 🟡 y 🟢 de la auditoría del 22/12.
+### Agregado
+- **Juntar dos rubros repetidos** (punto 8): en cada rubro de Obra → Avance y contratistas, "Es el mismo trabajo que
+  — juntarlo con… —". Pasan los pagos, el renglón del presupuesto y las partes de la obra; el cierre que se pagaba en
+  el que se va pasa al otro.
+- **🕘 Qué cambió** (punto 14), al lado de ↶ ↷: lo que cambió en cada paso desde que abriste el proyecto (ej. "Paredes ·
+  C · Se monta: de izquierda a derecha → de derecha a izquierda").
+- **Pruebas en el navegador en el repo** (punto 13): `tests/e2e/` con una copia de la obra sin plata ni datos
+  personales; `npm run e2e` (ver tests/e2e/LEEME.md).
+### Cambiado
+- **Un solo "desde dónde medís"** (punto 9): la cara del borde de piso que elegís en "Medidas para la obra" es la misma
+  en Techo → Techo apilado (y se elige en los dos lugares).
+- **"＋ Perfil nuevo" es un solo formulario** (punto 10) en las piezas elegidas, Pieza nueva y la fila "Caño:".
+- **La fila "Caño:" se ve también con el panel de la pieza compacto** (punto 11).
+- **"Apoyar" con el mismo nombre en los dos lugares** (punto 7): "Apoyada encima" en Cómo termina (queda así aunque
+  cambies medidas) y "⤓ Apoyar sobre lo de abajo" (la corre una sola vez); cada uno dice la diferencia.
+- **Los números fijos de las herramientas, con nombre, en `motor/reglasDeObra.js`** (punto 15).
+- **El historial de deshacer en su hook** (`hooks/useHistorial.js`, punto 12: primer tema que sale de App.jsx).
+
 ## [1.202.0] - 2026-12-23
 ### Arreglado
 - **Las placas de los pisos se calculan con los tirantes reales** (auditoría del 22/12, punto 5): los de la app que

@@ -144,7 +144,8 @@ import {
   hayCambiosSinGuardar, esBibliotecaValida, crearRespaldo, importarRespaldo, nuevoId,
 } from './proyecto/biblioteca.js';
 import MisProyectos from './componentes/MisProyectos.jsx';
-import { historialVacio, registrarCambio, deshacer, rehacer } from './proyecto/historial.js';
+import { useHistorial } from './hooks/useHistorial.js'; // v1.203
+import { cambiosDelHistorial } from './proyecto/queCambio.js'; // v1.203
 import { reubicarAvance, tieneMarca, sinHuerfanas, motivosDeHuerfanas, volverAMedir } from './motor/reubicarAvance.js'; // v1.114
 import { describirPieza, detallesDePieza } from './descripcionPiezas.js';
 import { aberturasParaLaObra, aberturaCruda, REFERENCIAS_ANTEPECHO } from './motor/antepecho.js'; // v1.163
@@ -228,6 +229,8 @@ function pesosCortos(n) {
 export default function App() {
   const [unidad, setUnidad] = useState('m');
   const [paramsGuardados, setParams] = useEstadoGuardado('params', PARAMS_INICIALES, paramsGuardadosValidos, migrarParams);
+  // v1.203 (auditoría 22/12, punto 9): desde qué cara del borde de piso medís (la misma en Medidas para la obra y en Techo).
+  const [caraDeMedir, setCaraDeMedir] = useEstadoGuardado('medidas.caraDelBorde', 'arriba', (x) => ['arriba', 'eje', 'abajo'].includes(x));
   const [aberturas, setAberturas] = useEstadoGuardado('aberturas', ABERTURAS_INICIALES, aberturasGuardadasValidas);
   const [catalogo, setCatalogo] = useEstadoGuardado('catalogo', CATALOGO_INICIAL, catalogoGuardadoValido, normalizarCatalogo);
   const params = useMemo(() => conPanelesExistentes(paramsGuardados, catalogo), [paramsGuardados, catalogo]);
@@ -279,40 +282,10 @@ export default function App() {
   const cerrarAyuda = () => { setAyudaAbierta(false); setBienvenidaVista(true); };
 
   // --- Deshacer / rehacer (v1.18) ---
-  // "Foto" del proyecto: lo que Ctrl+Z puede volver atrás (medidas, aberturas, materiales y precios).
-  const fotoActual = useMemo(() => ({ params: paramsGuardados, aberturas, catalogo }), [paramsGuardados, aberturas, catalogo]);
-  const [historial, setHistorial] = useState(historialVacio);
-  const fotoAnteriorRef = useRef(fotoActual);
-  const aplicandoFotoRef = useRef(false); // true mientras se aplica un deshacer/rehacer o se abre un proyecto
-  useEffect(() => {
-    if (fotoAnteriorRef.current === fotoActual) return;
-    // La foto de ANTES se lee acá, no adentro de setHistorial: esa función React la corre más tarde,
-    // cuando la línea de abajo ya guardó la foto nueva (y se anotaría la nueva como si fuera la vieja).
-    const anterior = fotoAnteriorRef.current;
-    const ahora = Date.now();
-    if (aplicandoFotoRef.current) aplicandoFotoRef.current = false; // no es un cambio del usuario
-    else setHistorial((h) => registrarCambio(h, anterior, ahora));
-    fotoAnteriorRef.current = fotoActual;
-  }, [fotoActual]);
-  /** Pone en pantalla una foto del historial (sin anotarla como cambio nuevo). */
-  const aplicarFoto = (foto) => {
-    aplicandoFotoRef.current = true;
-    setParams(foto.params);
-    setAberturas(foto.aberturas);
-    setCatalogo(foto.catalogo);
-  };
-  const deshacerCambio = () => {
-    const r = deshacer(historial, fotoActual);
-    if (!r) return;
-    setHistorial(r.historial);
-    aplicarFoto(r.foto);
-  };
-  const rehacerCambio = () => {
-    const r = rehacer(historial, fotoActual);
-    if (!r) return;
-    setHistorial(r.historial);
-    aplicarFoto(r.foto);
-  };
+  // v1.203 (auditoría 22/12, punto 12): el historial de deshacer/rehacer vive en su hook (hooks/useHistorial.js).
+  const { historial, fotoActual, deshacerCambio, rehacerCambio, empezarDeCero } = useHistorial(paramsGuardados, aberturas, catalogo,
+    { setParams, setAberturas, setCatalogo });
+  const [verCambios, setVerCambios] = useState(false); // v1.203: la lista de qué cambió
   // Ctrl+Z / Ctrl+Y (o Ctrl+Shift+Z). Dentro de un campo de texto se deja el deshacer propio del campo.
   const deshacerRef = useRef(deshacerCambio);
   const rehacerRef = useRef(rehacerCambio);
@@ -1672,9 +1645,7 @@ export default function App() {
   const cargarProyecto = (proyecto, idEnBiblioteca = null, nubeDelProyecto = null) => {
     setNombreProyecto(proyecto.nombre);
     setNube(nubeDelProyecto); // v1.30: el link de la nube viaja con el proyecto (o no tiene)
-    // Otro proyecto: el historial arranca de cero (Ctrl+Z no vuelve al proyecto anterior).
-    setHistorial(historialVacio());
-    aplicarFoto(proyecto);
+    empezarDeCero(proyecto); // otro proyecto: el historial arranca de cero (Ctrl+Z no vuelve al anterior)
     setColores(proyecto.colores);
     setIdProyectoActual(idEnBiblioteca);
   };
@@ -2164,6 +2135,20 @@ export default function App() {
             title="Deshacer (Ctrl+Z)" aria-label="Deshacer">↶</button>
           <button className="btn-sec btn-historial" onClick={rehacerCambio} disabled={historial.futuro.length === 0}
             title="Rehacer (Ctrl+Y)" aria-label="Rehacer">↷</button>
+          {/* v1.203 (auditoría 22/12, punto 14): qué cambió en cada paso desde que abriste el proyecto. */}
+          <button className="btn-sec btn-historial" onClick={() => setVerCambios((v) => !v)} disabled={historial.pasado.length === 0}
+            aria-expanded={verCambios} title="Qué cambió desde que abriste el proyecto (lo que Ctrl+Z puede volver atrás)">🕘</button>
+          {verCambios && (
+            <div className="lista-cambios" role="dialog" aria-label="Qué cambió">
+              <strong>Qué cambió</strong> <small>(lo más nuevo arriba; ↶ lo vuelve atrás de a un paso)</small>
+              <button type="button" className="btn-mini" onClick={() => setVerCambios(false)} aria-label="Cerrar">✕</button>
+              <ol>
+                {cambiosDelHistorial([...historial.pasado, fotoActual]).map((p) => (
+                  <li key={p.paso}>{p.cambios.map((c, k) => <div key={k}>{c.donde}{c.antes ? `: ${c.antes} → ${c.ahora}` : `: ${c.ahora}`}</div>)}</li>
+                ))}
+              </ol>
+            </div>
+          )}
           <button className="btn-print" onClick={guardar} disabled={entradaActual && !cambiosSinGuardar}>Guardar</button>
           {/* En el celular el resto va en un menú "⋯" (el encabezado ocupaba 3 renglones). */}
           <button className="btn-sec solo-movil" onClick={() => setMenuAbierto((v) => !v)} aria-expanded={menuAbierto}
@@ -2722,24 +2707,26 @@ export default function App() {
                   </label>
                   {params.techoApilado === true && (<>
                     <p className="nota">Del lado bajo ({bajo}) las vigas apoyan en la solera; del lado alto ({alto}), en el borde de techo. Las
-                      medidas, como se toman en obra: desde la <strong>cara de abajo del borde de piso</strong> hasta la <strong>cara de
-                      arriba</strong> del apoyo. La pendiente sale de las dos.</p>
+                      medidas, como se toman en obra: desde el borde de piso (la misma cara que en "Medidas para la obra") hasta la
+                      <strong> cara de arriba</strong> del apoyo. La pendiente sale de las dos.</p>
                     <div className="grid-params">
                       {/* v1.198 (Leandro: "solo debe sumar la correa, la viga de techo ya está contada en la medida"). */}
+                      <CampoSelect etiqueta="Medís desde" valor={caraDeMedir} onCambio={setCaraDeMedir}
+                        opciones={[['abajo', 'la cara de abajo del borde de piso'], ['eje', 'el eje del borde de piso'], ['arriba', 'la cara de arriba del borde de piso']]} />
                       <CampoSelect etiqueta="Las medidas llegan hasta" valor={params.techoMedidaHasta ?? 'apoyo'} opciones={MEDIDA_HASTA}
                         onCambio={cambiar('techoMedidaHasta')} />
                       <CampoNumero etiqueta={`${bajo}: ${hasta === 'viga' ? 'cara de arriba de la viga (sobre la solera)' : 'cara de arriba de la solera'}`} unidad="m" decimales={3}
-                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera', hasta)}
+                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera', hasta, caraDeMedir)}
                         onCambio={(v) => {
-                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera', hasta);
+                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera', hasta, caraDeMedir);
                           const p = pendienteParaAltos(altura, alturaMaxima(params), params);
                           if (p === null) return `No puede quedar más alta que ${alto}`;
                           return cambiarTecho([['altura', altura], ['pendienteTecho', p]]);
                         }} />
                       <CampoNumero etiqueta={`${alto}: ${hasta === 'viga' ? 'cara de arriba de la viga (sobre el borde de techo)' : 'cara de arriba del borde de techo'}`} unidad="m" decimales={3}
-                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo', hasta)}
+                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo', hasta, caraDeMedir)}
                         onCambio={(v) => {
-                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo', hasta), params);
+                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo', hasta, caraDeMedir), params);
                           if (p === null) return `Igual o más alta que ${bajo} (hasta 60 % de pendiente)`;
                           return cambiarTecho([['pendienteTecho', p]]);
                         }} />

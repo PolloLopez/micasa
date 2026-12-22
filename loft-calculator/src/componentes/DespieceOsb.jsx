@@ -14,7 +14,7 @@ import { useRotulo } from './Rotulo.jsx'; // v1.162
 import ParteDesplegable from './ParteDesplegable.jsx'; // v1.162
 import { textoPedidoOsb } from '../motor/despieceOsb.js';
 
-const LUZ_SIN_TIRANTE = 0.8; // m: más que esto entre dos tirantes es raro en un piso (los de la obra van cada 0,6)
+import { LUZ_SIN_TIRANTE } from '../motor/reglasDeObra.js'; // v1.203
 
 const m = (n) => n.toFixed(2).replace('.', ',');
 

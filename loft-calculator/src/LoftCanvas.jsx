@@ -2468,7 +2468,7 @@ export default function LoftCanvas({
             )}
             <button type="button" className="btn-mini" onClick={() => onMarcarAvance(varias, 'verificada', true)}>Medida ✓</button>
             {onMoverVarias && (
-              <button type="button" className="btn-mini" title="Cada una sube o baja hasta tocar lo que tiene debajo (las correas sobre las vigas, la solera sobre las columnas)"
+              <button type="button" className="btn-mini" title="Una sola vez: cada una sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas(varias)}>⤓ Apoyar sobre lo de abajo</button>
             )}
             {avisoApoyo && <small className="detalle" role="status"> {avisoApoyo}</small>}
@@ -2926,7 +2926,7 @@ export default function LoftCanvas({
               <button className="btn-ctrl" onClick={() => setEditandoId(piezaSeleccionada.id)}>Editar (recortar, mover, perfil)</button>
             )}
             {onMoverVarias && (
-              <button className="btn-ctrl" title="Sube o baja hasta tocar lo que tiene debajo (ej. la solera sobre las columnas)"
+              <button className="btn-ctrl" title="Una sola vez: sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas([piezaSeleccionada.id])}>⤓ Apoyar sobre lo de abajo</button>
             )}
             {avisoApoyo && <small className="detalle" role="status">{avisoApoyo}</small>}

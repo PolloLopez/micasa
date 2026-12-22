@@ -89,3 +89,20 @@ describe('v1.50: seguimiento en el PDF y el Excel', () => {
     expect(filas.some((f) => f[0] === '  Pago 01/11/2026')).toBe(true);
   });
 });
+
+describe('juntar rubros (v1.203)', () => {
+  it('pasan los pagos y el origen del presupuesto; el otro se va', async () => {
+    const { juntarRubros, rubroNuevo, pagoNuevo } = await import('./seguimiento.js');
+    const albanil = { ...rubroNuevo([], { nombre: 'Albañil', quien: 'Jose' }), presupuestado: 900000 };
+    albanil.pagos = [{ ...pagoNuevo([], 100000), id: 1 }, { ...pagoNuevo([], 800000), id: 2 }];
+    const mo = { ...rubroNuevo([albanil], { nombre: 'Mano de obra — Pilotines+Pilar', origen: 'manoDeObra:1' }) };
+    const r = juntarRubros([albanil, mo], mo.id, albanil.id);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ id: albanil.id, nombre: 'Albañil', origen: 'manoDeObra:1', quien: 'Jose', presupuestado: 900000 });
+    expect(r[0].pagos.map((p) => p.monto)).toEqual([100000, 800000]);
+    const r2 = juntarRubros([mo, albanil], albanil.id, mo.id);
+    expect(r2[0].pagos.map((p) => p.id)).toEqual([1, 2]);
+    expect(r2[0].pagos[0].nota).toBe('de "Albañil"');
+    expect(juntarRubros([albanil], 99, albanil.id)).toHaveLength(1);
+  });
+});

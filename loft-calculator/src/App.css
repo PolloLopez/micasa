@@ -1400,7 +1400,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 
 /* v1.148 (Leandro: "la tarjeta de selección sigue siendo molesta y tapa bastante"):
    compacta = el título y lo de todos los días; "⋯" muestra el resto. Solo en las tarjetas que tienen acciones rápidas. */
-.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas):not(.medir-abertura):not(.paredes-de-pieza):not(.zanca-corrida) { display: none; } /* v1.156: medir la abertura, siempre a la vista */
+.seleccion.compacta:has(> .acciones-rapidas) > :not(.seleccion-cabecera):not(.acciones-rapidas):not(.medir-abertura):not(.paredes-de-pieza):not(.zanca-corrida):not(.perfil-rapido) { display: none; } /* v1.156: medir la abertura, siempre a la vista; v1.203: y la fila "Caño:" (auditoría 22/12, punto 11) */
 .seleccion.compacta .seleccion-cabecera .detalle,
 .seleccion.compacta .seleccion-cabecera .codigo-corte { display: none; }
 .seleccion:not(:has(> .acciones-rapidas)) .boton-completa { display: none; }
@@ -1616,3 +1616,9 @@ option { background: var(--tarjeta); color: var(--texto); }
 .tarjeta-escalera .titulo { font-size: 1.05em; }
 .tarjeta-escalera .obra { font-weight: 600; }
 .tarjeta-escalera .sello { font-size: 0.8em; color: #22c55e; }
+
+/* v1.203: qué cambió (desde el botón 🕘 del encabezado) */
+.lista-cambios { position: absolute; right: 12px; top: 56px; z-index: 50; max-width: 520px; max-height: 60vh; overflow: auto;
+  background: var(--fondo-tarjeta, #1e293b); border: 1px solid #475569; border-radius: 8px; padding: 10px 12px; font-size: 0.9em; }
+.lista-cambios ol { margin: 6px 0 0; padding-left: 20px; }
+.lista-cambios li { margin-bottom: 6px; }

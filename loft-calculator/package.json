@@ -1,7 +1,7 @@
 {
   "name": "loft-calculator",
   "private": true,
-  "version": "1.202.0",
+  "version": "1.203.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,8 @@
     "lint": "oxlint src",
     "preview": "vite preview",
     "deploy": "npm test && vite build && gh-pages -d dist -m \"deploy: build de produccion desde main\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "node tests/e2e/correr.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

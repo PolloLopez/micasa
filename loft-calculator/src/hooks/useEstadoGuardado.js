@@ -9,8 +9,9 @@
 // la app sigue andando sin guardar.
 // ==========================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+const EVENTO = 'micasa:guardado'; // v1.203
 const PREFIJO = 'micasa.v2.'; // v2: lados A-D, paredes por panel y techo (2026-10). Cambiar si cambia la forma de los datos
 
 function leer(clave, inicial, esValido, migrar) {
@@ -33,10 +34,15 @@ function leer(clave, inicial, esValido, migrar) {
  */
 export function useEstadoGuardado(clave, inicial, esValido = () => true, migrar = (v) => v, alFallar = () => {}) {
   const [valor, setValor] = useState(() => leer(clave, inicial, esValido, migrar));
+  const ultimo = useRef(null); // v1.203: el último texto guardado acá (para no releer lo propio)
 
   useEffect(() => {
     try {
-      localStorage.setItem(PREFIJO + clave, JSON.stringify(valor));
+      const texto = JSON.stringify(valor);
+      ultimo.current = texto;
+      localStorage.setItem(PREFIJO + clave, texto);
+      // v1.203: avisa a los otros lugares que usan la misma clave (ej. "desde qué cara medís" en Medidas y en Techo).
+      window.dispatchEvent(new CustomEvent(EVENTO, { detail: { clave, texto } }));
     } catch {
       // Sin almacenamiento disponible o sin lugar: la app sigue andando, pero se avisa.
       alFallar();
@@ -44,6 +50,18 @@ export function useEstadoGuardado(clave, inicial, esValido = () => true, migrar 
     // alFallar no va en las dependencias: solo importa cuando cambia el valor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, valor]);
+
+  // v1.203: si otro lugar cambió la misma clave, se toma ese valor (sin volver a avisar si ya es igual).
+  useEffect(() => {
+    const alCambiar = (e) => {
+      if (e.detail?.clave !== clave || e.detail.texto === ultimo.current) return;
+      ultimo.current = e.detail.texto;
+      setValor((actual) => leer(clave, actual, esValido, migrar));
+    };
+    window.addEventListener(EVENTO, alCambiar);
+    return () => window.removeEventListener(EVENTO, alCambiar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
 
   return [valor, setValor];
 }

@@ -29,27 +29,27 @@ con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.
    borde, viga, correa y lo que sube por una pieza dibujada (`subir` en revestimientoParedes).
 
 ### 🟡 Lo mismo desde muchos lugares
-7. 🟡 [ ] **"Apoyar" de 4 formas**: ⤓ Apoyarla encima (cruce 'arriba', v1.118), ⤓ Apoyar sobre lo de abajo (v1.198),
+7. 🟡 [x] (v1.203, hecho: el mismo nombre y cada uno dice la diferencia; juntar el código queda con el 12) **"Apoyar" de 4 formas**: ⤓ Apoyarla encima (cruce 'arriba', v1.118), ⤓ Apoyar sobre lo de abajo (v1.198),
    el techo apilado (v1.197) y `correasAlPlano`. Juntarlas en una.
-8. 🟡 [ ] **Rubros repetidos en Seguimiento** ("Albañil" y "Mano de obra — Pilotines+Pilar"; "Estructura" y "Mano de
+8. 🟡 [x] (v1.203, hecho: "juntarlo con…" en cada rubro) **Rubros repetidos en Seguimiento** ("Albañil" y "Mano de obra — Pilotines+Pilar"; "Estructura" y "Mano de
    obra — Herrero - Zopapa"). "Se paga en" (v1.195) lo emparcha: falta "Juntar estos dos rubros".
-9. 🟡 [ ] **Cada lugar mide desde otro punto**: Medidas para la obra (cara/eje del borde), techo apilado (cara de abajo
+9. 🟡 [x] (v1.203, hecho: la cara del borde de piso es la misma en Medidas y en Techo apilado) **Cada lugar mide desde otro punto**: Medidas para la obra (cara/eje del borde), techo apilado (cara de abajo
    del borde de piso), escalera (hierro a hierro), aberturas (cara de un perfil). Un solo "cómo mido yo" para la obra.
-10. 🟡 [ ] **"＋ Perfil nuevo" en 3 lugares con código copiado** (PerfilesDeLasElegidas, PiezaNueva, BotonesPerfil):
+10. 🟡 [x] (v1.203, hecho: componentes/PerfilNuevo) **"＋ Perfil nuevo" en 3 lugares con código copiado** (PerfilesDeLasElegidas, PiezaNueva, BotonesPerfil):
     un componente.
-11. 🟡 [ ] **El panel compacto esconde cosas** (la fila "Caño:" no se ve hasta tocar ▲): revisar qué tiene que estar
+11. 🟡 [x] (v1.203, hecho: la fila "Caño:" a la vista) **El panel compacto esconde cosas** (la fila "Caño:" no se ve hasta tocar ▲): revisar qué tiene que estar
     siempre a la vista.
 
 ### 🟢 Prolijidad
-12. 🟢 [ ] **App.jsx 3.188 líneas (era 2.882) y LoftCanvas 3.000**: el 14 de la auditoría del 19/12 (App.jsx en hooks
+12. 🟢 [~] (v1.203, empezado: el historial en hooks/useHistorial.js; faltan escalera, pisos, compras, firmeza y techo) **App.jsx 3.188 líneas (era 2.882) y LoftCanvas 3.000**: el 14 de la auditoría del 19/12 (App.jsx en hooks
     por tema: escalera, pisos, compras, firmeza, techo) es cada vez más necesario.
-13. 🟢 [ ] **Las pruebas en el navegador no quedan en el repo** (scripts de Playwright de cada sesión): guardarlas en
+13. 🟢 [x] (v1.203, hecho: tests/e2e y npm run e2e) **Las pruebas en el navegador no quedan en el repo** (scripts de Playwright de cada sesión): guardarlas en
     `tests/e2e/` con una copia del archivo de obra sin plata, para correrlas en cada versión.
-14. 🟢 [ ] **No se ve qué cambió desde que abriste el proyecto** ("Se monta… no guarda" no se pudo reproducir): un
+14. 🟢 [x] (v1.203, hecho: 🕘 al lado de ↶ ↷) **No se ve qué cambió desde que abriste el proyecto** ("Se monta… no guarda" no se pudo reproducir): un
     historial visible de cambios (ya existe `proyecto/historial.js`).
-15. 🟢 [ ] **Números fijos sin nombre**: 50/30 cm de "Apoyar", 25 cm de la escalera recomendada, medio cm de margen de la
+15. 🟢 [x] (v1.203, hecho: motor/reglasDeObra.js) **Números fijos sin nombre**: 50/30 cm de "Apoyar", 25 cm de la escalera recomendada, medio cm de margen de la
     comodidad. Juntarlos con nombre y comentario.
-16. 🟢 [ ] **Datos de tu archivo**: la celulosa dice "espuma rígida de celda cerrada"; las cuotas de proveedores
+16. 🟢 [~] (v1.203: la celulosa es dato tuyo; las cuotas de un proveedor se siguen con el plan de cuotas del rubro de Obra, falta en el presupuesto) **Datos de tu archivo**: la celulosa dice "espuma rígida de celda cerrada"; las cuotas de proveedores
     (Itatí, 3 × $342.000) siguen pendientes.
 
 **Orden sugerido:** 1 y 6 (cuánta chapa falta de verdad), 3 (cuánto pagaste), 4 y 5; del 7 al 11 al partir App.jsx (12).

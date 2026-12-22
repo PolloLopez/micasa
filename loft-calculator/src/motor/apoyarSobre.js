@@ -13,8 +13,7 @@
 import { medidaAlto, medidaVista } from './uniones.js';
 
 const EPS = 1e-6;
-const VENTANA_ABAJO = 0.5; // m: lo que está más de esto por debajo no es su apoyo
-const VENTANA_ARRIBA = 0.3; // m: lo que se mete más de esto en la pieza no está debajo (la atraviesa)
+import { APOYO_HASTA_ABAJO as VENTANA_ABAJO, APOYO_HASTA_ADENTRO as VENTANA_ARRIBA } from './reglasDeObra.js'; // v1.203
 
 const esVertical = (p) => Math.hypot(p.hasta[0] - p.desde[0], p.hasta[2] - p.desde[2]) < 0.02;
 const yEn = (p, t) => p.desde[1] + (p.hasta[1] - p.desde[1]) * t;

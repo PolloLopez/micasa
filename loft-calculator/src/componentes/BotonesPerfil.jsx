@@ -13,9 +13,10 @@
 // ==========================================================
 
 import { useState } from 'react';
-import { nombrePerfil, PERFIL_NUEVO } from '../motor/perfiles.js';
+import { nombrePerfil, PERFIL_NUEVO, revisarPerfil } from '../motor/perfiles.js';
 import { nombreCorto } from './textosPerfil.js';
-import { CamposDePerfil } from './ListaPerfiles.jsx';
+import PerfilNuevo from './PerfilNuevo.jsx'; // v1.203
+import { perfilNuevoDesde } from '../motor/perfilesElegidas.js';
 
 /**
  * @param catalogo   el de la obra (con la lista de perfiles, categoría 'hierro')
@@ -41,9 +42,7 @@ export default function BotonesPerfil({ catalogo, rapidos = [], actual = null, c
         onChange={(e) => {
           if (e.target.value === 'nuevo') {
             // Arranca copiando el que tiene la pieza (lo normal es cambiar el tipo, ej. a cajón, o una medida).
-            const base = lista.find((p) => p.id === actual) ?? PERFIL_NUEVO;
-            const medidas = Object.fromEntries(Object.entries(base).filter(([k]) => !['id', 'precios', 'revisarPrecio', 'precio'].includes(k)));
-            setBorrador({ ...PERFIL_NUEVO, ...medidas });
+            setBorrador(perfilNuevoDesde(lista.find((p) => p.id === actual), PERFIL_NUEVO));
           } else if (e.target.value) onElegir(e.target.value);
         }}>
         <option value="">{esOtro ? '' : 'otro…'}</option>
@@ -52,16 +51,11 @@ export default function BotonesPerfil({ catalogo, rapidos = [], actual = null, c
       </select>
       {cambiado && <button type="button" className="btn-mini" title="Vuelve al caño de su tipo de pieza (o de su pared)" onClick={() => onElegir(null)}>↶ el de su tipo</button>}
       {borrador && (
-        <div className="perfil-nuevo-elegidas">
-          <strong>Perfil nuevo: {nombrePerfil(borrador) || '…'}</strong>
-          <CamposDePerfil perfil={borrador} onCambios={(c) => setBorrador((p) => ({ ...p, ...c }))} />
-          <small>Para un cajón: tipo "Cajón: dos C enfrentados" y las medidas de UN perfil C. Se agrega a tu lista sin precio
-            (si ya tenés uno igual, usa ese).</small>
-          <div className="fila-sostenes">
-            <button type="button" className="btn-ctrl" onClick={() => { onPerfilNuevo(borrador); setBorrador(null); }}>Usar este perfil en la pieza</button>
-            <button type="button" className="btn-mini" onClick={() => setBorrador(null)}>Cancelar</button>
-          </div>
-        </div>
+        <PerfilNuevo perfil={borrador} catalogo={catalogo} onCambios={(c) => setBorrador((p) => ({ ...p, ...c }))}>
+          <button type="button" className="btn-ctrl" disabled={Boolean(revisarPerfil(borrador))} title={revisarPerfil(borrador) ?? ''}
+            onClick={() => { onPerfilNuevo(borrador); setBorrador(null); }}>Usar este perfil en la pieza</button>
+          <button type="button" className="btn-mini" onClick={() => setBorrador(null)}>Cancelar</button>
+        </PerfilNuevo>
       )}
     </div>
   );

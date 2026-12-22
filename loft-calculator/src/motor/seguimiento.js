@@ -324,3 +324,29 @@ export function informeDeSeguimiento(seguimiento, partes = [], finanzas = null) 
 
 /** 'AAAA-MM-DD' → 'DD/MM/AAAA' (vacío si no hay fecha). */
 export const fechaLegible = (f) => (f ? f.split('-').reverse().join('/') : '');
+
+/**
+ * v1.203 (auditoría 22/12, punto 8: rubros repetidos, ej. "Albañil" y "Mano de obra — Pilotines+Pilar"): junta el rubro
+ * `de` dentro de `en`: pasan sus pagos (con número nuevo), sus partes de la obra y, si `en` no tenía, su origen (el
+ * renglón del presupuesto), lo presupuestado, quién y el contratista. El rubro `de` se va.
+ * @returns los rubros nuevos (los mismos si algún id no está)
+ */
+export function juntarRubros(rubros, de, en) {
+  const a = rubros.find((r) => r.id === de);
+  const b = rubros.find((r) => r.id === en);
+  if (!a || !b || a === b) return rubros;
+  const pagos = [...b.pagos];
+  a.pagos.forEach((p) => pagos.push({ ...p, id: siguienteId(pagos), nota: (p.nota || `de "${a.nombre}"`).slice(0, 120) }));
+  const juntado = {
+    ...b,
+    pagos,
+    origen: b.origen || a.origen,
+    presupuestado: b.presupuestado || a.presupuestado,
+    contratado: b.contratado ?? a.contratado,
+    quien: b.quien || a.quien,
+    contratista: b.contratista ?? a.contratista,
+    partesObra: [...new Set([...(b.partesObra ?? []), ...(a.partesObra ?? [])])].slice(0, 30),
+    detalle: [b.detalle, a.detalle].filter(Boolean).join(' · ').slice(0, 300),
+  };
+  return rubros.filter((r) => r.id !== de).map((r) => (r.id === en ? juntado : r));
+}

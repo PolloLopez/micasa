@@ -15,7 +15,7 @@
 
 import { idBase } from './crucesElegidos.js';
 
-const TOLERANCIA = 0.01; // m: menos de 1 cm no es una diferencia que importe en obra
+import { DIFERENCIA_QUE_IMPORTA as TOLERANCIA } from './reglasDeObra.js'; // v1.203: menos de 1 cm no importa en obra
 const DE_REFERENCIA = new Set(['solera', 'marco-piso', 'marco-piso2', 'borde-techo', 'viga-techo', 'correa-techo']);
 const medio = (a, b) => a.map((v, i) => (v + b[i]) / 2);
 
