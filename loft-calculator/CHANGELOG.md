@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.202.0] - 2026-12-23
+### Arreglado
+- **Las placas de los pisos se calculan con los tirantes reales** (auditoría del 22/12, punto 5): los de la app que
+  quedan y los agregados a mano. Antes, con los de la app aunque los hubieras sacado. Si quedan más de 80 cm entre dos
+  tirantes, avisa: casi siempre son tirantes que están en la obra pero sacados en la app. En tu archivo: el entrepiso
+  tiene 1,80 m sin tirantes (los de cada 60 cm están sacados en la app, aunque los marcaste puestos el 17/12).
+- **Los dos paneles de la escalera daban escalones distintos** (punto 4): "Armar la escalera" tenía la altura escrita a
+  mano (2,45 m) y "como está en obra" usa la de piso terminado a piso terminado (2,34 m). Ahora avisa y con "Usar 2,34 m
+  en los dos" quedan iguales (14 alzadas de 16,7 cm en los dos).
+
 ## [1.201.0] - 2026-12-23
 ### Arreglado
 - **Lo pagado de un revestimiento no contaba en lo pagado de la obra** (auditoría del 22/12, punto 3). En "Lo que ya

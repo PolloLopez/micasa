@@ -633,6 +633,9 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Placas del piso** (v1.202): se cuentan con los tirantes que hay en el 3D (también los agregados a mano). Si avisa
+"hay X m entre dos tirantes", revisá que no estén sacados en la app.
+
 **Lo pagado de un revestimiento** (v1.201): en "Lo que ya compraste", tocá "Anotarlo en Compras hechas" (con el
 proveedor) para que cuente en lo pagado de la obra.
 

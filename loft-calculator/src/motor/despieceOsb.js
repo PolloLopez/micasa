@@ -21,6 +21,7 @@
 
 import { PLACA_OSB } from './constantes.js';
 import { optimizarCortes } from './optimizadorCortes.js';
+import { listarPiezas } from './estructura.js'; // v1.202
 
 const EPS = 1e-6;
 const SIERRA = 0; // el corte de la sierra (3 mm) no se cuenta: dos medias placas salen de una (quedan 1,5 mm cortas, no importa)
@@ -129,8 +130,10 @@ export function despieceOsb(rect, tirantes = [], huecos = [], placa = PLACA_OSB)
     const barras = optimizarCortes(largos.map((l) => ({ largo: l })), placa.largo, { merma: SIERRA, retazoUtil: 0.2 }).totalBarras;
     compradas += Math.ceil(barras / tirasPorPlaca);
   });
+  // v1.202: la luz más grande entre dos apoyos (m): si pasa de 0,8 m, falta algún tirante dibujado (o el piso no aguanta).
+  const luzMaxima = redondo(Math.max(0, ...apoyos.slice(1).map((x, i) => x - apoyos[i])));
   return {
-    filas, placas, cortes, compradas, enteras: placas.filter((p) => p.entera).length, sinApoyo, apoyos, largoA, largoB,
+    filas, placas, cortes, compradas, enteras: placas.filter((p) => p.entera).length, sinApoyo, apoyos, largoA, largoB, luzMaxima,
     m2: redondo(placas.reduce((a, p) => a + p.largo * p.ancho, 0)),
   };
 }
@@ -153,15 +156,29 @@ export function textoPedidoOsb(despieces, nombreProyecto = '', espesor = 'OSB 18
  */
 export function despiecesDeLaObra(e) {
   const lista = [];
+  // v1.202 (auditoría 22/12, punto 5: "las placas del entrepiso se calculan con los tirantes de la app, que sacaste"):
+  // los tirantes REALES de cada piso: los de la app que quedan (sin los eliminados) y los agregados a mano, que corren
+  // como los de la app (a lo largo de "b"). Antes solo los de la app, aunque los hubieras sacado.
+  const piezas = listarPiezas(e);
+  const tirantesReales = (tipo, rect, deLaApp) => {
+    if (!rect) return deLaApp;
+    const { dirA } = ejesDelPiso(rect);
+    const quedan = piezas.filter((p) => p.tipo === tipo && p.desde && p.hasta).filter((p) => {
+      const d = [p.hasta[0] - p.desde[0], p.hasta[2] - p.desde[2]];
+      const largo = Math.hypot(...d);
+      return largo > 0.3 && Math.abs(d[0] * dirA[0] + d[1] * dirA[1]) < 0.2 * largo; // corre a lo largo de "b"
+    });
+    return quedan.length ? quedan : deLaApp;
+  };
   // v1.127: las placas fenólicas son del mismo tamaño (1,22 x 2,44): mismo despiece, con su material y su espesor.
   const conPlacas = (c) => ['osb', 'fenolico'].includes(c ?? 'osb');
   const extra = (nivel) => ({ material: e.cubiertas?.[nivel] ?? 'osb', espesor: e.espesores?.[nivel] ?? 18 });
   if (e?.plantaPiso && conPlacas(e.cubiertas?.piso)) {
-    lista.push({ clave: 'piso', nombre: 'Piso (planta baja)', rect: e.plantaPiso, d: despieceOsb(e.plantaPiso, e.piso?.tirantes ?? []), ...extra('piso') });
+    lista.push({ clave: 'piso', nombre: 'Piso (planta baja)', rect: e.plantaPiso, d: despieceOsb(e.plantaPiso, tirantesReales('piso', e.plantaPiso, e.piso?.tirantes ?? [])), ...extra('piso') });
   }
   if (e?.entrepiso && conPlacas(e.cubiertas?.piso2)) {
     lista.push({ clave: 'piso2', nombre: 'Entrepiso', rect: e.entrepiso,
-      d: despieceOsb(e.entrepiso, e.piso2?.tirantes ?? [], e.escalera?.huecoEntrepiso?.cajas ?? []), ...extra('piso2') });
+      d: despieceOsb(e.entrepiso, tirantesReales('piso2', e.entrepiso, e.piso2?.tirantes ?? []), e.escalera?.huecoEntrepiso?.cajas ?? []), ...extra('piso2') });
   }
   return lista;
 }

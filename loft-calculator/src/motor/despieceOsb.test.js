@@ -77,3 +77,27 @@ describe('v1.127: placas fenólicas del piso', () => {
     expect(validarParametros({ ...P, espesorFenolicoPiso: 2 }, ABERTURAS_INICIALES)).toHaveProperty('espesorFenolicoPiso');
   });
 });
+
+describe('tirantes reales (v1.202)', () => {
+  it('cuenta los tirantes agregados a mano y avisa la luz más grande', async () => {
+    const { generarEstructura } = await import('./estructura.js');
+    const { PARAMS_INICIALES: P0, ABERTURAS_INICIALES } = await import('./parametrosIniciales.js');
+    const { CATALOGO_INICIAL } = await import('./presupuesto.js');
+    const { despiecesDeLaObra: despieces } = await import('./despieceOsb.js');
+    const P = { ...P0, cubiertaPiso: 'fenolico' };
+    const e0 = generarEstructura(P, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const piso0 = despieces(e0).find((x) => x.clave === 'piso');
+    // Se sacan todos los tirantes de la app: el despiece se queda con los bordes y avisa la luz.
+    const tirantes = e0.piso.tirantes.map((t) => t.id);
+    const e1 = generarEstructura({ ...P, piezasEliminadas: tirantes }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    const piso1 = despieces(e1).find((x) => x.clave === 'piso');
+    expect(piso1.d.apoyos.length).toBeLessThan(piso0.d.apoyos.length);
+    expect(piso1.d.luzMaxima).toBeGreaterThan(piso0.d.luzMaxima);
+    // Uno agregado a mano en el medio, como los de la app (a lo largo de "b"): cuenta como apoyo.
+    const t = e0.piso.tirantes[Math.floor(tirantes.length / 2)];
+    const agregado = { id: 'agr:1', tipo: 'piso', grupos: ['piso'], desde: t.desde, hasta: t.hasta, insumo: 'piso' };
+    const e2 = generarEstructura({ ...P, piezasEliminadas: tirantes, piezasAgregadas: [agregado] }, ABERTURAS_INICIALES, CATALOGO_INICIAL);
+    expect(despieces(e2).find((x) => x.clave === 'piso').d.apoyos.length).toBe(piso1.d.apoyos.length + 1);
+  });
+});
+

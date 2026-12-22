@@ -14,6 +14,8 @@ import { useRotulo } from './Rotulo.jsx'; // v1.162
 import ParteDesplegable from './ParteDesplegable.jsx'; // v1.162
 import { textoPedidoOsb } from '../motor/despieceOsb.js';
 
+const LUZ_SIN_TIRANTE = 0.8; // m: más que esto entre dos tirantes es raro en un piso (los de la obra van cada 0,6)
+
 const m = (n) => n.toFixed(2).replace('.', ',');
 
 function DibujoOsb({ d }) {
@@ -58,6 +60,9 @@ export default function DespieceOsb({ despieces, nombreProyecto = '' }) {
       {despieces.map(({ clave, nombre, d }) => (
         <div key={clave} className="osb-nivel">
           <h4 className="subtitulo-pared">{nombre} · {m(d.largoA)} × {m(d.largoB)} m · {d.compradas} placas ({d.enteras} enteras)</h4>
+          {/* v1.202: tramos largos sin tirante: casi siempre son tirantes que se sacaron en la app pero están en la obra. */}
+          {d.luzMaxima > LUZ_SIN_TIRANTE && <p className="falta">⚠ Hay {d.luzMaxima.toFixed(2).replace('.', ',')} m entre dos tirantes: si en la obra hay
+            tirantes ahí, están sacados (o sin dibujar) en la app y las placas salen mal. Revisalos en el 3D (Piezas a mano → sacadas).</p>}
           {d.sinApoyo > 0 && <p className="falta">⚠ {d.sinApoyo} junta{d.sinApoyo > 1 ? 's' : ''} sin tirante abajo (hay más de 2,44 m entre tirantes): agregá un tirante o una transversal ahí.</p>}
           <ParteDesplegable clave={`osb:${clave}:dibujo`} titulo="Dibujo de las placas"><DibujoOsb d={d} /></ParteDesplegable>
           <ParteDesplegable clave={`osb:${clave}:cortes`} titulo={`Qué pedir (${d.cortes.length} medida${d.cortes.length === 1 ? '' : 's'})`}>

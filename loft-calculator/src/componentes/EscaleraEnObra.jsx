@@ -81,6 +81,14 @@ export default function EscaleraEnObra({ escalera, pisos, base, cambiarEscalera 
       </div>
       <p className="nota">El piso sube <strong>{Math.round(pisoAbajo * 1000)} mm</strong> sobre el hierro abajo (placa + piso flotante); de piso terminado
         a piso terminado sube <strong>{m3(alturaTotal)} m</strong>.</p>
+      {/* v1.202 (auditoría 22/12, punto 4: "dos paneles de escalera con resultados distintos"): "Armar la escalera" puede
+          tener una altura escrita a mano (2,45) distinta de la de acá (piso terminado a piso terminado, 2,34): se avisa y
+          se igualan de un toque. Manda la de los pisos terminados (la que se mide en obra). */}
+      {escalera.alturaTotal > 0 && Math.abs(escalera.alturaTotal - alturaTotal) > 0.005 && (
+        <p className="aviso" role="status">⚠ En "Armar la escalera" la altura a subir está escrita a mano: <strong>{m3(escalera.alturaTotal)} m</strong>; acá, de piso
+          terminado a piso terminado, da <strong>{m3(alturaTotal)} m</strong>. Por eso los dos paneles dan escalones distintos.{' '}
+          <button type="button" className="btn-mini" onClick={() => cambiarEscalera({ alturaTotal: 0 })}>Usar {m3(alturaTotal)} m en los dos</button></p>
+      )}
       {r.error && <p className="error" role="alert">{r.error}</p>}
       {!r.error && (
         <>

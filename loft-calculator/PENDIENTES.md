@@ -21,9 +21,9 @@ con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.
 3. 🔴 [x] (v1.201, hecho: "Anotarlo en Compras hechas" en Lo que ya compraste) **La plata en tres lugares que no se suman.** Lo pagado de la chapa ($3.417.475, revestimiento → "Lo que ya
    compraste" → `pagado`), los pagos de Seguimiento y las Compras hechas. Revisar si el "pagado" del cierre y del
    resumen incluye el de la chapa (casi seguro que no). Arreglo: un solo lugar (que "Lo que ya compraste" cree la compra).
-4. 🔴 [ ] **Dos paneles de escalera con resultados distintos** (antes 🟡, v1.196): "como está en obra" sube 2,34 m y da
+4. 🔴 [~] (v1.202, hecho en parte: avisa y las iguala de un toque; falta un solo panel) **Dos paneles de escalera con resultados distintos** (antes 🟡, v1.196): "como está en obra" sube 2,34 m y da
    14 × 16,7 cm; "Armar la escalera" sube 2,45 m y da 14 × 17,5 cm. Es la regla que manda: unificar en uno.
-5. 🔴 [ ] **Placas del entrepiso con los tirantes de la app** (antes 🟡, v1.196): usa los que sacaste, no los agregados
+5. 🔴 [x] (v1.202, hecho: con los tirantes reales y aviso de tramos sin tirante) **Placas del entrepiso con los tirantes de la app** (antes 🟡, v1.196): usa los que sacaste, no los agregados
    a mano; marca 3 juntas sin apoyo. Coincidió en 5 placas de casualidad.
 6. 🔴 [x] (v1.200, hecho: el desglose en Paredes) **La chapa de pared no explica su largo** (Vecino 5,18 m). Cada tira debería mostrar el desglose: lo que baja,
    borde, viga, correa y lo que sube por una pieza dibujada (`subir` en revestimientoParedes).
@@ -237,6 +237,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- (v1.202) **Tirantes del entrepiso sacados en la app**: los de cada 60 cm (piso2:60, 120, 240, 300, 360, 420, en tramos ~1~2~3) están en "sacadas", aunque los marcaste puestos el 17/12. Con eso la app ve 1,80 m sin tirantes y pide 7 placas en vez de 5. Si están en la obra, devolvelos (Piezas a mano → sacadas).
 - (v1.198) **Vecino: tus piezas del 3D dicen otra cosa que la medida.** La viga de techo que acomodaste (viga-techo:370, 5,00 m) tiene su cara de arriba a ≈5,07 m de la cara de abajo del borde de piso, y el borde de techo de Vecino a ≈4,98. Si los 4,97 m llegan a la cara de arriba de la viga, la viga del 3D está ≈10 cm alta. Mientras tanto la chapa de Vecino sigue pidiéndose de ≈5,18 m, porque sube hasta lo que dibujaste (lo editado a mano gana). Usá "⤓ Apoyar sobre lo de abajo" en la viga y en las correas para que queden donde están en obra.
 - (v1.198) **"Se monta (vista desde afuera)"**: no lo pude reproducir (cambia, se guarda y al recargar sigue). Contame cómo recargás (F5, abrir el archivo .json, Mis proyectos) y en qué pared.
 - (v1.197) **Frente: 16 cm de diferencia.** Mediste 4,60 m (cara de abajo del borde de piso → cara de arriba de la solera del Frente), pero la solera del Frente que marcaste verificada en la app está a 4,76 m con esa misma regla, y las columnas del Frente llegan a esa altura. En Vecino tu medida (4,97) coincide con el borde que acomodaste (4,98). Volvé a medir el Frente antes de cargarlo en Techo → "Techo apilado".
