@@ -105,6 +105,7 @@ export function migrarParams(params) {
   // v1.28: marco perimetral del techo. Los proyectos de antes no lo tenían (no se agregan piezas solas).
   nuevos.techoConBorde = nuevos.techoConBorde === true;
   nuevos.correasSobreMarco = nuevos.correasSobreMarco === true; // v1.118
+  nuevos.techoApilado = nuevos.techoApilado === true; // v1.197
   // v1.180: correas del medio a mano (distancias sobre la viga desde la pared baja); [] = parejas.
   // v1.186.3: vigas extra del techo.
   {

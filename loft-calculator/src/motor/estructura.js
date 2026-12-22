@@ -643,7 +643,16 @@ export function alerosDelTecho(params) {
 }
 
 
-function generarTecho(params, lados) {
+/**
+ * v1.197: las piezas del techo como las arma la app (vigas, correas y bordes), sin uniones ni ediciones: para saber
+ * cuánto se corre cada una al cambiar la altura, la pendiente o el apilado (motor/techoApilado.js).
+ */
+export function piezasCrudasDelTecho(params, catalogo = null) {
+  const t = generarTecho(catalogo ? conPisos(params, catalogo) : params, geometriaLados(params), catalogo);
+  return [...t.vigas, ...t.correas, ...t.bordes];
+}
+
+function generarTecho(params, lados, catalogo = null) {
   const bajo = lados[params.caidaTecho];
   const [ax, az] = haciaAdentro(bajo); // de la pared baja hacia la alta
   const luz = luzTecho(params);
@@ -666,6 +675,14 @@ function generarTecho(params, lados) {
   const dMin = correasAlAlero ? -alero.inicio : 0;
   const dMax = bajo.largo + (correasAlAlero ? alero.fin : 0);
 
+  // v1.197 (Leandro: "el borde de techo, las vigas van apoyadas y soldadas sobre el borde, y las correas apoyadas sobre
+  // las vigas; necesito calcular realmente las chapas"): TECHO APILADO. Con correas apoyadas, la altura de la obra (el eje
+  // de las soleras, que sigue la pendiente) es el apoyo: los bordes del techo van ahí (en el lado alto hacen de solera),
+  // las vigas encima (apoyadas en la solera o en el borde), las correas encima de las vigas y la chapa encima de las
+  // correas, cada una con el alto de SU perfil. Sin apilar, como antes (vigas en el eje, correas 10 cm más arriba).
+  const apilado = completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas' && params.techoApilado === true;
+  const altoDe = (tipo) => (catalogo ? medidaAlto({ tipo }, catalogo) : 0.08);
+  const EXTRA_VIGA = apilado ? altoDe('solera') / 2 + altoDe('viga-techo') / 2 : 0;
   // v1.36: vigas sobre las columnas (o sobre las líneas del módulo) y, entre dos, parejas a no más de la separación.
   const ejes = completarEjes(params.ejes);
   const sepVigas = separacionDe(params, 'separacionVigasTecho', bajo.largo);
@@ -675,7 +692,7 @@ function generarTecho(params, lados) {
     ? subdividir([0, ...marcasVigas, bajo.largo], sepVigas).filter((d) => d > EPSILON && d < bajo.largo - EPSILON)
     : interiores(bajo.largo, sepVigas);
   const vigas = posicionesVigas.map((d) =>
-    pieza(`viga-techo:${cm(d)}`, 'viga-techo', ['techo'], puntoTecho(d, sMin), puntoTecho(d, sMax))
+    pieza(`viga-techo:${cm(d)}`, 'viga-techo', ['techo'], puntoTecho(d, sMin, EXTRA_VIGA), puntoTecho(d, sMax, EXTRA_VIGA))
   );
   // v1.186.3 (Leandro: "tengo que agregar 3 vigas de techo hechas con dos perfiles C 80x40 enfrentados, a 1,38 m de las
   // otras"): vigas EXTRA a mano (metros sobre el lado bajo desde su punta 1, como las de la app), además de las de la
@@ -684,10 +701,10 @@ function generarTecho(params, lados) {
   vigas.push(...vigasExtra(params.vigasTechoExtra, bajo.largo).flatMap(({ d, doble, perfil }) => {
     const id = `viga-extra:${cm(d)}`;
     const conPerfil = (p) => (perfil ? { ...p, perfilPared: perfil, ladoPared: 'editada a mano' } : p);
-    if (!doble) return [conPerfil(pieza(id, 'viga-techo', ['techo'], puntoTecho(d, sMin), puntoTecho(d, sMax)))];
+    if (!doble) return [conPerfil(pieza(id, 'viga-techo', ['techo'], puntoTecho(d, sMin, EXTRA_VIGA), puntoTecho(d, sMax, EXTRA_VIGA)))];
     const media = MEDIO_C_ENFRENTADO; // cada C a medio ancho (2 cm de un C de 40 mm de ala) del eje de la viga
     return [-1, 1].map((lado, i) => ({ ...conPerfil(pieza(`${id}:${i ? 'b' : 'a'}`, 'viga-techo', ['techo'],
-      puntoTecho(d + lado * media, sMin), puntoTecho(d + lado * media, sMax))), dobleC: true }));
+      puntoTecho(d + lado * media, sMin, EXTRA_VIGA), puntoTecho(d + lado * media, sMax, EXTRA_VIGA))), dobleC: true }));
   }));
 
   // Por cantidad (v1.27): las correas se reparten parejo a lo largo del faldón (luz horizontal).
@@ -710,8 +727,10 @@ function generarTecho(params, lados) {
   // Las correas apoyan arriba de las vigas; v1.60: en el mismo plano, a la altura de las vigas (las uniones las
   // cortan o cortan a las vigas, y las ponen al ras).
   const formaTecho = completarUniones(params.uniones).enteras.vigasCorreas;
-  const ALTO_VIGA = formaTecho === 'apoyadas' ? 0.1 : 0;
-  const ALTO_PANEL0 = formaTecho === 'apoyadas' ? 0.13 : 0.09; // el panel, arriba de todo
+  // v1.197: apilado, las correas a media viga + media correa arriba de las vigas y el panel en su cara de arriba.
+  const ALTO_VIGA = apilado ? EXTRA_VIGA + altoDe('viga-techo') / 2 + altoDe('correa-techo') / 2 : formaTecho === 'apoyadas' ? 0.1 : 0;
+  const ALTO_PANEL0 = apilado ? ALTO_VIGA + altoDe('correa-techo') / 2 : formaTecho === 'apoyadas' ? 0.13 : 0.09; // el panel, arriba de todo
+  const ALTO_BORDE = apilado ? 0 : ALTO_VIGA; // v1.197: apilado, el borde va abajo (en el apoyo), las vigas encima
   // v1.118: con las correas encima del marco, van una medida de perfil más arriba (y el panel también).
   const ALTO_SOBRE_MARCO = ALTO_VIGA + 0.08;
   const ALTO_PANEL = params.techoConBorde === true && params.correasSobreMarco === true ? ALTO_PANEL0 + 0.08 : ALTO_PANEL0;
@@ -736,10 +755,12 @@ function generarTecho(params, lados) {
     }))
     : todasLasCorreas.filter((_, i) => !esBorde(i));
   const bordes = conBorde ? [
-    ...todasLasCorreas.filter((_, i) => esBorde(i)).map((p) => ({ ...p, tipo: 'borde-techo' })),
+    ...todasLasCorreas.map((p, i) => [p, i]).filter(([, i]) => esBorde(i)).map(([p, i]) => (apilado
+      ? { ...pieza(p.id, 'borde-techo', ['techo'], puntoTecho(dMin, posiciones[i], ALTO_BORDE), puntoTecho(dMax, posiciones[i], ALTO_BORDE)) }
+      : { ...p, tipo: 'borde-techo' })),
     // Las de las puntas van a la altura de las correas (arriba de las soleras de las paredes de los
     // costados, que siguen la pendiente): así el marco queda en un plano y no repite la solera.
-    ...[dMin, dMax].map((d) => pieza(`borde-techo:${cm(d)}`, 'borde-techo', ['techo'], puntoTecho(d, sMin, ALTO_VIGA), puntoTecho(d, sMax, ALTO_VIGA))),
+    ...[dMin, dMax].map((d) => pieza(`borde-techo:${cm(d)}`, 'borde-techo', ['techo'], puntoTecho(d, sMin, ALTO_BORDE), puntoTecho(d, sMax, ALTO_BORDE))),
   ] : [];
 
   // El panel cubre el techo con TODOS sus aleros (aunque vigas o correas terminen en la estructura).
@@ -774,6 +795,7 @@ function generarTecho(params, lados) {
     superficie: largoTecho * faldon,
     ladoAlto: ladoOpuesto(params.caidaTecho),
     alero, // v1.35.1
+    apilado, // v1.197
   };
 }
 
@@ -992,7 +1014,7 @@ export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
   // Comparar), el interior cambia con él.
   const interiorDe = (idPanel) => catalogo?.find((i) => i.categoria === 'panel' && i.id === idPanel)?.interior || null;
   const paredes = generarParedes(params, lados, aberturas).map((p) => (p.panelInterior ? p : { ...p, panelInterior: interiorDe(p.panel) }));
-  const techo = generarTecho(params, lados);
+  const techo = generarTecho(params, lados, catalogo);
   const posiciones = posicionesDeColumnas(params, lados);
 
   const completa = {

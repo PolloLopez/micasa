@@ -59,6 +59,7 @@ import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './mot
 import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza, INSUMO_DE_TIPO } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio, gemeloDeLarguero } from './motor/estructura.js';
 import { largoLado, luzTecho, ladoOpuesto } from './motor/geometria.js';
+import { edicionesQueQuedanQuietas, alturaDesdeMedidaDeObra, medidaDeObraDesdeAltura } from './motor/techoApilado.js'; // v1.197
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
 import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista, nombrePerfil } from './motor/perfiles.js';
@@ -2675,6 +2676,51 @@ export default function App() {
                   opciones={[['ras', 'Arriba al ras de las vigas'], ['eje', 'Eje con eje (centradas)']]} onCambio={cambiarRas('techo')} />
               )}
             </div>
+            {/* v1.197 (Leandro: "las vigas van apoyadas y soldadas sobre el borde de techo y las correas apoyadas sobre las
+                vigas; necesito calcular realmente las chapas"): el techo apilado, y las alturas como se miden en obra. */}
+            {completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas' && (() => {
+              const bajo = nombreDePared(params.caidaTecho, params);
+              const alto = nombreDePared(ladoOpuesto(params.caidaTecho), params);
+              // Cambiar algo del techo deja quietas las piezas que corriste a mano (su "subir" se recalcula).
+              const cambiarTecho = (cambios) => {
+                const despues = cambios.reduce((p, [k, v]) => ({ ...p, [k]: v }), params);
+                const { piezasEditadas } = edicionesQueQuedanQuietas(params, despues, catalogo);
+                return cambiarVarios([...cambios, ['piezasEditadas', piezasEditadas]]);
+              };
+              return (
+                <div className="techo-apilado">
+                  <label className="casilla-opcional">
+                    <input type="checkbox" checked={params.techoApilado === true} onChange={(ev) => cambiarTecho([['techoApilado', ev.target.checked]])} />
+                    Techo apilado: el borde de techo abajo, las vigas apoyadas encima, las correas encima de las vigas y la chapa arriba
+                    (cada uno con el alto de su perfil)
+                  </label>
+                  {params.techoApilado === true && (<>
+                    <p className="nota">Del lado bajo ({bajo}) las vigas apoyan en la solera; del lado alto ({alto}), en el borde de techo. Las
+                      medidas, como se toman en obra: desde la <strong>cara de abajo del borde de piso</strong> hasta la <strong>cara de
+                      arriba</strong> del apoyo. La pendiente sale de las dos.</p>
+                    <div className="grid-params">
+                      <CampoNumero etiqueta={`${bajo}: cara de arriba de la solera`} unidad="m" decimales={3}
+                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera')}
+                        onCambio={(v) => {
+                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera');
+                          const p = pendienteParaAltos(altura, alturaMaxima(params), params);
+                          if (p === null) return `No puede quedar más alta que ${alto}`;
+                          return cambiarTecho([['altura', altura], ['pendienteTecho', p]]);
+                        }} />
+                      <CampoNumero etiqueta={`${alto}: cara de arriba del borde de techo`} unidad="m" decimales={3}
+                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo')}
+                        onCambio={(v) => {
+                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo'), params);
+                          if (p === null) return `Igual o más alta que ${bajo} (hasta 60 % de pendiente)`;
+                          return cambiarTecho([['pendienteTecho', p]]);
+                        }} />
+                    </div>
+                    <small className="nota">Pendiente: {String(params.pendienteTecho).replace('.', ',')} %. Las piezas del techo que corriste a
+                      mano quedan donde están; las demás se acomodan.</small>
+                  </>)}
+                </div>
+              );
+            })()}
             {/* v1.28: marco perimetral (correas de los bordes + piezas de las puntas) con perfil propio. */}
             <label className="casilla-opcional">
               <input type="checkbox" checked={params.techoConBorde === true}

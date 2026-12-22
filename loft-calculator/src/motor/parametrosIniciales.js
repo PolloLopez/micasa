@@ -92,6 +92,7 @@ export const PARAMS_INICIALES = {
   correasTechoDesde: 'bajo', // v1.185: desde qué pared se cuenta la separación de las correas ('bajo' | 'alto')
   correasTechoA: [], // v1.180: correas del medio a mano (m sobre la viga desde la pared baja); [] = parejas
   vigasTechoExtra: { en: [], doble: false, perfil: '' }, // v1.186.3: vigas extra a mano (m desde la punta 1 del lado bajo)
+  techoApilado: false, // v1.197: borde abajo, vigas encima, correas encima de las vigas (cada uno con el alto de su perfil)
   correasSobreMarco: false, // v1.118: true = las correas (también las de las puntas) van apoyadas ARRIBA del marco
   alturaPiso2: 2.3, // v1.28: altura del piso 2 desde el piso de planta baja (antes fija)
   filaColumnasEntrepiso: false, // v1.28: fila de columnas con viga en el medio del entrepiso

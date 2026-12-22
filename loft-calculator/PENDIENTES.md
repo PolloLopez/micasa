@@ -129,8 +129,10 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
 0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. ✅ (v1.190) "Qué pieza es" en dos pasos (Parte → Pieza) con Contramarco de abertura y de qué abertura es.
+0. ✅ (v1.197) Techo apilado (borde → viga → correa → chapa) y las alturas como se miden en obra.
+0. 🟡 (v1.197) Lista de tiras del revestimiento con el nombre de la pared o del techo en cada una (hoy se ven por pared en la ficha, no en el resumen).
+0. 🟡 (v1.196) Despiece de placas del entrepiso con los tirantes reales (los agregados a mano): hoy usa los de la app y marca 3 juntas sin apoyo.
 0. ✅ (v1.196) Escalera en obra: tarjetas con las escaleras cómodas (de más escalones a menos, con lo que hay que hacer en obra).
-0. 🟡 (v1.196) Techo apilado (borde → viga → correa → chapa; en el lado bajo la viga sobre la solera del Frente): faltan las medidas de Leandro (cara de abajo del borde de Vecino y cara de arriba de la solera del Frente, desde arriba del borde de PB).
 0. 🟡 (v1.196) Escalera: hay dos paneles ("como está en obra" y "Escalera") con alzada y espesor repetidos y resultados distintos (2,34 vs 2,45 m de altura a subir). Unificar en uno.
 0. ✅ (v1.195) Perfil nuevo (cajón) desde "Caño:"; pagado/falta en el cierre; pasar capa entre revestimientos; correr empalmes; proveedor nuevo en la lista de compras; la zanca en obra no cambia de ángulo al elegir alzada.
 0. 🟡 (v1.195) Fenólicos: aprovechar retazos entre planta baja y entrepiso (hoy cada piso se despieza solo: 19 placas; juntas podrían salir 18).
@@ -185,6 +187,8 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- (v1.197) **Frente: 16 cm de diferencia.** Mediste 4,60 m (cara de abajo del borde de piso → cara de arriba de la solera del Frente), pero la solera del Frente que marcaste verificada en la app está a 4,76 m con esa misma regla, y las columnas del Frente llegan a esa altura. En Vecino tu medida (4,97) coincide con el borde que acomodaste (4,98). Volvé a medir el Frente antes de cargarlo en Techo → "Techo apilado".
+- (v1.197) Con tus medidas y todo en ch-ch, las tiras de Vecino salen de ≈5,18 m (no entran en las de 5 m) y las del Frente de ≈4,83 m (no entran en las de 4,50). Las del techo, ≈4,92 m (entran en las de 5 m).
 - (v1.195) **Fenólicos**: la planta baja pide 14 placas (cada junta sobre un tirante, 32,6 m²). El entrepiso está cargado como **OSB** (5 placas): si va fenólico, cambialo en Estructura → Pisos (cubierta del piso 2) y quedan 14 + 5 = **19**; Itatí te cotizó 18. Ver abajo "retazos entre pisos".
 - (v1.195) **Cierre**: elegí en "Se paga en" el rubro de cada segmento (Pilotines+Pilar → Albañil · Jose; Herrero → Estructura · Zopapa). Los rubros "Mano de obra — …" que armó el presupuesto quedaron sin pagos: podés quitarlos en Obra → Seguimiento.
 - (v1.195) **Lo que hizo José** (excavación, accesorios del pilar): en la lista de compras, "No se lo compro a nadie (… lo pone el contratista)".

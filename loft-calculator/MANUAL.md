@@ -633,6 +633,12 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Techo apilado** (v1.197): Estructura → Techo, con "Correas apoyadas sobre las vigas": tildá "Techo apilado". El borde
+de techo queda abajo, las vigas apoyadas encima (del lado bajo, sobre la solera), las correas encima de las vigas y la
+chapa arriba. Debajo cargá las dos medidas como en obra, desde la cara de abajo del borde de piso: la cara de arriba de
+la solera del lado bajo y la cara de arriba del borde de techo del lado alto. La pendiente sale sola y lo que corriste
+a mano en el techo no se mueve.
+
 **Escalera en obra: elegir de un toque** (v1.196): debajo de las medidas de la zanca están las escaleras cómodas
 posibles, de más escalones a menos. Cada tarjeta dice qué hacer en obra (nada o correr el pie) y cuánto mide la zanca.
 La verde es la recomendada. Tocá una y queda elegida.

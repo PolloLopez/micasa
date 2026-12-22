@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.197.0] - 2026-12-22
+### Agregado
+- **Techo apilado** (Leandro: "las vigas van apoyadas y soldadas sobre el borde de techo y las correas apoyadas sobre
+  las vigas; necesito calcular realmente las chapas"). En Techo, con correas apoyadas: el borde de techo va en el apoyo
+  (en el lado alto hace de solera), las vigas encima (en el lado bajo, sobre la solera), las correas encima de las vigas y
+  la chapa en la cara de arriba de las correas, cada uno con el alto de SU perfil. Las chapas del techo y las de las
+  paredes que suben hasta el techo salen de ahí.
+- **Las alturas como se miden en obra**: con el techo apilado, "cara de arriba de la solera" (lado bajo) y "cara de
+  arriba del borde de techo" (lado alto), desde la cara de abajo del borde de piso. La app las pasa a eje a eje y la
+  pendiente sale de las dos.
+- Al apilar o cambiar esas alturas, las piezas del techo que corriste a mano **quedan donde están** (se recalcula su
+  "subir"); las agregadas a mano no se tocan.
+
 ## [1.196.0] - 2026-12-22
 ### Cambiado
 - **Escalera en obra: se elige de un toque** (Leandro: "la UX de la escalera la sigo notando tediosa"; "no quiero

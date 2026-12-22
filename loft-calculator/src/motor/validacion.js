@@ -177,6 +177,7 @@ export function validarParametros(params) {
   if (params.techoConBorde !== undefined && typeof params.techoConBorde !== 'boolean') anotar('techoConBorde', 'Valor inválido');
   if (params.correasTechoA !== undefined && !(Array.isArray(params.correasTechoA) && params.correasTechoA.every((d) => Number.isFinite(d) && d > 0 && d < 30))) anotar('correasTechoA', 'Distancias inválidas'); // v1.180
   if (params.correasSobreMarco !== undefined && typeof params.correasSobreMarco !== 'boolean') anotar('correasSobreMarco', 'Valor inválido'); // v1.118
+  if (params.techoApilado !== undefined && typeof params.techoApilado !== 'boolean') anotar('techoApilado', 'Valor inválido'); // v1.197
 
   // Lados elegidos (frente, entrepiso, caída del techo).
   ['ladoFrente', 'ladoEntrepiso', 'caidaTecho'].forEach((campo) => {
