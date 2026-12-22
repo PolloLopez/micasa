@@ -265,6 +265,7 @@ function datosDeRevestimiento(p) {
     // v1.193: las tiras que ya se compraron y lo que se pagó por ellas.
     ...(compradasValidas(p.compradas).length ? { compradas: compradasValidas(p.compradas) } : {}),
     ...(Number.isFinite(p.pagado) && p.pagado > 0 && p.pagado < 1e12 ? { pagado: p.pagado } : {}),
+    ...(Number.isInteger(p.compraAnotada) && p.compraAnotada > 0 ? { compraAnotada: p.compraAnotada } : {}), // v1.201
   };
 }
 

@@ -8,6 +8,7 @@
 // cortar de cada una, cuánto sobra y si falta algo. Ver motor/loComprado.js.
 // ==========================================================
 
+import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { cortarDeLoComprado, compradasValidas, precioPorMetroComprado } from '../motor/loComprado.js';
 import { resumirLargos } from '../motor/revestimientos.js';
@@ -19,8 +20,12 @@ const pesos = (v) => Math.round(v).toLocaleString('es-AR', { style: 'currency', 
  * @param tipo     el revestimiento (tipo.compradas, tipo.pagado)
  * @param piezas   los largos (m) que pide la obra (item.piezasRealesRevestimiento)
  * @param cambiar  (campo) => (valor) => error | null
+ * @param compras  v1.201: las compras hechas (Obra), para saber si ya se anotó
+ * @param onAnotar v1.201: (tipo, proveedor) => void   anota lo pagado en Compras hechas (un solo lugar con la plata)
  */
-export default function LoQueCompraste({ tipo, piezas = [], cambiar }) {
+export default function LoQueCompraste({ tipo, piezas = [], cambiar, compras = [], onAnotar = null }) {
+  const [proveedor, setProveedor] = useState('');
+  const anotada = compras.find((c) => c.id === tipo.compraAnotada);
   const compradas = compradasValidas(tipo.compradas);
   const filas = Array.isArray(tipo.compradas) ? tipo.compradas : [];
   const guardar = (nuevas) => cambiar('compradas')(nuevas);
@@ -46,6 +51,20 @@ export default function LoQueCompraste({ tipo, piezas = [], cambiar }) {
         <CampoNumero etiqueta="Lo que pagaste (todo)" sufijo="$" decimales={0} valor={tipo.pagado ?? 0}
           onCambio={(v) => (v >= 0 && v < 1e12 ? cambiar('pagado')(v) : 'Tiene que ser un monto positivo')} />
       )}
+      {/* v1.201 (auditoría 22/12, punto 3: "la plata en tres lugares que no se suman"): lo pagado acá no contaba en
+          "pagado" de la obra. Se anota una vez en Obra → Compras hechas, y ahí cuenta. */}
+      {tipo.pagado > 0 && onAnotar && (anotada
+        ? <p className="nota ok">✓ Anotado en Obra → Compras hechas ({anotada.fecha.split('-').reverse().join('/')}{anotada.proveedor ? `, ${anotada.proveedor}` : ''}):
+          cuenta en lo pagado de la obra.{Math.round(anotada.renglones.reduce((a, r) => a + r.monto, 0)) !== Math.round(tipo.pagado)
+            ? ' ⚠ El monto de esa compra ya no es igual al de acá: cambialo allá.' : ''}</p>
+        : (
+          <div className="anotar-compra">
+            <small className="aviso">Lo que pagaste todavía no cuenta en "pagado" de la obra.</small>
+            <input type="text" maxLength={60} placeholder="Proveedor (ej. Hierros Mercedes)" value={proveedor} aria-label="Proveedor de esta compra"
+              onChange={(e) => setProveedor(e.target.value)} />
+            <button type="button" className="btn-mini" onClick={() => onAnotar(tipo, proveedor.trim())}>Anotarlo en Compras hechas</button>
+          </div>
+        ))}
       {r && (
         <div className="resultado-comprado" role="status">
           <p>Compraste <strong>{m(r.comprados)} m</strong> ({compradas.map((c) => `${c.cantidad} × ${m(c.largo)} m`).join(' + ')})

@@ -137,7 +137,7 @@ function FormaDePrecio({ material, unidad, cantidad = 0, cambiar, soloTotal = fa
 }
 
 function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nuevo, onCambiar, onQuitar, onCambiarPrecio, ahorro = null, precioUnitario = null, onDuplicar = null,
-  otrosRevestimientos = [], capas = null, onAgregarCapa = null, capasDeOtros = [], onTraerCapa = null, cantidadEnObra = 0, piezasEnObra = [], onUsarEnTodaLaObra = null,
+  otrosRevestimientos = [], capas = null, onAgregarCapa = null, capasDeOtros = [], onTraerCapa = null, cantidadEnObra = 0, piezasEnObra = [], onUsarEnTodaLaObra = null, compras = [], onAnotarCompra = null,
   onQuitarOtrosSinUso = null, otrosSinUso = [] }) {
   const cambiar = (campo) => (valor) => onCambiar(tipo.id, campo, valor);
   const medida = (campo, etiqueta) => (
@@ -256,7 +256,7 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
       {/* v1.193: las tiras que ya compraste: qué cortar de cada una, cuánto sobra y si falta. */}
       {esTira && (<>
         {paso('3b', 'Lo que ya compraste', '(opcional: las tiras que tenés)')}
-        <LoQueCompraste tipo={tipo} piezas={piezasEnObra} cambiar={cambiar} />
+        <LoQueCompraste tipo={tipo} piezas={piezasEnObra} cambiar={cambiar} compras={compras} onAnotar={onAnotarCompra} />
       </>)}
 
       {/* ---------- 4. Qué lleva por dentro ---------- */}
@@ -435,6 +435,7 @@ export default function TarjetaMateriales({
   onAgregarSistemaPorCapas = null, onAgregarCapa = null, // v1.102
   onAgregarChapaPoliuretano = null, // v1.178
   onUsarEnTodaLaObra = null, onQuitarOtrosSinUso = null, // v1.194
+  compras = [], onAnotarCompra = null, // v1.201
   compartirCortes, onCambiarCompartir, onActualizarPerfil, onAgregarPerfil, onQuitarPerfil,
   proveedor, pago, onCambiarPrecio, onActualizarProveedor, onAgregarProveedor, onQuitarProveedor,
   onAgregarAccesorio, onQuitarAccesorio, mermaCorte = 3, retazoMinimo = 0.3, empalmesSobreApoyo = true, onCambiarCorte = null, ahorrosAberturas = {},
@@ -635,7 +636,7 @@ export default function TarjetaMateriales({
                 otrosRevestimientos={revestimientos.filter((r) => r.id !== tipo.id)} onAgregarCapa={onAgregarCapa}
                 cantidadEnObra={items.find((i) => i.id === tipo.id)?.cantidad ?? 0}
                 piezasEnObra={items.find((i) => i.id === tipo.id)?.piezasRealesRevestimiento ?? []}
-                onUsarEnTodaLaObra={onUsarEnTodaLaObra} onQuitarOtrosSinUso={onQuitarOtrosSinUso}
+                onUsarEnTodaLaObra={onUsarEnTodaLaObra} onQuitarOtrosSinUso={onQuitarOtrosSinUso} compras={compras} onAnotarCompra={onAnotarCompra}
                 otrosSinUso={revestimientos.filter((r) => r.id !== tipo.id && usosDeRevestimiento(r.id).length === 0)}
                 capasDeOtros={revestimientos.filter((r) => r.id !== tipo.id).flatMap((r) => capasDe(r.id).map((capa) => ({ capa, de: r.nombre })))}
                 onTraerCapa={(idCapa, idRev) => onActualizarPerfil(idCapa, { base: baseDeRevestimiento(idRev), modo: 'estimado' })}

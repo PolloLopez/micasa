@@ -18,7 +18,7 @@ con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.
 2. 🔴 [ ] **Lo corrido a mano se guarda relativo ("subir 17 cm") y se mueve si cambia Estructura.** Resuelto solo para el
    techo apilado (`edicionesQueQuedanQuietas`); en "Planta y altura", columnas y fajas corridas a mano se corren con
    todo. Arreglo: usar lo mismo al cambiar altura, pendiente, largo o ancho.
-3. 🔴 [ ] **La plata en tres lugares que no se suman.** Lo pagado de la chapa ($3.417.475, revestimiento → "Lo que ya
+3. 🔴 [x] (v1.201, hecho: "Anotarlo en Compras hechas" en Lo que ya compraste) **La plata en tres lugares que no se suman.** Lo pagado de la chapa ($3.417.475, revestimiento → "Lo que ya
    compraste" → `pagado`), los pagos de Seguimiento y las Compras hechas. Revisar si el "pagado" del cierre y del
    resumen incluye el de la chapa (casi seguro que no). Arreglo: un solo lugar (que "Lo que ya compraste" cree la compra).
 4. 🔴 [ ] **Dos paneles de escalera con resultados distintos** (antes 🟡, v1.196): "como está en obra" sube 2,34 m y da

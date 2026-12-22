@@ -633,6 +633,9 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Lo pagado de un revestimiento** (v1.201): en "Lo que ya compraste", tocá "Anotarlo en Compras hechas" (con el
+proveedor) para que cuente en lo pagado de la obra.
+
 **Medidas que no cierran** (v1.200): en Estructura → Planta y altura, la lista de piezas que no están donde las
 verificaste o que corriste a mano lejos de la altura de Estructura. Tocá "Ver" para encontrarla en el 3D y elegí cuál
 manda: la obra (cambiá Estructura) o Estructura (llevá la pieza a su altura).

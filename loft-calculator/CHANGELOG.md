@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.201.0] - 2026-12-23
+### Arreglado
+- **Lo pagado de un revestimiento no contaba en lo pagado de la obra** (auditoría del 22/12, punto 3). En "Lo que ya
+  compraste" aparece "Anotarlo en Compras hechas" (con el proveedor): crea la compra en Obra → Compras hechas y desde ahí
+  cuenta. Con tu chapa ($ 3.417.475), lo pagado de la obra pasa de $ 8,8 M a $ 12,3 M. Si después cambiás el monto, avisa.
+
 ## [1.200.0] - 2026-12-23
 ### Agregado
 - **📏 Medidas que no cierran** (auditoría del 22/12, punto 1: "lo medido en obra y el 3D no coinciden, y la app no

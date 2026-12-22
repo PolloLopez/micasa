@@ -71,7 +71,7 @@ import { useSinCambiosSalvo } from './hooks/useSinCambiosSalvo.js';
 import { partesDelPresupuesto, resumenSeguimiento, informeDeSeguimiento, hoy, conAvanceDelArmado, partesDelTrabajo } from './motor/seguimiento.js';
 import PanelSeguimiento from './componentes/PanelSeguimiento.jsx';
 import PanelCompras from './componentes/PanelCompras.jsx';
-import { resumenDeCompras } from './motor/compras.js';
+import { resumenDeCompras, compraNueva, renglonNuevo } from './motor/compras.js'; // v1.201: compraNueva y renglonNuevo para anotar lo pagado de un revestimiento
 import { filasDeLaLista, informeDeCompras } from './motor/listaCompras.js';
 import { usoDePerfiles } from './motor/usoDePerfiles.js';
 import { congelarPlano, volverALaDeLaApp, cuentaAMano, esCongelado, CAMPOS_A_MANO, sinPiezasDeAberturasBorradas } from './motor/limpiarProyecto.js';
@@ -982,6 +982,20 @@ export default function App() {
   const cambiarInsumo = (id, campo, valor) =>
     setCatalogo((prev) => prev.map((p) => (p.id === id ? { ...p, [campo]: valor } : p)));
   /** Varios campos juntos (ej. el tipo de un perfil y sus medidas). */
+  /**
+   * v1.201 (auditoría 22/12, punto 3): lo pagado de un revestimiento ("Lo que ya compraste") se anota como una compra en
+   * Obra → Compras hechas (un ticket con el monto), así cuenta en "pagado" de la obra; el revestimiento guarda cuál es.
+   */
+  const anotarCompraDeRevestimiento = (tipo, proveedor) => {
+    const compras = params.seguimiento?.compras ?? [];
+    const base = compraNueva(compras);
+    const detalle = (tipo.compradas ?? []).map((c) => `${c.cantidad} × ${String(c.largo).replace('.', ',')} m`).join(' + ');
+    const compra = { ...base, proveedor, nota: `Desde Materiales → ${tipo.nombre}`,
+      renglones: [{ ...renglonNuevo([]), nombre: `${tipo.nombre}${detalle ? `: ${detalle}` : ''}`.slice(0, 80), monto: Math.round(tipo.pagado), para: 'Revestimiento' }] };
+    const error = cambiar('seguimiento.compras')([compra, ...compras]);
+    if (!error) actualizarInsumo(tipo.id, { compraAnotada: compra.id });
+    return error;
+  };
   const actualizarInsumo = (id, cambios) =>
     setCatalogo((prev) => prev.map((p) => (p.id === id ? { ...p, ...cambios } : p)));
 
@@ -3119,6 +3133,7 @@ export default function App() {
             onActualizarPerfil={actualizarInsumo} onAgregarPerfil={agregarPerfil} onQuitarPerfil={quitarPerfil}
             onAgregarRevestimiento={agregarTipoPanel} onQuitarRevestimiento={quitarTipoPanel} onDuplicarRevestimiento={duplicarTipoPanel}
             onUsarEnTodaLaObra={usarEnTodaLaObra} onQuitarOtrosSinUso={quitarOtrosSinUso}
+            compras={params.seguimiento?.compras ?? []} onAnotarCompra={anotarCompraDeRevestimiento}
             onAgregarSistemaPorCapas={agregarSistemaPorCapas} onAgregarCapa={agregarCapa} onAgregarChapaPoliuretano={agregarChapaPoliuretano}
             proveedor={proveedorElegido} pago={formaPago} onCambiarPrecio={cambiarPrecio}
             onActualizarProveedor={actualizarInsumo} onAgregarProveedor={agregarProveedor} onQuitarProveedor={quitarProveedor}
