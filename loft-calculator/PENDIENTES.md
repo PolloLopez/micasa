@@ -12,7 +12,7 @@ Pedido de Leandro: "qué mejoras notás de todo lo que estuvimos haciendo y sobr
 con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.
 
 ### 🔴 Te pueden hacer comprar o cortar mal
-1. 🔴 [ ] **Lo medido en obra y el 3D no coinciden, y la app no avisa.** Frente: 16 cm (4,60 medido contra 4,76 de la
+1. 🔴 [x] (v1.200, hecho: "📏 Medidas que no cierran" en Planta y altura) **Lo medido en obra y el 3D no coinciden, y la app no avisa.** Frente: 16 cm (4,60 medido contra 4,76 de la
    solera verificada). Vecino: ≈10 cm entre la medida y la viga que ubicaste. Propuesta: un panel "Medidas que no
    cierran" que compare las piezas con "medida ✓" contra las alturas de Estructura y diga dónde y cuánto.
 2. 🔴 [ ] **Lo corrido a mano se guarda relativo ("subir 17 cm") y se mueve si cambia Estructura.** Resuelto solo para el
@@ -25,7 +25,7 @@ con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.
    14 × 16,7 cm; "Armar la escalera" sube 2,45 m y da 14 × 17,5 cm. Es la regla que manda: unificar en uno.
 5. 🔴 [ ] **Placas del entrepiso con los tirantes de la app** (antes 🟡, v1.196): usa los que sacaste, no los agregados
    a mano; marca 3 juntas sin apoyo. Coincidió en 5 placas de casualidad.
-6. 🔴 [ ] **La chapa de pared no explica su largo** (Vecino 5,18 m). Cada tira debería mostrar el desglose: lo que baja,
+6. 🔴 [x] (v1.200, hecho: el desglose en Paredes) **La chapa de pared no explica su largo** (Vecino 5,18 m). Cada tira debería mostrar el desglose: lo que baja,
    borde, viga, correa y lo que sube por una pieza dibujada (`subir` en revestimientoParedes).
 
 ### 🟡 Lo mismo desde muchos lugares

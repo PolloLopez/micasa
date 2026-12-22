@@ -56,6 +56,9 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
     // 1) Abajo y arriba: las caras de las piezas que están EN la pared (y las del techo que pasan por ella).
     let bajar = 0;
     let subir = 0;
+    // v1.200 (auditoría 22/12, punto 6: "la chapa de pared no explica su largo"): qué pieza la hace bajar y cuál subir.
+    let porQueBaja = null;
+    let porQueSube = null;
     const muecas = [];
     const muecasInterior = []; // v1.121: donde una pieza atraviesa el revestimiento de ADENTRO (y sigue hacia adentro)
     const { baja = true, sube = true } = opciones[pared.lado] ?? {};
@@ -75,8 +78,10 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
         const yEn = (x) => (Math.abs(B.x - A.x) < 1e-6 ? null : p.desde[1] + ((p.hasta[1] - p.desde[1]) * (x - A.x)) / (B.x - A.x));
         const puntos = Math.abs(B.x - A.x) < 1e-6 ? [[A.x, p.desde[1]], [A.x, p.hasta[1]]] : [[x0, yEn(x0)], [x1, yEn(x1)]];
         puntos.forEach(([x, y]) => {
-          bajar = Math.max(bajar, y0 - (y - media));
-          subir = Math.max(subir, y + media - (y0 + altoEn(Math.min(Math.max(x, 0), pared.largo))));
+          const b = y0 - (y - media);
+          if (b > bajar + 1e-6) { bajar = b; porQueBaja = { id: p.id, tipo: p.tipo }; }
+          const s = y + media - (y0 + altoEn(Math.min(Math.max(x, 0), pared.largo)));
+          if (s > subir + 1e-6) { subir = s; porQueSube = { id: p.id, tipo: p.tipo }; }
         });
         return;
       }
@@ -107,7 +112,8 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
       const mitadAlto = medidaAlto(p, catalogo) / 2;
       const mitadAncho = medidaVista(p, catalogo) / 2;
       // Solo las que llegan hasta el panel: las del techo sobre la pared (suben el panel) y las que salen (mueca).
-      subir = Math.max(subir, q[1] + mitadAlto - (y0 + techoDeLaPared));
+      const s = q[1] + mitadAlto - (y0 + techoDeLaPared);
+      if (s > subir + 1e-6) { subir = s; porQueSube = { id: p.id, tipo: p.tipo }; }
       const saleAfuera = Math.max(A.d, B.d) > plano + 0.02;
       if (saleAfuera) {
         muecas.push({ desde: x - mitadAncho - LUZ_MUECA, hasta: x + mitadAncho + LUZ_MUECA, abajo: yRel - mitadAlto - LUZ_MUECA,
@@ -153,7 +159,14 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
       alturas: nuevas,
       huecos,
       muecas: conMueca, // v1.120: donde sale una pieza (el alero): { desde, hasta, abajo, arriba, mueca, pieza }
-      revestido: { bajar, subir, alTecho, muecas: muecas.length, muecasInterior: muecasInterior.length },
+      revestido: { bajar, subir, alTecho, muecas: muecas.length, muecasInterior: muecasInterior.length,
+        // v1.200: el desglose del alto de la chapa en cada punta (m): la estructura (eje a eje), lo que baja, lo que sube
+        // por una pieza y lo que sube hasta la chapa del techo; y qué piezas lo deciden.
+        desglose: [[h1, arriba1], [h2, arriba2]].map(([h, arriba]) => ({
+          estructura: Number(h.toFixed(4)), baja: bajar, subePieza: subir, subeTecho: Number(Math.max(0, arriba - h - subir).toFixed(4)),
+          total: Number((arriba + bajar).toFixed(4)),
+        })),
+        porQueBaja: bajar > 0 ? porQueBaja : null, porQueSube: subir > 0 ? porQueSube : null },
       superficieBruta: bruta,
       superficieAberturas: agujeros,
       superficieNeta: Math.max(0, bruta - agujeros),

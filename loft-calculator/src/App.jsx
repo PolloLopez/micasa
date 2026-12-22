@@ -59,6 +59,8 @@ import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './mot
 import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza, INSUMO_DE_TIPO } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio, gemeloDeLarguero } from './motor/estructura.js';
 import { largoLado, luzTecho, ladoOpuesto } from './motor/geometria.js';
+import MedidasQueNoCierran from './componentes/MedidasQueNoCierran.jsx'; // v1.200
+import { medidasQueNoCierran } from './motor/medidasQueNoCierran.js'; // v1.200
 import { edicionesQueQuedanQuietas, alturaDesdeMedidaDeObra, medidaDeObraDesdeAltura, MEDIDA_HASTA } from './motor/techoApilado.js'; // v1.197
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
@@ -362,6 +364,8 @@ export default function App() {
     const ids = new Set(piezasDeLaEstructura.map((p) => p.id));
     return Object.keys(params.avancePiezas ?? {}).filter((id) => !ids.has(id));
   }, [piezasDeLaEstructura, params.avancePiezas]);
+  // v1.200 (auditoría 22/12, punto 1): lo dibujado que no coincide con lo verificado o con Estructura.
+  const noCierran = useMemo(() => medidasQueNoCierran(piezasDeLaEstructura, params), [piezasDeLaEstructura, params]);
   // v1.129: por qué quedó cada una (eliminada, repetida, vieja o perdida), para explicarlo en Armado.
   const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
     [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);
@@ -2370,6 +2374,8 @@ export default function App() {
               {/* v1.36: una medida que ordena columnas, vigas de techo, tirantes y pilotines. */}
               {opcional('ejes.modulo', 'Modulación única', 'Cada', 1.25)}
             </div>
+            <MedidasQueNoCierran lista={noCierran} avance={params.avancePiezas ?? {}} onMover={moverPieza}
+              onVer={(id) => { setResaltadoFijo({ tipo: 'pieza', id: [id], nombre: id }); setPiezaPedida({ id, vez: Date.now() }); }} />
             <p className="nota">Techo: pendiente {String(params.pendienteTecho).replace('.', ',')} % ({gradosDePendiente(params.pendienteTecho).toFixed(1).replace('.', ',')}°),
               cae hacia {nombreDePared(params.caidaTecho, params).toLowerCase()}. Para cambiar hacia dónde cae, en Techo.</p>
             {params.ejes?.modulo > 0 && (
@@ -3035,6 +3041,21 @@ export default function App() {
                       opciones={[['si-si', 'Tapa todo: baja hasta el borde de piso y sube hasta el techo'], ['no-si', 'No baja (zócalo): de piso a techo'],
                         ['si-no', 'Baja, pero llega hasta la solera'], ['no-no', 'De eje a eje (piso a solera, como antes)']]}
                       onCambio={(v) => { const [b, su] = v.split('-'); cambiarVarios([[`paredes.${lado}.revestimientoBaja`, b === 'si'], [`paredes.${lado}.revestimientoSube`, su === 'si']]); }} />
+                    {/* v1.200 (auditoría 22/12, punto 6: "la chapa de pared no explica su largo"): de dónde sale el alto. */}
+                    {(() => {
+                      const r = estructura.paredes?.find((w) => w.lado === lado)?.revestido;
+                      if (!r?.desglose) return null;
+                      const c = (m) => (m * 100).toFixed(1).replace('.', ',');
+                      const m2 = (m) => m.toFixed(2).replace('.', ',');
+                      const quien = (x) => (x ? `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()}${params.piezasEditadas?.[x.id] ? ' que corriste a mano' : ''}` : '');
+                      const iguales = Math.abs(r.desglose[0].total - r.desglose[1].total) < 0.005;
+                      const linea = (d) => <>{m2(d.total)} m = {m2(d.estructura)} de estructura (eje a eje){d.baja > 0 ? ` + ${c(d.baja)} cm que baja (tapa ${quien(r.porQueBaja) || 'el borde de piso'})` : ''}
+                        {d.subePieza > 0 ? ` + ${c(d.subePieza)} cm que sube (tapa ${quien(r.porQueSube)})` : ''}{d.subeTecho > 0 ? ` + ${c(d.subeTecho)} cm hasta la chapa del techo` : ''}</>;
+                      return (
+                        <p className="nota desglose-chapa">Alto de la chapa{iguales ? ': ' : ' en la punta izquierda (vista desde afuera): '}{linea(r.desglose[0])}
+                          {!iguales && <><br />y en la derecha: {linea(r.desglose[1])}</>}.</p>
+                      );
+                    })()}
                     {/* v1.99 (Leandro: "en el frente monto de izquierda a derecha, y la pared de atrás en sentido inverso"). */}
                     <CampoSelect etiqueta="Se monta (vista desde afuera)" valor={params.paredes[lado].sentidoPanel ?? 'izqDer'} opciones={SENTIDOS}
                       onCambio={cambiar(`paredes.${lado}.sentidoPanel`)} />

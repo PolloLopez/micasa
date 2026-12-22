@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.200.0] - 2026-12-23
+### Agregado
+- **📏 Medidas que no cierran** (auditoría del 22/12, punto 1: "lo medido en obra y el 3D no coinciden, y la app no
+  avisa"). En Estructura → Planta y altura: las piezas marcadas "medida ✓" que se corrieron desde que las verificaste, y
+  las soleras, bordes, vigas y correas del techo corridas a mano para arriba o abajo (no siguen Estructura). Cada una con
+  cuánto, "Ver" y "Volver a donde la verificaste" o "Llevarla a la altura de Estructura".
+- **De dónde sale el alto de la chapa de cada pared** (punto 6). En Paredes, debajo de "El revestimiento exterior":
+  estructura (eje a eje) + lo que baja + lo que sube por una pieza (y cuál, si la corriste a mano) + lo que sube hasta la
+  chapa del techo, en cada punta si la pared es inclinada. Con tu archivo: Vecino 5,18 = 4,97 + 7,5 (una columna que
+  corriste) + 6,4 (la viga de techo que corriste) + 7,6 hasta la chapa del techo.
+
 ## [1.199.1] - 2026-12-23
 ### Documentación
 - PENDIENTES: auditoría de lo hecho el 22/12 (v1.188 a v1.199), 16 puntos en 🔴🟡🟢, sin arreglar.
