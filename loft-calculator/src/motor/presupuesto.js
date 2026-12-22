@@ -470,6 +470,7 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
     }
     const cuenta = cuentaRevestimiento(tipo, uso);
     items.push({ ...itemSimple(tipo, cuenta.cantidad, cuenta.detalle), unidad: cuenta.unidad, piezasRevestimiento: cuenta.piezas,
+      piezasRealesRevestimiento: cuenta.piezasReales ?? cuenta.piezas, // v1.193: para cortarlas de lo que ya se compró
       ...(cuenta.tirasPorPared ? { tirasPorPared: cuenta.tirasPorPared, largoTira: cuenta.largoTira, avisosTiras: cuenta.avisosTiras } : {}) }); // v1.81: cómo cortar cada tira entera
   });
 

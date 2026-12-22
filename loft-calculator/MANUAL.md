@@ -630,6 +630,14 @@ más barato, **desde cuánto y dónde**. Arriba avisa cuántos materiales no tie
 **Proveedor en dólares** (ej. ALPANEL): en su ficha, **Cotiza en: Dólares** y cargá el **dólar** del día. Sus precios se
 cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flete va en pesos.
 
+**Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
+cortada a medida); el precio de cada proveedor va por metro.
+
+**Lo que ya compraste** (v1.193): en un revestimiento en tiras, paso 3b, cargá las tiras que compraste (cantidad y
+largo, ej. 8 de 4,50 m y 24 de 5,00 m) y lo que pagaste. La app te dice qué cortar de cada tira, cuánto sobra (tiras sin
+abrir y recortes), qué falta y cuánto te salió el metro. "Usar lo que pagaste en el presupuesto" pone ese monto como el
+total.
+
 **Panel por tira entera**: en el revestimiento, paso 3 **Cómo te lo cobran: por tira entera** y el largo de la tira. La app acomoda los
 pedazos de cada pared en tiras enteras (los recortes, en la misma pared) y el precio es por tira. En **Presupuesto →
 Cortes** ves de qué tira sale cada pedazo. Si destildás "Pedirlo con las aberturas ya cortadas" (paso 5), pedís todo entero y los huecos los

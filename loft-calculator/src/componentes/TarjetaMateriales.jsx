@@ -22,6 +22,7 @@ import CampoOpcional from './CampoOpcional.jsx';
 import CampoSelect from './CampoSelect.jsx';
 import Tarjeta from './Tarjeta.jsx';
 import ListaPerfiles from './ListaPerfiles.jsx';
+import LoQueCompraste from './LoQueCompraste.jsx'; // v1.193
 import SelectorPerfil from './SelectorPerfil.jsx';
 import { LIMITES_ACCESORIO } from '../motor/presupuesto.js';
 import { BotonResaltar } from './Resaltar.jsx';
@@ -136,7 +137,7 @@ function FormaDePrecio({ material, unidad, cantidad = 0, cambiar, soloTotal = fa
 }
 
 function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nuevo, onCambiar, onQuitar, onCambiarPrecio, ahorro = null, precioUnitario = null, onDuplicar = null,
-  otrosRevestimientos = [], capas = null, onAgregarCapa = null, cantidadEnObra = 0 }) {
+  otrosRevestimientos = [], capas = null, onAgregarCapa = null, cantidadEnObra = 0, piezasEnObra = [] }) {
   const cambiar = (campo) => (valor) => onCambiar(tipo.id, campo, valor);
   const medida = (campo, etiqueta) => (
     <CampoNumero key={campo} etiqueta={etiqueta} unidad={unidad} valor={tipo[campo]}
@@ -161,14 +162,14 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
   // se piensa: qué es, sus medidas, cuánto sale, qué lleva por dentro y, plegado, cómo se coloca y se corta.
   const esTira = tipo.venta !== 'estandar';
   const porTotal = tipo.precioComo === 'total';
-  const comoCobran = porTotal ? 'total' : esTira ? (tipo.cobro === 'tira' ? 'tira' : 'm2') : 'placa';
+  const comoCobran = porTotal ? 'total' : esTira ? (['tira', 'metro'].includes(tipo.cobro) ? tipo.cobro : 'm2') : 'placa';
   const elegirCobro = (v) => {
     if (v === 'total') return cambiar('precioComo')('total');
     cambiar('precioComo')('unidad');
-    if (v === 'm2' || v === 'tira') cambiar('cobro')(v);
+    if (['m2', 'tira', 'metro'].includes(v)) cambiar('cobro')(v);
     return null;
   };
-  const textoCobro = { total: 'total presupuestado', tira: 'por tira entera', m2: 'por m²', placa: 'por placa' }[comoCobran];
+  const textoCobro = { total: 'total presupuestado', tira: 'por tira entera', m2: 'por m²', metro: 'por metro lineal', placa: 'por placa' }[comoCobran];
   // "Frente" y "Frente (un tramo)" son la misma pared: en el encabezado, una vez.
   const usosVista = usos.filter((u) => !(u.endsWith(' (un tramo)') && usos.includes(u.replace(' (un tramo)', ''))));
   const paso = (n, titulo, ayuda = null) => (
@@ -237,7 +238,7 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
       <div className="grid-params">
         <CampoSelect etiqueta="Cómo te lo cobran" valor={comoCobran} onCambio={elegirCobro}
           opciones={[
-            ...(esTira ? [['m2', 'Por m² (cortada a medida)'], ['tira', 'Por tira entera (de largo fijo)']] : [['placa', 'Por placa']]),
+            ...(esTira ? [['m2', 'Por m² (cortada a medida)'], ['metro', 'Por metro lineal de tira (cortada a medida)'], ['tira', 'Por tira entera (de largo fijo)']] : [['placa', 'Por placa']]),
             ['total', 'Un total presupuestado (monto por todo)']]} />
         {/* v1.81: ALPANEL cobra la tira entera (de largo fijo). v1.175: el largo en múltiplos (ej. 0,50 m). */}
         {esTira && tipo.cobro === 'tira' && !porTotal && medida('largoTira', 'Largo de la tira entera (0 = el máximo)')}
@@ -245,10 +246,17 @@ function Revestimiento({ tipo, unidad, usos, unicoQueda, proveedores, precio, nu
         <CampoNumero etiqueta="Mano de obra de colocarlo" sufijo="$ por m²" decimales={0} valor={tipo.manoDeObraM2 ?? 0}
           onCambio={conLimites(LIMITES_REVESTIMIENTO.manoDeObraM2, cambiar('manoDeObraM2'))} />
       </div>
+      {/* v1.193 (Leandro: "quiero colocar el precio por metro pero solo me dice Mano de obra"): dónde va el precio. */}
+      {!porTotal && <p className="nota">El precio {{ 'm²': 'del m²', metro: 'del metro', tira: 'de la tira', placa: 'de la placa' }[unidadDePrecio(tipo)]} se carga en cada proveedor, acá abajo (＋ Precio en otro proveedor…).</p>}
       {porTotal
         ? <FormaDePrecio material={tipo} unidad={unidadDePrecio(tipo)} cantidad={cantidadEnObra} cambiar={cambiar} soloTotal />
         : <PreciosProveedores material={tipo} proveedores={proveedores} unidad={unidadDePrecio(tipo)}
           onCambiar={(idProveedor, campo, valor) => onCambiarPrecio(tipo.id, idProveedor, campo, valor)} />}
+      {/* v1.193: las tiras que ya compraste: qué cortar de cada una, cuánto sobra y si falta. */}
+      {esTira && (<>
+        {paso('3b', 'Lo que ya compraste', '(opcional: las tiras que tenés)')}
+        <LoQueCompraste tipo={tipo} piezas={piezasEnObra} cambiar={cambiar} />
+      </>)}
 
       {/* ---------- 4. Qué lleva por dentro ---------- */}
       {/* v1.102: revestimiento por capas: el interior que va con este y las capas (lana, poliuretano, listones…). */}
@@ -602,6 +610,7 @@ export default function TarjetaMateriales({
                 ahorro={ahorrosAberturas[tipo.id]} precioUnitario={precioUnitarioDe(tipo)} onDuplicar={onDuplicarRevestimiento}
                 otrosRevestimientos={revestimientos.filter((r) => r.id !== tipo.id)} onAgregarCapa={onAgregarCapa}
                 cantidadEnObra={items.find((i) => i.id === tipo.id)?.cantidad ?? 0}
+                piezasEnObra={items.find((i) => i.id === tipo.id)?.piezasRealesRevestimiento ?? []}
                 capas={capasDe(tipo.id).length > 0 && (
                   <div className="lista-fichas">
                     {capasDe(tipo.id).map((a) => (

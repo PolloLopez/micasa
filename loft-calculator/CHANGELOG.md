@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.193.0] - 2026-12-22
+### Agregado
+- **Revestimiento por metro lineal** (Materiales → Revestimientos → Cómo te lo cobran: "Por metro lineal de tira")
+  (Leandro: "agregué una chapa y quiero colocar el precio por metro"). Cuenta los metros de tira (no m²) y el precio de
+  cada proveedor va por metro. Una nota dice dónde se carga el precio (en cada proveedor).
+- **Lo que ya compraste** (paso 3b de un revestimiento en tiras) (Leandro: "compré 8 tiras de 450 cm y 24 de 500 cm, lo
+  pagué $ 3.417.475: que me calcule en base a lo que compré, cuánto sobra, y optimice los cortes"): las tiras compradas
+  (largo × cantidad) y lo pagado. La app acomoda los pedazos de la obra en esas tiras (el más largo primero, en la que
+  calza más justo), dice qué cortar de cada una, cuánto sobra (tiras sin abrir y recortes), qué falta, cuánto salió el
+  metro, y deja usar lo pagado en el presupuesto.
+
 ## [1.192.0] - 2026-12-22
 ### Agregado
 - **Ctrl + arrastrar mueve una pieza** y **Alt + arrastrar estira o acorta la punta más cercana** (Leandro: "para mover

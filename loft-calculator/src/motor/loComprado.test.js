@@ -1,0 +1,42 @@
+// Tests de "lo que ya compraste" (v1.193). Correr con: npm test
+import { describe, it, expect } from 'vitest';
+import { cortarDeLoComprado, compradasValidas, precioPorMetroComprado } from './loComprado.js';
+import { cuentaRevestimiento, unidadDePrecio } from './revestimientos.js';
+
+describe('cortar de lo comprado (Leandro: 8 tiras de 4,50 y 24 de 5,00 por $ 3.417.475)', () => {
+  const compradas = [{ largo: 4.5, cantidad: 8 }, { largo: 5, cantidad: 24 }];
+
+  it('cada pedazo va donde calza mejor y se ve lo que sobra', () => {
+    const r = cortarDeLoComprado([4.86, 4.4, 2.3, 2.1, 0.4], compradas);
+    expect(r.faltan).toEqual([]);
+    expect(r.comprados).toBe(156);
+    // 4,86 en una de 5; 4,40 en una de 4,50; 2,30 + 2,10 juntas en otra de 4,50 (calzan mejor que en una de 5)
+    expect(r.tiras.find((t) => t.cortes.includes(4.86)).largo).toBe(5);
+    expect(r.tiras.find((t) => t.cortes.includes(4.4)).largo).toBe(4.5);
+    expect(r.tiras.length).toBeLessThanOrEqual(4);
+    expect(r.sinUsar).toHaveLength(32 - r.tiras.length);
+    expect(r.usados).toBeCloseTo(14.06);
+  });
+
+  it('un pedazo más largo que todas las tiras falta', () => {
+    const r = cortarDeLoComprado([5.19, 4], compradas);
+    expect(r.faltan).toEqual([5.19]);
+  });
+
+  it('el metro de lo comprado', () => {
+    expect(precioPorMetroComprado(compradas, 3417475)).toBeCloseTo(21906.89, 1);
+    expect(compradasValidas([{ largo: -1, cantidad: 2 }, { largo: 5, cantidad: 1.5 }, { largo: 5, cantidad: 2 }])).toEqual([{ largo: 5, cantidad: 2 }]);
+  });
+});
+
+describe('chapa por metro lineal', () => {
+  it('cuenta metros de tira (no m²) y el precio va por metro', () => {
+    const tipo = { venta: 'medida', anchoUtil: 1, anchoTotal: 1.1, largoMaximo: 12, cobro: 'metro', descontarAberturas: true };
+    const pano = { largo: 3, h1: 2.5, h2: 2.5, neto: 7.5, huecos: [], donde: 'lado A' };
+    const c = cuentaRevestimiento(tipo, [pano]);
+    expect(c.unidad).toBe('m');
+    expect(c.cantidad).toBeCloseTo(7.5);
+    expect(c.piezasReales).toHaveLength(3);
+    expect(unidadDePrecio(tipo)).toBe('metro');
+  });
+});

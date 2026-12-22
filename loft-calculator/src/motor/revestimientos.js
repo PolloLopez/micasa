@@ -42,7 +42,7 @@ export const VENTAS = ['medida', 'estandar'];
 // v1.81 (Leandro: "Alpanel vende la tira entera", y la cobra por tira en dólares): los A MEDIDA se cobran por m²
 // (como siempre) o por TIRA ENTERA de largo fijo: los pedazos de cada pared se acomodan en tiras enteras como las
 // barras de hierro, y los recortes se usan en la misma pared.
-export const COBROS = ['m2', 'tira'];
+export const COBROS = ['m2', 'tira', 'metro']; // v1.193: 'metro' = por metro lineal de tira (chapa cortada a medida)
 // v1.82.1 (Leandro: en "Comparar" no se podía elegir una opción): cómo se usan los recortes de las tiras enteras.
 export const RECORTES = ['pared', 'entreParedes', 'ninguno'];
 export const TODAS_LAS_PAREDES = 'todas las paredes';
@@ -421,9 +421,9 @@ export function placasDePano(pano, tipo) {
 }
 
 /** v1.81: en qué se compra un revestimiento: 'placas', 'tiras' (tira entera) o 'm²'. */
-export const unidadDeCompra = (tipo) => (tipo.venta === 'estandar' ? 'placas' : tipo.cobro === 'tira' ? 'tiras' : 'm²');
+export const unidadDeCompra = (tipo) => (tipo.venta === 'estandar' ? 'placas' : tipo.cobro === 'tira' ? 'tiras' : tipo.cobro === 'metro' ? 'm' : 'm²');
 /** v1.81: por qué unidad se carga el precio: 'placa', 'tira' o 'm²'. */
-export const unidadDePrecio = (tipo) => (tipo.venta === 'estandar' ? 'placa' : tipo.cobro === 'tira' ? 'tira' : 'm²');
+export const unidadDePrecio = (tipo) => (tipo.venta === 'estandar' ? 'placa' : tipo.cobro === 'tira' ? 'tira' : tipo.cobro === 'metro' ? 'metro' : 'm²');
 
 /** "6 × 4.25 m + 2 × 1.10 m" a partir de una lista de largos (decimales con punto, como el resto de la app). */
 export function resumirLargos(largos) {
@@ -517,9 +517,23 @@ export function cuentaRevestimiento(tipo, panos) {
     };
   }
   // v1.175: cortada a medida, cada pedazo se paga redondeado al múltiplo del proveedor (ej. 0,5 m).
+  const piezasReales = piezas; // v1.193: los largos de verdad (para cortarlos de lo que ya se compró)
   piezas = piezas.map((l) => largoACobrar(l, t));
+  // v1.193 (Leandro: "quiero colocar el precio por metro"): por metro lineal de tira.
+  if (t.cobro === 'metro') {
+    const metros = Math.ceil(piezas.reduce((acc, l) => acc + l, 0) * 100 - 1e-6) / 100;
+    return {
+      cantidad: metros,
+      unidad: 'm',
+      piezas,
+      piezasReales,
+      neto,
+      detalle: `${resumirLargos(piezas)} (${metros.toFixed(2)} m lineales de tira de ${t.anchoUtil.toFixed(2)} m útil) · ${neto.toFixed(2)} m² netos${retazos}${textoAberturas} · ${donde}`,
+    };
+  }
   const m2 = Math.ceil(piezas.reduce((acc, l) => acc + l, 0) * t.anchoUtil * 100 - 1e-6) / 100;
   return {
+    piezasReales,
     cantidad: m2,
     unidad: 'm²',
     piezas,

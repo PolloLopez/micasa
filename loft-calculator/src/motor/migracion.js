@@ -69,6 +69,7 @@ import { GRADA_INICIAL } from './grada.js';
 import { MONTAJE_INICIAL } from './montaje.js';
 import { REVESTIMIENTO_POR_DEFECTO, TIRA_ANGOSTA, LIMITES_REVESTIMIENTO, VENTAS, UBICACIONES, COBROS, RECORTES } from './revestimientos.js';
 import { TIPOS_PERFIL, LIMITES_PERFIL, MATERIALES_PERFIL, revisarPerfil, armarListaDePerfiles } from './perfiles.js';
+import { compradasValidas } from './loComprado.js'; // v1.193
 import { conProveedores, FORMAS_DE_PAGO } from './proveedores.js';
 import { completarConsumible } from './consumibles.js';
 import { normalizarJabalcones, medidasJabalcon } from './jabalcones.js';
@@ -260,6 +261,9 @@ function datosDeRevestimiento(p) {
     manoDeObraM2: numero('manoDeObraM2'), // v1.102
     angostaDeRecortes: numero('angostaDeRecortes'), // v1.173: más angosto que esto, de recortes
     multiploLargo: numero('multiploLargo'), // v1.175: el proveedor cobra múltiplos de este largo
+    // v1.193: las tiras que ya se compraron y lo que se pagó por ellas.
+    ...(compradasValidas(p.compradas).length ? { compradas: compradasValidas(p.compradas) } : {}),
+    ...(Number.isFinite(p.pagado) && p.pagado > 0 && p.pagado < 1e12 ? { pagado: p.pagado } : {}),
   };
 }
 
