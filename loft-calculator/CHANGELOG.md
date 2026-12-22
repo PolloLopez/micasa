@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.196.0] - 2026-12-22
+### Cambiado
+- **Escalera en obra: se elige de un toque** (Leandro: "la UX de la escalera la sigo notando tediosa"; "no quiero
+  escalones altos incómodos, la mayoría de escalones, todos iguales"). En vez de leer cuentas y probar alzadas, la app
+  muestra las escaleras CÓMODAS que se pueden hacer con la zanca, de más escalones a menos: cada una con la alzada, la
+  pisada, lo que hay que hacer en obra ("con la zanca como está" o "correr el pie N cm") y cuánto mide la zanca así.
+  La recomendada es la de más escalones que pide correr el pie 25 cm o menos. Un toque deja la alzada, la pisada y la
+  corrida nueva. Se sacaron los textos de "con esta zanca es cómoda con…" y la explicación del ángulo (quedan en las
+  tarjetas).
+
 ## [1.195.0] - 2026-12-22
 ### Agregado
 - **"＋ Perfil nuevo (cajón, otra medida…)"** en la fila "Caño:" de una pieza (Leandro: "en la viga de techo no puedo

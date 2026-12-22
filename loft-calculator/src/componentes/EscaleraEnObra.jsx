@@ -12,7 +12,7 @@
 // ==========================================================
 
 import CampoNumero from './CampoNumero.jsx';
-import { escaleraEnObra } from '../motor/escaleraEnObra.js';
+import { escaleraEnObra, escalerasComodasEnObra } from '../motor/escaleraEnObra.js';
 
 const cm1 = (v) => (v * 100).toFixed(1).replace('.', ',');
 const m3 = (v) => v.toFixed(3).replace('.', ',');
@@ -38,6 +38,12 @@ export default function EscaleraEnObra({ escalera, pisos, base, cambiarEscalera 
   // 23,9"): la zanca ya está puesta. Sin corrida y subida cargadas se tomaban las de la escalera planeada, que cambian
   // con la alzada: al cambiar la alzada se fijan las de ahora, así el ángulo no se mueve y queda lo que se eligió.
   const conAlzada = (alzada) => cambiarEscalera({ contrahuellaObjetivo: alzada, enObra: { ...enObra, corrida, subida } });
+  // v1.196 (Leandro: "la UX de la escalera la sigo notando tediosa"): las escaleras cómodas posibles, cada una con lo
+  // que hay que hacer en obra. Un toque la deja elegida (alzada y, si hay que correr el pie, la corrida nueva).
+  const datosZanca = { corrida, subida, alto: base.alto, pisoAbajo, alturaTotal, espesorPeldano: escalera.espesorPeldano ?? 0.045,
+    largoReal, anchoViga: base.anchoViga };
+  const comodas = escalerasComodasEnObra(datosZanca);
+  const usar = (o) => cambiarEscalera({ contrahuellaObjetivo: o.alzada, huella: o.pisada, enObra: { ...enObra, corrida: o.corrida, subida } });
   const imprimir = () => {
     if (r.error) return;
     const filas = r.peldanos.map((p) => `<tr><td>${p.numero}</td><td>${cm1(p.caraDeArriba)}</td><td>${cm1(p.anguloDesdePiso)}</td>`
@@ -81,28 +87,32 @@ export default function EscaleraEnObra({ escalera, pisos, base, cambiarEscalera 
           <p className={r.comoda ? 'nota ok' : 'error'} role="status">
             Zanca a <strong>{r.angulo.toString().replace('.', ',')}°</strong>: <strong>{r.alzadas} alzadas de {cm1(r.alzada)} cm</strong> y pisada
             {' '}<strong>{cm1(r.pisada)} cm</strong> · 2 alzadas + pisada = {cm1(r.blondel)} cm {r.comoda ? '✓ cómoda' : '✗ no es cómoda (de 60 a 65 cm)'}.</p>
-          {!r.comoda && r.opciones.some((o) => o.comoda) && (
-            <p className="nota">Con esta zanca es cómoda con:{' '}
-              {r.opciones.filter((o) => o.comoda).map((o) => (
-                <button key={o.alzadas} type="button" className="btn-mini" onClick={() => conAlzada(o.alzada)}>
-                  {o.alzadas} alzadas de {cm1(o.alzada)} cm (pisada {cm1(o.pisada)}, {cm1(o.blondel)} cm)</button>
-              ))}</p>
+          {/* v1.196: elegir entre las cómodas, de más escalones (más bajos) a menos. */}
+          {comodas.length > 0 && (
+            <div className="escaleras-comodas" role="group" aria-label="Escaleras cómodas con esta zanca">
+              <strong>{r.comoda ? 'Otras escaleras cómodas con esta zanca' : 'Elegí una escalera cómoda (todos los escalones iguales)'}:</strong>
+              <div className="tarjetas-escalera">
+                {comodas.map((o) => {
+                  const actual = o.alzadas === r.alzadas && Math.abs(o.mover) < 0.001;
+                  return (
+                    <button key={o.alzadas} type="button" disabled={actual}
+                      className={`tarjeta-escalera${o.recomendada ? ' recomendada' : ''}${actual ? ' activa' : ''}`} onClick={() => usar(o)}>
+                      <span className="titulo">{o.alzadas} escalones de <strong>{cm1(o.alzada)} cm</strong>{o.alzada > 0.185 ? ' (altos)' : ''}</span>
+                      <span>pisada {cm1(o.pisada)} cm · {cm1(o.blondel)} cm ✓</span>
+                      <span className="obra">{Math.abs(o.mover) < 0.001 ? 'Con la zanca como está'
+                        : `Correr el pie ${cm1(Math.abs(o.mover))} cm ${o.mover > 0 ? 'alejándolo de la viga' : 'hacia la viga'}`}</span>
+                      <span className="detalle">zanca a {o.angulo.toString().replace('.', ',')}° · mide {m3(o.largo)} m
+                        {o.falta !== null && o.falta > 0.005 ? ` (a la tuya le faltan ${cm1(o.falta)} cm)` : ''}</span>
+                      {o.recomendada && !actual && <span className="sello">Recomendada: la de más escalones sin correr mucho el pie</span>}
+                      {actual && <span className="sello">La de ahora</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
-          {/* v1.195: por qué la alzada elegida no entra con esta zanca (el ángulo decide la pisada). */}
-          {!r.comoda && (() => {
-            const tan = Math.tan((r.angulo * Math.PI) / 180);
-            const objetivo = escalera.contrahuellaObjetivo ?? 0.17;
-            const pisada = objetivo / tan;
-            const rango = [Math.max(0.22, 0.6 - 2 * objetivo), 0.65 - 2 * objetivo];
-            const angulos = rango.map((p) => ((Math.atan(objetivo / p) * 180) / Math.PI).toFixed(1).replace('.', ',')).reverse();
-            return rango[0] <= rango[1] && (
-              <p className="nota">Con una alzada de {cm1(objetivo)} cm, a {r.angulo.toString().replace('.', ',')}° la pisada da {cm1(pisada)} cm
-                (2 alzadas + pisada = {cm1(2 * objetivo + pisada)} cm). Para que sea cómoda con esa alzada la pisada tiene que ser de
-                {' '}{cm1(rango[0])} a {cm1(rango[1])} cm: la zanca a {angulos[0]}°–{angulos[1]}° (más acostada: correr el pie).</p>
-            );
-          })()}
-          {!r.comoda && !r.opciones.some((o) => o.comoda) && <p className="nota">Con esta zanca no hay cantidad de escalones cómoda: el ángulo es muy
-            parado o muy acostado (correr el pie cambia el ángulo).</p>}
+          {!r.comoda && comodas.length === 0 && <p className="nota">Con esta zanca no hay escalera cómoda ni corriendo el pie 80 cm: revisá la
+            corrida y la subida.</p>}
           <p className="nota">Para llegar a la cara de la viga, la cara de arriba de la zanca mide <strong>{m3(r.largo.hastaLaViga)} m</strong> (hasta el
             fondo de la viga, {m3(r.largo.hastaElFondo)} m).
             {r.largo.falta !== null && (r.largo.falta > 0.005 ? <> A tu zanca de {m3(largoReal)} m <strong>le faltan {cm1(r.largo.falta)} cm</strong>.</>

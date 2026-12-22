@@ -129,6 +129,9 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 0. ✅ (v1.188) Etapa 1 del material unificado: perfiles T, cajón de dos C, macizos, de construcción y tirante; material (galvanizado, Durlok, zinguería, madera); medidas en pulgadas; el cajón pide 2 barras por pieza.
 0. ✅ (v1.189) Etapa 2: "Varias" muestra el perfil de cada grupo (con el tipo de pieza), "solo estas" y **"Pasar las N a"** (también a un perfil nuevo).
 0. ✅ (v1.190) "Qué pieza es" en dos pasos (Parte → Pieza) con Contramarco de abertura y de qué abertura es.
+0. ✅ (v1.196) Escalera en obra: tarjetas con las escaleras cómodas (de más escalones a menos, con lo que hay que hacer en obra).
+0. 🟡 (v1.196) Techo apilado (borde → viga → correa → chapa; en el lado bajo la viga sobre la solera del Frente): faltan las medidas de Leandro (cara de abajo del borde de Vecino y cara de arriba de la solera del Frente, desde arriba del borde de PB).
+0. 🟡 (v1.196) Escalera: hay dos paneles ("como está en obra" y "Escalera") con alzada y espesor repetidos y resultados distintos (2,34 vs 2,45 m de altura a subir). Unificar en uno.
 0. ✅ (v1.195) Perfil nuevo (cajón) desde "Caño:"; pagado/falta en el cierre; pasar capa entre revestimientos; correr empalmes; proveedor nuevo en la lista de compras; la zanca en obra no cambia de ángulo al elegir alzada.
 0. 🟡 (v1.195) Fenólicos: aprovechar retazos entre planta baja y entrepiso (hoy cada piso se despieza solo: 19 placas; juntas podrían salir 18).
 0. 🟡 (v1.195) Revestimiento interior por tramos y por quién lo pone (Leandro: "OSB en distintos mm, PVC, Durlok; unos los hago yo, otros distintos contratistas").

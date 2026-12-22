@@ -123,3 +123,49 @@ export function baseDeLaObra(piezas, direccion, hierro, catalogo = []) {
   const yViga = (viga.desde[1] + viga.hasta[1]) / 2 + medidaAlto(viga, catalogo) / 2;
   return { corrida: r4(sPie - sViga), subida: r4(yViga - hierro), alto: altoZanca, anchoViga: medidaVista(viga, catalogo), conTope: Boolean(tope) };
 }
+
+/**
+ * v1.196 (Leandro: "la UX de la escalera la sigo notando tediosa"; "no quiero escalones altos incómodos, la mayoría de
+ * escalones, todos iguales"): en vez de leer cuentas y probar, las escaleras CÓMODAS que se pueden hacer con esta zanca,
+ * cada una con lo que hay que hacer en obra: nada, o correr el pie (y cuánto mide la zanca así).
+ * Para cada cantidad de escalones se busca el pie más cerca de donde está con 2 alzadas + pisada entre 60,5 y 64,5 cm
+ * (medio cm adentro de la regla, para no quedar justo en el borde) y, si no hay, entre 60 y 65.
+ * @param d   lo mismo que escaleraEnObra
+ * @param rangoPie hasta cuánto se puede correr el pie (m, para cada lado)
+ * @returns {{ alzadas, alzada, pisada, blondel, angulo, corrida, mover, largo, falta, recomendada }[]}  de más escalones a menos
+ */
+export function escalerasComodasEnObra(d, rangoPie = 0.8) {
+  const { corrida, alturaTotal } = d;
+  if (!(alturaTotal > 0.5) || !(corrida > 0)) return [];
+  const conPie = (c, n) => {
+    const r = escaleraEnObra({ ...d, corrida: c, alzadaObjetivo: alturaTotal / n });
+    return r.error ? null : r;
+  };
+  const centro = Math.round(alturaTotal / 0.18);
+  const opciones = [];
+  for (let n = centro - 3; n <= centro + 3; n++) {
+    if (n < 2 || alturaTotal / n > 0.2) continue; // alzadas de más de 20 cm: nunca
+    let elegida = null;
+    for (const margen of [0.005, 0]) {
+      for (let paso = 0; paso <= rangoPie + 1e-9 && !elegida; paso += 0.005) {
+        for (const signo of paso === 0 ? [1] : [1, -1]) {
+          const c = corrida + signo * paso;
+          const r = conPie(c, n);
+          // Donde está hoy alcanza con que sea cómoda (no se mueve el pie por medio cm de margen).
+          if (r && r.comoda && paso === 0) { elegida = { r, c }; break; }
+          if (r && r.comoda && r.blondel >= 0.6 + margen - 1e-6 && r.blondel <= 0.65 - margen + 1e-6) { elegida = { r, c }; break; }
+        }
+      }
+      if (elegida) break;
+    }
+    if (!elegida) continue;
+    const { r, c } = elegida;
+    opciones.push({ alzadas: n, alzada: r.alzada, pisada: r.pisada, blondel: r.blondel, angulo: r.angulo, corrida: r4(c),
+      mover: r4(c - corrida), largo: r.largo.hastaLaViga, falta: r.largo.falta });
+  }
+  // La recomendada: la de MÁS escalones (más bajos) que pide correr el pie 25 cm o menos; si ninguna, la que menos lo mueve.
+  const cerca = opciones.filter((o) => Math.abs(o.mover) <= 0.25);
+  const recomendada = cerca.length ? cerca.reduce((a, o) => (o.alzadas > a.alzadas ? o : a))
+    : opciones.reduce((a, o) => (a === null || Math.abs(o.mover) < Math.abs(a.mover) ? o : a), null);
+  return opciones.sort((a, b) => b.alzadas - a.alzadas).map((o) => ({ ...o, recomendada: o === recomendada }));
+}

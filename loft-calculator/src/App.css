@@ -1604,3 +1604,15 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.191: "＋ Pieza (2 puntos)": qué pieza y con qué perfil, arriba del aviso de los toques */
 .pieza-nueva { margin-bottom: 6px; max-height: 50vh; overflow-y: auto; }
 .pieza-nueva .grid-params { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+/* v1.196: escaleras cómodas para elegir de un toque */
+.escaleras-comodas { margin: 8px 0; }
+.tarjetas-escalera { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 6px; }
+.tarjeta-escalera { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--borde, #475569); background: var(--fondo-tarjeta, rgba(255,255,255,0.04)); color: inherit; cursor: pointer; min-height: 44px; }
+.tarjeta-escalera:hover:not(:disabled) { border-color: #38bdf8; }
+.tarjeta-escalera.recomendada { border: 2px solid #22c55e; }
+.tarjeta-escalera.activa { opacity: 0.85; cursor: default; border-style: dashed; }
+.tarjeta-escalera .titulo, .tarjeta-escalera span { display: block; }
+.tarjeta-escalera .titulo { font-size: 1.05em; }
+.tarjeta-escalera .obra { font-weight: 600; }
+.tarjeta-escalera .sello { font-size: 0.8em; color: #22c55e; }

@@ -633,6 +633,10 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Escalera en obra: elegir de un toque** (v1.196): debajo de las medidas de la zanca están las escaleras cómodas
+posibles, de más escalones a menos. Cada tarjeta dice qué hacer en obra (nada o correr el pie) y cuánto mide la zanca.
+La verde es la recomendada. Tocá una y queda elegida.
+
 **Perfil nuevo para una pieza** (v1.195): en la fila "Caño:" de la pieza, "otro…" → **＋ Perfil nuevo**. Arranca con el
 que tiene; para un cajón elegí "Cajón: dos C enfrentados" con las medidas de UN C y tocá "Usar este perfil en la pieza".
 
