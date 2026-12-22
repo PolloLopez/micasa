@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.204.0] - 2026-12-23
+### Agregado
+- **"Lo que cubre la chapa, medido"** en cada pared (Leandro: "tengo el dato certero: adelante necesito cubrir 4,75 m,
+  desde arriba de la correa de techo hasta abajo del borde de piso"). Si se carga, manda esa medida para las tiras de esa
+  pared; el desglose dice "medido en obra" y cuánto darían las piezas del 3D. En una pared inclinada, una por punta.
+- **Techo apilado: hasta dónde llega la medida, en cada lado** (Frente y Vecino por separado) y una opción más: "hasta
+  la cara de arriba de la correa" (lo que cubre la chapa).
+### Cambiado
+- Al cambiar las alturas del techo apilado, quedan quietas **las piezas puestas o verificadas en obra**; las otras que
+  corriste a mano siguen a Estructura. Antes quedaban quietas todas, y un borde corrido y nunca medido subía la chapa.
+
 ## [1.203.0] - 2026-12-23
 Los 🟡 y 🟢 de la auditoría del 22/12.
 ### Agregado

@@ -51,6 +51,17 @@ describe('techo apilado (v1.197)', () => {
       expect(y({ ...despues, piezasEditadas })).toBeCloseTo(antes, 3);
     }
   });
+  it('v1.204: con soloEstas, solo esas quedan quietas (las otras siguen a Estructura)', () => {
+    const id = piezasCrudasDelTecho(P, CATALOGO_INICIAL).find((p) => p.tipo === 'correa-techo').id;
+    const conEdicion = { ...P, piezasEditadas: { [id]: { recorteInicio: 0, recorteFin: 0, moverX: 0, moverY: -0.17, moverZ: 0, perfil: null } } };
+    const despues = { ...conEdicion, techoApilado: true };
+    expect(edicionesQueQuedanQuietas(conEdicion, despues, CATALOGO_INICIAL, new Set()).corregidas).toEqual([]);
+    expect(edicionesQueQuedanQuietas(conEdicion, despues, CATALOGO_INICIAL, new Set([id])).corregidas).toEqual([id]);
+    // Hasta la correa: además de la viga, se descuenta la correa.
+    const h = (t) => medidaAlto({ tipo: t }, CATALOGO_INICIAL);
+    expect(alturaDesdeMedidaDeObra(4.75, CATALOGO_INICIAL, 'solera', 'correa') - alturaDesdeMedidaDeObra(4.75, CATALOGO_INICIAL, 'solera', 'apoyo'))
+      .toBeCloseTo(-(h('viga-techo') + h('correa-techo')), 4);
+  });
   it('las medidas de obra (cara de abajo del borde de piso → cara de arriba del apoyo) a eje a eje', () => {
     // Menos medio borde de piso y medio apoyo (con perfiles de 8 cm, como en la obra de Leandro: 4,60 → 4,52).
     const medios = (apoyo) => medidaAlto({ tipo: 'marco-piso' }, CATALOGO_INICIAL) / 2 + medidaAlto({ tipo: apoyo }, CATALOGO_INICIAL) / 2;
@@ -63,5 +74,19 @@ describe('techo apilado (v1.197)', () => {
     expect(alturaDesdeMedidaDeObra(4.97, CATALOGO_INICIAL, 'borde-techo', 'viga')).toBeCloseTo(4.97 - medios('borde-techo') - viga, 4);
     expect(medidaDeObraDesdeAltura(alturaDesdeMedidaDeObra(4.97, CATALOGO_INICIAL, 'borde-techo', 'viga'), CATALOGO_INICIAL, 'borde-techo', 'viga')).toBeCloseTo(4.97, 4);
     expect(validarParametros({ ...P, techoMedidaHasta: 'x' }, ABERTURAS_INICIALES)).toHaveProperty('techoMedidaHasta');
+  });
+});
+
+describe('lo que cubre la chapa, medido (v1.204)', () => {
+  it('manda la medida y el desglose dice lo que darían las piezas', () => {
+    const conMedida = (alto) => ({ ...P, paredes: { ...P.paredes, A: { ...P.paredes.A, altoChapa: alto } } });
+    const pared = (pp) => generarEstructura(pp, ABERTURAS_INICIALES, CATALOGO_INICIAL).paredes.find((w) => w.lado === 'A');
+    const sin = pared(P);
+    const con = pared(conMedida(4.75));
+    expect(con.alturas).toEqual([4.75, 4.75]);
+    expect(con.revestido.desglose[0]).toMatchObject({ medido: true, total: 4.75, segunPiezas: sin.revestido.desglose[0].total });
+    expect(pared(conMedida([4.7, 4.8])).alturas).toEqual([4.7, 4.8]);
+    expect(validarParametros(conMedida(0.2), ABERTURAS_INICIALES)).toHaveProperty('paredes.A.altoChapa');
+    expect(validarParametros(conMedida(4.75), ABERTURAS_INICIALES)).not.toHaveProperty('paredes.A.altoChapa');
   });
 });

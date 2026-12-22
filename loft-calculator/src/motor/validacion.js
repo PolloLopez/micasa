@@ -178,7 +178,9 @@ export function validarParametros(params) {
   if (params.correasTechoA !== undefined && !(Array.isArray(params.correasTechoA) && params.correasTechoA.every((d) => Number.isFinite(d) && d > 0 && d < 30))) anotar('correasTechoA', 'Distancias inválidas'); // v1.180
   if (params.correasSobreMarco !== undefined && typeof params.correasSobreMarco !== 'boolean') anotar('correasSobreMarco', 'Valor inválido'); // v1.118
   if (params.techoApilado !== undefined && typeof params.techoApilado !== 'boolean') anotar('techoApilado', 'Valor inválido'); // v1.197
-  if (params.techoMedidaHasta !== undefined && !['apoyo', 'viga'].includes(params.techoMedidaHasta)) anotar('techoMedidaHasta', 'Elegí hasta dónde llega la medida'); // v1.198
+  // v1.198: hasta dónde llega la medida; v1.204: una para cada lado ({ bajo, alto }) y también hasta la correa.
+  { const ok = (v) => ['apoyo', 'viga', 'correa'].includes(v); const h = params.techoMedidaHasta;
+    if (h !== undefined && !(ok(h) || (h && typeof h === 'object' && Object.entries(h).every(([k, v]) => ['bajo', 'alto'].includes(k) && ok(v))))) anotar('techoMedidaHasta', 'Elegí hasta dónde llega la medida'); }
 
   // Lados elegidos (frente, entrepiso, caída del techo).
   ['ladoFrente', 'ladoEntrepiso', 'caidaTecho'].forEach((campo) => {
@@ -195,6 +197,9 @@ export function validarParametros(params) {
     if (typeof pared?.panelInterior !== 'string') anotar(`paredes.${lado}.panelInterior`, 'Valor inválido');
     // v1.121: hasta dónde llega el revestimiento exterior (opcionales, de fábrica: tapa todo).
     ['revestimientoBaja', 'revestimientoSube'].forEach((c) => { if (pared?.[c] !== undefined && typeof pared[c] !== 'boolean') anotar(`paredes.${lado}.${c}`, 'Valor inválido'); });
+    // v1.204: lo que cubre la chapa medido en obra (null = lo dicen las piezas; un número o [izquierda, derecha]).
+    { const a = pared?.altoChapa; const ok = (v) => Number.isFinite(v) && v >= 0.5 && v <= 15;
+      if (a != null && !(ok(a) || (Array.isArray(a) && a.length === 2 && a.every(ok)))) anotar(`paredes.${lado}.altoChapa`, 'Entre 0,5 y 15 m'); }
     if (typeof pared?.etiqueta !== 'string' || pared.etiqueta.length > LARGO_MAXIMO_ETIQUETA) {
       anotar(`paredes.${lado}.etiqueta`, `La etiqueta puede tener hasta ${LARGO_MAXIMO_ETIQUETA} letras`);
     }

@@ -61,7 +61,7 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
     let porQueSube = null;
     const muecas = [];
     const muecasInterior = []; // v1.121: donde una pieza atraviesa el revestimiento de ADENTRO (y sigue hacia adentro)
-    const { baja = true, sube = true } = opciones[pared.lado] ?? {};
+    const { baja = true, sube = true, altoChapa = null } = opciones[pared.lado] ?? {};
     piezas.forEach((p) => {
       if (!p.desde || !p.hasta) return;
       const A = enPared(p.desde);
@@ -136,10 +136,14 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
     muecas.length = 0;
     muecas.push(...enElPanel);
     const alTecho = arriba1 > h1 + subir + 1e-4 || arriba2 > h2 + subir + 1e-4;
-    if (bajar === 0 && subir === 0 && !alTecho && muecas.length === 0 && muecasInterior.length === 0) return pared;
+    // v1.204: lo que cubre la chapa medido en obra ([izquierda, derecha] o un número para las dos puntas).
+    const medido = Array.isArray(altoChapa) ? altoChapa : altoChapa > 0 ? [altoChapa, altoChapa] : null;
+    if (bajar === 0 && subir === 0 && !alTecho && !medido && muecas.length === 0 && muecasInterior.length === 0) return pared;
 
     // 2) La pared revestida: las alturas, las esquinas y los huecos (medidos desde la base nueva).
-    const nuevas = [arriba1 + bajar, arriba2 + bajar];
+    // v1.204 (Leandro: "tengo el dato certero: adelante necesito cubrir 4,75 m, desde arriba de la correa de techo hasta
+    // abajo del borde de piso"): si se cargó lo que cubre la chapa, manda eso (desde donde baja); si no, lo de las piezas.
+    const nuevas = medido && medido.every((v) => v > 0) ? medido : [arriba1 + bajar, arriba2 + bajar];
     const base = y0 - bajar;
     const correr = (h) => ({ ...h, abajo: h.abajo + bajar, arriba: h.arriba + bajar });
     const recortar = (h) => ({ ...h, desde: Math.max(0, h.desde), hasta: Math.min(pared.largo, h.hasta), abajo: Math.max(0, h.abajo) });
@@ -162,9 +166,10 @@ export function revestirParedes(e, piezas, catalogo = [], opciones = {}) {
       revestido: { bajar, subir, alTecho, muecas: muecas.length, muecasInterior: muecasInterior.length,
         // v1.200: el desglose del alto de la chapa en cada punta (m): la estructura (eje a eje), lo que baja, lo que sube
         // por una pieza y lo que sube hasta la chapa del techo; y qué piezas lo deciden.
-        desglose: [[h1, arriba1], [h2, arriba2]].map(([h, arriba]) => ({
+        desglose: [[h1, arriba1, nuevas[0]], [h2, arriba2, nuevas[1]]].map(([h, arriba, total]) => ({
           estructura: Number(h.toFixed(4)), baja: bajar, subePieza: subir, subeTecho: Number(Math.max(0, arriba - h - subir).toFixed(4)),
-          total: Number((arriba + bajar).toFixed(4)),
+          total: Number(total.toFixed(4)),
+          ...(medido ? { medido: true, segunPiezas: Number((arriba + bajar).toFixed(4)) } : {}), // v1.204
         })),
         porQueBaja: bajar > 0 ? porQueBaja : null, porQueSube: subir > 0 ? porQueSube : null },
       superficieBruta: bruta,

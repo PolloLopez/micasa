@@ -1186,7 +1186,8 @@ export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
   // su pieza más baja a la de arriba de la más alta (con el techo), con una mueca donde algo sale al alero.
   // v1.121: cada pared elige si baja y si sube (ej. con zócalo, no baja).
   const opcionesRevestimiento = Object.fromEntries(LADOS.map((l) => [l, {
-    baja: params.paredes?.[l]?.revestimientoBaja !== false, sube: params.paredes?.[l]?.revestimientoSube !== false }]));
+    baja: params.paredes?.[l]?.revestimientoBaja !== false, sube: params.paredes?.[l]?.revestimientoSube !== false,
+    altoChapa: params.paredes?.[l]?.altoChapa ?? null }])); // v1.204: lo que cubre la chapa, medido en obra
   if (catalogo && params.revestirTodo !== false) Object.assign(final, revestirParedes(final, listarPiezas(final), catalogo, opcionesRevestimiento));
   // v1.186.2 (Leandro: "¿los tornillos los está calculando poniendo una fila por perfil?"): una fila por cada perfil
   // acostado que la chapa cruza, y la distancia entre apoyos (motor/tornillosDeChapa.js).

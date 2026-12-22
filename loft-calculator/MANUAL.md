@@ -633,6 +633,9 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Lo que cubre la chapa, medido** (v1.204): en Paredes, cargá lo que tiene que cubrir la chapa (de abajo del borde de
+piso a arriba de la correa). Manda para las tiras de esa pared. En una pared inclinada, una medida por punta.
+
 **Juntar rubros repetidos** (v1.203): en Obra → Avance y contratistas, abrí el rubro repetido y elegí "juntarlo con…"
 el otro.
 

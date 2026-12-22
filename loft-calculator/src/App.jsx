@@ -61,7 +61,7 @@ import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, col
 import { largoLado, luzTecho, ladoOpuesto } from './motor/geometria.js';
 import MedidasQueNoCierran from './componentes/MedidasQueNoCierran.jsx'; // v1.200
 import { medidasQueNoCierran } from './motor/medidasQueNoCierran.js'; // v1.200
-import { edicionesQueQuedanQuietas, alturaDesdeMedidaDeObra, medidaDeObraDesdeAltura, MEDIDA_HASTA } from './motor/techoApilado.js'; // v1.197
+import { edicionesQueQuedanQuietas, alturaDesdeMedidaDeObra, medidaDeObraDesdeAltura, MEDIDA_HASTA, medidaHastaDe } from './motor/techoApilado.js'; // v1.197
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
 import { calcularPresupuesto, CATALOGO_INICIAL, tiposDePanel, panosPorRevestimiento, conPanelesExistentes } from './motor/presupuesto.js';
 import { resolverCatalogo, PERFIL_NUEVO, perfilesDeLista, nombrePerfil } from './motor/perfiles.js';
@@ -2691,11 +2691,20 @@ export default function App() {
             {completarUniones(params.uniones).enteras.vigasCorreas === 'apoyadas' && (() => {
               const bajo = nombreDePared(params.caidaTecho, params);
               const alto = nombreDePared(ladoOpuesto(params.caidaTecho), params);
-              const hasta = params.techoMedidaHasta === 'viga' ? 'viga' : 'apoyo';
+              // v1.204: hasta dónde llega la medida de cada lado (en el Frente, hasta la correa; en Vecino, hasta la viga…).
+              const hastaBajo = medidaHastaDe(params, 'bajo');
+              const hastaAlto = medidaHastaDe(params, 'alto');
+              const cambiarHasta = (lado) => (v) => cambiar('techoMedidaHasta')({ bajo: hastaBajo, alto: hastaAlto, [lado]: v });
+              const QUE = { apoyo: { solera: 'cara de arriba de la solera', 'borde-techo': 'cara de arriba del borde de techo' },
+                viga: { solera: 'cara de arriba de la viga (sobre la solera)', 'borde-techo': 'cara de arriba de la viga (sobre el borde de techo)' },
+                correa: { solera: 'cara de arriba de la correa (lo que cubre la chapa)', 'borde-techo': 'cara de arriba de la correa (lo que cubre la chapa)' } };
               // Cambiar algo del techo deja quietas las piezas que corriste a mano (su "subir" se recalcula).
               const cambiarTecho = (cambios) => {
                 const despues = cambios.reduce((p, [k, v]) => ({ ...p, [k]: v }), params);
-                const { piezasEditadas } = edicionesQueQuedanQuietas(params, despues, catalogo);
+                // v1.204 (Leandro: "adelante necesito cubrir 4,75 m"): quedan quietas las que pusiste o verificaste en obra; las
+                // otras que corriste a mano se acomodan con el techo (si no, un borde corrido y nunca medido subía la chapa).
+                const enObra = new Set(Object.entries(params.avancePiezas ?? {}).filter(([, a]) => a?.instalada || a?.verificada).map(([id]) => id));
+                const { piezasEditadas } = edicionesQueQuedanQuietas(params, despues, catalogo, enObra);
                 return cambiarVarios([...cambios, ['piezasEditadas', piezasEditadas]]);
               };
               return (
@@ -2713,20 +2722,20 @@ export default function App() {
                       {/* v1.198 (Leandro: "solo debe sumar la correa, la viga de techo ya está contada en la medida"). */}
                       <CampoSelect etiqueta="Medís desde" valor={caraDeMedir} onCambio={setCaraDeMedir}
                         opciones={[['abajo', 'la cara de abajo del borde de piso'], ['eje', 'el eje del borde de piso'], ['arriba', 'la cara de arriba del borde de piso']]} />
-                      <CampoSelect etiqueta="Las medidas llegan hasta" valor={params.techoMedidaHasta ?? 'apoyo'} opciones={MEDIDA_HASTA}
-                        onCambio={cambiar('techoMedidaHasta')} />
-                      <CampoNumero etiqueta={`${bajo}: ${hasta === 'viga' ? 'cara de arriba de la viga (sobre la solera)' : 'cara de arriba de la solera'}`} unidad="m" decimales={3}
-                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera', hasta, caraDeMedir)}
+                      <CampoSelect etiqueta={`${bajo}: la medida llega hasta`} valor={hastaBajo} opciones={MEDIDA_HASTA} onCambio={cambiarHasta('bajo')} />
+                      <CampoNumero etiqueta={`${bajo}: ${QUE[hastaBajo].solera}`} unidad="m" decimales={3}
+                        valor={medidaDeObraDesdeAltura(params.altura, catalogo, 'solera', hastaBajo, caraDeMedir)}
                         onCambio={(v) => {
-                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera', hasta, caraDeMedir);
+                          const altura = alturaDesdeMedidaDeObra(v, catalogo, 'solera', hastaBajo, caraDeMedir);
                           const p = pendienteParaAltos(altura, alturaMaxima(params), params);
                           if (p === null) return `No puede quedar más alta que ${alto}`;
                           return cambiarTecho([['altura', altura], ['pendienteTecho', p]]);
                         }} />
-                      <CampoNumero etiqueta={`${alto}: ${hasta === 'viga' ? 'cara de arriba de la viga (sobre el borde de techo)' : 'cara de arriba del borde de techo'}`} unidad="m" decimales={3}
-                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo', hasta, caraDeMedir)}
+                      <CampoSelect etiqueta={`${alto}: la medida llega hasta`} valor={hastaAlto} opciones={MEDIDA_HASTA} onCambio={cambiarHasta('alto')} />
+                      <CampoNumero etiqueta={`${alto}: ${QUE[hastaAlto]['borde-techo']}`} unidad="m" decimales={3}
+                        valor={medidaDeObraDesdeAltura(alturaMaxima(params), catalogo, 'borde-techo', hastaAlto, caraDeMedir)}
                         onCambio={(v) => {
-                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo', hasta, caraDeMedir), params);
+                          const p = pendienteParaAltos(params.altura, alturaDesdeMedidaDeObra(v, catalogo, 'borde-techo', hastaAlto, caraDeMedir), params);
                           if (p === null) return `Igual o más alta que ${bajo} (hasta 60 % de pendiente)`;
                           return cambiarTecho([['pendienteTecho', p]]);
                         }} />
@@ -3042,6 +3051,25 @@ export default function App() {
                       opciones={[['si-si', 'Tapa todo: baja hasta el borde de piso y sube hasta el techo'], ['no-si', 'No baja (zócalo): de piso a techo'],
                         ['si-no', 'Baja, pero llega hasta la solera'], ['no-no', 'De eje a eje (piso a solera, como antes)']]}
                       onCambio={(v) => { const [b, su] = v.split('-'); cambiarVarios([[`paredes.${lado}.revestimientoBaja`, b === 'si'], [`paredes.${lado}.revestimientoSube`, su === 'si']]); }} />
+                    {/* v1.204 (Leandro: "tengo el dato certero: adelante necesito cubrir 4,75 m"): lo que cubre la chapa, medido.
+                        En una pared inclinada, una medida por punta. Vacío = lo dicen las piezas. */}
+                    {(() => {
+                      const w = estructura.paredes?.find((x) => x.lado === lado);
+                      const inclinada = w?.alturasEstructura && Math.abs(w.alturasEstructura[0] - w.alturasEstructura[1]) > 0.005;
+                      const a = params.paredes[lado].altoChapa;
+                      const [v1, v2] = Array.isArray(a) ? a : [a ?? 0, a ?? 0];
+                      const guardar = (nuevo) => cambiar(`paredes.${lado}.altoChapa`)(nuevo);
+                      const revisar = (v) => (v === 0 || (v >= 0.5 && v <= 15) ? null : 'Entre 0,5 y 15 m (0 = lo dicen las piezas)');
+                      return inclinada ? (<>
+                        <CampoNumero etiqueta="Lo que cubre la chapa, medido · punta izquierda (0 = lo dicen las piezas)" unidad="m" decimales={3} valor={v1}
+                          onCambio={(v) => revisar(v) ?? guardar(v > 0 ? [v, v2 > 0 ? v2 : v] : (v2 > 0 ? [v2, v2] : null))} />
+                        <CampoNumero etiqueta="… punta derecha" unidad="m" decimales={3} valor={v2}
+                          onCambio={(v) => revisar(v) ?? guardar(v > 0 ? [v1 > 0 ? v1 : v, v] : (v1 > 0 ? [v1, v1] : null))} />
+                      </>) : (
+                        <CampoNumero etiqueta="Lo que cubre la chapa, medido (de abajo del borde de piso a arriba de la correa; 0 = lo dicen las piezas)" unidad="m" decimales={3}
+                          valor={v1} onCambio={(v) => revisar(v) ?? guardar(v > 0 ? v : null)} />
+                      );
+                    })()}
                     {/* v1.200 (auditoría 22/12, punto 6: "la chapa de pared no explica su largo"): de dónde sale el alto. */}
                     {(() => {
                       const r = estructura.paredes?.find((w) => w.lado === lado)?.revestido;
@@ -3049,9 +3077,9 @@ export default function App() {
                       const c = (m) => (m * 100).toFixed(1).replace('.', ',');
                       const m2 = (m) => m.toFixed(2).replace('.', ',');
                       const quien = (x) => (x ? `${(NOMBRE_TIPO_PIEZA[x.tipo] ?? x.tipo).toLowerCase()}${params.piezasEditadas?.[x.id] ? ' que corriste a mano' : ''}` : '');
-                      const iguales = Math.abs(r.desglose[0].total - r.desglose[1].total) < 0.005;
-                      const linea = (d) => <>{m2(d.total)} m = {m2(d.estructura)} de estructura (eje a eje){d.baja > 0 ? ` + ${c(d.baja)} cm que baja (tapa ${quien(r.porQueBaja) || 'el borde de piso'})` : ''}
-                        {d.subePieza > 0 ? ` + ${c(d.subePieza)} cm que sube (tapa ${quien(r.porQueSube)})` : ''}{d.subeTecho > 0 ? ` + ${c(d.subeTecho)} cm hasta la chapa del techo` : ''}</>;
+                      const iguales = Math.abs(r.desglose[0].total - r.desglose[1].total) < 0.005 && Boolean(r.desglose[0].medido) === Boolean(r.desglose[1].medido);
+                      const linea = (d) => (d.medido ? <>{m2(d.total)} m, <strong>medido en obra</strong> (según las piezas del 3D serían {m2(d.segunPiezas)} m)</> : <>{m2(d.total)} m = {m2(d.estructura)} de estructura (eje a eje){d.baja > 0 ? ` + ${c(d.baja)} cm que baja (tapa ${quien(r.porQueBaja) || 'el borde de piso'})` : ''}
+                        {d.subePieza > 0 ? ` + ${c(d.subePieza)} cm que sube (tapa ${quien(r.porQueSube)})` : ''}{d.subeTecho > 0 ? ` + ${c(d.subeTecho)} cm hasta la chapa del techo` : ''}</>);
                       return (
                         <p className="nota desglose-chapa">Alto de la chapa{iguales ? ': ' : ' en la punta izquierda (vista desde afuera): '}{linea(r.desglose[0])}
                           {!iguales && <><br />y en la derecha: {linea(r.desglose[1])}</>}.</p>
