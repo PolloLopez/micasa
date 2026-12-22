@@ -7,6 +7,53 @@ versión: `CHANGELOG.md`. Espejo en Trello: tablero "Desarrollo", tarjetas `[CAL
 **En GitHub: hasta v1.78.0 (19/11)**; el deploy a https://pollolopez.github.io/micasa/ es automático al pushear.
 Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Docs).
 
+## 🧭 Auditoría de lo hecho el 22/12 (v1.188 a v1.199) — 23/12, sin arreglar, para decidir
+Pedido de Leandro: "qué mejoras notás de todo lo que estuvimos haciendo y sobre la auditoría". Visto en el código y
+con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.
+
+### 🔴 Te pueden hacer comprar o cortar mal
+1. 🔴 [ ] **Lo medido en obra y el 3D no coinciden, y la app no avisa.** Frente: 16 cm (4,60 medido contra 4,76 de la
+   solera verificada). Vecino: ≈10 cm entre la medida y la viga que ubicaste. Propuesta: un panel "Medidas que no
+   cierran" que compare las piezas con "medida ✓" contra las alturas de Estructura y diga dónde y cuánto.
+2. 🔴 [ ] **Lo corrido a mano se guarda relativo ("subir 17 cm") y se mueve si cambia Estructura.** Resuelto solo para el
+   techo apilado (`edicionesQueQuedanQuietas`); en "Planta y altura", columnas y fajas corridas a mano se corren con
+   todo. Arreglo: usar lo mismo al cambiar altura, pendiente, largo o ancho.
+3. 🔴 [ ] **La plata en tres lugares que no se suman.** Lo pagado de la chapa ($3.417.475, revestimiento → "Lo que ya
+   compraste" → `pagado`), los pagos de Seguimiento y las Compras hechas. Revisar si el "pagado" del cierre y del
+   resumen incluye el de la chapa (casi seguro que no). Arreglo: un solo lugar (que "Lo que ya compraste" cree la compra).
+4. 🔴 [ ] **Dos paneles de escalera con resultados distintos** (antes 🟡, v1.196): "como está en obra" sube 2,34 m y da
+   14 × 16,7 cm; "Armar la escalera" sube 2,45 m y da 14 × 17,5 cm. Es la regla que manda: unificar en uno.
+5. 🔴 [ ] **Placas del entrepiso con los tirantes de la app** (antes 🟡, v1.196): usa los que sacaste, no los agregados
+   a mano; marca 3 juntas sin apoyo. Coincidió en 5 placas de casualidad.
+6. 🔴 [ ] **La chapa de pared no explica su largo** (Vecino 5,18 m). Cada tira debería mostrar el desglose: lo que baja,
+   borde, viga, correa y lo que sube por una pieza dibujada (`subir` en revestimientoParedes).
+
+### 🟡 Lo mismo desde muchos lugares
+7. 🟡 [ ] **"Apoyar" de 4 formas**: ⤓ Apoyarla encima (cruce 'arriba', v1.118), ⤓ Apoyar sobre lo de abajo (v1.198),
+   el techo apilado (v1.197) y `correasAlPlano`. Juntarlas en una.
+8. 🟡 [ ] **Rubros repetidos en Seguimiento** ("Albañil" y "Mano de obra — Pilotines+Pilar"; "Estructura" y "Mano de
+   obra — Herrero - Zopapa"). "Se paga en" (v1.195) lo emparcha: falta "Juntar estos dos rubros".
+9. 🟡 [ ] **Cada lugar mide desde otro punto**: Medidas para la obra (cara/eje del borde), techo apilado (cara de abajo
+   del borde de piso), escalera (hierro a hierro), aberturas (cara de un perfil). Un solo "cómo mido yo" para la obra.
+10. 🟡 [ ] **"＋ Perfil nuevo" en 3 lugares con código copiado** (PerfilesDeLasElegidas, PiezaNueva, BotonesPerfil):
+    un componente.
+11. 🟡 [ ] **El panel compacto esconde cosas** (la fila "Caño:" no se ve hasta tocar ▲): revisar qué tiene que estar
+    siempre a la vista.
+
+### 🟢 Prolijidad
+12. 🟢 [ ] **App.jsx 3.188 líneas (era 2.882) y LoftCanvas 3.000**: el 14 de la auditoría del 19/12 (App.jsx en hooks
+    por tema: escalera, pisos, compras, firmeza, techo) es cada vez más necesario.
+13. 🟢 [ ] **Las pruebas en el navegador no quedan en el repo** (scripts de Playwright de cada sesión): guardarlas en
+    `tests/e2e/` con una copia del archivo de obra sin plata, para correrlas en cada versión.
+14. 🟢 [ ] **No se ve qué cambió desde que abriste el proyecto** ("Se monta… no guarda" no se pudo reproducir): un
+    historial visible de cambios (ya existe `proyecto/historial.js`).
+15. 🟢 [ ] **Números fijos sin nombre**: 50/30 cm de "Apoyar", 25 cm de la escalera recomendada, medio cm de margen de la
+    comodidad. Juntarlos con nombre y comentario.
+16. 🟢 [ ] **Datos de tu archivo**: la celulosa dice "espuma rígida de celda cerrada"; las cuotas de proveedores
+    (Itatí, 3 × $342.000) siguen pendientes.
+
+**Orden sugerido:** 1 y 6 (cuánta chapa falta de verdad), 3 (cuánto pagaste), 4 y 5; del 7 al 11 al partir App.jsx (12).
+
 ## 🧹 Auditoría de repeticiones y contradicciones (19/12, v1.183.7) — sin arreglar, para decidir
 Pedido de Leandro: "la app creció mucho y hay muchas cosas que se repiten o se hacen desde distintos lugares y se
 contradicen". Todo verificado en el código y con tu archivo del 18-12; no se cambió nada.

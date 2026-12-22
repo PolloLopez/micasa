@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.199.1] - 2026-12-23
+### Documentación
+- PENDIENTES: auditoría de lo hecho el 22/12 (v1.188 a v1.199), 16 puntos en 🔴🟡🟢, sin arreglar.
+
 ## [1.199.0] - 2026-12-22
 ### Cambiado
 - **Esquinas dichas como en obra** (Leandro, con la foto de una esquina: "debo poder seleccionar cuál va encima de cuál
