@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.191.0] - 2026-12-21
+### Agregado
+- **＋ Pieza (2 puntos)** (⋯ Más → Herramientas; reemplaza "＋ Jabalcón (2 puntos)") (Leandro: "en herramientas debería
+  poder agregar y ahí seleccionar material, tipo de material, espesor, desde dónde hasta dónde y qué paneles va a
+  conformar"): antes de tocar se elige Parte → Pieza, dónde (la pared, la abertura del contramarco o "la de los dos
+  puntos") y el perfil (el de su tipo, de tu lista o uno nuevo con material, tipo, medidas y pulgadas). Los dos toques son
+  desde dónde y hasta dónde: de cara a cara, cortada en ángulo si va cruzada, a nivel (acostadas), a plomo (paradas) y
+  en el plano de su pared.
+### Arreglado
+- **Apoyar una ventana movía el travesaño que ya estaba puesto** (Leandro: "al apoyarla, mueve: Travesaño de abertura ·
+  4,30 m · … · editada"): las piezas de una abertura acomodadas a mano (corridas, recortadas o con medida real) quedan
+  donde están cuando se corre la abertura.
+- **"⤓ Apoyarla sobre horizontal (faja)" salía dos veces**: dos perfiles a la misma altura dan un solo botón, con un
+  aviso (en Calle, agr:17 y agr:27 están a la misma altura: ¿una está repetida?).
+
 ## [1.190.0] - 2026-12-21
 ### Cambiado
 - **"Qué pieza es (agregada a mano)" en dos pasos** (Leandro: "me falta contramarco de ventana y creo que se podría

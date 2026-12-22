@@ -1601,3 +1601,6 @@ option { background: var(--tarjeta); color: var(--texto); }
 .perfil-nuevo-elegidas { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed #38bdf8; border-radius: 8px;
   max-height: 45vh; overflow-y: auto; }
 .perfil-nuevo-elegidas .grid-params { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+/* v1.191: "＋ Pieza (2 puntos)": qué pieza y con qué perfil, arriba del aviso de los toques */
+.pieza-nueva { margin-bottom: 6px; max-height: 50vh; overflow-y: auto; }
+.pieza-nueva .grid-params { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

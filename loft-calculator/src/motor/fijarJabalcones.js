@@ -83,6 +83,35 @@ export const hayJabalconesDeLaApp = (piezas) => (piezas ?? []).some((p) => ['jab
  * @param paredes estructura.paredes; dentroDe(pieza, pared) dice si está en esa pared
  */
 export function jabalconEntrePuntos(a, b, agregadas = [], paredes = [], dentroDe = () => false, catalogo = []) {
+  return piezaEntrePuntos(a, b, agregadas, paredes, dentroDe, catalogo);
+}
+
+/** v1.191: las piezas que van a nivel o a plomo (las demás, como el jabalcón, van de punto a punto). */
+const ACOSTADAS = new Set(['horizontal', 'solera', 'marco-piso', 'marco-piso2', 'piso', 'piso2', 'transv-piso', 'transv-piso2',
+  'viga-cierre', 'viga-apoyo', 'dintel', 'alfeizar', 'travesano', 'viga-techo', 'correa-techo', 'borde-techo', 'apoyo-escalon', 'tope-escalera']);
+const PARADAS = new Set(['columna', 'columna-entrepiso', 'montante', 'sosten', 'jamba']);
+
+/**
+ * v1.191 (Leandro: "en herramientas debería poder agregar y ahí seleccionar material, tipo, espesor, desde dónde hasta
+ * dónde y qué paneles va a conformar"): cualquier pieza entre dos puntos, como el jabalcón (de cara a cara, cortada en
+ * ángulo contra cada pieza; si llega derecha, a 90°).
+ * @param opciones { tipo, insumo, grupos (null = la pared de los puntos), abertura, perfil (id de la lista) }
+ */
+export function piezaEntrePuntos(a, b, agregadas = [], paredes = [], dentroDe = () => false, catalogo = [], opciones = {}) {
+  const { tipo = 'jabalcon', insumo = 'jabalcon', grupos = null, abertura = null, perfil = null, planoPared = null } = opciones;
+  // v1.191: una pieza de pared queda EN el plano de su pared (planoPared = { p1: [x, z], direccion: [dx, dz] }): si un
+  // toque cayó en el hierro de la pared de al lado, igual va derecha por la suya.
+  const alPlano = (t) => {
+    if (!planoPared || !t?.punto) return t;
+    const [x, y, z] = t.punto;
+    const d = (x - planoPared.p1[0]) * planoPared.direccion[0] + (z - planoPared.p1[1]) * planoPared.direccion[1];
+    return { ...t, punto: [planoPared.p1[0] + d * planoPared.direccion[0], y, planoPared.p1[1] + d * planoPared.direccion[1]] };
+  };
+  a = alPlano(a); b = alPlano(b);
+  // v1.191: una pieza acostada queda a nivel (a la altura del primer toque) y una parada, a plomo (sobre el primero):
+  // un toque nunca cae justo, y una faja "casi" horizontal sería un error en obra.
+  if (a?.punto && b?.punto && ACOSTADAS.has(tipo)) b = { ...b, punto: [b.punto[0], a.punto[1], b.punto[2]] };
+  if (a?.punto && b?.punto && PARADAS.has(tipo)) b = { ...b, punto: [a.punto[0], b.punto[1], a.punto[2]] };
   if (!a?.punto || !b?.punto) return null;
   const sub = (x, y) => x.map((v, i) => v - y[i]);
   const suma = (x, y) => x.map((v, i) => v + y[i]);
@@ -112,19 +141,25 @@ export function jabalconEntrePuntos(a, b, agregadas = [], paredes = [], dentroDe
   const desde = r4(pa.eje);
   const hasta = r4(pb.eje);
   if (!(largo(sub(hasta, desde)) > 0.05) || pto(sub(hasta, desde), u) <= 0) return null;
-  const nueva = { id: idNuevaAgregada(agregadas), tipo: 'jabalcon', grupos: ['tabique'], desde, hasta, insumo: 'jabalcon' };
+  const nueva = { id: idNuevaAgregada(agregadas), tipo, grupos: grupos ?? ['tabique'], desde, hasta, insumo,
+    // v1.191: el perfil elegido para la pieza (como "editada a mano": manda sobre el de su tipo)
+    ...(perfil ? { perfilPared: perfil, ladoPared: 'editada a mano' } : {}),
+    ...(abertura !== null ? { abertura } : {}) };
   // Con las dos caras: cortes en ángulo (para el 3D y la tarjeta), como un jabalcón de la app.
   const dA = a.pieza?.desde ? uni(sub(a.pieza.hasta, a.pieza.desde)) : null;
   const normalPared = dA ? uni(cruz(dA, u)) : null;
   if (pa.plano && pb.plano && normalPared && largo(normalPared) > 0.5) {
     const puntas = [{ ...pa.plano, eje: desde }, { ...pb.plano, eje: hasta }];
-    const m = medidasDeCortes({ desde, hasta, puntas, normalPared: r4(normalPared) }, medidaAlto({ tipo: 'jabalcon' }, catalogo));
+    const m = medidasDeCortes({ desde, hasta, puntas, normalPared: r4(normalPared) }, medidaAlto(nueva, catalogo));
     const nombre = (t) => (NOMBRES[t] ?? t);
     Object.assign(nueva, { puntas, normalPared: r4(normalPared), ladoLargo: m.ladoLargo, ladoCorto: m.ladoCorto,
       cortes: { texto: `cortes a ${m.grados[0]}° (${nombre(a.pieza.tipo)}) y ${m.grados[1]}° (${nombre(b.pieza.tipo)})` } });
   }
-  const pared = (paredes ?? []).find((w) => dentroDe(nueva, w));
-  if (pared) nueva.grupos = [pared.lado];
+  // Sin dónde elegido: la pared en la que caen los dos puntos (si caen en una).
+  if (!grupos) {
+    const pared = (paredes ?? []).find((w) => dentroDe(nueva, w));
+    if (pared) nueva.grupos = [pared.lado];
+  }
   return nueva;
 }
 

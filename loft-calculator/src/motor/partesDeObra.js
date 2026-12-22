@@ -89,3 +89,21 @@ export function cambiosDeParte(agregada, eleccion, aberturas = [], params = {}) 
   }
   return { tipo, grupos: [parte.grupoDe?.[tipo] ?? parte.donde], abertura: undefined };
 }
+
+// ---------- v1.191: "＋ Pieza (2 puntos)" (ver componentes/PiezaNueva.jsx) ----------
+
+/** Lo que se elige de entrada: un jabalcón en la pared de los puntos, con el perfil de los jabalcones (como antes). */
+export const PIEZA_NUEVA_INICIAL = { parte: 'pared', tipo: 'jabalcon', lado: '', abertura: null, perfil: null, perfilNuevo: null };
+
+/** Los grupos y la abertura de la pieza según lo elegido (null = la pared en la que caen los dos puntos). */
+export function dondeDeLaPiezaNueva(eleccion, aberturas) {
+  const parte = PARTES.find((p) => p.clave === eleccion.parte);
+  if (!parte) return { grupos: null };
+  if (parte.donde === 'pared') return { grupos: eleccion.lado ? [eleccion.lado] : null };
+  if (parte.donde === 'abertura') {
+    const op = aberturas.find((x) => x.id === eleccion.abertura) ?? aberturas[0];
+    return op ? { grupos: [op.lado], abertura: op.id } : { grupos: null };
+  }
+  return { grupos: [parte.grupoDe?.[eleccion.tipo] ?? parte.donde] };
+}
+

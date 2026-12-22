@@ -90,3 +90,37 @@ export function corrimientoParaMedida(abertura, params, ref, cara, distancia) {
   if (ref.sentido === 'abajo') return { du: 0, dv: r4(diferencia) };
   return { du: 0, dv: r4(-diferencia) };
 }
+
+/**
+ * v1.191 (Leandro: "al apoyarla, mueve: Travesaño de abertura · 4,30 m · … · editada"): las piezas de la abertura que
+ * ACOMODASTE a mano (corridas, recortadas o con medida real) no se corren con ella: manda lo que ajustaste en obra.
+ * Se compensa solo lo que la abertura les cambia de verdad:
+ *   - dintel, antepecho y travesaños: el alto (suben o bajan con el vano);
+ *   - jambas: a lo largo de la pared (van de piso a solera, no cambian de alto).
+ * (Un cambio de perfil solo no cuenta como "acomodada": esa pieza sigue a la abertura.)
+ * @param antes, despues  la abertura antes y después de moverla
+ * @returns {{ piezasEditadas, quedan: string[] }}  las ediciones con la compensación y qué piezas quedaron quietas
+ */
+export function piezasQueQuedanQuietas(antes, despues, params, piezasEditadas = {}, avancePiezas = {}) {
+  const lado = geometriaLados(params)[antes.lado];
+  if (!lado || antes.lado !== despues.lado) return { piezasEditadas, quedan: [] };
+  const du = inicioAbertura(despues, params) - inicioAbertura(antes, params);
+  const dv = (despues.alturaAntepecho ?? 0) - (antes.alturaAntepecho ?? 0);
+  const prefijo = `ref:${antes.id}:`;
+  const acomodada = (id, e) => [e.moverX, e.moverY, e.moverZ, e.recorteInicio, e.recorteFin].some((v) => Math.abs(v ?? 0) > 1e-6)
+    || avancePiezas[id]?.medidaReal > 0;
+  const nuevas = { ...piezasEditadas };
+  const quedan = [];
+  Object.entries(piezasEditadas).forEach(([id, e]) => {
+    if (!id.startsWith(prefijo) || !acomodada(id, e)) return;
+    const esJamba = /:jamba-/.test(id);
+    if (esJamba && Math.abs(du) > 1e-6) {
+      nuevas[id] = { ...e, moverX: r4((e.moverX ?? 0) - du * lado.direccion[0]), moverZ: r4((e.moverZ ?? 0) - du * lado.direccion[1]) };
+      quedan.push(id);
+    } else if (!esJamba && Math.abs(dv) > 1e-6) {
+      nuevas[id] = { ...e, moverY: r4((e.moverY ?? 0) - dv) };
+      quedan.push(id);
+    }
+  });
+  return { piezasEditadas: nuevas, quedan };
+}

@@ -68,7 +68,13 @@ la pendiente del techo sale sola, en % y en grados. Hacia dónde cae se elige en
 
 **Sin gente ni muebles** (v1.143): el botón 🚷 de la barra del 3D saca personas, perros y muebles para trabajar con la estructura y las aberturas; con "Solo hierro" tampoco se pueden tocar.
 
-**Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Jabalcón (2 puntos)" en la barra del 3D, tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
+**Jabalcones fijos y por dos puntos** (v1.144): antes de medir lo real, en Estructura → Planta y altura tocá "📌 Fijarlos como están" (así no cambian al tocar medidas). Para agregar uno: "📐 ＋ Pieza (2 puntos)" en la barra del 3D (⋯ Más → Herramientas), tocá la columna y después la viga o la faja; queda cortado en ángulo y elegido para cargar la medida real.
+
+**＋ Pieza (2 puntos)** (v1.191): sirve para cualquier pieza, no solo jabalcones. Antes de tocar elegí **Parte → Pieza**
+(ej. Pared → Horizontal (faja), Contramarco → Jamba de "#4 cocina patio", Techo → Correa), **dónde** (la pared, o "la de
+los dos puntos") y el **perfil**: el de su tipo, uno de tu lista o **＋ Perfil nuevo…** (material, tipo, medidas y
+espesor en mm o pulgadas). Después tocá **desde dónde** y **hasta dónde** (dos hierros): las puntas llegan a la cara de
+cada uno. Las acostadas quedan a nivel, las paradas a plomo y las de pared, en el plano de su pared.
 
 **Mover una pieza** (v1.152): tocarla solo la elige. Para moverla, prendé "✥ Mover" en su tarjeta y arrastrala (o
 arrastrá las bolitas naranjas de sus puntas para alargarla o acortarla). Si le sacaste un tramo, la tarjeta lo avisa con
@@ -516,6 +522,10 @@ como fantasma en su lugar, así ves cuál es antes de tocar **Restaurar**.
 ---
 
 ## 3. Paredes y aberturas
+
+**Las piezas que acomodaste no se corren con la abertura** (v1.191): si moviste, recortaste o le cargaste medida real a
+un travesaño, dintel o jamba de una abertura, al correr la abertura (o "⤓ Apoyarla sobre…") esa pieza queda donde está.
+Si hay dos perfiles a la misma altura debajo de la ventana, sale un solo botón y un aviso (¿uno está repetido?).
 
 - **Paredes**: columnas, fajas, revestimiento y sus puertas y ventanas. El **texto de la etiqueta** de cada pared
   (por ejemplo "Vecino" o "Patio") pasa a ser su nombre en toda la app: tarjetas, listas, planos, PDF y Excel.

@@ -10,6 +10,7 @@
 // ==========================================================
 
 import { perfilIgualEnLaLista, idDePerfilNuevo } from './motor/perfilesElegidas.js'; // v1.189
+import { piezasQueQuedanQuietas } from './motor/medirAbertura.js'; // v1.191
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import TramosPanel from './componentes/TramosPanel.jsx'; // v1.96
 import LoftCanvas from './LoftCanvas.jsx';
@@ -55,7 +56,7 @@ import TablaPresupuesto from './componentes/TablaPresupuesto.jsx';
 import { useEstadoGuardado } from './hooks/useEstadoGuardado.js';
 import { validarParametros, validarAbertura, copiarAbertura, moverAbertura, LARGO_MAXIMO_ETIQUETA } from './motor/validacion.js';
 import { esEdicionVacia, piezaEditadaEnLaEstructura, EDICION_VACIA } from './motor/edicionPiezas.js';
-import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza } from './motor/piezasAgregadas.js';
+import { duplicarPieza, PREFIJO_AGREGADA, idNuevaAgregada, insumoDePieza, INSUMO_DE_TIPO } from './motor/piezasAgregadas.js';
 import { generarEstructura, listarPiezas, infoSeparacion, NOMBRE_TIPO_PIEZA, columnasDePared, correasDelMedio, gemeloDeLarguero } from './motor/estructura.js';
 import { largoLado, luzTecho, ladoOpuesto } from './motor/geometria.js';
 import { CAMPOS_CON_CANTIDAD, MAXIMO_CANTIDAD, cantidadDe } from './motor/cantidades.js';
@@ -83,7 +84,7 @@ import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { jabalconesRepetidos, idsQueSobran } from './motor/jabalconesRepetidos.js'; // v1.135
 import { claveJabalconColumna, jabalconesLibresDePared } from './motor/jabalconesColumna.js'; // v1.135; v1.142
 import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
-import { fijarJabalcones, jabalconEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
+import { fijarJabalcones, piezaEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes, grupoParaListar, GRUPOS_FIJOS, PAREDES } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
@@ -1093,6 +1094,9 @@ export default function App() {
     const error = validarAbertura(nueva, params);
     if (error) return `No se movió: ${error}`;
     actualizarAbertura(nueva);
+    // v1.191: las piezas de la abertura que acomodaste a mano quedan donde las pusiste.
+    const quietas = piezasQueQuedanQuietas(op, nueva, params, params.piezasEditadas, params.avancePiezas);
+    if (quietas.quedan.length) cambiar('piezasEditadas')(quietas.piezasEditadas);
     return null;
   };
 
@@ -1118,12 +1122,18 @@ export default function App() {
    * v1.189 (Leandro: "Pasar todas las piezas a: … y un ingreso de tipo de pieza"): un perfil que no está en la lista se
    * agrega (sin precios) y pasa a las elegidas. Si ya hay uno igual, se usa ese (no se repite).
    */
-  const perfilNuevoDeVarias = (ids, perfil) => {
-    const igual = perfilIgualEnLaLista(catalogo, perfil);
+  const perfilNuevoDeVarias = (ids, perfil) => perfilDeVarias(ids, perfilDeLaLista(perfil));
+  /** v1.191: el id de un perfil en la lista: el igual que ya está o uno nuevo que se agrega (sin precios). */
+  const perfilDeLaLista = (perfil) => {
+    const { id: _id, ...medidas } = perfil; // eslint-disable-line no-unused-vars
+    const igual = perfilIgualEnLaLista(catalogo, medidas);
     const id = igual?.id ?? idDePerfilNuevo(catalogo);
-    if (!igual) setCatalogo((prev) => [...prev, { ...PERFIL_NUEVO, ...perfil, id, categoria: 'hierro', precios: {} }]);
-    return perfilDeVarias(ids, id);
+    if (!igual) setCatalogo((prev) => [...prev, { ...PERFIL_NUEVO, ...medidas, id, categoria: 'hierro', precios: {} }]);
+    return id;
   };
+  /** El catálogo con el perfil nuevo ya adentro (para las cuentas de ESTE momento: el estado se actualiza después). */
+  const catalogoConPerfil = (id, nuevo) => (nuevo && !catalogo.some((i) => i.id === id)
+    ? [...catalogo, { ...PERFIL_NUEVO, ...nuevo, id, categoria: 'hierro' }] : catalogo);
   const perfilDeVarias = (ids, perfilId) => {
     const nuevo = { ...params.piezasEditadas };
     ids.forEach((id) => {
@@ -2204,12 +2214,24 @@ export default function App() {
             asoman={asomanRevestimiento} onColocarAsoman={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
               return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
             onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onFijarJabalcones={jabalconesDeLaApp > 0 ? fijarLosJabalcones : null} onRestaurarPiezas={restaurarPiezas}
-            onJabalconDosPuntos={(a, b) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
-              const nueva = jabalconEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
-                (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogo);
-              if (!nueva) { setAviso({ tipo: 'error', texto: 'Esos dos puntos no dan un jabalcón (muy cerca o en la misma línea): probá de nuevo.' }); return null; }
-              const error = cambiar('piezasAgregadas')([...params.piezasAgregadas, nueva]);
-              if (error) { setAviso({ tipo: 'error', texto: `No se pudo agregar el jabalcón: ${error}` }); return null; }
+            onJabalconDosPuntos={(a, b, eleccion = {}) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
+              // v1.191: cualquier pieza (eleccion: tipo, grupos, abertura, perfil o perfilNuevo), ver componentes/PiezaNueva.jsx
+              const tipo = eleccion.tipo ?? 'jabalcon';
+              const perfil = eleccion.perfilNuevo ? perfilDeLaLista(eleccion.perfilNuevo) : eleccion.perfil ?? null;
+              // La pared de la pieza: la elegida o, si no, la del primer toque (para dejarla en su plano). El jabalcón no:
+              // va de punto a punto como siempre.
+              const ladoElegido = (eleccion.grupos ?? []).find((g) => LADOS.includes(g)) ?? a.pieza?.grupos?.find((g) => LADOS.includes(g));
+              const geoPared = ladoElegido && !['jabalcon', 'diagonal'].includes(tipo) && (eleccion.parte ?? 'pared') !== 'techo' ? geometriaLados(paramsObra)[ladoElegido] : null;
+              const nueva = piezaEntrePuntos(a, b, params.piezasAgregadas, estructura.paredes,
+                (p, w) => piezasEnLaPared([{ desde: p.desde, hasta: p.hasta }], w).length > 0, catalogoConPerfil(perfil, eleccion.perfilNuevo),
+                { tipo, insumo: INSUMO_DE_TIPO[tipo] ?? 'jabalcon', grupos: eleccion.grupos ?? null, abertura: eleccion.abertura ?? null, perfil,
+                  planoPared: geoPared && ['pared', 'contramarco'].includes(eleccion.parte) ? { p1: geoPared.p1, direccion: geoPared.direccion } : null });
+              const nombre = (NOMBRE_TIPO_PIEZA[tipo] ?? 'pieza').toLowerCase();
+              if (!nueva) { setAviso({ tipo: 'error', texto: `Esos dos puntos no dan una ${nombre} (muy cerca o en la misma línea): probá de nuevo.` }); return null; }
+              // El perfil elegido, como "elegido a mano" en la pieza (así manda también sobre el perfil de su pared).
+              const editadas = perfil ? { ...params.piezasEditadas, [nueva.id]: { ...EDICION_VACIA, perfilLista: perfil } } : params.piezasEditadas;
+              const error = cambiarVarios([['piezasAgregadas', [...params.piezasAgregadas, nueva]], ['piezasEditadas', editadas]]);
+              if (error) { setAviso({ tipo: 'error', texto: `No se pudo agregar la ${nombre}: ${error}` }); return null; }
               return nueva.id; }}
             onVanoDeAlLado={(original, nueva) => { // v1.140: la misma horizontal del otro lado de la columna
               // Con el mismo caño que la original (si se le cambió a mano, también).

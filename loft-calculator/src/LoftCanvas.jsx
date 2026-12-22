@@ -43,6 +43,8 @@ import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { compraDePieza } from './motor/resaltado.js'; // v1.133
 import BotonesPerfil from './componentes/BotonesPerfil.jsx'; // v1.133
 import PerfilesDeLasElegidas from './componentes/PerfilesDeLasElegidas.jsx'; // v1.189
+import PiezaNueva from './componentes/PiezaNueva.jsx'; // v1.191
+import { PIEZA_NUEVA_INICIAL, dondeDeLaPiezaNueva } from './motor/partesDeObra.js';
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza from './componentes/EditorPieza.jsx';
 import { nombresExtremos } from './motor/extremosPieza.js'; // v1.184.3
@@ -124,7 +126,13 @@ function MedirAbertura({ abertura, piezas, params, catalogo, onMover }) {
   const masCercano = ['izquierda', 'derecha', 'abajo', 'arriba'].map((sentido) => refs.find((r) => r.sentido === sentido)).filter(Boolean);
   // v1.180 (Leandro: "las ventanas deberían poder apoyarse sobre los horizontales"): los perfiles de abajo, de un toque.
   const apoyos = abertura.tipo === 'puerta' ? [] : refs.filter((r) => r.sentido === 'abajo')
-    .map((r) => ({ r, hoy: medidaDesde(abertura, params, r, 'cara') })).filter(({ hoy }) => Math.abs(hoy) > 0.0005 && Math.abs(hoy) <= 0.6).slice(0, 2); // los cercanos (no el borde de piso a 1 m)
+    .map((r) => ({ r, hoy: medidaDesde(abertura, params, r, 'cara') })).filter(({ hoy }) => Math.abs(hoy) > 0.0005 && Math.abs(hoy) <= 0.6)
+    // v1.191 (Leandro vio el botón dos veces): dos perfiles a la misma altura llevan al mismo lugar: un solo botón, y aviso.
+    .reduce((lista, x) => { const igual = lista.find((y) => Math.abs(y.hoy - x.hoy) < 0.002); if (igual) igual.otros.push(x.r); else lista.push({ ...x, otros: [] }); return lista; }, [])
+    .slice(0, 2); // los cercanos (no el borde de piso a 1 m)
+  // v1.191: las piezas de esta abertura acomodadas a mano no se corren con ella (ver piezasQueQuedanQuietas).
+  const acomodadas = Object.entries(params.piezasEditadas ?? {}).filter(([id, e]) => id.startsWith(`ref:${abertura.id}:`)
+    && ([e.moverX, e.moverY, e.moverZ, e.recorteInicio, e.recorteFin].some((v) => Math.abs(v ?? 0) > 1e-6) || params.avancePiezas?.[id]?.medidaReal > 0)).length;
   return (
     <div className="medir-abertura">
       {/* v1.180 (Leandro: "tengo Dist. a esquina y también Distancia hasta el costado de la abertura: es confuso"): esto es
@@ -137,6 +145,10 @@ function MedirAbertura({ abertura, piezas, params, catalogo, onMover }) {
               onClick={() => { const { du, dv } = corrimientoParaMedida(abertura, params, r, 'cara', 0); onMover(du, dv); }}>
               ⤓ Apoyarla sobre {nombre(r).toLowerCase()} ({hoy > 0 ? 'baja' : 'sube'} {cm(Math.abs(hoy))} cm)</button>
           ))}
+          {apoyos.filter((a) => a.otros.length).map(({ r, otros }) => (
+            <small key={`rep-${r.pieza.id}`} className="aviso-repetidas">⚠ {[r, ...otros].map((x) => x.pieza.id).join(' y ')} están a la misma altura en esta pared: ¿una está repetida?</small>
+          ))}
+          {acomodadas > 0 && <small className="detalle">{acomodadas === 1 ? 'La pieza' : `Las ${acomodadas} piezas`} de esta abertura que acomodaste a mano no se corren con ella.</small>}
         </div>
       )}
       <small className="detalle">Hoy, de la cara de los perfiles: {masCercano.map((r) => `${SENTIDOS[r.sentido]} ${nombre(r).toLowerCase()} ${cm(medidaDesde(abertura, params, r, 'cara'))} cm`).join(' · ')}</small>
@@ -400,6 +412,7 @@ export default function LoftCanvas({
   // v1.144 (Leandro: "los jabalcones al crearlo debo marcar los dos puntos y luego ingresar medidas reales").
   const [creandoJabalcon, setCreandoJabalcon] = useState(false);
   const [puntoJabalcon, setPuntoJabalcon] = useState(null); // { punto, pieza } el primer toque
+  const [piezaNueva, setPiezaNueva] = useState(PIEZA_NUEVA_INICIAL); // v1.191: qué pieza se agrega con los dos puntos
   const jabalconRef = useRef({ activo: false, primero: null, crear: null });
   const [verJabalconesColumna, setVerJabalconesColumna] = useState(false); // v1.144: la lista de jabalcones de la columna, abierta
   // v1.145 (Leandro: "debo poder seleccionar 'alinear a:' y seleccionar a cuál se alinean"): las piezas que se van a alinear
@@ -1473,7 +1486,7 @@ export default function LoftCanvas({
   } };
   // v1.144: el modo "jabalcón por 2 puntos", leído por el clic.
   jabalconRef.current = { activo: creandoJabalcon, primero: puntoJabalcon, crear: (a, b) => {
-    const id = onJabalconDosPuntos?.(a, b);
+    const id = onJabalconDosPuntos?.(a, b, { ...piezaNueva, ...dondeDeLaPiezaNueva(piezaNueva, aberturas) });
     setPuntoJabalcon(null);
     if (id) { setCreandoJabalcon(false); setSeleccionada(id); setSeleccionPlegada(false); }
   } };
@@ -2056,9 +2069,9 @@ export default function LoftCanvas({
             )}
             {onJabalconDosPuntos && (
               <button className={`btn-ctrl${creandoJabalcon ? ' activo' : ''}`} aria-pressed={creandoJabalcon}
-                title="Agregar un jabalcón: tocá el primer punto (en la columna) y el segundo (en la viga, el piso o la faja). Después le cargás la medida real"
+                title="Agregar una pieza (jabalcón, faja, columna, contramarco…): elegí qué es y su perfil, y tocá desde dónde hasta dónde. Después le cargás la medida real"
                 onClick={() => { setCreandoJabalcon((v) => !v); setPuntoJabalcon(null); setMidiendo(false); setSeleccionada(null); setAberturaSeleccionada(null); }}>
-                <span aria-hidden="true">📐</span><span className="etiqueta-ctrl">{creandoJabalcon ? 'Cancelar jabalcón' : '＋ Jabalcón (2 puntos)'}</span>
+                <span aria-hidden="true">📐</span><span className="etiqueta-ctrl">{creandoJabalcon ? 'Cancelar pieza' : '＋ Pieza (2 puntos)'}</span>
               </button>
             )}
           </div>
@@ -2130,9 +2143,11 @@ export default function LoftCanvas({
       )}
       {creandoJabalcon && (
         <div className="medida-resultado no-print" role="status">
-          📐 {puntoJabalcon ? <>Primer punto en <strong>{(NOMBRE_TIPO_PIEZA[puntoJabalcon.pieza.tipo] ?? 'la pieza').toLowerCase()}</strong> a {puntoJabalcon.punto[1].toFixed(2).replace('.', ',')} m de alto: ahora tocá el segundo (otra pieza).</>
-            : <>Tocá el <strong>primer punto</strong> del jabalcón (por ejemplo, en la columna).</>}
-          {' '}<small>Las puntas llegan a la cara de cada pieza. Esc: cancelar.</small>
+          {/* v1.191: qué pieza es y con qué perfil, antes de tocar los dos puntos (desde dónde hasta dónde). */}
+          <PiezaNueva eleccion={piezaNueva} catalogo={catalogo} params={params} aberturas={aberturas} onCambiar={setPiezaNueva} />
+          📐 {puntoJabalcon ? <>Desde <strong>{(NOMBRE_TIPO_PIEZA[puntoJabalcon.pieza.tipo] ?? 'la pieza').toLowerCase()}</strong> a {puntoJabalcon.punto[1].toFixed(2).replace('.', ',')} m de alto: ahora tocá <strong>hasta dónde</strong> (otra pieza).</>
+            : <>Tocá <strong>desde dónde</strong> (un hierro: la punta va a su cara).</>}
+          {' '}<small>Las puntas llegan a la cara de cada pieza (cortadas en ángulo si van cruzadas). Esc: cancelar.</small>
         </div>
       )}
       {midiendo && medida?.resultado && (
