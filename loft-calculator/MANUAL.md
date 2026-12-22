@@ -399,6 +399,11 @@ abajo (columna → piso) o arriba (columna → viga) y hacia qué lado (← → 
 y cuánto daría con jabalcones en todas sus columnas. Es orientativo: no cuenta los paneles atornillados (que ayudan mucho)
 ni reemplaza a un ingeniero; sirve para ver qué se gana con cada refuerzo. Ahí también se cargan las medidas del jabalcón.
 
+**🪟 Carpintería de una abertura** (v1.187, Paredes → la abertura): elegí un modelo para arrancar o armala: filas (de abajo
+hacia arriba) y, en cada una, bloques (de izquierda a derecha vista desde afuera). Cada bloque es paño fijo, corrediza,
+de abrir (bisagras a la izquierda o a la derecha), tragaluz, banderola o ciega, con sus hojas y su vidrio repartido
+(columnas × filas). Altos y anchos en m (0 = se reparte). El dibujo muestra cómo abre cada hoja y el 3D la dibuja igual.
+
 **Vigas extra del techo** (v1.186.3, en Techo): además de las de la separación, escribí dónde va cada una (m desde la esquina
 de la pared de inicio, sobre la pared baja) o usá "Proponer cada X m desde la viga de…". Marcá "dos perfiles C
 enfrentados (cajón)" si van así: se cortan y se compran como dos barras. Debajo dice cuánto quedan de eje a eje.

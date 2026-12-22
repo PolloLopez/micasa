@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.187.0] - 2026-12-21
+### Agregado
+- **Carpintería de las aberturas** (Paredes → cada abertura → "🪟 Carpintería") (Leandro: "en el 3D son vidrios
+  prácticamente: hay de dos hojas, cuatro, en 6 bloques, tragaluces, con bisagras, corredizas, paño fijo; debo ingresar
+  cantidad de hojas, paño fijo, ciega, vidrio repartido y combinaciones"). Cada abertura es una grilla de filas (de
+  abajo hacia arriba) y bloques (de izquierda a derecha, vista desde afuera); cada bloque: paño fijo, corrediza, de
+  abrir (con bisagras a la izquierda o a la derecha), tragaluz/proyectante, banderola o ciega, con su cantidad de hojas y
+  su vidrio repartido (columnas × filas). Alto de cada fila y ancho de cada bloque en m (0 = reparte). Modelos para
+  arrancar (corrediza de 2 y de 4 hojas, de abrir de 1 y 2, tragaluz, 6 bloques, con paño fijo arriba, puertas ciega,
+  con vidrio repartido y con banderola), color, el dibujo con cómo abre cada hoja y un resumen (hojas que abren y m² de
+  vidrio).
+- **El 3D dibuja la carpintería**: marco, perfiles entre bloques, hojas (las corredizas, una adelante y otra atrás),
+  vidrios, repartidores, ciegas y manijas. Sin cargar nada, las ventanas salen corredizas de 2 hojas y las puertas ciegas.
+
 ## [1.186.3] - 2026-12-21
 ### Agregado
 - **Vigas extra del techo** (Techo) (Leandro: "tengo que agregar 3 vigas de techo hechas con dos perfiles C 80x40x1.6

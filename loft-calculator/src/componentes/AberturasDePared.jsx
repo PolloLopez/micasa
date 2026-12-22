@@ -7,6 +7,7 @@
 // ==========================================================
 
 import SelectorPerfil from './SelectorPerfil.jsx';
+import EditorCarpinteria from './EditorCarpinteria.jsx'; // v1.187
 import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import SelectorLado from './SelectorLado.jsx';
@@ -96,6 +97,9 @@ export function FilaAbertura({ abertura, numero, params, unidad, onActualizar, o
         )}
       </div>
       {errorSelect && <p className="error" role="alert">{errorSelect}</p>}
+      {/* v1.187 (Leandro: "las aberturas en el 3D son vidrios prácticamente: hay de dos hojas, cuatro, en 6 bloques, tragaluces,
+          con bisagras, corredizas, paño fijo, ciega, vidrio repartido y combinaciones"). */}
+      {!abertura.futura && <EditorCarpinteria abertura={abertura} onCambiar={(carpinteria) => { onActualizar({ ...abertura, carpinteria }); return null; }} />}
       {/* v1.63: correrla para que su borde caiga en una junta de los paneles (menos recortes). */}
       {sugerencia && (
         <p className="nota sugerencia-paneles">

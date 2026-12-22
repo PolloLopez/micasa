@@ -1577,3 +1577,19 @@ option { background: var(--tarjeta); color: var(--texto); }
 /* v1.186.2: tornillos de la chapa y distancia entre apoyos */
 .tornillos-chapa details { margin: 0.25rem 0; }
 .tramos-apoyo { margin: 0.25rem 0 0.5rem 1rem; padding: 0; font-size: 0.85rem; }
+
+/* v1.187: la carpintería de las aberturas */
+.editor-carpinteria { margin: 0.5rem 0; }
+.editor-carpinteria > summary { cursor: pointer; }
+.carpinteria-cuerpo { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start; margin-top: 0.5rem; }
+.dibujo-carpinteria { background: #f8fafc; border-radius: 4px; max-width: 100%; height: auto; flex: 0 0 auto; }
+.carpinteria-campos { flex: 1 1 260px; display: flex; flex-direction: column; gap: 0.4rem; min-width: 240px; }
+.carpinteria-campos > label { display: flex; align-items: center; gap: 0.4rem; }
+.carpinteria-campos > label select { flex: 1; }
+.fila-carpinteria { border: 1px solid #334155; border-radius: 6px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.fila-carpinteria legend { font-size: 0.8rem; padding: 0 0.25rem; }
+.fila-carpinteria > label, .bloque-carpinteria label { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.82rem; white-space: nowrap; }
+.bloque-carpinteria { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: center; padding: 0.25rem 0; border-top: 1px dashed #33415580; }
+.bloque-carpinteria select { width: auto; max-width: 100%; }
+.editor-carpinteria input.campo-corto, .vigas-extra input.campo-corto { width: 4.2rem; min-width: 0; padding: 2px 4px; }
+.carpinteria-campos input[type="color"] { width: 3rem; height: 1.8rem; padding: 0; }

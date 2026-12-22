@@ -37,7 +37,8 @@ import { puertasTapadas } from '../motor/recorrido.js';
 
 import { moduloActivo } from '../modulos.js';
 
-import { medidaVista, medidaAlto } from '../motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
+import { medidaVista, medidaAlto } from '../motor/uniones.js';
+import { carpinteria3D } from './carpinteria3d.js'; // v1.187 // v1.120; v1.184: el 3D con las medidas de las cuentas
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js'; // v1.184
 
 // Capa y sección (grosor en el 3D) de cada tipo de pieza.
@@ -195,7 +196,7 @@ export function crearMateriales(colores) {
   };
   transparente(materiales.osb, 0.45); // deja ver la estructura de piso y las transversales
   transparente(materiales.paneles, 0.16);
-  transparente(materiales.aberturas, 0.7);
+  transparente(materiales.aberturas, 0.4); // v1.187: el vidrio de la carpintería (antes la abertura entera, 0,7)
   transparente(materiales.chapa, 0.55); // se ve la estructura a través de los tanques
   // v1.42.1: tirantes de madera y machimbre (colores fijos de madera; el machimbre deja ver la estructura).
   materiales.madera = new THREE.MeshStandardMaterial({ color: '#b7791f', roughness: 0.85 });
@@ -206,6 +207,9 @@ export function crearMateriales(colores) {
   transparente(materiales.fenolico, 0.55);
   // v1.59: abertura a futuro (el marco está, la pared revestida entera): naranja casi transparente.
   materiales.aberturaFutura = new THREE.MeshStandardMaterial({ color: '#f59e0b', transparent: true, opacity: 0.25, depthWrite: false });
+  // v1.187: la caja para tocar una abertura con carpintería (no se ve) y, elegida, un amarillo suave.
+  materiales.invisible = new THREE.MeshBasicMaterial({ visible: false });
+  materiales.seleccionSuave = new THREE.MeshBasicMaterial({ color: COLOR_SELECCION, transparent: true, opacity: 0.18, depthWrite: false });
   // v1.55: un material por color de perfil ("Color por perfil"); se crean cuando hacen falta.
   materiales.porPerfil = new Map();
   // Juntas de los paneles (v1.24: con opacidad regulable desde la leyenda).
@@ -1232,13 +1236,26 @@ export function dibujarModelo(grupo, materiales, materialesPanel, opciones) {
       const { x, y, z, rotacionY } = posicionAbertura(op, params);
       const elegida = op.id === aberturaSeleccionada;
       // v1.59: la abertura "a futuro" (solo el marco, revestida entera): una caja naranja casi transparente.
+      // v1.187 (Leandro: "en el 3D son vidrios prácticamente"): las demás, con su carpintería (marco, hojas, vidrios,
+      // ciegas, repartidores). La caja queda para tocarla y arrastrarla, invisible (y amarilla y suave si está elegida).
+      const conCarpinteria = !op.futura;
       const malla = new THREE.Mesh(new THREE.BoxGeometry(op.ancho, op.alto, elegida ? 0.2 : op.futura ? 0.16 : 0.14),
-        elegida ? materiales.seleccion : op.futura ? materiales.aberturaFutura : materiales.aberturas);
+        conCarpinteria ? (elegida ? materiales.seleccionSuave : materiales.invisible) : elegida ? materiales.seleccion : materiales.aberturaFutura);
       malla.position.set(x, y, z);
       malla.rotation.y = rotacionY;
       malla.userData.idAbertura = op.id; // se puede seleccionar con un clic (v1.16)
       malla.userData.direccionPared = lados[op.lado].direccion; // v1.49: para arrastrarla a lo largo de su pared
       grupo.add(malla);
+      if (conCarpinteria) {
+        // "De izquierda a derecha vista desde afuera" contra el x de la abertura girada: si van al revés, se espeja.
+        const xLocal = [Math.cos(rotacionY), -Math.sin(rotacionY)];
+        const [dx, dz] = lados[op.lado].direccion;
+        const carp = carpinteria3D(op, materiales.aberturas, elegida ? materiales.seleccion : null, xLocal[0] * dx + xLocal[1] * dz < 0);
+        carp.position.set(x, y, z);
+        carp.rotation.y = rotacionY;
+        carp.children.forEach((m) => { m.userData.direccionPared = lados[op.lado].direccion; });
+        grupo.add(carp);
+      }
       // Número de la abertura (el mismo de la lista: #1, #2…) y su etiqueta, un poco afuera de la pared.
       if (capas.etiquetasAberturas && op.mostrarEtiqueta !== false) {
         const geo = lados[op.lado];
