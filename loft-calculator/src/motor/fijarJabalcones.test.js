@@ -62,3 +62,27 @@ describe('v1.144: jabalcón por dos puntos', () => {
     expect(jabalconEntrePuntos({ punto: [0, 1, 0] }, { punto: [0, 1.05, 0] })).toBe(null);
   });
 });
+
+describe('jabalcones fijos al cambiar una medida (v1.205)', () => {
+  it('con la obra de prueba: los sacados no vuelven al cambiar la altura', async () => {
+    const fs = await import('node:fs');
+    const { generarEstructura, listarPiezas } = await import('./estructura.js');
+    const { migrarParams, normalizarCatalogo } = await import('./migracion.js');
+    const { conJabalconesFijos } = await import('./fijarJabalcones.js');
+    const obra = JSON.parse(fs.readFileSync('tests/e2e/obra-de-prueba.json', 'utf8'));
+    const cat = normalizarCatalogo(obra.catalogo);
+    const antes = migrarParams(obra.params);
+    const jab = (pp) => listarPiezas(generarEstructura(pp, obra.aberturas, cat)).filter((p) => ['jabalcon', 'diagonal'].includes(p.tipo));
+    const piezas = listarPiezas(generarEstructura(antes, obra.aberturas, cat));
+    const hoy = jab(antes).length;
+    expect(hoy).toBeGreaterThan(0);
+    const otra = { ...antes, altura: antes.altura - 0.16 };
+    const sinFijar = jab(otra).length;
+    const { params: fijos, cuantos } = conJabalconesFijos(otra, antes, piezas);
+    expect(cuantos).toBeGreaterThan(0);
+    // Sin fijar aparecen jabalcones que no estaban (los sacados vuelven con otro nombre); fijados, quedan los de hoy.
+    expect(sinFijar).not.toBe(hoy);
+    expect(jab(fijos).length).toBe(hoy);
+    expect(fijos.altura).toBe(otra.altura);
+  });
+});

@@ -87,7 +87,7 @@ import IndicadorObra from './componentes/IndicadorObra.jsx';
 import { jabalconesRepetidos, idsQueSobran } from './motor/jabalconesRepetidos.js'; // v1.135
 import { claveJabalconColumna, jabalconesLibresDePared } from './motor/jabalconesColumna.js'; // v1.135; v1.142
 import { contramarcoAMano } from './motor/contramarcoAMano.js'; // v1.136
-import { fijarJabalcones, piezaEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
+import { conJabalconesFijos, fijarJabalcones, piezaEntrePuntos } from './motor/fijarJabalcones.js'; // v1.144
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes, grupoParaListar, GRUPOS_FIJOS, PAREDES } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
@@ -878,7 +878,13 @@ export default function App() {
   const cambiarRas = (nivel) => (valor) => cambiar('uniones.ras')({ ...completarUniones(params.uniones).ras, [nivel]: valor });
 
   /** Valida unos parámetros nuevos y, si están bien, los deja. Devuelve el error (para el campo `ruta`) o null. */
-  const aplicarSiValido = (nuevos, ruta) => {
+  // v1.205: las medidas que corren las piezas (y cambian el nombre de los jabalcones que arma la app).
+  const MEDIDAS_QUE_CORREN = /^(altura|pendienteTecho|largo|ancho|elevacion|caidaTecho|techoApilado|alturaPiso2|cantidades|paredes\.[A-D]\.separacion)/;
+  const aplicarSiValido = (nuevosPedidos, ruta) => {
+    // v1.205 (Leandro: "cambié medidas y aparecieron diagonales que no existían"): una medida que corre los jabalcones
+    // de la app (se llaman por su lugar) primero los fija como están; si no, los sacados o editados vuelven como nuevos.
+    const fijados = MEDIDAS_QUE_CORREN.test(String(ruta)) ? conJabalconesFijos(nuevosPedidos, params, piezasDeLaEstructura) : { params: nuevosPedidos, cuantos: 0 };
+    const nuevos = fijados.params;
     const errores = validarParametros(nuevos);
     // v1.103 (Leandro: "explicalo mejor"): si lo que no entra es OTRO dato (ej. al achicar el ancho, la escalera), se dice que
     // es por eso; antes salía el mensaje de la escalera en el campo del ancho, sin más.
@@ -890,6 +896,7 @@ export default function App() {
     }
     // v1.135: al pedir otra vez N columnas en una pared, las que se habían sacado a mano vuelven.
     setParams(conAvanceAlDia(devolverColumnasDeLaPared(nuevos, ruta, aberturasObra, catalogo), ruta));
+    if (fijados.cuantos) setAviso({ tipo: 'ok', texto: `📌 Antes de cambiar la medida se fijaron ${fijados.cuantos} jabalcones como estaban (así no reaparecen los que sacaste). Ctrl+Z lo deshace todo.` });
     return null;
   };
   /**

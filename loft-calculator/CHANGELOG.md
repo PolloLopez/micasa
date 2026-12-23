@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.205.0] - 2026-12-23
+### Arreglado
+- **Al cambiar una medida aparecían jabalcones y diagonales que habías sacado** (Leandro: "cambié medidas y aparecieron
+  diagonales que no existían; es muy molesto, está MAL"). Los que arma la app se llaman por su lugar (ej. a 2,81 m de
+  alto): al cambiar una altura cambiaba el nombre y los sacados o editados volvían como nuevos. Ahora, antes de aplicar
+  una medida que corre la estructura (alturas, pendiente, largo, ancho, elevación, separaciones, techo apilado), se fijan
+  como están (como "📌 Fijarlos como están") y avisa cuántos. Con tu obra: 40 fijados, 0 nuevos.
+
 ## [1.204.0] - 2026-12-23
 ### Agregado
 - **"Lo que cubre la chapa, medido"** en cada pared (Leandro: "tengo el dato certero: adelante necesito cubrir 4,75 m,

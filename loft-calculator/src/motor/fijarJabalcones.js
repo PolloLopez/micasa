@@ -165,3 +165,32 @@ export function piezaEntrePuntos(a, b, agregadas = [], paredes = [], dentroDe = 
 
 const NOMBRES = { columna: 'columna', 'columna-entrepiso': 'columna', 'marco-piso': 'piso', 'marco-piso2': 'piso 2', solera: 'viga', horizontal: 'faja',
   'viga-cierre': 'viga', jamba: 'jamba', montante: 'montante', sosten: 'sostén' };
+
+/**
+ * v1.205 (Leandro: "cambié medidas y aparecieron diagonales que no existían; es muy molesto, está MAL"): los jabalcones
+ * de la app se llaman por su lugar (ej. "jabu:A:440:281", a 2,81 m): al cambiar una altura cambia el nombre, y los que
+ * habías sacado o editado vuelven como nuevos. Antes de aplicar una medida que los corre, se fijan como están (pasan a
+ * ser piezas tuyas, como "📌 Fijarlos como están") y la medida se aplica encima.
+ * @param nuevos  los params con la medida nueva
+ * @param params  los de antes (de donde salen los jabalcones de hoy)
+ * @param piezas  las piezas de hoy (listarPiezas)
+ * @returns {{ params, cuantos }}  los params nuevos con los jabalcones fijos (cuantos = 0: no había, quedan igual)
+ */
+export function conJabalconesFijos(nuevos, params, piezas) {
+  const r = fijarJabalcones(params, piezas);
+  if (!r.cuantos) return { params: nuevos, cuantos: 0 };
+  // Las ediciones de la medida nueva (ej. el techo que deja quietas las piezas) se conservan; las de jabalcones de la
+  // app ya no sirven (quedaron en las piezas fijas) y se suman las de las fijas (su caño).
+  const editadas = Object.fromEntries(Object.entries(nuevos.piezasEditadas ?? {}).filter(([id]) => !DE_LA_APP.test(id)));
+  Object.entries(r.params.piezasEditadas ?? {}).forEach(([id, ed]) => { if (!(id in editadas)) editadas[id] = ed; });
+  const paredes = Object.fromEntries(Object.entries(nuevos.paredes ?? {}).map(([l, w]) => [l, { ...w, ...r.params.paredes?.[l] && {
+    jabalcones: [], jabalconesUniones: false, ...(w.diagonalesPorPlanta ? { diagonalesPorPlanta: 'no' } : {}) } }]));
+  return {
+    cuantos: r.cuantos,
+    params: {
+      ...nuevos, paredes, piezasAgregadas: r.params.piezasAgregadas, avancePiezas: r.params.avancePiezas, piezasEditadas: editadas,
+      piezasEliminadas: (nuevos.piezasEliminadas ?? []).filter((id) => !DE_LA_APP.test(id)),
+      jabalconesColumna: [], jabalconesSobreFaja: [],
+    },
+  };
+}
