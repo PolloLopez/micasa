@@ -126,7 +126,7 @@ import { OPCIONES_IMPRESION_INICIALES, opcionesImpresionValidas, completarOpcion
 import DialogoImprimir from './componentes/DialogoImprimir.jsx';
 import HojasImpresion from './componentes/HojasImpresion.jsx';
 import MedidasQueFaltan from './componentes/MedidasQueFaltan.jsx'; // v1.210
-import { medidasQueFaltan } from './motor/hojaDeMedidas.js'; // v1.210
+import { medidasQueFaltan, cambiosDeLaHoja } from './motor/hojaDeMedidas.js'; // v1.210; v1.211 el archivo de la mini app
 import { flushSync } from 'react-dom';
 import { migrarParams, normalizarCatalogo } from './motor/migracion.js';
 import { PARAMS_INICIALES, ABERTURAS_INICIALES } from './motor/parametrosIniciales.js';
@@ -1200,9 +1200,14 @@ export default function App() {
    * Antes de esto, dos llamadas seguidas a alzarPunta pisaban la primera (la segunda partía de los datos viejos).
    */
   const alzarPuntas = (lista) => {
+    const r = conPuntasAlzadas(lista, params.piezasEditadas, params.piezasAgregadas);
+    return cambiarVarios([['piezasEditadas', r.editadas], ['piezasAgregadas', r.agregadas]]);
+  };
+  /** v1.211: lo de alzarPuntas, sin guardar (para juntarlo con otros cambios en un solo paso). */
+  const conPuntasAlzadas = (lista, editadasBase, agregadasBase) => {
     const r4 = (v) => Number(v.toFixed(4));
-    let agregadas = params.piezasAgregadas;
-    const editadas = { ...params.piezasEditadas };
+    let agregadas = agregadasBase;
+    const editadas = { ...editadasBase };
     lista.forEach(({ pieza, subirInicio = 0, subirFin = 0 }) => {
       if (![subirInicio, subirFin].every(Number.isFinite) || (Math.abs(subirInicio) < 0.0005 && Math.abs(subirFin) < 0.0005)) return;
       const base = String(pieza.id).split('~')[0];
@@ -1219,7 +1224,25 @@ export default function App() {
       const e = { ...EDICION_VACIA, ...(editadas[pieza.id] ?? {}) };
       editadas[pieza.id] = { ...e, subirInicio: r4(e.subirInicio + subirInicio), subirFin: r4(e.subirFin + subirFin) };
     });
-    return cambiarVarios([['piezasEditadas', editadas], ['piezasAgregadas', agregadas]]);
+    return { editadas, agregadas };
+  };
+  /**
+   * v1.211 (Leandro: "sería una app de verificación de medidas sobre la estructura ya implementada"): el archivo que
+   * guarda la mini app del celular, aplicado de una vez (un solo Ctrl+Z): medidas reales y ✓, la chapa y las alturas
+   * del techo por punta.
+   */
+  const cargarArchivoDeMedidas = (archivo, datosHoja) => {
+    const r = cambiosDeLaHoja(archivo, new Map(piezasDeLaEstructura.map((p) => [p.id, p])), datosHoja);
+    if (r.error) return { error: r.error };
+    const avance = { ...(params.avancePiezas ?? {}) };
+    Object.entries(r.avance).forEach(([id, cambio]) => {
+      const { medidaReal: _m, ...resto } = avance[id] ?? {}; // eslint-disable-line no-unused-vars
+      avance[id] = { ...resto, ...cambio };
+    });
+    const alzadas = conPuntasAlzadas(r.puntas, params.piezasEditadas, params.piezasAgregadas);
+    const error = cambiarVarios([['avancePiezas', avance], ['piezasEditadas', alzadas.editadas], ['piezasAgregadas', alzadas.agregadas],
+      ...Object.entries(r.chapa).map(([lado, v]) => [`paredes.${lado}.altoChapa`, v])]);
+    return error ? { error } : { resumen: r.resumen };
   };
   /** v1.209 (Leandro: "cuando selecciono varias piezas no me permite eliminarlas"): todas de una vez (un Ctrl+Z). */
   const eliminarVarias = (ids) => {
@@ -3323,12 +3346,19 @@ export default function App() {
               {/* v1.146 (Leandro: "registrar que instalé aberturas… muebles… sanitarios, y demás"). */}
               <AvanceDeObra elementos={elementosObra} onMarcar={marcarObra} />
               {/* v1.210 (Leandro: "decime cómo puedo llevarme todas las medidas que me faltan y cargarlas de forma sencilla"). */}
-              <MedidasQueFaltan datos={medidasQueFaltan(piezasDeLaEstructura, params.avancePiezas ?? {}, params, estructura.paredes ?? [], catalogoResuelto)}
-                nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
-                codigo={(id) => (codigosCorte?.get(id) ? textoDeCodigo(codigosCorte.get(id)) : '')}
+              {(() => {
+                const nombreZonaObra = (z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques', interior: 'Columnas de adentro' }[z] ?? z);
+                const codigoDe = (id) => (codigosCorte?.get(id) ? textoDeCodigo(codigosCorte.get(id)) : '');
+                const datosHoja = medidasQueFaltan(piezasDeLaEstructura, params.avancePiezas ?? {}, params, estructura.paredes ?? [], catalogoResuelto,
+                  { entrepisoY: estructura.entrepiso?.y ?? null, nombre: nombreZonaObra, codigo: codigoDe });
+                return (
+              <MedidasQueFaltan datos={datosHoja} proyecto={nombreProyecto} onCargarArchivo={(archivo) => cargarArchivoDeMedidas(archivo, datosHoja)}
+                nombreZona={nombreZonaObra}
                 piezasPorId={new Map(piezasDeLaEstructura.map((p) => [p.id, p]))} unidad={unidad} hoy={hoy()}
                 onAltoChapa={(lado, v) => cambiar(`paredes.${lado}.altoChapa`)(v)} onMedidaReal={ponerMedidaReal} onMarcar={marcarAvance}
                 onAlzarPuntas={alzarPuntas} />
+                );
+              })()}
               <PanelArmado piezas={piezasDeLaEstructura} avance={params.avancePiezas ?? {}}
               nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
               codigosCorte={codigosCorte} unidad={unidad} onMarcar={marcarAvance} onMedidaReal={ponerMedidaReal}

@@ -15,8 +15,10 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
-## 🙋 De tu lado (25/12): la hoja de medidas
-- Bajá "⬇ Hoja para la obra" (Obra → Armado), medí en la obra y cargá. Lo más importante es el techo: la cara de arriba de
+## 🙋 De tu lado (25/12): verificar las medidas con el celular (v1.211)
+- Abrí en el celular `verificar-medidas-2026-12-25.html` (o bajalo de nuevo: Obra → Armado → "📱 App para verificar en la
+  obra"). Recorré pared por pared, de abajo hacia arriba: largo medido o "✓ igual". Al terminar, "📤 Guardar el archivo de
+  medidas" y en la compu "📥 Cargar el archivo de medidas". Lo más importante es el techo: la cara de arriba de
   cada pieza en sus dos puntas. Con la chapa medida, la app ve el techo entre 7 y 12 cm más alto que en la obra. Hasta que
   cargues esas alturas va a seguir avisando "fuera de la chapa".
 - Patio y Calle son iguales (las construyeron juntas): en la hoja anotá las mismas medidas en las dos.

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.211.0] - 2026-12-25
+### Agregado
+- **App para verificar las medidas en la obra** (Leandro: "decímelas enumeradas, ej. 1.5b pared Frente planta baja…
+  si lo completo desde el teléfono y vas por orden de paneles y alturas sería más fácil"; "sería una app de verificación
+  de medidas sobre la estructura ya implementada"). En Obra → Armado → "📏 Verificar medidas en la obra":
+  "📱 App para verificar en la obra" baja un solo archivo HTML que se abre en el celular, sin internet. Trae TODOS los
+  perfiles (columnas, soleras, fajas, jambas, jabalcones, sostenes, pisos, vigas y correas), con su código (1.5b),
+  ordenados pared por pared (Frente, Patio, Vecino, Calle), planta baja → de piso a techo → planta alta, y de abajo hacia
+  arriba. Cada renglón dice dónde está ("a 1,64 m de la esquina de Patio · de 1,20 a 2,33 m de alto", "cara de arriba
+  a 1,23 m de alto · de esquina a esquina", "pie … → cabeza …"). Se carga el largo medido o se toca "✓ igual"; en el
+  techo, la altura de cada punta; arriba, la chapa de cada pared. Lo escrito queda guardado en el celular aunque se
+  cierre. "📤 Guardar el archivo de medidas" lo comparte (WhatsApp, Drive, mail) como `micasa-medidas-AAAA-MM-DD.json`.
+- **"📥 Cargar el archivo de medidas"**: en la app de la compu se elige ese archivo y se aplica todo de una vez (medida
+  real, ✓ verificada, puntas del techo, chapa), con un resumen. Ctrl+Z lo deshace entero.
 ## [1.210.0] - 2026-12-25
 ### Agregado
 - **Medidas que faltan: hoja para la obra y carga fácil** (Leandro: "decime cómo puedo llevarme todas las medidas que me

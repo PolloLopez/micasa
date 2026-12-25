@@ -633,6 +633,15 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Verificar medidas en la obra** (v1.211): Obra → Armado → "📏 Verificar medidas en la obra".
+1. "📱 App para verificar en la obra" baja `verificar-medidas-<fecha>.html`. Pasalo al celular (WhatsApp, Drive o cable) y abrilo.
+2. Recorré pared por pared, de abajo hacia arriba. Cada perfil tiene su código (ej. 1.5b) y dónde está. Escribí el largo
+   que mediste, o tocá "✓ igual" si da lo mismo que la app. En el techo, la altura de cada punta desde abajo del borde de
+   piso. Lo que escribís queda guardado en el celular aunque lo cierres.
+3. "📤 Guardar el archivo de medidas" → mandalo a la compu.
+4. En la app: "📥 Cargar el archivo de medidas" y elegilo. Se aplica todo junto; Ctrl+Z lo deshace.
+"✍ Cargar a mano" muestra la misma lista con los mismos números, para cargar directo en la compu.
+
 **Medidas que faltan** (v1.210): Obra → Armado → "📏 Medidas que faltan". "⬇ Hoja para la obra" baja la lista
 numerada (abrila en el celular o imprimila). Medí y anotá. Después "✍ Cargar lo que mediste" y escribí cada medida en su
 número. En el techo se mide la cara de arriba de cada pieza en cada punta, desde abajo del borde de piso (igual que la chapa).
