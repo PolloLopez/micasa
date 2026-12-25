@@ -633,6 +633,11 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Verificar desde la web** (v1.214): abrí la página "Verificar medidas · Pollo Calculator" en claude.ai, desde el teléfono
+(navegador o app de Claude). Lo que escribís se guarda solo en la web. Al terminar, desde la compu, abrí la misma página →
+"📤 Guardar el archivo de medidas" → en Pollo Calculator, Obra → Armado → "📥 Cargar el archivo de medidas".
+Para subir una versión nueva a GitHub: doble clic en `subir-micasa.bat` (carpeta loft-calculator).
+
 **Ver el perfil en el plano** (v1.213): en la app del celular, el botón 📐 de cada renglón abre el plano de esa pared
 (o del techo o piso) con el perfil en rojo. ✕ o tocar afuera lo cierra.
 

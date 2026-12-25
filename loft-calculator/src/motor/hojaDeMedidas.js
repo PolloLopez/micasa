@@ -212,7 +212,9 @@ export function hojaHTML({ chapa, piezas }, { titulo = 'Verificar medidas', nomb
 <input inputmode="decimal" data-id="chapa:${c.lado}" data-campo="chapa-${i}" placeholder="${c.actual ? c.actual[i].toFixed(2).replace('.', ',') : ''}"></label>`).join('')}</div></div>`;
   const clave = `micasa-medidas:${proyecto}:${fecha}`;
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapar(titulo)}</title><style>
+<title>${escapar(titulo)}</title>
+<meta name="claude:search" content="App de celular para verificar en la obra las medidas de una estructura de hierro, perfil por perfil, numerados por pared y altura. Se escribe el largo medido o se marca igual, se ve cada perfil resaltado en el plano de su pared y se baja un archivo de medidas para cargar en la calculadora.">
+<style>
 body{font-family:system-ui,sans-serif;margin:0;color:#111;background:#f8fafc}header{position:sticky;top:0;background:#0f172a;color:#fff;padding:10px 12px;z-index:2}
 header h1{font-size:17px;margin:0}header p{margin:2px 0 0;font-size:12px;opacity:.85}.barra{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
 .barra button{font-size:14px;padding:8px 10px;border-radius:8px;border:0;background:#38bdf8;color:#0f172a;font-weight:600}
@@ -229,6 +231,7 @@ button.ver{font-size:16px;padding:2px 6px;border-radius:6px;border:1px solid #38
 #plano svg{width:100%;height:auto;max-height:78vh;display:block}
 </style></head><body>
 <header><h1>${escapar(titulo)}</h1><p>${escapar(proyecto)} · ${escapar(fecha)} · <span id="cuenta"></span></p>
+<p id="nube" style="margin:2px 0 0;font-size:12px"></p>
 <div class="barra"><button type="button" id="guardar">📤 Guardar el archivo de medidas</button><button type="button" id="solo">Solo las que faltan</button></div></header>
 <main>
 <p style="font-size:13px;color:#334155"><b>Todas las alturas se miden desde abajo del borde de piso</b> (como la chapa). Recorré pared por pared, de abajo hacia arriba y de izquierda a derecha (mirando la pared desde afuera).
@@ -277,7 +280,39 @@ ${piezas.map(filaPieza).join('\n')}
   var CLAVE = ${JSON.stringify(clave)};
   var datos = {};
   try { datos = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { datos = {}; }
-  function guardarLocal() { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} contar(); }
+  // v1.214 (Leandro: "prefiero que sea web"): publicada como página de claude.ai, cada medida se guarda también en su
+  // base (db): queda aunque se cierre el navegador o se cambie de teléfono, y se puede abrir en la compu.
+  var nube = null;
+  var claveNube = function (id) { return encodeURIComponent(id).replace(/[^A-Za-z0-9_-]/g, '_'); };
+  function aNube(id) {
+    if (!nube) return;
+    var doc = nube.doc('medidas/' + claveNube(id));
+    var d = datos[id];
+    (d ? doc.set(Object.assign({ id: id }, d)) : doc.delete()).catch(function () { estadoNube('⚠ No se pudo guardar en la web: queda en este teléfono'); });
+  }
+  function estadoNube(t) { var e = document.getElementById('nube'); if (e) e.textContent = t; }
+  function guardarLocal(id) { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} if (id) aNube(id); contar(); }
+  function ponerEnCampos() {
+    document.querySelectorAll('input[data-id]').forEach(function (inp) {
+      var d = datos[inp.getAttribute('data-id')]; var c = inp.getAttribute('data-campo');
+      inp.value = d && d[c] != null ? String(d[c]).replace('.', ',') : '';
+    });
+    contar();
+  }
+  if (window.claude && typeof window.claude.use === 'function') {
+    estadoNube('Conectando…');
+    window.claude.use('db').then(function (db) {
+      if (!db) { estadoNube('Se guarda en este teléfono'); return; }
+      nube = db;
+      return db.collection('medidas').get().then(function (snap) {
+        snap.docs.forEach(function (s) { var d = Object.assign({}, s.data()); var id = d.id; delete d.id; if (id) datos[id] = d; });
+        // Lo que estaba solo en este teléfono, también a la web.
+        Object.keys(datos).forEach(function (id) { if (!snap.docs.some(function (s) { return s.data().id === id; })) aNube(id); });
+        try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {}
+        ponerEnCampos(); estadoNube('✓ Se guarda en la web');
+      });
+    }).catch(function () { estadoNube('Se guarda en este teléfono'); });
+  }
   function contar() {
     var filas = document.querySelectorAll('.fila'); var hechas = 0;
     filas.forEach(function (f) { var id = f.getAttribute('data-fila'); var d = datos[id];
@@ -295,11 +330,11 @@ ${piezas.map(filaPieza).join('\n')}
       datos[id] = datos[id] || {};
       if (isFinite(v) && v > 0) datos[id][campo] = v; else delete datos[id][campo];
       if (!Object.keys(datos[id]).length) delete datos[id];
-      guardarLocal();
+      guardarLocal(id);
     });
   });
   document.querySelectorAll('button[data-igual]').forEach(function (b) {
-    b.addEventListener('click', function () { var id = b.getAttribute('data-igual'); datos[id] = datos[id] || {}; datos[id].igual = true; guardarLocal(); });
+    b.addEventListener('click', function () { var id = b.getAttribute('data-igual'); datos[id] = datos[id] || {}; datos[id].igual = true; guardarLocal(id); });
   });
   var solo = false;
   document.getElementById('solo').addEventListener('click', function () {
@@ -310,6 +345,14 @@ ${piezas.map(filaPieza).join('\n')}
     var archivo = JSON.stringify({ formato: 'micasa-medidas', version: 1, proyecto: ${JSON.stringify(proyecto)}, fecha: ${JSON.stringify(fecha)}, medidas: datos }, null, 1);
     var nombre = 'micasa-medidas-' + new Date().toISOString().slice(0, 10) + '.json';
     var blob = new Blob([archivo], { type: 'application/json' });
+    // En la página web de claude.ai, la bajada la da su capacidad "downloads" (si no, se copia el texto).
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then(function (dl) {
+        if (dl) return dl.save({ filename: nombre, data: archivo });
+        return navigator.clipboard.writeText(archivo).then(function () { estadoNube('📋 Copiado: pegalo en un archivo .json'); });
+      }).catch(function () { estadoNube('No se pudo bajar el archivo'); });
+      return;
+    }
     try {
       var f = new File([blob], nombre, { type: 'application/json' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Medidas de la obra' }); return; }

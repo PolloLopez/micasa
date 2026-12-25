@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.214.0] - 2026-12-25
+### Agregado
+- **La app de verificación, en la web** (Leandro: "no tengo espacio en el teléfono y prefiero que sea web"): la misma
+  mini app funciona como página privada de claude.ai. Cada medida se guarda en la base de la página (no en el
+  teléfono), así que queda aunque cierres y se ve igual desde la compu. "📤 Guardar el archivo de medidas" lo baja
+  con la descarga de claude.ai. Bajada como archivo sigue andando como antes.
+- **El cajón de 2 C suma dos perfiles C** en la leyenda de perfiles: "3 piezas · 15 m = 6 perfiles C · 30 m de C"
+  (la compra y los cortes ya contaban las dos barras).
 ## [1.213.0] - 2026-12-25
 ### Agregado
 - **📐 en cada renglón de la app del celular** (Leandro: "al tocar 1.7b, que me muestre ese plano y el perfil
