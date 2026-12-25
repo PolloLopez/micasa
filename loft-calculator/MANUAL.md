@@ -633,6 +633,9 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Sostenes en la planta alta** (v1.207): van hasta la faja de la planta alta que está abajo (con su medida real). Si abajo
+solo hay planta baja, no se ponen y se avisa por qué.
+
 **Una pieza también del techo** (v1.206): elegí la pieza (o varias), en "Pared: … Cambiar…" tocá **＋ Techo**. Queda en
 su pared y en el techo (ej. la solera que hace de borde de techo). **− Techo** la saca.
 

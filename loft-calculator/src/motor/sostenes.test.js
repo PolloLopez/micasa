@@ -85,4 +85,15 @@ describe('v1.164: un sostén movido o sacado a mano queda así', () => {
     expect(listarPiezas(sinEl).some((p) => p.id === id)).toBe(false);
     expect(sinEl.eliminadasEncontradas.map((p) => p.id)).toContain(id);
   });
+
+  it('v1.207: un sostén de una faja de la planta alta no baja a la planta baja', () => {
+    const h = (id, y, x0 = -3, x1 = 3) => ({ id, tipo: 'horizontal', grupos: ['A'], desde: [x0, y, 2.2], hasta: [x1, y, 2.2], largo: x1 - x0 });
+    const piezas = [h('pb', 1.62), h('alta', 4.23), h('media', 3.46, 0, 3)];
+    // En x = 0,5 hay "media" (3,46): va hasta ahí. En x = -1,5 solo está la de planta baja: no se pone.
+    const r = generarSostenes(piezas, { alta: { en: [3.5, 1.5] } }, [], 0, 2.3);
+    expect(r.piezas.map((p) => p.sobre)).toEqual(['media']);
+    expect(r.omitidos[0].motivo).toMatch(/planta alta/);
+    // Sin entrepiso: como siempre (baja hasta la de abajo).
+    expect(generarSostenes(piezas, { alta: { en: [1.5] } }, [], 0, null).piezas[0].sobre).toBe('pb');
+  });
 });

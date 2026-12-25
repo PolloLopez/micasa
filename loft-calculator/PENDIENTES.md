@@ -7,6 +7,31 @@ versión: `CHANGELOG.md`. Espejo en Trello: tablero "Desarrollo", tarjetas `[CAL
 **En GitHub: hasta v1.78.0 (19/11)**; el deploy a https://pollolopez.github.io/micasa/ es automático al pushear.
 Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Docs).
 
+## 🧱 Auditoría de la chapa ch-ch contra la estructura (25/12, v1.207) — sin arreglar, para decidir
+Con tus medidas: Frente 7,40 × 4,75 · Vecino 7,40 × 5,10 · Patio y Calle 4,40 × 4,75 a 5,10 (de abajo del borde de piso
+a arriba de la correa). Con tu archivo del 22/12 (3): 0 piezas atraviesan la chapa sin aviso y 0 puntas sueltas en las
+paredes. Lo que queda por fuera o no cierra:
+- 🔴 **Alero del Frente sin pieza que lo cierre:** 5 piezas salen por delante del Frente y sus puntas no se unen entre sí
+  (no hay nada atravesado adelante). Además salen distinto: solera Patio 50 cm, solera Calle 62,7 cm, viga 370 58,2 cm,
+  agr:56 50 cm, agr:57 60 cm (12,7 cm de diferencia). La chapa del Frente lleva 5 muescas donde pasan. Para decidir:
+  ¿alero de verdad (igualar las puntas y cerrarlo con un perfil o una cenefa) o cortarlas al ras del Frente?
+- 🔴 **Viga agr:56 atraviesa la chapa de Vecino:** llega 8,9 cm pasando el eje de Vecino (la chapa está a 6 cm), así que
+  asoma unos 3 cm y la app le hace una muesca a la chapa. Todavía no está puesta: acortala 3 a 4 cm antes de soldarla.
+- 🟡 **Correas más altas que la chapa en Patio y Calle:** con la línea recta de 4,75 a 5,10 m, la correa 299 queda 5,5 cm
+  arriba y la 399 2,8 cm arriba; la 0, la 100 y la 199 entre 1 y 2 cm arriba. La 299 es la "corrida" (está más alta que
+  la línea de las otras). Medí en obra la punta de la 299: si está así, la chapa de los costados no la tapa y la del techo
+  hace panza ahí.
+- 🟡 **Vecino: la app da 2,5 cm más que tu medida:** de abajo del borde de piso a arriba de la correa 399 da 5,125 m
+  (vos mediste 5,10). Además la columna 70,-220 baja 3,5 cm más que el borde de piso, y por eso la chapa de Vecino
+  arranca más abajo que las otras. Si esa columna baja hasta su base, es normal. Si no, corregila.
+- 🟡 **Correas 299, 399 y borde 440 corridos 4 a 5 cm a lo largo:** en Patio llegan 5 cm pasando el eje, y en Calle les
+  faltan 4 cm. No atraviesan la chapa, pero conviene centrarlas.
+- 🟢 **Frente:** la correa queda 1 cm arriba de los 4,75. Es la tolerancia de la medida, no hay que tocar nada.
+- 🟢 **Borde de techo 440 (atrás):** queda 11,7 cm debajo del borde de la chapa en las puntas. La chapa se atornilla a la
+  correa 399, pero ese borde no la toma.
+- 🟢 **agr:32 y agr:26~2 repetidas:** dos horizontales del Frente en el mismo lugar (4,23 m, a 1,9 cm una de otra), las dos
+  marcadas puestas. Si es una sola en la obra, sacá una.
+
 ## 🧭 Auditoría de lo hecho el 22/12 (v1.188 a v1.199) — 23/12, sin arreglar, para decidir
 Pedido de Leandro: "qué mejoras notás de todo lo que estuvimos haciendo y sobre la auditoría". Visto en el código y
 con tu archivo del 22/12 (pollo-real-2026-12-22 (2).json); no se cambió nada.

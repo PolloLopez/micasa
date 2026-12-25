@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.207.0] - 2026-12-25
+### Arreglado
+- **Sostenes de una faja de la planta alta que bajaban hasta la planta baja** (Leandro: "al agregarle sostenes verticales
+  debajo me los agregás desde planta baja cuando están en el panel de la planta alta"). La faja de abajo (agr:16~2) está
+  verificada con su medida real (4,31 m), pero la app buscaba la de abajo antes de aplicarle esa medida: la veía corta
+  (1,42 m) y el sostén de agr:26 bajaba hasta la faja de 1,62 m (2,56 m de largo). Ahora la busca con la medida real: va de
+  3,48 a 4,21 m (0,72 m). Y un sostén de la planta alta nunca cruza el entrepiso: si abajo solo hay planta baja, no se
+  pone y avisa por qué. Los demás sostenes quedan donde estaban.
+### Auditoría
+- Chapa ch-ch contra la estructura con tus medidas de las 4 paredes: en PENDIENTES (sin arreglar).
+
 ## [1.206.0] - 2026-12-25
 ### Agregado
 - **Una pieza también del techo** (Leandro: "la solera también es borde de techo: debería poder seleccionarlas como del

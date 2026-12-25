@@ -67,8 +67,10 @@ export function posicionesDeSostenes(eleccion, a, b, desdeEsA = true) {
  * @param sostenes   params.sostenes
  * @param luz        la luz para soldar (params.uniones.luz)
  * @returns { piezas: [...], omitidos: [{ faja, en, motivo }] }
+ * @param entrepisoY v1.207: altura del entrepiso (si hay): un sostén de una faja de la planta alta no baja a la planta baja
+ * @param piezasDeApoyo v1.207: dónde buscar la de abajo (las piezas con su medida real); si no, las mismas
  */
-export function generarSostenes(piezas, sostenes = {}, catalogo = [], luz = 0) {
+export function generarSostenes(piezas, sostenes = {}, catalogo = [], luz = 0, entrepisoY = null, piezasDeApoyo = piezas) {
   const nuevos = [];
   const omitidos = [];
   Object.entries(sostenes).forEach(([fajaId, eleccion]) => {
@@ -98,9 +100,14 @@ export function generarSostenes(piezas, sostenes = {}, catalogo = [], luz = 0) {
       // v1.135 (Leandro: "no me deja agregar un sostén… no entra (la de abajo está pegada)"): la estructura de una mesada o
       // de un tabique no cuenta como "la de abajo" (es otro mueble apoyado contra la pared: el fondo de la mesada a 1,51 m
       // quedaba a 4 cm de la faja de 1,60 y no dejaba poner el sostén). Va hasta la pieza de la PARED que sigue abajo.
-      const abajo = piezas.filter((p) => horizontal(p) && !NO_SOSTIENEN.includes(p.tipo) && idBase(p.id) !== fajaId && enLaPared(p) && contiene(p) && p.desde[1] < y - 0.02)
+      const abajo = piezasDeApoyo.filter((p) => horizontal(p) && !NO_SOSTIENEN.includes(p.tipo) && idBase(p.id) !== fajaId && enLaPared(p) && contiene(p) && p.desde[1] < y - 0.02)
         .sort((p, q) => q.desde[1] - p.desde[1])[0];
       if (!abajo) { omitidos.push({ faja: fajaId, en, motivo: 'no hay una pieza abajo donde apoyar' }); return; }
+      // v1.207: la faja está en la planta alta y lo de abajo en la planta baja: el sostén atravesaría el entrepiso.
+      if (entrepisoY > 0 && y > entrepisoY + 0.05 && abajo.desde[1] < entrepisoY - 0.05) {
+        omitidos.push({ faja: fajaId, en, motivo: `no hay una pieza de la planta alta abajo (la que sigue, ${abajo.id}, es de planta baja)` });
+        return;
+      }
       const y0 = abajo.desde[1] + medidaVista(abajo, catalogo) / 2 + luz;
       const y1 = y - mitadFaja - luz;
       if (y1 - y0 < LARGO_MINIMO) {

@@ -1126,7 +1126,14 @@ export function generarEstructura(paramsEntrada, aberturas, catalogo = null) {
   // v1.117 (Leandro: "en los horizontales debo agregar verticales de sostén… debajo de las fajas, y cortes entre las
   // mismas"): con la estructura ya unida (así miden cara a cara contra la faja y la de abajo).
   if (Object.keys(params.sostenes ?? {}).length) {
-    const { piezas: generados, omitidos } = generarSostenes(listarPiezas(conAgregadas), params.sostenes, catalogo ?? [], completarUniones(params.uniones).luz);
+    // v1.207 (Leandro: "me agregás los sostenes desde planta baja cuando están en el panel de la planta alta"): la de
+    // abajo se busca con las medidas reales ya puestas (una faja verificada con su medida real, ej. 4,31 m, recién llega
+    // a todo su largo con ella; sin esto el sostén no la veía y bajaba hasta la faja de planta baja). Y no cruza el
+    // entrepiso (ver sostenes.js).
+    const conMedidas = aplicarMedidasReales(conAgregadas, medidasRealesGemelas(params.avancePiezas));
+    // Dónde va cada sostén sale de la faja como antes (así lo movido a mano no se corre); solo la de abajo usa las medidas.
+    const { piezas: generados, omitidos } = generarSostenes(listarPiezas(conAgregadas), params.sostenes, catalogo ?? [],
+      completarUniones(params.uniones).luz, conAgregadas.entrepiso?.y, listarPiezas(conMedidas));
     // v1.164 (Leandro: "al mover un sostén vertical no lo guarda como lo moví"): los sostenes se arman DESPUÉS de lo hecho
     // a mano, así que su edición (moverlo, recortarlo, el perfil) y si se sacó se les aplica acá (antes se perdía).
     const sacados = generados.filter((p) => eliminadas.includes(p.id));
