@@ -230,6 +230,9 @@ ${piezas.map(filaPieza).join('\n')}
     if (datos[id] && datos[id][campo] != null) inp.value = String(datos[id][campo]).replace('.', ',');
     inp.addEventListener('change', function () {
       var v = parseFloat(inp.value.replace(',', '.'));
+      // v1.212: se puede escribir en metros (4,75), centímetros (475) o milímetros (4750): se guarda en metros.
+      if (isFinite(v) && v >= 1000) v = v / 1000; else if (isFinite(v) && v >= 10) v = v / 100;
+      if (isFinite(v) && v > 0) { v = Math.round(v * 1000) / 1000; inp.value = String(v).replace('.', ','); }
       datos[id] = datos[id] || {};
       if (isFinite(v) && v > 0) datos[id][campo] = v; else delete datos[id][campo];
       if (!Object.keys(datos[id]).length) delete datos[id];
@@ -268,6 +271,17 @@ ${piezas.map(filaPieza).join('\n')}
  * @returns {{ error?, avance: { [id]: { medidaReal?, verificada } }, chapa: { [lado]: number | [a, b] }, puntas: { pieza, subirInicio, subirFin }[],
  *            resumen: { largos, iguales, alturas, chapas, noEstan } }}
  */
+/**
+ * v1.212 (Leandro guardó la chapa como "475"): una medida escrita en centímetros (10 o más) o en milímetros (1000 o
+ * más) se pasa a metros. Ninguna pieza de la obra mide 10 m, así que no hay confusión.
+ */
+export function aMetros(v) {
+  const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v;
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const m = n >= 1000 ? n / 1000 : n >= 10 ? n / 100 : n;
+  return Number(m.toFixed(4));
+}
+
 export function cambiosDeLaHoja(archivo, piezasPorId, datos) {
   if (!archivo || archivo.formato !== 'micasa-medidas' || typeof archivo.medidas !== 'object') return { error: 'No es un archivo de medidas de la obra' };
   const avance = {};
@@ -275,9 +289,11 @@ export function cambiosDeLaHoja(archivo, piezasPorId, datos) {
   const puntas = [];
   const resumen = { largos: 0, iguales: 0, alturas: 0, chapas: 0, noEstan: 0 };
   const porId = new Map(datos.piezas.map((p) => [p.id, p]));
-  const valido = (v) => Number.isFinite(v) && v > 0.02 && v < 30;
-  Object.entries(archivo.medidas).forEach(([id, d]) => {
-    if (!d || typeof d !== 'object') return;
+  const valido = (v) => Number.isFinite(v) && v > 0.02 && v < 10;
+  Object.entries(archivo.medidas).forEach(([id, d0]) => {
+    if (!d0 || typeof d0 !== 'object') return;
+    // Cada medida, en metros (aunque se haya escrito en cm o mm).
+    const d = Object.fromEntries(Object.entries(d0).map(([k, v]) => [k, k === 'igual' ? v : aMetros(v)]));
     if (id.startsWith('chapa:')) {
       const lado = id.slice(6);
       const c = datos.chapa.find((x) => x.lado === lado);

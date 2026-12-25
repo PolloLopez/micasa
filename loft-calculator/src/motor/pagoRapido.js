@@ -70,3 +70,14 @@ export function trabajosParaPagar(seguimiento, contratistaId, esDeMateriales) {
   const rubros = (seguimiento.rubros ?? []).filter((r) => !esDeMateriales(r));
   return [...rubros.filter((r) => r.contratista === contratistaId), ...rubros.filter((r) => r.contratista == null)];
 }
+
+/**
+ * v1.212 (Leandro: "dice que a Zopapa no le pagué nada cuando no fue así"): los pagos ya cargados a un contratista, de
+ * todos sus trabajos, del más viejo al más nuevo. Se muestran arriba del formulario para no cargar dos veces el mismo.
+ * @returns [{ fecha, monto, trabajo }]
+ */
+export function pagosDelContratista(seguimiento, contratistaId) {
+  return (seguimiento.rubros ?? []).filter((r) => r.contratista === contratistaId)
+    .flatMap((r) => (r.pagos ?? []).map((p) => ({ fecha: p.fecha, monto: p.monto, trabajo: r.nombre })))
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+}

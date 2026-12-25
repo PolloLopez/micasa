@@ -12,7 +12,7 @@ import { useState } from 'react';
 import CampoNumero from './CampoNumero.jsx';
 import { MEDIOS_PAGO, hoy } from '../motor/seguimiento.js';
 import { esDeMateriales } from '../motor/compras.js';
-import { NUEVO, errorDelPagoRapido, registrarPagoRapido, trabajosParaPagar } from '../motor/pagoRapido.js';
+import { NUEVO, errorDelPagoRapido, registrarPagoRapido, trabajosParaPagar, pagosDelContratista } from '../motor/pagoRapido.js';
 import { pesos } from '../motor/formato.js'; // v1.184.3: formatos de un solo lugar
 
 
@@ -20,7 +20,7 @@ export default function PagoRapido({ seguimiento, cambiar }) {
   const contratistas = seguimiento.contratistas ?? [];
   const suyos = (id) => (id === NUEVO ? [] : trabajosParaPagar(seguimiento, id, esDeMateriales).filter((r) => r.contratista === id));
   // `contratista: null` = todavía no se eligió: se usa el primero de la lista (la lista puede llegar después, al abrir el proyecto).
-  const vacio = () => ({ contratista: null, nombreContratista: '', trabajo: null, nombreTrabajo: '', monto: 0, fecha: hoy(), medio: 'efectivo', nota: '' });
+  const vacio = () => ({ contratista: null, nombreContratista: '', trabajo: null, nombreTrabajo: '', monto: 0, fecha: hoy(), medio: 'transferencia', nota: '' });
   const [elegido, setD] = useState(vacio);
   const contratistaEfectivo = elegido.contratista ?? contratistas[0]?.id ?? NUEVO;
   const d = { ...elegido, contratista: contratistaEfectivo, trabajo: elegido.trabajo ?? suyos(contratistaEfectivo)[0]?.id ?? NUEVO };
@@ -49,9 +49,14 @@ export default function PagoRapido({ seguimiento, cambiar }) {
   return (
     <details className="pago-rapido" open>
       <summary><strong>💸 Registrar un pago a un contratista</strong></summary>
-      <form className="grid-params" onSubmit={registrar}>
+      {/* v1.212 (Leandro: "debería poder ingresar de forma sencilla: Pagué … día: …"): el formulario se lee como una frase. */}
+      <form className="grid-params pago-frase" onSubmit={registrar}>
+        <CampoNumero etiqueta="Pagué" sufijo="$" decimales={0} valor={d.monto} onCambio={(v) => (v < 0 ? 'No puede ser negativo' : (poner({ monto: v }), null))} />
+        <div className="group"><label>el día
+          <input type="date" value={d.fecha} onChange={(e) => poner({ fecha: e.target.value })} />
+        </label></div>
         <div className="group">
-          <label>A quién
+          <label>a
             <select value={d.contratista} onChange={(e) => elegirContratista(e.target.value)}>
               {contratistas.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.oficio ? ` (${c.oficio})` : ''}</option>)}
               <option value={NUEVO}>+ Otro (escribir el nombre)</option>
@@ -64,7 +69,7 @@ export default function PagoRapido({ seguimiento, cambiar }) {
           </label></div>
         )}
         <div className="group">
-          <label>Por qué trabajo
+          <label>por
             <select value={d.trabajo} onChange={(e) => poner({ trabajo: e.target.value === NUEVO ? NUEVO : Number(e.target.value) })}>
               {trabajos.map((r) => <option key={r.id} value={r.id}>{r.nombre}{r.contratista == null ? ' (sin contratista)' : ''}</option>)}
               <option value={NUEVO}>+ Otro trabajo (escribirlo)</option>
@@ -76,11 +81,7 @@ export default function PagoRapido({ seguimiento, cambiar }) {
             <input type="text" maxLength={60} value={d.nombreTrabajo} placeholder="ej. Pilotines, estructura del piso" onChange={(e) => poner({ nombreTrabajo: e.target.value })} />
           </label></div>
         )}
-        <CampoNumero etiqueta="Cuánto" sufijo="$" decimales={0} valor={d.monto} onCambio={(v) => (v < 0 ? 'No puede ser negativo' : (poner({ monto: v }), null))} />
-        <div className="group"><label>Cuándo
-          <input type="date" value={d.fecha} onChange={(e) => poner({ fecha: e.target.value })} />
-        </label></div>
-        <div className="group"><label>Cómo
+        <div className="group"><label>en
           <select value={d.medio} onChange={(e) => poner({ medio: e.target.value })}>
             {MEDIOS_PAGO.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select>
@@ -90,6 +91,13 @@ export default function PagoRapido({ seguimiento, cambiar }) {
         </label></div>
         <div className="group"><button type="submit" className="btn-add">Registrar el pago</button></div>
       </form>
+      {d.contratista !== NUEVO && (() => {
+        const ya = pagosDelContratista(seguimiento, d.contratista);
+        const total = ya.reduce((t, p) => t + (p.monto || 0), 0);
+        return <p className="nota pagos-cargados">{ya.length
+          ? <>Ya cargado: {ya.map((p) => `${(p.fecha ?? '').split('-').reverse().slice(0, 2).join('/')} ${pesos(p.monto)}`).join(' · ')} — <strong>total {pesos(total)}</strong></>
+          : 'Todavía no le cargaste ningún pago.'}</p>;
+      })()}
       {aviso && <p className="error" role="alert">{aviso}</p>}
       {hecho && <p className="exito" role="status">✓ {hecho}</p>}
     </details>

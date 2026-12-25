@@ -37,7 +37,7 @@ import { puertasTapadas } from '../motor/recorrido.js';
 
 import { moduloActivo } from '../modulos.js';
 
-import { medidaVista, medidaAlto } from '../motor/uniones.js';
+import { medidaVista, medidaAlto, vaDeCostado, perfilDeListaDePieza } from '../motor/uniones.js';
 import { carpinteria3D } from './carpinteria3d.js'; // v1.187 // v1.120; v1.184: el 3D con las medidas de las cuentas
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js'; // v1.184
 
@@ -149,6 +149,9 @@ export function seccionDe(p, catalogo, estilo) {
     const s = seccionDesdePerfil(perfil) ?? estilo.seccion;
     return { ancho: s, alto: s };
   }
+  // v1.212: la faja de C va de costado: 4 cm de alto y los 8 cm hacia adentro de la pared.
+  const perfil = perfilDeListaDePieza(p, catalogo ?? []);
+  if (vaDeCostado(p, perfil)) return { ancho: perfil.a / 1000, alto: perfil.b / 1000 };
   return { ancho: medidaVista(p, catalogo), alto: medidaAlto(p, catalogo) };
 }
 /** La sección agrandada (para la pieza elegida o resaltada), o un número si se pasó un número. */

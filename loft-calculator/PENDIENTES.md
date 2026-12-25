@@ -15,6 +15,13 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🙋 De tu lado (25/12, v1.212)
+- Volvé a cargar `micasa-medidas-2026-12-25.json` (Obra → Armado → "📥 Cargar el archivo de medidas"): ahora entran las 4 chapas.
+- Pagos a Zopapa: cargá 11/12 $400.000 y 23/12 $250.000 en "💸 Registrar un pago" (el 04/12 $800.000 y el 24/11 $700.000 ya
+  están, en "Estructura"). El rubro "Mano de obra — Herrero - Zopapa" (pagado $0 de $3.500.000) repite a "Estructura": sacalo con ✕.
+- 🟡 Pared Vecino tiene "perfil de las horizontales: Caño 80x80": la faja agr:30 se dibuja como caño. Si son C, cambialo en Paredes → Vecino.
+- 🟡 Sostén vertical de Patio (sost:horiz:B:4:1, medida real 0,65 m): le faltan 2 cm hasta la faja. Volvé a medirlo.
+
 ## 🙋 De tu lado (25/12): verificar las medidas con el celular (v1.211)
 - Abrí en el celular `verificar-medidas-2026-12-25.html` (o bajalo de nuevo: Obra → Armado → "📱 App para verificar en la
   obra"). Recorré pared por pared, de abajo hacia arriba: largo medido o "✓ igual". Al terminar, "📤 Guardar el archivo de

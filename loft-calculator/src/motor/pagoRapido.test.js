@@ -1,6 +1,7 @@
 // Tests v1.104: pago rápido a un contratista. Correr con: npm test
 import { describe, it, expect } from 'vitest';
 import { registrarPagoRapido, errorDelPagoRapido, trabajosParaPagar, NUEVO } from './pagoRapido.js';
+import { pagosDelContratista } from './pagoRapido.js';
 import { rubroNuevo, validarSeguimiento, cuentasDelRubro } from './seguimiento.js';
 import { esDeMateriales } from './compras.js';
 
@@ -36,5 +37,17 @@ describe('v1.104: pago rápido (Leandro: "ingresar de forma sencilla que le pagu
     const s = base();
     s.rubros.push({ ...rubroNuevo(s.rubros, { nombre: 'Pozo' }), id: 3 });
     expect(trabajosParaPagar(s, 1, esDeMateriales).map((r) => r.nombre)).toEqual(['Estructura', 'Pozo']);
+  });
+});
+
+describe('v1.212: pagos ya cargados a un contratista', () => {
+  it('junta los de todos sus trabajos, ordenados por fecha', () => {
+    const seg = { rubros: [
+      { id: 6, nombre: 'Estructura', contratista: 2, pagos: [{ fecha: '2026-12-04', monto: 800 }, { fecha: '2026-11-24', monto: 700 }] },
+      { id: 17, nombre: 'Mano de obra — Herrero', contratista: null, pagos: [] },
+      { id: 8, nombre: 'Rejas', contratista: 2, pagos: [{ fecha: '2026-12-11', monto: 400 }] },
+    ] };
+    expect(pagosDelContratista(seg, 2).map((p) => p.monto)).toEqual([700, 800, 400]);
+    expect(pagosDelContratista(seg, 9)).toEqual([]);
   });
 });

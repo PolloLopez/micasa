@@ -206,6 +206,7 @@ export default function LoftCanvas({
   onNivelar = null, // v1.148: (ids, 'alta' | 'baja' | pieza guía, { marcar, dia }) => error | null
   onAlinearElegidas = null, // v1.149: (ids, { plomo, filas }, { marcar, dia }) => error | null
   asoman = [], onColocarAsoman = null, // v1.161: las que atraviesan el techo o la pared (para avisar en la tarjeta)
+  onPegarVarias = null, // v1.212: (lista) pega juntas las que no llegan por poco (un solo Ctrl+Z)
   onPegarPunta = null, // v1.150: ({ pieza, extremo, arreglo }) pega una punta suelta a la pieza más cercana
   onParedesVarias = null, // v1.164: (ids, lado, 'sumar' | 'sacar' | 'app') las paredes de las elegidas, a mano
   onFijarJabalcones = null, // v1.163: "📌 Fijar los jabalcones como están" desde la tarjeta del jabalcón
@@ -2230,6 +2231,15 @@ export default function LoftCanvas({
               {sueltas.some((x) => x.casi) && <small> ({sueltas.filter((x) => x.casi).length} no llegan por poco)</small>}</button>
             <button type="button" className="btn-cerrar" onClick={() => setVerSueltas(false)} aria-label="Cerrar">✕</button>
           </div>
+          {listaSueltasAbierta && onPegarVarias && (() => {
+            // v1.212: las que no llegan por poco (hasta 3 cm), todas juntas.
+            const porPoco = sueltas.filter((x) => x.arreglo && x.casi && (x.falta ?? 1) <= 0.03);
+            return porPoco.length > 1 && (
+              <button type="button" className="btn-mini" onClick={() => onPegarVarias(porPoco)}
+                title="Las alarga o las corre hasta la cara de la pieza que no alcanzan (hasta 3 cm). Un solo Ctrl+Z las vuelve">
+                🔥 Pegar las {porPoco.length} que no llegan por poco</button>
+            );
+          })()}
           {listaSueltasAbierta && <ul>
             {sueltas.map((x) => (
               <li key={`${x.pieza.id}:${x.extremo}`} title={textoDeSuelta(x)}>

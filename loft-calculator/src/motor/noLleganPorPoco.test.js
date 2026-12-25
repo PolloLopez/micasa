@@ -33,11 +33,23 @@ describe('noLleganPorPoco', () => {
   });
 });
 
-describe('v1.185.2: una columna que llega desde abajo a un perfil C acostado', () => {
-  it('cuenta el ALTO del perfil (8 cm), no su vista (4 cm): la que ya toca no sale', () => {
-    // Faja C 80×40 acostada: eje a 2,835; su cara de abajo, a 2,795 (por el alto). La columna llega justo ahí.
+describe('v1.212: una columna que llega desde abajo a una faja de C (va de costado)', () => {
+  it('la faja C 80x40 ocupa 4 cm de alto (Leandro, 25/12): su cara de abajo está 2 cm bajo el eje', () => {
+    // Faja C 80×40 de costado: eje a 2,835; su cara de abajo, a 2,815. La columna que llega ahí ya toca.
     const faja = { ...pieza('faja', 'horizontal', ['A'], [-2, 2.835, 2.2], [2, 2.835, 2.2]), insumo: 'correa' };
-    const col = pieza('agr:33', 'columna', ['A'], [-0.67, 0.495, 2.2], [-0.67, 2.795, 2.2]);
-    expect(noLleganPorPoco([faja, col], CAT)).toHaveLength(0);
+    const toca = pieza('agr:33', 'columna', ['A'], [-0.67, 0.495, 2.2], [-0.67, 2.815, 2.2]);
+    expect(noLleganPorPoco([faja, toca], CAT)).toHaveLength(0);
+    // La que termina 2 cm más abajo (donde tocaba con la cuenta vieja de 8 cm) no llega.
+    const corta = pieza('agr:34', 'columna', ['A'], [-0.67, 0.495, 2.2], [-0.67, 2.795, 2.2]);
+    const [x] = noLleganPorPoco([faja, corta], CAT);
+    expect(x.falta).toBeCloseTo(0.02, 3);
+  });
+  it('v1.212: la columna de esquina que termina al ras de la solera de al lado no "le falta" al borde de arriba', () => {
+    const solera = { ...pieza('solera:A', 'solera', ['A'], [-3.655, 4.97, 2.2], [3.655, 4.97, 2.2]), insumo: 'columna' };
+    const borde = { ...pieza('correa-techo:-50', 'correa-techo', ['techo'], [-3.7, 5.135, 2.2], [3.7, 5.135, 2.2]), insumo: 'correaTecho' };
+    const col = pieza('col:370,220', 'columna', ['A', 'B'], [3.7, 0.495, 2.2], [3.7, 4.97 + medidaAlto(solera, CAT) / 2, 2.2]);
+    expect(noLleganPorPoco([solera, borde, col], CAT)).toHaveLength(0);
+    // Sin la solera al lado, sí le falta.
+    expect(noLleganPorPoco([borde, col], CAT)).toHaveLength(1);
   });
 });

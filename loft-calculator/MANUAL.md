@@ -633,6 +633,16 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Medidas en cm** (v1.212): en la app de verificación podés escribir 4,75, 475 o 4750: todo se toma como 4,75 m.
+
+**Fajas de C** (v1.212): las horizontales de Perfil C 80x40 van de costado: 4 cm de alto y 8 cm hacia adentro.
+
+**Pegar varias juntas** (v1.212): en "⚠ puntas sin soldar", "🔥 Pegar las N que no llegan por poco" pega todas las que les
+faltan hasta 3 cm. Ctrl+Z las vuelve.
+
+**Registrar un pago** (v1.212): Obra → 👷 Avance y contratistas → "💸 Registrar un pago a un contratista": Pagué $ … el día
+… a … por … en … → "Registrar el pago". Abajo del formulario ves lo que ya le cargaste a esa persona.
+
 **Verificar medidas en la obra** (v1.211): Obra → Armado → "📏 Verificar medidas en la obra".
 1. "📱 App para verificar en la obra" baja `verificar-medidas-<fecha>.html`. Pasalo al celular (WhatsApp, Drive o cable) y abrilo.
 2. Recorré pared por pared, de abajo hacia arriba. Cada perfil tiene su código (ej. 1.5b) y dónde está. Escribí el largo

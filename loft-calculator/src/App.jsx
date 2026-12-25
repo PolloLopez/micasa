@@ -351,6 +351,10 @@ export default function App() {
     const ya = new Set(deVerdad.map((x) => `${x.pieza.id}:${x.extremo}`));
     return [...deVerdad, ...noLleganPorPoco(piezasDeLaEstructura, catalogo).filter((x) => !ya.has(`${x.pieza.id}:${x.extremo}`))];
   }, [params.tipoProyecto, params.uniones, piezasDeLaEstructura, catalogo]);
+  // v1.212: para las pruebas (como window.__elegirPieza3D): la lista de sin soldar con lo que le falta a cada una.
+  useEffect(() => {
+    window.__sinSoldar = () => sinSoldar.map((x) => ({ id: x.pieza.id, tipo: x.pieza.tipo, extremo: x.extremo, falta: x.falta, con: x.arreglo?.con?.id ?? x.con?.id }));
+  }, [sinSoldar]);
   // v1.129: por qué quedó cada una (eliminada, repetida, vieja o perdida), para explicarlo en Armado.
   const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
     [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);
@@ -1487,7 +1491,11 @@ export default function App() {
    * v1.150 (Leandro: "¿qué hay de perfiles que no los veo soldados a otros?"): pegar una punta suelta. Se prueba cada
    * opción armando la obra de nuevo y se usa la primera que la deja soldada; si ninguna, se avisa qué hacer a mano.
    */
-  const pegarPuntaSuelta = (suelta) => {
+  /**
+   * v1.212: prueba las formas de pegar una punta sobre `base` (los params de ahora o los que van quedando al pegar
+   * varias) y devuelve la primera que la deja soldada: { cambios, params, texto }, o null.
+   */
+  const comoPegar = (suelta, params) => {
     const actual = { ...EDICION_VACIA, ...(params.piezasEditadas?.[suelta.pieza.id] ?? {}) };
     const apoyadas = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas' ? ['correa-techo'] : [];
     const nombre = (NOMBRE_TIPO_PIEZA[suelta.pieza.tipo] ?? suelta.pieza.tipo).toLowerCase();
@@ -1528,9 +1536,16 @@ export default function App() {
       const sigue = suelta.casi ? sigueSuelta(noLleganPorPoco(piezas, catalogoResuelto), id, suelta.extremo)
         : sigueSuelta(puntasSueltas(piezas, catalogoResuelto, { apoyadas }), id, suelta.extremo);
       if (!id || sigue) continue;
+      return { ...opcion, texto: `${nombre[0].toUpperCase()}${nombre.slice(1)} ${opcion.texto} ${(NOMBRE_TIPO_PIEZA[suelta.arreglo.con.tipo] ?? 'la pieza').toLowerCase()}` };
+    }
+    return null;
+  };
+  const pegarPuntaSuelta = (suelta) => {
+    const nombre = (NOMBRE_TIPO_PIEZA[suelta.pieza.tipo] ?? suelta.pieza.tipo).toLowerCase();
+    const opcion = comoPegar(suelta, params);
+    if (opcion) {
       const error = cambiarVarios(opcion.cambios);
-      setAviso(error ? { tipo: 'error', texto: `No se pudo pegar: ${error}` }
-        : { tipo: 'ok', texto: `🔥 ${nombre[0].toUpperCase()}${nombre.slice(1)} ${opcion.texto} ${(NOMBRE_TIPO_PIEZA[suelta.arreglo.con.tipo] ?? 'la pieza').toLowerCase()} (se deshace con Ctrl+Z).` });
+      setAviso(error ? { tipo: 'error', texto: `No se pudo pegar: ${error}` } : { tipo: 'ok', texto: `🔥 ${opcion.texto} (se deshace con Ctrl+Z).` });
       return;
     }
     // v1.185.2: con medida real, lo más común es que la medida y la pieza de enfrente no cierren: se dice cuánto falta.
@@ -1544,6 +1559,28 @@ export default function App() {
     setAviso({ tipo: 'error', texto: `No la pude pegar sola: al armar la obra, la ${nombre} vuelve a quedar cortada ahí (la corta una abertura, un cruce `
       + 'o el lugar de una pieza que sacaste). A mano: arrastrá su punta, poné la pieza que falta (una jamba con "＋ Contramarco a mano", una '
       + 'columna) o, en "🔥 Soldaduras", elegí que en ese cruce pase entera.' });
+  };
+  /**
+   * v1.212 (las fajas de C van de costado: 4 cm de alto): los sostenes que se habían recortado hasta la cara vieja
+   * (8 cm) quedaron 2 cm cortos. "Pegar las que no llegan por poco" las pega todas juntas, una tras otra sobre lo que
+   * va quedando, en un solo cambio (un Ctrl+Z). Las que no se pueden pegar solas se cuentan y quedan en la lista.
+   */
+  const pegarVariasSueltas = (lista) => {
+    let actuales = params;
+    const rutas = new Set();
+    let pegadas = 0;
+    lista.forEach((suelta) => {
+      const opcion = comoPegar(suelta, actuales);
+      if (!opcion) return;
+      opcion.cambios.forEach(([ruta]) => rutas.add(ruta));
+      actuales = opcion.params;
+      pegadas += 1;
+    });
+    if (!pegadas) { setAviso({ tipo: 'error', texto: 'No pude pegar ninguna sola: probá una por una para ver qué le pasa a cada una.' }); return; }
+    const error = cambiarVarios([...rutas].map((ruta) => [ruta, actuales[ruta]]));
+    const quedan = lista.length - pegadas;
+    setAviso(error ? { tipo: 'error', texto: `No se pudo pegar: ${error}` }
+      : { tipo: 'ok', texto: `🔥 Pegué ${pegadas} de ${lista.length}${quedan ? ` (${quedan} no se pueden pegar solas: quedan en la lista)` : ''}. Ctrl+Z lo vuelve.` });
   };
   /**
    * v1.158 (Leandro: "me sigue moviendo solo una zanca… la otra no la mueve, ni cuando cambio la escalera" y "cuando
@@ -2380,7 +2417,7 @@ export default function App() {
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
             asoman={asomanRevestimiento} onColocarAsoman={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
               return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}
-            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onFijarJabalcones={jabalconesDeLaApp > 0 ? fijarLosJabalcones : null} onRestaurarPiezas={restaurarPiezas}
+            onNivelar={nivelarPiezas} onAlinearElegidas={alinearElegidas} onPegarPunta={pegarPuntaSuelta} onPegarVarias={pegarVariasSueltas} onFijarJabalcones={jabalconesDeLaApp > 0 ? fijarLosJabalcones : null} onRestaurarPiezas={restaurarPiezas}
             onJabalconDosPuntos={(a, b, eleccion = {}) => { // v1.144: jabalcón por dos puntos, de cara a cara y cortado en ángulo
               // v1.191: cualquier pieza (eleccion: tipo, grupos, abertura, perfil o perfilNuevo), ver componentes/PiezaNueva.jsx
               const tipo = eleccion.tipo ?? 'jabalcon';

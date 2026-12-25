@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.212.0] - 2026-12-25
+### Corregido
+- **La chapa en centímetros no se cargaba** (Leandro guardó "475"): la mini app y "📥 Cargar el archivo de medidas"
+  aceptan metros (4,75), centímetros (475) o milímetros (4750) y lo pasan a metros. Su archivo ya guardado ahora carga
+  las 4 chapas.
+- **Las columnas de las esquinas (1.7a, 1.8a, 1.9a, 1.10a) "no llegaban" al borde de techo**: terminan al ras de la
+  cara de arriba de la solera que va entre ellas y están soldadas ahí; lo de arriba apoya en las vigas. Ya no salen
+  como sin soldar.
+### Cambiado
+- **Las fajas de Perfil C van de costado** (Leandro: "ocupan 4 cm de alto y los 8 cm de ancho. En todos"): se dibujan y
+  se cuentan con 4 cm de alto y 8 cm hacia adentro de la pared (antes al revés).
+### Agregado
+- **"🔥 Pegar las N que no llegan por poco"** en la lista de puntas sin soldar: pega juntas las que les faltan hasta
+  3 cm (los sostenes recortados con la cuenta vieja de 8 cm), un solo Ctrl+Z.
+- **Pago a un contratista como frase**: "Pagué $ … el día … a … por … en …", y arriba lo que ya le cargaste (fechas,
+  montos y total) para no cargar dos veces.
 ## [1.211.0] - 2026-12-25
 ### Agregado
 - **App para verificar las medidas en la obra** (Leandro: "decímelas enumeradas, ej. 1.5b pared Frente planta baja…

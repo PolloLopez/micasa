@@ -200,6 +200,25 @@ export function puntasSueltas(piezas = [], catalogo = [], { apoyadas = [] } = {}
  * @returns [{ pieza, extremo, arreglo: { con, t }, falta (m), casi: true }]
  */
 export const POR_POCO = { desde: 0.005, hasta: 0.12 }; // m: menos de 5 mm es soldadura; más de 12 cm ya es otra cosa
+/**
+ * v1.212 (Leandro: las columnas de las esquinas 1.7a, 1.8a, 1.9a y 1.10a "no llegan" al borde de techo de arriba):
+ * una columna que termina AL RAS de la cara de una pieza acostada que llega a su costado (la solera superior que va
+ * entre columnas) está soldada ahí: la de más arriba apoya en otra cosa (las vigas), no en la columna.
+ */
+function alAsDeUnaCara(p, extremo, acostadas, catalogo) {
+  const x = p[extremo];
+  const sube = x[1] > (extremo === 'desde' ? p.hasta : p.desde)[1];
+  const rp = radio(p, catalogo);
+  return acostadas.some((q) => {
+    if (base(q.id) === base(p.id)) return false;
+    const cara = q.desde[1] + (sube ? 1 : -1) * medidaAlto(q, catalogo) / 2;
+    if (Math.abs(cara - x[1]) > 0.01) return false;
+    // En planta, la pieza llega al costado de la columna (cara contra cara).
+    const enPlano = distanciaEntreTramos([x[0], 0, x[2]], [x[0], 0, x[2]], [q.desde[0], 0, q.desde[2]], [q.hasta[0], 0, q.hasta[2]]);
+    return enPlano <= rp + radio(q, catalogo) + TOLERANCIA_TOQUE;
+  });
+}
+
 export function noLleganPorPoco(piezas = [], catalogo = []) {
   const conEje = piezas.filter((p) => p?.desde && p?.hasta && !NO_SE_SUELDAN.has(p.tipo) && !p.madera);
   const parada = (p) => Math.abs(p.hasta[1] - p.desde[1]) > 0.9 * largoDe(resta(p.hasta, p.desde));
@@ -212,6 +231,7 @@ export function noLleganPorPoco(piezas = [], catalogo = []) {
       if (!arreglo) return;
       const alarga = extremo === 'hasta' ? arreglo.t > 0 : arreglo.t < 0;
       const falta = Math.abs(arreglo.t);
+      if (alAsDeUnaCara(p, extremo, contra.filter((q) => q !== arreglo.con), catalogo)) return;
       if (alarga && falta > POR_POCO.desde && falta <= POR_POCO.hasta) casi.push({ pieza: p, extremo, arreglo, falta: r3(falta), casi: true });
     });
   });

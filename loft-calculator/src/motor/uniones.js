@@ -230,11 +230,30 @@ export function protegidaFrente(p, q, pTermina, catalogo) {
 }
 
 /** Alto (m) del perfil de una pieza: la "a" (alto del C, del caño rectangular, lado del cuadrado). */
+/**
+ * v1.212 (Leandro: "los horizontales como Horizontal (faja) · Perfil C 80x40 van de costado, por lo que ocupan 4 cm
+ * de alto y los 8 cm de ancho. En todos"): una faja de pared hecha con un perfil C va acostada de costado: el lado
+ * chico (b, 40 mm) para arriba y el grande (a, 80 mm) hacia adentro de la pared.
+ */
+export function vaDeCostado(p, perfil) {
+  return p?.tipo === 'horizontal' && perfil?.tipo === 'c' && perfil.a > 0 && perfil.b > 0 && perfil.a !== perfil.b;
+}
+
+/** El perfil de la lista que usa la pieza (el elegido en ella o en su pared, o el de su uso). */
+export function perfilDeListaDePieza(p, catalogo) {
+  const deLista = (id) => catalogo.find((i) => i.categoria === 'hierro' && i.id === id);
+  if (p.perfilPared) return deLista(p.perfilPared) ?? null;
+  const idUso = p.insumo ?? (p.esquina ? INSUMO.COLUMNA_ESQUINA : INSUMO_DE_TIPO[p.tipo]);
+  const uso = catalogo.find((i) => i.id === idUso);
+  return uso?.perfilId ? deLista(uso.perfilId) ?? null : null;
+}
+
 export function medidaAlto(p, catalogo) {
   if (p.madera) return ALTO_TIRANTE_MADERA; // v1.43.1: tirante de madera (no es un perfil de la lista)
   const deLista = (id) => catalogo.find((i) => i.categoria === 'hierro' && i.id === id);
   const uso = catalogo.find((i) => i.id === (p.insumo ?? INSUMO_DE_TIPO[p.tipo]));
   const perfil = p.perfilPared ? deLista(p.perfilPared) : (uso?.perfilId ? deLista(uso.perfilId) : null);
+  if (vaDeCostado(p, perfil)) return perfil.b / 1000; // v1.212: la faja de C, de costado: 4 cm de alto
   if (perfil && perfil.tipo !== 'otro' && perfil.a > 0) return perfil.a / 1000;
   return seccionDesdePerfil(uso?.perfil) ?? 0.08;
 }

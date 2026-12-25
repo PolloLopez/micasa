@@ -1,7 +1,7 @@
 // Tests v1.210: las que llegan a una pieza la siguen cuando se mueve; y la hoja de medidas. Correr con: npm test
 import { describe, it, expect } from 'vitest';
 import { lasQueTocan } from './lasQueTocan.js';
-import { medidasQueFaltan, hojaHTML, cambiosDeLaHoja } from './hojaDeMedidas.js';
+import { medidasQueFaltan, hojaHTML, cambiosDeLaHoja, aMetros } from './hojaDeMedidas.js';
 
 // El entrepiso de Leandro: el tirante (a lo largo de x, en z = -1,05) y las transversales que llegan a él.
 const tirante = { id: 'agr:12', tipo: 'piso2', desde: [0.745, 2.79, -1.05], hasta: [3.645, 2.79, -1.05] };
@@ -62,5 +62,16 @@ describe('v1.211: verificar medidas (la mini app y su archivo)', () => {
     expect(r.puntas[0].subirFin).toBe(0);
     expect(r.resumen).toEqual({ largos: 1, iguales: 1, alturas: 1, chapas: 1, noEstan: 1 });
     expect(cambiosDeLaHoja({ formato: 'otro' }, porId, datos).error).toBeTruthy();
+  });
+
+  it('v1.212: la chapa escrita en centímetros (475) se toma como 4,75 m', () => {
+    expect(aMetros(475)).toBe(4.75);
+    expect(aMetros('4,75')).toBe(4.75);
+    expect(aMetros(4750)).toBe(4.75);
+    expect(aMetros(2.31)).toBe(2.31);
+    const datos = { chapa: [{ n: 1, lado: 'A', puntas: 1, actual: null }, { n: 2, lado: 'B', puntas: 2, actual: [4.8, 5.2] }], piezas: [] };
+    const r = cambiosDeLaHoja({ formato: 'micasa-medidas', medidas: { 'chapa:A': { 'chapa-0': 475 }, 'chapa:B': { 'chapa-0': 475, 'chapa-1': 510 } } }, new Map(), datos);
+    expect(r.chapa).toEqual({ A: 4.75, B: [4.75, 5.1] });
+    expect(r.resumen.chapas).toBe(2);
   });
 });
