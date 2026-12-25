@@ -37,7 +37,7 @@ import { listarPiezas } from './motor/estructura.js';
 import { geometriaLados, nombreDePared } from './motor/geometria.js';
 import { describirPieza } from './descripcionPiezas.js';
 import { NOMBRE_TIPO_PIEZA } from './motor/estructura.js';
-import { EDICION_VACIA } from './motor/edicionPiezas.js'; // v1.131
+import { EDICION_VACIA, esVertical as esVerticalPieza } from './motor/edicionPiezas.js'; // v1.131
 
 import { coloresPorPerfil, perfilDePieza } from './motor/coloresPerfil.js';
 import { compraDePieza } from './motor/resaltado.js'; // v1.133
@@ -53,7 +53,7 @@ import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
 import { arranqueEnPlanta, largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.183.4; v1.184.1
 import { gemeloDeLarguero } from './motor/estructura.js'; // v1.183.4
 import CampoNumero from './componentes/CampoNumero.jsx';
-import { resumenDeArmado, porcentajeDeHierros } from './motor/armado.js';
+import { resumenDeArmado, porcentajeDeHierros, faltaElDia, NO_RECUERDO } from './motor/armado.js'; // v1.208: no recuerdo el día
 import { FilaAbertura } from './componentes/AberturasDePared.jsx';
 import { tiraDeCadaPedazo, destinosDeTiras, cambiarTiraManual } from './motor/revestimientos.js';
 import { tramosConPanel } from './motor/tramosPanel.js'; // v1.96
@@ -82,7 +82,7 @@ import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
 import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
 import { medidaVista } from './motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
-import { esHorizontal, caraDeArriba, diferenciaDeNivel } from './motor/alinear.js'; // v1.148: nivelar arriba
+import { esHorizontal, caraDeArriba, diferenciaDeNivel, aPlomoCon } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo, paredesDePieza } from './motor/gruposDeObra.js'; // v1.149
 import { puntasSueltas, nombreDePunta, noLleganPorPoco } from './motor/puntasSueltas.js'; // v1.150
 import { perfilesDeReferencia, medidaDesde, corrimientoParaMedida } from './motor/medirAbertura.js'; // v1.156
@@ -185,7 +185,7 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onAlzarPunta = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
   // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
@@ -1514,7 +1514,39 @@ export default function LoftCanvas({
   };
   const quitarMedidaFija = (numero) => setMedidasFijas((prev) => prev.filter((m) => m.numero !== numero));
 
+  // v1.208: para las pruebas, "tocar" la guía por su id (en el 3D cuesta acertarle a una pieza finita).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.__tocarGuia3D = (id) => { const g = piezasPorId.get(id); if (g && alinearRef.current.ids) alinearRef.current.crear(alinearRef.current.ids, g); };
+  }, [piezasPorId]);
   alinearRef.current = { ids: alineando?.ids ?? null, crear: (ids, guia) => {
+    const cm = (m) => (Math.abs(m) * 100).toFixed(1).replace('.', ',');
+    const nombreGuia = (NOMBRE_TIPO_PIEZA[guia.tipo] ?? guia.tipo).toLowerCase();
+    // v1.208 (Leandro: "apoyar sobre: y seleccionar sobre cuál se apoya (y suelda)"): sobre la que tocás, aunque el orden
+    // del techo o la altura digan otra cosa. Cada elegida sube o baja entera (respeta su inclinación).
+    if (alineando?.modo === 'apoyar') {
+      const resultados = ids.map((id) => piezasDeLaVista.find((p) => p.id === id)).filter(Boolean)
+        .map((p) => ({ pieza: p, r: apoyoDePieza(p, [guia], catalogo, { elegida: true }) }));
+      const mover = resultados.filter((x) => x.r && Math.abs(x.r.subir) > 0.0005).map((x) => ({ pieza: x.pieza, mover: [0, x.r.subir, 0] }));
+      const noCruzan = resultados.filter((x) => !x.r).length;
+      if (mover.length) onMoverVarias?.(mover);
+      const una = resultados.length === 1 && resultados[0].r;
+      setAvisoApoyo(`${mover.length} apoyada${mover.length === 1 ? '' : 's'} sobre ${nombreGuia}`
+        + (una ? ` (${una.subir >= 0 ? 'sube' : 'baja'} ${cm(una.subir)} cm)` : '')
+        + (noCruzan ? ` · ${noCruzan} no ${noCruzan === 1 ? 'pasa' : 'pasan'} por encima de esa pieza (no se movieron)` : '') + '.');
+      setAlineando(null);
+      if (ids.length > 1 && mover.length) setVarias([]);
+      return;
+    }
+    // v1.208 (Leandro: "al igual que con A plomo"): al plano de la que tocás (la que ya está a plomo).
+    if (alineando?.modo === 'plomo') {
+      const r = aPlomoCon(ids.map((id) => piezasDeLaVista.find((p) => p.id === id)).filter(Boolean), guia);
+      if (r.mover.length) onMoverVarias?.(r.mover);
+      setAvisoApoyo(`${r.mover.length} al plano de ${nombreGuia}` + (r.lejos ? ` · ${r.lejos} en otra pared (no se movieron)` : '') + '.');
+      setAlineando(null);
+      if (ids.length > 1 && r.mover.length) setVarias([]);
+      return;
+    }
     // v1.148: "⎯ Nivelar con…": la cara de arriba de las elegidas queda a la altura de la que se toca.
     if (alineando?.modo === 'nivelar') {
       const error = onNivelar?.(ids, guia, { marcar: nivelarYMarcar, dia: diaVarias });
@@ -1993,7 +2025,7 @@ export default function LoftCanvas({
           {onMarcarAvance && (() => {
             const puestas = listarPiezas(estructura).filter((p) => avancePiezas[p.id]?.instalada);
             const sinMedida = puestas.filter((p) => !avancePiezas[p.id]?.verificada).map((p) => p.id);
-            const sinDia = puestas.filter((p) => !avancePiezas[p.id]?.fecha).map((p) => p.id);
+            const sinDia = puestas.filter((p) => faltaElDia(avancePiezas[p.id])).map((p) => p.id);
             const elegir = (ids) => { setSeleccionada(null); setModoVarias(true); setVarias(ids); };
             return (
               <div className="pie-acciones">
@@ -2193,6 +2225,14 @@ export default function LoftCanvas({
               </li>
             ))}
           </ul>}
+        </div>
+      )}
+      {['apoyar', 'plomo'].includes(alineando?.modo) && (
+        <div className="medida-resultado no-print" role="status">
+          {alineando.modo === 'apoyar'
+            ? <>⤓ Tocá la pieza sobre la que {alineando.ids.length === 1 ? 'se apoya (y se suelda) la elegida' : `se apoyan las ${alineando.ids.length}`}: sube o baja entera hasta su cara de arriba.</>
+            : <>⎸ Tocá la pieza que ya está a plomo: {alineando.ids.length === 1 ? 'la elegida queda' : `las ${alineando.ids.length} quedan`} en su mismo plano (solo se corren de costado).</>}
+          {' '}<small>Esc: cancelar.</small>
         </div>
       )}
       {alineando?.modo === 'nivelar' && (
@@ -2465,6 +2505,8 @@ export default function LoftCanvas({
             </label>
             <button type="button" className="btn-ctrl" onClick={() => { onMarcarAvance(varias, 'instalada', diaVarias); setVarias([]); }}>
               ✓ Marcar puestas {diaVarias === fechaDeHoy() ? 'hoy' : `el ${diaVarias.split('-').reverse().join('/')}`}</button>
+            {/* v1.208: puestas, sin día (no te acordás cuándo). */}
+            <button type="button" className="btn-mini" onClick={() => { onMarcarAvance(varias, 'instalada', NO_RECUERDO); setVarias([]); }}>✓ Puestas (no recuerdo el día)</button>
             {varias.some((id) => avancePiezas[id]?.instalada) && (
               <button type="button" className="btn-mini" title="A las ya puestas les cambia el día"
                 onClick={() => onMarcarAvance(varias.filter((id) => avancePiezas[id]?.instalada), 'fecha', diaVarias)}>Poner este día a las ya puestas</button>
@@ -2473,6 +2515,10 @@ export default function LoftCanvas({
             {onMoverVarias && (
               <button type="button" className="btn-mini" title="Una sola vez: cada una sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas(varias)}>⤓ Apoyar sobre lo de abajo</button>
+            )}
+            {onMoverVarias && (
+              <button type="button" className={`btn-mini${alineando?.modo === 'apoyar' ? ' activo' : ''}`} title="Tocá después la pieza sobre la que se apoyan (y se sueldan)"
+                onClick={() => setAlineando(alineando ? null : { ids: [...varias], modo: 'apoyar' })}>⤓ Sobre la que toque…</button>
             )}
             {avisoApoyo && <small className="detalle" role="status"> {avisoApoyo}</small>}
             {/* v1.118 (Leandro: la correa "Perfil C 80x40… · el perfil" está mal): el mismo perfil a todas las elegidas. */}
@@ -2504,6 +2550,9 @@ export default function LoftCanvas({
                   <button type="button" className="btn-ctrl" disabled={nada && !nivelarYMarcar}
                     title="Cada pieza de pared al plano de su pared y cada fila de horizontales a nivel (a la más alta de la fila)"
                     onClick={() => alinear({ plomo: true, filas: true })}>✓ Alinear todo{nivelarYMarcar ? ' y marcar' : ''}</button>
+                  {/* v1.208: a plomo con una que elegís (la que ya está bien). */}
+                  <button type="button" className={`btn-mini${alineando?.modo === 'plomo' ? ' activo' : ''}`} title="Tocá después la pieza que ya está a plomo"
+                    onClick={() => setAlineando(alineando ? null : { ids: [...varias], modo: 'plomo' })}>⎸ A plomo con la que toque…</button>
                   {d.plomo.piezas > 0 && d.nivel.piezas > 0 && (<>
                     <button type="button" className="btn-mini" onClick={() => alinear({ plomo: true, filas: false })}>Solo plomo</button>
                     <button type="button" className="btn-mini" onClick={() => alinear({ plomo: false, filas: true })}>Solo nivel</button>
@@ -2799,7 +2848,7 @@ export default function LoftCanvas({
           {/* v1.112 (Leandro: "no me dice antepecho, o medida del perfil anterior"): las medidas a la pieza de al lado. */}
           <MedidasDeLaPieza key={piezaSeleccionada.id} pieza={piezaSeleccionada} piezas={listarPiezas(estructura)} catalogo={catalogo} elevacion={params.elevacion ?? 0}
             onElegir={(id) => setSeleccionada(id)} alturaPiso2={estructura.entrepiso ? estructura.entrepiso.y : null}
-            paredes={estructura.paredes ?? []} onMover={onMoverPieza} unidad={unidad} />
+            paredes={estructura.paredes ?? []} onMover={onMoverPieza} onAlzarPunta={onAlzarPunta} unidad={unidad} />
           {/* v1.117 (Leandro: "los estructurales 80×80 figuran como Solera superior… deberían ser Estructura de piso"). */}
           {onAgregadas && piezaSeleccionada.agregada && (
             <QuePiezaEs agregada={params.piezasAgregadas.find((a) => a.id === piezaSeleccionada.id.split('~')[0])} agregadas={params.piezasAgregadas}
@@ -2865,6 +2914,9 @@ export default function LoftCanvas({
                 <label className="dia-instalada">el día{' '}
                   <input type="date" value={avancePiezas[piezaSeleccionada.id]?.fecha ?? ''} max={fechaDeHoy()}
                     onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'fecha', e.target.value || null)} />
+                  {/* v1.208 (Leandro: "debe permitirme marcar como instalada y 'no recuerdo fecha'"). */}
+                  <label className="no-recuerdo"><input type="checkbox" checked={Boolean(avancePiezas[piezaSeleccionada.id]?.sinFecha)}
+                    onChange={(e) => onMarcarAvance([piezaSeleccionada.id], 'fecha', e.target.checked ? NO_RECUERDO : null)} /> no recuerdo</label>
                 </label>
               )}
               {onMedidaReal && (() => {
@@ -2934,6 +2986,15 @@ export default function LoftCanvas({
             {onMoverVarias && (
               <button className="btn-ctrl" title="Una sola vez: sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas([piezaSeleccionada.id])}>⤓ Apoyar sobre lo de abajo</button>
+            )}
+            {/* v1.208: elegís sobre cuál se apoya (y se suelda) tocándola en el 3D. */}
+            {onMoverVarias && !esVerticalPieza(piezaSeleccionada) && (
+              <button className={`btn-ctrl${alineando?.modo === 'apoyar' ? ' activo' : ''}`} title="Tocá después la pieza sobre la que se apoya (y se suelda)"
+                onClick={() => setAlineando(alineando ? null : { ids: [piezaSeleccionada.id], modo: 'apoyar' })}>⤓ Apoyar sobre…</button>
+            )}
+            {onMoverVarias && (
+              <button className={`btn-ctrl${alineando?.modo === 'plomo' ? ' activo' : ''}`} title="Tocá después la pieza que ya está a plomo: esta se corre de costado a su mismo plano"
+                onClick={() => setAlineando(alineando ? null : { ids: [piezaSeleccionada.id], modo: 'plomo' })}>⎸ A plomo con…</button>
             )}
             {avisoApoyo && <small className="detalle" role="status">{avisoApoyo}</small>}
             <button className="btn-ctrl" title="Crea una igual al lado (Ctrl+C y Ctrl+V hace lo mismo)" onClick={() => {

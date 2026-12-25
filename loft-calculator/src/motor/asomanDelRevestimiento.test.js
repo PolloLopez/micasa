@@ -69,3 +69,20 @@ describe('v1.119: perfiles que asoman del revestimiento', () => {
   });
 });
 
+
+describe('v1.208: fuera de la chapa medida', () => {
+  it('con lo que cubre la chapa medido más bajo que la estructura, avisa las piezas que quedan arriba', async () => {
+    const { generarEstructura, listarPiezas } = await import('./estructura.js');
+    const { PARAMS_INICIALES } = await import('./parametrosIniciales.js');
+    const { CATALOGO_INICIAL } = await import('./presupuesto.js');
+    const { asomanDelRevestimiento } = await import('./asomanDelRevestimiento.js');
+    const params = structuredClone(PARAMS_INICIALES);
+    const sin = generarEstructura(params, [], CATALOGO_INICIAL);
+    expect(asomanDelRevestimiento(sin, listarPiezas(sin), CATALOGO_INICIAL).filter((a) => a.donde.endsWith('-chapa'))).toEqual([]);
+    params.paredes.A.altoChapa = 1.5; // mucho menos que la pared: lo de arriba queda afuera
+    const e = generarEstructura(params, [], CATALOGO_INICIAL);
+    const fuera = asomanDelRevestimiento(e, listarPiezas(e), CATALOGO_INICIAL).filter((a) => a.donde === 'A-chapa');
+    expect(fuera.length).toBeGreaterThan(0);
+    expect(fuera[0].texto).toMatch(/arriba de la chapa/);
+  });
+});

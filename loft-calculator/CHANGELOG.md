@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.208.0] - 2026-12-25 — Etapa 1 de 3
+### Agregado
+- **Puesta, "no recuerdo el día"** (Leandro: "las vigas ya están todas instaladas, pero no tengo fechas"). En la pieza,
+  al lado del día, la casilla "no recuerdo". En Varias, "✓ Puestas (no recuerdo el día)". En el Armado, "No recuerdo el
+  día" para las puestas sin día. Esas piezas ya no aparecen en "puestas sin día".
+- **Siempre a la vista si te salís de las medidas o queda algo sin soldar**: en el indicador de arriba ahora están
+  "🔥 N sin soldar", "📐 N corridas" y "⚠ N fuera de la chapa" (tocás y las ves en el 3D), o "✓ en medida" si no hay nada.
+  Con la chapa medida (Paredes → "Lo que cubre la chapa"), avisa las piezas que quedan arriba o abajo de la chapa.
+- **Medidas de una pieza inclinada, una por punta** (Leandro: "en vigas de techo las medidas son 510 y 475, no me deja
+  ingresarlas"). "Punta baja" y "Punta alta": cada una sube o baja solo esa punta (cambia la inclinación). Se puede medir
+  hasta la cara de arriba de la pieza o "hasta arriba de la correa que va encima". Lo del techo se mide desde la planta
+  baja. Probado con la viga 370: desde abajo del borde hasta arriba de la correa quedó en 4,75 y 5,10 m.
+- **"⤓ Apoyar sobre…"**: elegís en el 3D sobre qué pieza se apoya (y se suelda), aunque la app no la tome como apoyo.
+  Sube o baja entera (respeta la inclinación). En Varias: "⤓ Sobre la que toque…".
+- **"⎸ A plomo con…"**: la elegida (o las de Varias) se corre de costado al plano de la pieza que tocás.
+
 ## [1.207.0] - 2026-12-25
 ### Arreglado
 - **Sostenes de una faja de la planta alta que bajaban hasta la planta baja** (Leandro: "al agregarle sostenes verticales

@@ -16,7 +16,7 @@ import Tarjeta from './Tarjeta.jsx';
 import FichaPlegable from './FichaPlegable.jsx';
 import CampoNumero from './CampoNumero.jsx';
 import NotaPlegable from './NotaPlegable.jsx';
-import { gruposDeArmado, resumenDeArmado, zonaDePieza, instaladasPorDia } from '../motor/armado.js';
+import { gruposDeArmado, resumenDeArmado, zonaDePieza, instaladasPorDia, faltaElDia, NO_RECUERDO } from '../motor/armado.js';
 import { NOMBRE_TIPO_PIEZA } from '../motor/estructura.js';
 import Buscador from './Buscador.jsx';
 import { filtrarPor } from '../motor/buscar.js';
@@ -126,7 +126,7 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
   const puestas = piezas.filter((p) => avance[p.id]?.instalada);
   const ordenadas = (lista) => [...lista].sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es'));
   const sinVerificar = ordenadas(puestas.filter((p) => !avance[p.id]?.verificada));
-  const sinDia = ordenadas(puestas.filter((p) => !avance[p.id]?.fecha));
+  const sinDia = ordenadas(puestas.filter((p) => faltaElDia(avance[p.id]))); // v1.208: "no recuerdo" ya no falta
   // v1.84: buscador (por pared, tipo, medida, código de corte o estado: "frente columna 4,33", "1.15", "falta").
   const [buscar, setBuscar] = useState('');
   const textoDe = (p) => {
@@ -135,7 +135,7 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
     return `${nombreZona(zonaDePieza(p))} ${NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo} ${m(p.largo)} m ${codigo ? `corte ${textoDeCodigo(codigo)}` : ''} `
       + `${estado.instalada ? 'puesta instalada' : 'falta'} ${estado.verificada ? 'verificada medida' : ''} ${p.medidaReal ? 'medida en obra' : ''}`
       // v1.115: buscar por día ("día 03/12") o las que no tienen
-      + ` ${estado.instalada ? (estado.fecha ? `día ${estado.fecha.split('-').reverse().join('/')}` : 'sin día') : ''}`;
+      + ` ${estado.instalada ? (estado.fecha ? `día ${estado.fecha.split('-').reverse().join('/')}` : estado.sinFecha ? 'no recuerdo' : 'sin día') : ''}`;
   };
   const encontradas = filtrarPor(piezas, buscar, textoDe);
   const grupos = gruposDeArmado(encontradas, avance, nombreZona);
@@ -221,6 +221,8 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
                 <label>Día <input type="date" value={diaParaTodas} onChange={(e) => setDiaParaTodas(e.target.value)} /></label>
                 <button type="button" className="btn-mini" disabled={!diaParaTodas} onClick={() => onMarcar(ids, 'fecha', diaParaTodas)}>
                   Aplicar a {ids.length === sinDia.length ? `las ${ids.length}` : `las ${ids.length} elegidas`}</button>
+                {/* v1.208 (Leandro: "las vigas ya están todas instaladas, pero no tengo fechas"). */}
+                <button type="button" className="btn-mini" onClick={() => onMarcar(ids, 'fecha', NO_RECUERDO)}>No recuerdo el día</button>
               </>)} />
           )}
         </FichaPlegable>
@@ -228,13 +230,13 @@ export default function PanelArmado({ piezas, avance = {}, nombreZona, codigosCo
       {/* v1.115 (Leandro: "elegir el día que fueron instaladas"): lo puesto cada día. */}
       {porDia.length > 0 && (
         <FichaPlegable clave="armado:porDia" className="rubro" encabezado={<><strong>Puesto por día</strong>
-          <small>{porDia.filter((d) => d.fecha).length} día{porDia.filter((d) => d.fecha).length === 1 ? "" : "s"}{porDia.some((d) => !d.fecha) ? ' · hay piezas puestas sin día' : ''}</small></>}>
+          <small>{porDia.filter((d) => d.fecha && d.fecha !== NO_RECUERDO).length} día{porDia.filter((d) => d.fecha && d.fecha !== NO_RECUERDO).length === 1 ? "" : "s"}{porDia.some((d) => !d.fecha) ? ' · hay piezas puestas sin día' : ''}</small></>}>
           <ul className="por-dia">
             {porDia.map((d) => (
               <li key={d.fecha ?? 'sin'}>
-                <strong>{d.fecha ? d.fecha.split('-').reverse().join('/') : 'Sin día cargado'}</strong>
+                <strong>{d.fecha === NO_RECUERDO ? 'No recuerdo el día' : d.fecha ? d.fecha.split('-').reverse().join('/') : 'Sin día cargado'}</strong>
                 {' '}· {d.piezas} pieza{d.piezas > 1 ? 's' : ''} · {m(d.metros)} m
-                {onBuscar && <button type="button" className="btn-link" onClick={() => onBuscar(d.fecha ? `día ${d.fecha.split('-').reverse().join('/')}` : 'sin día')}> ver</button>}
+                {onBuscar && <button type="button" className="btn-link" onClick={() => onBuscar(d.fecha === NO_RECUERDO ? 'no recuerdo' : d.fecha ? `día ${d.fecha.split('-').reverse().join('/')}` : 'sin día')}> ver</button>}
               </li>
             ))}
           </ul>

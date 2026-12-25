@@ -42,4 +42,14 @@ describe('apoyar sobre lo de abajo (v1.198)', () => {
     expect(r.subir).toBeGreaterThan(0.05);
     expect(apoyoDePieza(solera, [viga], [])).toBeNull();
   });
+
+  it('v1.208: sobre la que elegís, aunque el orden diga otra cosa y desde más lejos', () => {
+    const correa = pieza('c', 'correa-techo', [-3, 5.4, 0], [3, 5.4, 0]);
+    const viga = pieza('v', 'viga-techo', [0, 5.0, 2], [0, 5.0, -2]);
+    // La viga va debajo de la correa: sin elegir no la toma; eligiéndola sube hasta su cara de arriba.
+    expect(apoyoDePieza(viga, [correa], [])).toBeNull();
+    const r = apoyoDePieza(viga, [correa], [], { elegida: true });
+    expect(r.apoyos[0].id).toBe('c');
+    expect(r.subir).toBeGreaterThan(0.4);
+  });
 });

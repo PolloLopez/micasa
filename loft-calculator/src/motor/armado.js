@@ -42,6 +42,8 @@ export function normalizarAvance(avance) {
       ...(v.instalada === true ? { instalada: true } : {}),
       // v1.115: el día que se puso (solo con "puesta").
       ...(v.instalada === true && esFecha(v.fecha) ? { fecha: v.fecha } : {}),
+      // v1.208 (Leandro: "no tengo fechas: debo poder marcar 'no recuerdo fecha'"): puesta sin día a propósito.
+      ...(v.instalada === true && !esFecha(v.fecha) && v.sinFecha === true ? { sinFecha: true } : {}),
       ...(v.verificada === true ? { verificada: true } : {}),
       ...(Number.isFinite(v.medidaReal) && v.medidaReal > 0 && v.medidaReal <= 30 ? { medidaReal: v.medidaReal } : {}),
       // v1.114: dónde estaba la pieza (para encontrarla si cambia su id). Ver reubicarAvance.js.
@@ -49,6 +51,12 @@ export function normalizarAvance(avance) {
     }])
     .filter(([, v]) => v.instalada || v.verificada || v.medidaReal));
 }
+
+/** v1.208: lo que se guarda en vez del día cuando no te acordás. */
+export const NO_RECUERDO = 'no-recuerdo';
+
+/** v1.208: ¿a esta pieza puesta le falta el día? (las de "no recuerdo" no faltan: ya se contestó). */
+export const faltaElDia = (a) => Boolean(a?.instalada && !a.fecha && !a.sinFecha);
 
 /** v1.115: una fecha "aaaa-mm-dd". */
 export const esFecha = (f) => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && !Number.isNaN(Date.parse(f));
@@ -64,20 +72,24 @@ function dondeValido(d) {
  * @param campo 'instalada', 'verificada' o (v1.115) 'fecha'
  * @param valor true/false; con 'instalada', una fecha "aaaa-mm-dd" = puesta ese día (a las que ya tenían su día no se
  *              les cambia); con 'fecha', el día (y queda puesta) o null para sacarlo.
+ *              v1.208: NO_RECUERDO en lugar del día = puesta sin día ("no recuerdo").
  */
 export function marcarPiezas(avance, ids, campo, valor) {
   const nuevo = { ...avance };
   ids.forEach((id) => {
     const antes = nuevo[id] ?? {};
     if (campo === 'fecha') {
-      const { fecha: _f, ...sinFecha } = antes; // eslint-disable-line no-unused-vars
-      nuevo[id] = esFecha(valor) ? { ...sinFecha, instalada: true, fecha: valor } : sinFecha;
+      const { fecha: _f, sinFecha: _s, ...sinFecha } = antes; // eslint-disable-line no-unused-vars
+      nuevo[id] = esFecha(valor) ? { ...sinFecha, instalada: true, fecha: valor }
+        : valor === NO_RECUERDO ? { ...sinFecha, instalada: true, sinFecha: true } : sinFecha;
       if (!(nuevo[id].instalada || nuevo[id].verificada || nuevo[id].medidaReal)) delete nuevo[id];
       return;
     }
     const { [campo]: _anterior, ...resto } = antes; // eslint-disable-line no-unused-vars
-    if (campo === 'instalada' && !valor) delete resto.fecha; // sin "puesta", no hay día
-    const conFecha = campo === 'instalada' && esFecha(valor) && !(antes.instalada && antes.fecha) ? { fecha: valor } : {};
+    if (campo === 'instalada' && !valor) { delete resto.fecha; delete resto.sinFecha; } // sin "puesta", no hay día
+    const yaTeniaDia = antes.instalada && (antes.fecha || antes.sinFecha);
+    const conFecha = campo === 'instalada' && esFecha(valor) && !yaTeniaDia ? { fecha: valor }
+      : campo === 'instalada' && valor === NO_RECUERDO && !yaTeniaDia ? { sinFecha: true } : {};
     const pieza = valor ? { ...resto, [campo]: true, ...conFecha } : resto;
     // v1.114: una entrada con solo `donde` (sin nada marcado) se borra.
     if (pieza.instalada || pieza.verificada || pieza.medidaReal) nuevo[id] = pieza; else delete nuevo[id];
@@ -210,12 +222,16 @@ export function instaladasPorDia(piezas, avance = {}) {
   piezas.forEach((p) => {
     const a = avance[p.id];
     if (!a?.instalada) return;
-    const dia = a.fecha ?? null;
+    const dia = a.fecha ?? (a.sinFecha ? NO_RECUERDO : null); // v1.208
     const d = porDia.get(dia) ?? { fecha: dia, piezas: 0, metros: 0 };
     d.piezas += 1;
     d.metros += p.largo;
     porDia.set(dia, d);
   });
   return [...porDia.values()].map((d) => ({ ...d, metros: Math.round(d.metros * 100) / 100 }))
-    .sort((a, b) => (a.fecha === null ? 1 : b.fecha === null ? -1 : b.fecha.localeCompare(a.fecha)));
+    .sort((a, b) => {
+      // v1.208: las de un día primero (la más nueva arriba), después "no recuerdo" y al final las sin día.
+      const orden = (d) => (d.fecha === null ? 2 : d.fecha === NO_RECUERDO ? 1 : 0);
+      return orden(a) - orden(b) || (orden(a) === 0 ? b.fecha.localeCompare(a.fecha) : 0);
+    });
 }

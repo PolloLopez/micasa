@@ -339,6 +339,15 @@ export default function App() {
   }, [piezasDeLaEstructura, params.avancePiezas]);
   // v1.200 (auditoría 22/12, punto 1): lo dibujado que no coincide con lo verificado o con Estructura.
   const noCierran = useMemo(() => medidasQueNoCierran(piezasDeLaEstructura, params), [piezasDeLaEstructura, params]);
+  // v1.208 (Leandro: "tener siempre a la vista si me salgo de las medidas, o me queda sin soldar algo"): las puntas sin
+  // soldar también en el indicador de arriba (antes solo en la barra del 3D), con las que no llegan por poco.
+  const sinSoldar = useMemo(() => {
+    if (params.tipoProyecto !== 'construccion') return [];
+    const apoyadas = (params.uniones?.enteras?.vigasCorreas ?? 'apoyadas') === 'apoyadas' ? ['correa-techo'] : [];
+    const deVerdad = puntasSueltas(piezasDeLaEstructura, catalogo, { apoyadas });
+    const ya = new Set(deVerdad.map((x) => `${x.pieza.id}:${x.extremo}`));
+    return [...deVerdad, ...noLleganPorPoco(piezasDeLaEstructura, catalogo).filter((x) => !ya.has(`${x.pieza.id}:${x.extremo}`))];
+  }, [params.tipoProyecto, params.uniones, piezasDeLaEstructura, catalogo]);
   // v1.129: por qué quedó cada una (eliminada, repetida, vieja o perdida), para explicarlo en Armado.
   const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
     [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);
@@ -1171,6 +1180,26 @@ export default function App() {
   const moverPieza = (pieza, mover) => {
     const r = colocarEntrePerfiles([{ pieza, mover }], params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
     return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]);
+  };
+  /**
+   * v1.208 (Leandro: "en vigas de techo las medidas son 510 y 475: no me deja ingresar esas medidas"): sube o baja UNA
+   * punta de la pieza (la otra queda): cambia la inclinación. Agregada: su punta guardada; de la app: subirInicio/subirFin.
+   */
+  const alzarPunta = (pieza, punta, dy) => {
+    if (!Number.isFinite(dy) || Math.abs(dy) < 0.0005) return null;
+    const base = String(pieza.id).split('~')[0];
+    const r4 = (v) => Number(v.toFixed(4));
+    const agregada = pieza.agregada && params.piezasAgregadas.find((g) => g.id === base);
+    if (agregada) {
+      // La punta guardada que está donde está esa punta de la pieza (las puntas se pueden haber cortado contra otra).
+      const lejos = (q) => Math.hypot(q[0] - pieza[punta][0], q[2] - pieza[punta][2]);
+      const cual = lejos(agregada.desde) <= lejos(agregada.hasta) ? 'desde' : 'hasta';
+      return cambiar('piezasAgregadas')(params.piezasAgregadas.map((g) => (g.id !== base ? g
+        : { ...g, [cual]: g[cual].map((v, i) => (i === 1 ? r4(v + dy) : v)) })));
+    }
+    const campo = punta === 'desde' ? 'subirInicio' : 'subirFin';
+    const e = { ...EDICION_VACIA, ...(params.piezasEditadas[pieza.id] ?? {}) };
+    return cambiar('piezasEditadas')({ ...params.piezasEditadas, [pieza.id]: { ...e, [campo]: r4(e[campo] + dy) } });
   };
   /** v1.117: los sostenes de una faja ({ cantidad } | { cada } | null = sin). */
   const cambiarSostenes = (faja, valor) => {
@@ -2241,7 +2270,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onAlzarPunta={alzarPunta} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
@@ -2323,7 +2352,7 @@ export default function App() {
               }}
               onIrAvance={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
               onIrFirmeza={() => { setVistaMovil('datos'); setPestanaGuardada('paredes'); setSubParedes('paredes'); setFoco(null); window.scrollTo?.({ top: 0 }); }}
-              asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)}
+              asoman={asomanRevestimiento} describir={(p) => describirPieza(p, params)} sinSoldar={sinSoldar} noCierran={noCierran}
               repetidos={repetidos} onSacarRepetidos={sacarRepetidos}
               onColocar={(avisos) => { const r = colocarEntrePerfiles(avisos, params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
                 return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]); }}

@@ -633,6 +633,17 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Puesta sin día** (v1.208): si no te acordás cuándo la pusiste, tildá "no recuerdo" al lado del día (o en Varias,
+"✓ Puestas (no recuerdo el día)").
+
+**Medir una viga inclinada** (v1.208): elegí "desde la cara de abajo del borde" y "hasta arriba de la correa que va
+encima", y cargá la punta baja (ej. 4,75) y la alta (ej. 5,10). Cada una mueve solo su punta.
+
+**Apoyar sobre una pieza que elegís** (v1.208): "⤓ Apoyar sobre…" y tocá la pieza de abajo. "⎸ A plomo con…" y tocá la
+que está a plomo.
+
+**El indicador de arriba** (v1.208): 🔥 sin soldar, 📐 corridas, ⚠ fuera de la chapa. Tocalo y te muestra cuáles.
+
 **Sostenes en la planta alta** (v1.207): van hasta la faja de la planta alta que está abajo (con su medida real). Si abajo
 solo hay planta baja, no se ponen y se avisa por qué.
 

@@ -38,6 +38,10 @@ export const EDICION_VACIA = {
   // uso"): el perfil de la lista (Caño 80x80x2.0…). La pieza sigue en su renglón pero se compra con ese perfil
   // (renglón aparte "Columnas (editada a mano)", como el perfil propio de una pared).
   perfilLista: null,
+  // v1.208 (Leandro: "en vigas de techo las medidas son 510 y 475: no me deja ingresar esas medidas"): subir o bajar UNA
+  // punta (cambia la inclinación). Lo de "mover" corre la pieza entera.
+  subirInicio: 0, // metros que sube la punta `desde` (- baja)
+  subirFin: 0, // metros que sube la punta `hasta` (- baja)
 };
 
 /** Renglones de perfil a los que se puede pasar una pieza de una construcción. */
@@ -71,7 +75,7 @@ export function revisarEdicion(edicion) {
   for (const c of ['recorteInicio', 'recorteFin']) {
     if (!esNumero(campos[c]) || campos[c] < -ALARGAR_MAXIMO || campos[c] > 30) return `Se acorta hasta 30 m o se alarga hasta ${ALARGAR_MAXIMO} m por punta`;
   }
-  for (const c of ['moverX', 'moverY', 'moverZ']) {
+  for (const c of ['moverX', 'moverY', 'moverZ', 'subirInicio', 'subirFin']) {
     if (!esNumero(campos[c]) || Math.abs(campos[c]) > MOVER_MAXIMO) return `Se puede mover hasta ${MOVER_MAXIMO} m por eje`;
   }
   if (campos.perfil !== null && !PERFILES_ASIGNABLES.includes(campos.perfil)) return 'Perfil inválido';
@@ -97,7 +101,8 @@ export function revisarEdicionDePieza(original, edicion) {
 /** ¿La edición no cambia nada? (para no guardar ediciones vacías). */
 export function esEdicionVacia(edicion) {
   const e = { ...EDICION_VACIA, ...edicion };
-  return e.recorteInicio === 0 && e.recorteFin === 0 && e.moverX === 0 && e.moverY === 0 && e.moverZ === 0 && e.perfil === null && e.perfilLista === null;
+  return e.recorteInicio === 0 && e.recorteFin === 0 && e.moverX === 0 && e.moverY === 0 && e.moverZ === 0 && e.perfil === null && e.perfilLista === null
+    && e.subirInicio === 0 && e.subirFin === 0;
 }
 
 /** v1.88: lo que dice QUÉ es una pieza (no dónde está): se conserva al editarla. */
@@ -118,8 +123,9 @@ export function aplicarEdicion(original, edicion) {
   const inicio = recortesValidos ? e.recorteInicio : 0;
   const fin = recortesValidos ? e.recorteFin : 0;
   const mover = [e.moverX, e.moverY, e.moverZ];
-  let nuevoDesde = desde.map((v, i) => v + direccion[i] * inicio + mover[i]);
-  let nuevoHasta = hasta.map((v, i) => v - direccion[i] * fin + mover[i]);
+  // v1.208: + lo que sube cada punta por separado (solo la altura: la viga cambia de inclinación).
+  let nuevoDesde = desde.map((v, i) => v + direccion[i] * inicio + mover[i] + (i === 1 ? e.subirInicio : 0));
+  let nuevoHasta = hasta.map((v, i) => v - direccion[i] * fin + mover[i] + (i === 1 ? e.subirFin : 0));
   // v1.132 (Leandro: "cuando acorto un jabalcón queda flotando en el aire, no se vuelve a apoyar en la columna o viga"):
   // un jabalcón de cara a cara se achica (o se agranda) hacia la esquina que forman la columna y el piso o la viga: mismo
   // ángulo y sigue tocando las dos caras. La esquina es el punto común de sus dos caras (ver jabalconEntreCaras).

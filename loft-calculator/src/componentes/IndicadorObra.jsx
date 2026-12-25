@@ -61,14 +61,18 @@ function Escenario({ titulo, detalle, r }) {
  */
 export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
   nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null,
-  repetidos = [], onSacarRepetidos = null, refuerzosSueltos = [],
+  repetidos = [], onSacarRepetidos = null, refuerzosSueltos = [], sinSoldar = [], noCierran = [],
   detallePaneles = 'además, los paneles atornillados (aproximado)' }) {
   const [chico, setChico] = useEstadoGuardado('indicadorObraChico', false, (v) => typeof v === 'boolean');
   const [abierto, setAbierto] = useState(false);
   // v1.181 (Leandro: "quiero evitar diagonales largas; busco sugerencias de jabalcones cortos"): de fábrica, solo cortos.
   const [soloCortas, setSoloCortas] = useEstadoGuardado('firmezaSoloCortas', true, (v) => typeof v === 'boolean');
   const sugerencias = useMemo(() => (abierto && calcularSugerencias ? calcularSugerencias({ soloCortas }) : []), [abierto, calcularSugerencias, soloCortas]);
-  if (!avance && !rigidez && asoman.length === 0 && repetidos.length === 0) return null;
+  if (!avance && !rigidez && asoman.length === 0 && repetidos.length === 0 && sinSoldar.length === 0) return null;
+  // v1.208: las piezas de cada aviso, sin repetir (una pieza con sus dos puntas sueltas cuenta una vez).
+  const idsSinSoldar = [...new Set(sinSoldar.map((x) => x.pieza.id))];
+  const idsCorridas = [...new Set(noCierran.map((x) => x.id))];
+  const enOrden = asoman.length === 0 && sinSoldar.length === 0 && noCierran.length === 0;
   const peor = rigidez?.peor;
   return (
     <aside className={`indicador-obra no-print${chico ? ' chico' : ''}`} aria-label="Avance y firmeza de la obra">
@@ -101,7 +105,7 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
           {/* v1.119 (Leandro: "perfiles que se ven arriba del revestimiento… alertarme cuáles están mal instalados"). */}
           {asoman.length > 0 && (
             <div className="asoman">
-              <h4 className="subtitulo-pared">⚠ {asoman.length} perfil{asoman.length > 1 ? 'es asoman' : ' asoma'} del revestimiento</h4>
+              <h4 className="subtitulo-pared">⚠ {asoman.length} perfil{asoman.length > 1 ? 'es se salen' : ' se sale'} de la chapa</h4>
               <ul>
                 {asoman.slice(0, 15).map((a) => (
                   <li key={`${a.pieza.id}-${a.donde}`}>{describir(a.pieza)}: <strong>{a.texto}</strong>
@@ -235,9 +239,27 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
       )}
       {asoman.length > 0 && (
         <button type="button" className="dato-indicador alerta-asoman" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
-          title={`${asoman.length} perfiles asoman del revestimiento. Tocá para ver cuáles`}>
-          ⚠{!chico && <> <strong>{asoman.length}</strong> asoman</>}
+          title={`${asoman.length} perfiles asoman del revestimiento o se salen de la chapa medida. Tocá para ver cuáles`}>
+          ⚠{!chico && <> <strong>{asoman.length}</strong> fuera de la chapa</>}
         </button>
+      )}
+      {/* v1.208 (Leandro: "tener siempre a la vista si me salgo de las medidas, o me queda sin soldar algo"). */}
+      {idsSinSoldar.length > 0 && (
+        <button type="button" className="dato-indicador alerta-asoman" onClick={() => onVerPiezas?.(idsSinSoldar, 'Sin soldar')}
+          title={`${idsSinSoldar.length} piezas con una punta que no toca nada (no hay dónde soldarla). Tocá para verlas en el 3D`}>
+          🔥{!chico && <> <strong>{idsSinSoldar.length}</strong> sin soldar</>}
+        </button>
+      )}
+      {idsCorridas.length > 0 && (
+        <button type="button" className="dato-indicador alerta-asoman" onClick={() => onVerPiezas?.(idsCorridas, 'Corridas de su medida')}
+          title={`${idsCorridas.length} piezas se movieron desde que las verificaste o quedaron corridas de la altura de Estructura. Tocá para verlas`}>
+          📐{!chico && <> <strong>{idsCorridas.length}</strong> corridas</>}
+        </button>
+      )}
+      {enOrden && (
+        <span className="dato-indicador en-orden" title="Ninguna pieza asoma de la chapa, ni queda sin soldar ni corrida de su medida">
+          ✓{!chico && <> en medida</>}
+        </span>
       )}
       {repetidos.length > 0 && (
         <button type="button" className="dato-indicador alerta-asoman alerta-repetidos" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}

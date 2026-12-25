@@ -13,6 +13,7 @@
 import { medidaAlto, medidaVista } from './uniones.js';
 
 const EPS = 1e-6;
+const DESDE_LEJOS = 1; // m: v1.208, con la pieza elegida a mano
 import { APOYO_HASTA_ABAJO as VENTANA_ABAJO, APOYO_HASTA_ADENTRO as VENTANA_ARRIBA } from './reglasDeObra.js'; // v1.203
 
 /**
@@ -54,9 +55,11 @@ function columnaDebajo(a, col, holgura) {
 
 /**
  * Cuánto correr una pieza para que apoye en lo que tiene debajo.
+ * @param elegida v1.208 (Leandro: "apoyar sobre: y seleccionar sobre cuál se apoya y suelda"): `piezas` es la que eligió
+ *                él: se apoya sobre esa aunque el orden del techo o la altura digan otra cosa, y desde más lejos (hasta 1 m).
  * @returns {{ subir: number, apoyos: { id, tipo, hueco }[] } | null}  null = no tiene nada debajo
  */
-export function apoyoDePieza(p, piezas, catalogo) {
+export function apoyoDePieza(p, piezas, catalogo, { elegida = false } = {}) {
   if (esVertical(p)) return null;
   const medio = medidaAlto(p, catalogo) / 2;
   const candidatos = [];
@@ -79,11 +82,12 @@ export function apoyoDePieza(p, piezas, catalogo) {
     // Solo lo que está DEBAJO. Con orden de techo (v1.206), lo dice el orden; si no, su eje (o el pie de la columna) más
     // abajo que el de la pieza. Lo que va encima (ej. las vigas sobre la solera) no es apoyo.
     const [oP, oQ] = [ORDEN[p.tipo], ORDEN[q.tipo]];
-    if (oP !== undefined && oQ !== undefined && !esVertical(q)) { if (oQ >= oP) return; }
+    if (elegida) { /* v1.208: la eligió él: sin mirar el orden */ }
+    else if (oP !== undefined && oQ !== undefined && !esVertical(q)) { if (oQ >= oP) return; }
     else if (centro >= yEn(p, t) - EPS) return;
     const abajo = yEn(p, t) - medio; // la cara de abajo de la pieza ahí
     const falta = arriba - abajo; // > 0: se mete; < 0: hay hueco
-    if (falta < -VENTANA_ABAJO || falta > VENTANA_ARRIBA) return;
+    if (elegida ? Math.abs(falta) > DESDE_LEJOS : falta < -VENTANA_ABAJO || falta > VENTANA_ARRIBA) return;
     candidatos.push({ id: q.id, tipo: q.tipo, falta });
   });
   if (!candidatos.length) return null;

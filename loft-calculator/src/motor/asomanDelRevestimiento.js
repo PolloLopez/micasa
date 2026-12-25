@@ -16,7 +16,7 @@
 // lado del eje. Tolerancia: 5 mm (lo que absorbe un tornillo o una arandela).
 // ==========================================================
 
-import { medidaAlto } from './uniones.js';
+import { medidaAlto, medidaVista } from './uniones.js';
 
 export const MEDIA_SECCION_PARED = 0.06; // m: del eje de la pared a la cara de adentro del panel (igual que el 3D)
 const TOLERANCIA = 0.005;
@@ -103,6 +103,35 @@ export function asomanDelRevestimiento(e, piezas, catalogo = []) {
         if (Math.abs(haciaAfuera) > 0.4) return;
         const sobra = haciaAfuera + mitad - MEDIA_SECCION_PARED;
         if (sobra > TOLERANCIA) anotar(p, pared.lado, sobra, `asoma ${Math.round(sobra * 100)} cm afuera del revestimiento de la pared`, [-afuera[0], 0, -afuera[1]], punto);
+      });
+    });
+    // v1.208 (Leandro: "tener siempre a la vista si me salgo de las medidas"): con lo que cubre la chapa MEDIDO en obra
+    // (paredes.X.altoChapa), la cara de arriba de cada pieza de la pared (y de las del techo que llegan a ella) no puede
+    // pasar el borde de arriba de la chapa, ni la de abajo bajar del borde de abajo. Sin medida, la chapa sale de las
+    // piezas y siempre las tapa (no hay nada que avisar).
+    if (!pared.revestido?.desglose?.[0]?.medido) return;
+    const altoEn = (x) => d[1] + ((c[1] - d[1]) * Math.min(Math.max(x, 0), pared.largo)) / pared.largo;
+    piezas.forEach((p) => {
+      if (!p.desde || !p.hasta || conMueca.has(p.id) || p.grupos?.includes('mesada') || p.grupos?.includes('tabique')) return;
+      const en = (q) => { const r = resta([q[0], q[2]], [a[0], a[2]]); return { x: r[0] * dir[0] + r[1] * dir[1], d: r[0] * afuera[0] + r[1] * afuera[1] }; };
+      const A = en(p.desde);
+      const B = en(p.hasta);
+      const enElPlano = Math.abs(A.d) < 0.12 && Math.abs(B.d) < 0.12;
+      const vertical = Math.abs(p.hasta[1] - p.desde[1]) > 0.02 && Math.abs(A.x - B.x) < 0.01;
+      const media = vertical ? 0 : medidaVista(p, catalogo) / 2;
+      [[A, p.desde, 0], [B, p.hasta, 2]].forEach(([P, q, punto]) => {
+        // En el plano: sus dos puntas. De frente (una correa que llega a la pared): la punta que toca el plano.
+        if (!enElPlano && !(Math.abs(P.d) < 0.12 && Math.abs((punto === 0 ? B : A).d) > 0.15)) return;
+        if (P.x < -0.06 || P.x > pared.largo + 0.06) return;
+        const arribaChapa = altoEn(P.x);
+        const sobraArriba = q[1] + media - arribaChapa;
+        if (sobraArriba > TOLERANCIA) {
+          anotar(p, `${pared.lado}-chapa`, sobraArriba, `queda ${Math.round(sobraArriba * 1000) / 10} cm arriba de la chapa de la pared (lo que medís)`, [0, -1, 0], punto);
+        }
+        const sobraAbajo = a[1] - (q[1] - media);
+        if (enElPlano && sobraAbajo > TOLERANCIA && !['columna', 'columna-entrepiso'].includes(p.tipo)) {
+          anotar(p, `${pared.lado}-chapa`, sobraAbajo, `queda ${Math.round(sobraAbajo * 1000) / 10} cm debajo de la chapa de la pared`, [0, 1, 0], punto);
+        }
       });
     });
   });

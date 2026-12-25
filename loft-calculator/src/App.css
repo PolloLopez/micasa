@@ -1343,6 +1343,7 @@ option { background: var(--tarjeta); color: var(--texto); }
 .iguales-agregadas { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 /* v1.119: perfiles que asoman del revestimiento */
 .dato-indicador.alerta-asoman { border-color: #f59e0b; color: #f59e0b; }
+.dato-indicador.en-orden { color: #16a34a; cursor: default; } /* v1.208: nada fuera de medida ni sin soldar */
 .asoman ul { padding-left: 1rem; margin: 4px 0; }
 .asoman li { margin: 2px 0; }
 .donde-sostenes { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }

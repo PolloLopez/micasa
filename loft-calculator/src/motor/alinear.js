@@ -88,3 +88,27 @@ export function nivelarArriba(piezas, catalogo = [], referencia = 'alta') {
   const { mover, salteadas } = corrimientosParaAltura(piezas, altura, 0, catalogo);
   return { altura: r4(altura), mover, horizontales, salteadas };
 }
+
+/**
+ * v1.208 (Leandro: "A plomo… seleccionar sobre cuál"): las elegidas al plano de la pieza que tocás (la que ya está a
+ * plomo). Cada una se corre solo de costado, hacia afuera o hacia adentro de su pared, hasta el plano de la guía: en el
+ * eje (x o z) en el que más cerca están las dos. Las que quedan a más de 30 cm (otra pared) no se tocan.
+ * @returns {{ mover: { pieza, mover: [dx, 0, dz] }[], lejos: number }}
+ */
+export const LEJOS_PARA_PLOMO = 0.3;
+export function aPlomoCon(piezas, guia) {
+  const centro = (p) => p.desde.map((v, i) => (v + p.hasta[i]) / 2);
+  const g = centro(guia);
+  const mover = [];
+  let lejos = 0;
+  piezas.forEach((p) => {
+    if (p.id === guia.id) return;
+    const c = centro(p);
+    const k = Math.abs(c[0] - g[0]) <= Math.abs(c[2] - g[2]) ? 0 : 2;
+    const d = Number((g[k] - c[k]).toFixed(4));
+    if (Math.abs(d) > LEJOS_PARA_PLOMO) { lejos += 1; return; }
+    if (Math.abs(d) < 0.0005) return;
+    mover.push({ pieza: p, mover: k === 0 ? [d, 0, 0] : [0, 0, d] });
+  });
+  return { mover, lejos };
+}

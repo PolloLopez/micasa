@@ -7,10 +7,30 @@ versión: `CHANGELOG.md`. Espejo en Trello: tablero "Desarrollo", tarjetas `[CAL
 **En GitHub: hasta v1.78.0 (19/11)**; el deploy a https://pollolopez.github.io/micasa/ es automático al pushear.
 Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Docs).
 
+## 🗺️ Plan en 3 etapas (25/12)
+- ✅ Etapa 1 (v1.208): no recuerdo el día, avisos siempre a la vista, medidas por punta, apoyar sobre…, a plomo con…
+- ⏳ Etapa 2: el techo agrupado. Elegir varias y "Es: borde de techo / viga / correa"; la pieza sigue en su pared (una
+  pieza puede ser de dos paneles: la solera de Patio es borde de techo y de la pared Patio). Vigas apoyadas en los bordes
+  respetando la caída y niveladas entre ellas, correas apoyadas en las vigas. Correa del alero en la punta de las vigas,
+  para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
+- ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
+
+## 📏 Comparación de la app con la chapa medida (25/12, archivo del 25/12) — sin arreglar, para decidir
+De abajo del borde de piso a arriba de la última pieza del techo, la app da **7 a 9 cm de más** en las 4 paredes:
+Frente 4,82 (4,75) · Vecino 5,17 (5,10) · Patio/Calle lado Frente 4,82 (4,75), lado Vecino 5,19 (5,10).
+- 🔴 La viga 370 está 9 a 17 cm más alta que las otras (en Vecino, eje 5,66 contra 5,42–5,53): asoma arriba de la correa
+  399. Se apoyó sobre la columna agr:20 y el jabalcón agr:53, que llegan a 5,26–5,31 m. Con la v1.208 ya la podés
+  llevar a 4,75 / 5,10 con "Punta baja / Punta alta".
+- 🔴 Error de la app: la solera del Frente y el borde de piso de Vecino tienen el renglón "Caño 80x80", pero se miden
+  con el perfil de su pared (C 80x40: 4 cm en vez de 8). Arreglarlo puede mover un poco lo que va apoyado encima.
+- 🟡 Pendientes distintas: vigas agregadas 6,6 %, viga 370 y soleras de los costados 8,4 %. Tus chapas dan 7,95 %.
+- 🟡 El borde de techo −50 está subido 10,5 cm a mano y la correa 399 9,3 cm: son las que hacen la diferencia.
+
 ## 🧱 Auditoría de la chapa ch-ch contra la estructura (25/12, v1.207) — sin arreglar, para decidir
 Con tus medidas: Frente 7,40 × 4,75 · Vecino 7,40 × 5,10 · Patio y Calle 4,40 × 4,75 a 5,10 (de abajo del borde de piso
 a arriba de la correa). Con tu archivo del 22/12 (3): 0 piezas atraviesan la chapa sin aviso y 0 puntas sueltas en las
 paredes. Lo que queda por fuera o no cierra:
+- (25/12) Leandro: el alero lleva una correa de techo al final para atornillar las chapas (va en la etapa 2).
 - 🔴 **Alero del Frente sin pieza que lo cierre:** 5 piezas salen por delante del Frente y sus puntas no se unen entre sí
   (no hay nada atravesado adelante). Además salen distinto: solera Patio 50 cm, solera Calle 62,7 cm, viga 370 58,2 cm,
   agr:56 50 cm, agr:57 60 cm (12,7 cm de diferencia). La chapa del Frente lleva 5 muescas donde pasan. Para decidir:

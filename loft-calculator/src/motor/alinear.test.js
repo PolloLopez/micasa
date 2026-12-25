@@ -65,3 +65,15 @@ describe('v1.148: nivelar a una altura escrita', () => {
     expect(r.mover[0].mover[1]).toBeCloseTo(0.6 - caraDeArriba(t, CATALOGO_INICIAL), 4);
   });
 });
+
+describe('v1.208: a plomo con la que tocás', () => {
+  it('cada una al plano de la guía, solo de costado; las de otra pared no', async () => {
+    const { aPlomoCon } = await import('./alinear.js');
+    const guia = { id: 'g', desde: [3.7, 0.5, 0], hasta: [3.7, 5, 0] };
+    const corrida = { id: 'a', desde: [3.73, 0.5, 1], hasta: [3.73, 5, 1] };
+    const otra = { id: 'b', desde: [-3.7, 0.5, 1], hasta: [-3.7, 5, 1] };
+    const r = aPlomoCon([corrida, otra, guia], guia);
+    expect(r.mover).toEqual([{ pieza: corrida, mover: [-0.03, 0, 0] }]);
+    expect(r.lejos).toBe(1);
+  });
+});

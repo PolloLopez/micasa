@@ -123,3 +123,20 @@ describe('v1.87: el perfil elegido a mano en una pieza manda sobre el de su pare
     expect(perfilDePieza(editada, CATALOGO_INICIAL)).not.toBe(perfilDePieza(solera(params), CATALOGO_INICIAL));
   });
 });
+
+describe('v1.208: puesta sin día ("no recuerdo")', () => {
+  it('se marca, no cuenta como "sin día" y sobrevive a normalizar', async () => {
+    const { marcarPiezas, faltaElDia, NO_RECUERDO, normalizarAvance, instaladasPorDia } = await import('./armado.js');
+    let a = marcarPiezas({}, ['v1', 'v2'], 'instalada', NO_RECUERDO);
+    expect(a.v1).toEqual({ instalada: true, sinFecha: true });
+    expect(faltaElDia(a.v1)).toBe(false);
+    expect(faltaElDia({ instalada: true })).toBe(true);
+    expect(normalizarAvance(a).v2).toEqual({ instalada: true, sinFecha: true });
+    // Con un día, deja de ser "no recuerdo"; sin "puesta", se va todo.
+    a = marcarPiezas(a, ['v1'], 'fecha', '2026-12-20');
+    expect(a.v1).toEqual({ instalada: true, fecha: '2026-12-20' });
+    expect(marcarPiezas(a, ['v2'], 'instalada', false).v2).toBeUndefined();
+    const dias = instaladasPorDia([{ id: 'v1', largo: 5 }, { id: 'v2', largo: 5 }, { id: 'v3', largo: 1 }], { ...a, v3: { instalada: true } });
+    expect(dias.map((d) => d.fecha)).toEqual(['2026-12-20', NO_RECUERDO, null]);
+  });
+});
