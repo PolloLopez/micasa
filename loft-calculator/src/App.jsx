@@ -91,6 +91,7 @@ import { conJabalconesFijos, fijarJabalcones, piezaEntrePuntos } from './motor/f
 import { piezasEnLaPared } from './motor/refuerzosPorPlanta.js'; // v1.144
 import { nivelarArriba } from './motor/alinear.js'; // v1.148 nivelar arriba
 import { alinearTodo, planosDeParedes, grupoParaListar, GRUPOS_FIJOS, PAREDES } from './motor/gruposDeObra.js'; // v1.149: elegir por pared/piso/techo y alinear
+import { lasQueTocan } from './motor/lasQueTocan.js'; // v1.210
 import { puntasSueltas, opcionesParaPegar, sigueSuelta, tramoDeUnion, sinRefuerzosSueltos, noLleganPorPoco } from './motor/puntasSueltas.js'; // v1.150 · v1.158 tramo de unión
 import { elementosDeObra, marcarEnObra } from './motor/avanceObra.js'; // v1.146
 import AvanceDeObra from './componentes/AvanceDeObra.jsx'; // v1.146
@@ -124,6 +125,8 @@ import { resumenDeObra } from './proyecto/resumenObra.js';
 import { OPCIONES_IMPRESION_INICIALES, opcionesImpresionValidas, completarOpcionesImpresion } from './proyecto/opcionesImpresion.js';
 import DialogoImprimir from './componentes/DialogoImprimir.jsx';
 import HojasImpresion from './componentes/HojasImpresion.jsx';
+import MedidasQueFaltan from './componentes/MedidasQueFaltan.jsx'; // v1.210
+import { medidasQueFaltan } from './motor/hojaDeMedidas.js'; // v1.210
 import { flushSync } from 'react-dom';
 import { migrarParams, normalizarCatalogo } from './motor/migracion.js';
 import { PARAMS_INICIALES, ABERTURAS_INICIALES } from './motor/parametrosIniciales.js';
@@ -152,7 +155,7 @@ import { aberturasParaLaObra, aberturaCruda, REFERENCIAS_ANTEPECHO } from './mot
 import { cambiarParedesAMano } from './motor/paredesAMano.js'; // v1.164
 import { piso2IgualAlDeAbajo } from './motor/piso2Igual.js'; // v1.165
 import ArmadoPiso from './componentes/ArmadoPiso.jsx';
-import { codigosDeCorte } from './motor/hojaDeCorte.js';
+import { codigosDeCorte, textoDeCodigo } from './motor/hojaDeCorte.js';
 import { ahorroPorAberturas, SENTIDOS } from './motor/revestimientos.js'; // v1.99: SENTIDOS
 import FilaPiezaCambiada from './componentes/FilaPiezaCambiada.jsx';
 import { cambiarCrucesElegidos } from './motor/crucesElegidos.js'; // v1.88
@@ -1179,6 +1182,12 @@ export default function App() {
   };
   const moverPieza = (pieza, mover) => {
     const r = colocarEntrePerfiles([{ pieza, mover }], params.piezasEditadas, params.piezasAgregadas, EDICION_VACIA);
+    // v1.210: las que llegan a esta la siguen.
+    const siguen = conLasQueTocan(pieza, mover, r.piezasEditadas, r.piezasAgregadas);
+    if (siguen.cuantas) {
+      setAviso({ tipo: 'ok', texto: `↔ ${siguen.cuantas === 1 ? '1 pieza que llega a esta la siguió' : `${siguen.cuantas} piezas que llegan a esta la siguieron`}. Ctrl+Z lo vuelve.` });
+      return cambiarVarios([['piezasEditadas', siguen.editadas], ['piezasAgregadas', siguen.agregadas], ['avancePiezas', siguen.avance]]);
+    }
     return cambiarVarios([['piezasEditadas', r.piezasEditadas], ['piezasAgregadas', r.piezasAgregadas]]);
   };
   /**
@@ -1316,9 +1325,20 @@ export default function App() {
     // vuelve a enganchar a la cara de lo que cruza, así que moverla la estiraba y una punta no pasaba de la primera
     // pieza. Si la movés, se sueltan las dos; si cambiás el largo de una punta, esa. La pieza queda donde la dejás.
     const soltadas = soltarPuntasElegidas(id, edicionPedida);
+    // v1.210: si se movió, las que llegan con una punta a esta la siguen (también acá: el tirante del entrepiso de Leandro
+    // es una agregada con "hasta la cara" en sus puntas).
+    const antesMov = { ...EDICION_VACIA, ...(params.piezasEditadas[id] ?? {}) };
+    const conLasQueSiguen = (editadas, otros = []) => {
+      const d = ['moverX', 'moverY', 'moverZ'].map((c) => ((editadas[id] ?? EDICION_VACIA)[c] ?? 0) - antesMov[c]);
+      const movida = piezasDeLaEstructura.find((p) => p.id === id);
+      const siguen = movida ? conLasQueTocan(movida, d, editadas) : null;
+      if (!siguen?.cuantas) return cambiarVarios([['piezasEditadas', editadas], ...otros]);
+      setAviso({ tipo: 'ok', texto: `↔ ${siguen.cuantas === 1 ? '1 pieza que llega a esta la siguió (se alargó o se acortó)' : `${siguen.cuantas} piezas que llegan a esta la siguieron (se alargaron o acortaron)`}. Ctrl+Z lo vuelve.` });
+      return cambiarVarios([['piezasEditadas', siguen.editadas], ['piezasAgregadas', siguen.agregadas], ['avancePiezas', siguen.avance], ...otros]);
+    };
     if (soltadas) {
       const ediciones = esEdicionVacia(soltadas.edicion) ? resto : { ...resto, [id]: soltadas.edicion };
-      return cambiarVarios([['piezasEditadas', ediciones], ['puntasAgregadas', soltadas.puntas]]);
+      return conLasQueSiguen(ediciones, [['puntasAgregadas', soltadas.puntas]]);
     }
     // v1.184.2 (auditoría 19/12, punto 6: "la medida real gana siempre: en una pieza con medida real, Hasta la cara y los
     // recortes parecen no hacer nada"): el último cambio manda. Si se cambia el largo de una pieza que tenía medida
@@ -1336,7 +1356,37 @@ export default function App() {
       const avance = { ...params.avancePiezas, [id]: sinMedida };
       return cambiarVarios([['piezasEditadas', esEdicionVacia(edicion) ? resto : { ...resto, [id]: edicion }], ['avancePiezas', avance]]);
     }
-    return cambiar('piezasEditadas')(esEdicionVacia(edicion) ? resto : { ...resto, [id]: edicion });
+    // v1.210 (Leandro: "le doy la verdadera distancia al tirante y no se acomodan las transversales").
+    return conLasQueSiguen(esEdicionVacia(edicion) ? resto : { ...resto, [id]: edicion });
+  };
+  /**
+   * v1.210: las que llegan con una punta a `pieza` (antes de moverla `d`) corren esa punta lo mismo: se alargan o se
+   * acortan. Agregadas: su punta guardada; de la app: el recorte de esa punta. Si tenían medida real, se corrige igual.
+   * @returns { editadas, agregadas, avance, cuantas }
+   */
+  const conLasQueTocan = (pieza, d, editadasBase = params.piezasEditadas, agregadasBase = params.piezasAgregadas) => {
+    const lista = lasQueTocan(pieza, d, piezasDeLaEstructura, catalogo);
+    const r4 = (v) => Number(v.toFixed(4));
+    const editadas = { ...editadasBase };
+    let agregadas = agregadasBase;
+    const avance = { ...(params.avancePiezas ?? {}) };
+    lista.forEach(({ pieza: q, extremo, corre }) => {
+      const base = String(q.id).split('~')[0];
+      const u = q.hasta.map((v, i) => v - q.desde[i]);
+      const L = Math.hypot(...u) || 1;
+      const agregada = q.agregada && agregadas.find((g) => g.id === base);
+      if (agregada) {
+        const lejos = (s) => Math.hypot(s[0] - q[extremo][0], s[2] - q[extremo][2]);
+        const cual = lejos(agregada.desde) <= lejos(agregada.hasta) ? 'desde' : 'hasta';
+        agregadas = agregadas.map((g) => (g.id !== base ? g : { ...g, [cual]: g[cual].map((v, i) => r4(v + (u[i] / L) * corre)) }));
+      } else {
+        const e = { ...EDICION_VACIA, ...(editadas[q.id] ?? {}) };
+        editadas[q.id] = extremo === 'desde' ? { ...e, recorteInicio: r4(e.recorteInicio + corre) } : { ...e, recorteFin: r4(e.recorteFin - corre) };
+      }
+      const medida = avance[q.id]?.medidaReal;
+      if (medida) avance[q.id] = { ...avance[q.id], medidaReal: r4(medida + (extremo === 'desde' ? -corre : corre)) };
+    });
+    return { editadas, agregadas, avance, cuantas: lista.length };
   };
   const deshacerEdiciones = () => cambiar('piezasEditadas')({});
   // v1.84: las filas de "Piezas agregadas, eliminadas y editadas" (con su texto) y el buscador de esa lista.
@@ -3272,6 +3322,13 @@ export default function App() {
             <PanelSub grupo="obra" activa={subObra} clave="armado">
               {/* v1.146 (Leandro: "registrar que instalé aberturas… muebles… sanitarios, y demás"). */}
               <AvanceDeObra elementos={elementosObra} onMarcar={marcarObra} />
+              {/* v1.210 (Leandro: "decime cómo puedo llevarme todas las medidas que me faltan y cargarlas de forma sencilla"). */}
+              <MedidasQueFaltan datos={medidasQueFaltan(piezasDeLaEstructura, params.avancePiezas ?? {}, params, estructura.paredes ?? [], catalogoResuelto)}
+                nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
+                codigo={(id) => (codigosCorte?.get(id) ? textoDeCodigo(codigosCorte.get(id)) : '')}
+                piezasPorId={new Map(piezasDeLaEstructura.map((p) => [p.id, p]))} unidad={unidad} hoy={hoy()}
+                onAltoChapa={(lado, v) => cambiar(`paredes.${lado}.altoChapa`)(v)} onMedidaReal={ponerMedidaReal} onMarcar={marcarAvance}
+                onAlzarPuntas={alzarPuntas} />
               <PanelArmado piezas={piezasDeLaEstructura} avance={params.avancePiezas ?? {}}
               nombreZona={(z) => (LADOS.includes(z) ? nombreDePared(z, params) : { piso: 'Piso (planta baja)', entrepiso: 'Entrepiso', piso2: 'Piso 2', techo: 'Techo', escalera: 'Escalera', mesada: 'Mesadas', tabique: 'Tabiques' }[z] ?? z)}
               codigosCorte={codigosCorte} unidad={unidad} onMarcar={marcarAvance} onMedidaReal={ponerMedidaReal}

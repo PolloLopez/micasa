@@ -188,7 +188,9 @@ export function colocarEntrePerfiles(avisos, piezasEditadas = {}, piezasAgregada
     if (a.recortar) {
       if (a.recortar.punta === 'desde') antes.recorteInicio = Math.max(antes.recorteInicio, a.recortar.metros);
       else antes.recorteFin = Math.max(antes.recorteFin, a.recortar.metros);
-    } else antes.mover = antes.mover.map((v, i) => v + a.mover[i]);
+    // v1.210: dos avisos que piden correr para el mismo lado (la misma correa sobre la chapa de Patio y de Calle) no se
+    // suman: alcanza con el mayor. Para lados distintos (afuera de la pared y arriba del techo) sí se suman.
+    } else antes.mover = antes.mover.map((v, i) => (v * a.mover[i] > 0 ? (Math.abs(a.mover[i]) > Math.abs(v) ? a.mover[i] : v) : v + a.mover[i]));
     porPieza.set(a.pieza.id, antes);
   });
   const r4 = (v) => Number(v.toFixed(4));

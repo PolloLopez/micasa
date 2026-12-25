@@ -633,6 +633,13 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Medidas que faltan** (v1.210): Obra → Armado → "📏 Medidas que faltan". "⬇ Hoja para la obra" baja la lista
+numerada (abrila en el celular o imprimila). Medí y anotá. Después "✍ Cargar lo que mediste" y escribí cada medida en su
+número. En el techo se mide la cara de arriba de cada pieza en cada punta, desde abajo del borde de piso (igual que la chapa).
+
+**Mover una pieza con las que llegan a ella** (v1.210): si corrés una pieza, las que llegan con una punta (ej. las
+transversales del entrepiso al tirante) se estiran o se acortan con ella. Ctrl+Z lo vuelve todo.
+
 **Eliminar varias** (v1.209): en Varias, "🗑 Eliminar las N" y tocá de nuevo para confirmar (Ctrl+Z las vuelve).
 
 **Apoyar cada punta** (v1.209): en una pieza inclinada (la solera de los costados, una viga), "⤓ Apoyar cada punta":

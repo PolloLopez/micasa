@@ -1623,3 +1623,8 @@ option { background: var(--tarjeta); color: var(--texto); }
   background: var(--fondo-tarjeta, #1e293b); border: 1px solid #475569; border-radius: 8px; padding: 10px 12px; font-size: 0.9em; }
 .lista-cambios ol { margin: 6px 0 0; padding-left: 20px; }
 .lista-cambios li { margin-bottom: 6px; }
+/* v1.210: cargar las medidas de la hoja de obra */
+.lista-cargar-medidas { list-style: none; padding: 0; margin: 8px 0; }
+.lista-cargar-medidas .fila-medida { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.25); }
+.lista-cargar-medidas .numero { display: inline-block; min-width: 2.2em; font-weight: 700; text-align: right; }
+.lista-cargar-medidas .fila-medida .campo-numero { max-width: 11rem; }

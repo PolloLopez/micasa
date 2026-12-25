@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.210.0] - 2026-12-25
+### Agregado
+- **Medidas que faltan: hoja para la obra y carga fácil** (Leandro: "decime cómo puedo llevarme todas las medidas que me
+  faltan y cargarlas de forma sencilla"). En Obra → Armado, arriba de todo: "⬇ Hoja para la obra" baja un archivo que
+  se abre en el celular o se imprime, todo numerado. Tiene la chapa de cada pared, la cara de arriba de cada pieza del
+  techo en sus dos puntas (desde abajo del borde de piso, como la chapa) y las piezas puestas sin medida ✓. "✍ Cargar
+  lo que mediste" muestra la misma lista con los mismos números y cada medida se guarda al escribirla. En el techo, cada
+  punta sube o baja sola. Con tu archivo: 64 renglones.
+- **Las que llegan a una pieza la siguen cuando la movés** (Leandro: "le doy la verdadera distancia al tirante del
+  entrepiso y no se acomodan las transversales"). Al mover una pieza (Editar, Ubicarla desde un perfil, arrastrarla, la
+  altura), las que llegan con una punta a ella corren esa punta: se alargan o se acortan (y su medida real, si tenían).
+  Con tu archivo: corrés el tirante 5 cm hacia Vecino y la transversal de 3,21 m pasa a 3,26 m.
+### Arreglado
+- "Colocar entre perfiles" sumaba dos avisos de la misma pieza hacia el mismo lado (una correa arriba de la chapa de
+  Patio y de la de Calle bajaba 8,8 + 8,8 cm). Ahora alcanza con el mayor.
+- El indicador cuenta piezas fuera de la chapa, no avisos (una correa sobre dos chapas es una).
+
 ## [1.209.0] - 2026-12-25
 ### Agregado
 - **Eliminar varias de una vez** (Leandro: "cuando selecciono varias piezas no me permite eliminarlas"). En Varias:

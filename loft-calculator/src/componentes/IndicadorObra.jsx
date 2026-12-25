@@ -72,6 +72,7 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
   // v1.208: las piezas de cada aviso, sin repetir (una pieza con sus dos puntas sueltas cuenta una vez).
   const idsSinSoldar = [...new Set(sinSoldar.map((x) => x.pieza.id))];
   const idsCorridas = [...new Set(noCierran.map((x) => x.id))];
+  const piezasAsoman = new Set(asoman.map((a) => a.pieza.id)).size; // v1.210: piezas, no avisos (una correa sobre dos chapas es una)
   const enOrden = asoman.length === 0 && sinSoldar.length === 0 && noCierran.length === 0;
   const peor = rigidez?.peor;
   return (
@@ -239,8 +240,8 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
       )}
       {asoman.length > 0 && (
         <button type="button" className="dato-indicador alerta-asoman" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
-          title={`${asoman.length} perfiles asoman del revestimiento o se salen de la chapa medida. Tocá para ver cuáles`}>
-          ⚠{!chico && <> <strong>{asoman.length}</strong> fuera de la chapa</>}
+          title={`${piezasAsoman} perfiles asoman del revestimiento o se salen de la chapa medida. Tocá para ver cuáles`}>
+          ⚠{!chico && <> <strong>{piezasAsoman}</strong> fuera de la chapa</>}
         </button>
       )}
       {/* v1.208 (Leandro: "tener siempre a la vista si me salgo de las medidas, o me queda sin soldar algo"). */}

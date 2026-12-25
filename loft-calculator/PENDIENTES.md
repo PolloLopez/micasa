@@ -15,10 +15,19 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🙋 De tu lado (25/12): la hoja de medidas
+- Bajá "⬇ Hoja para la obra" (Obra → Armado), medí en la obra y cargá. Lo más importante es el techo: la cara de arriba de
+  cada pieza en sus dos puntas. Con la chapa medida, la app ve el techo entre 7 y 12 cm más alto que en la obra. Hasta que
+  cargues esas alturas va a seguir avisando "fuera de la chapa".
+- Patio y Calle son iguales (las construyeron juntas): en la hoja anotá las mismas medidas en las dos.
+- Sin soldar (5): el borde de techo del Frente (punta de Patio), el jabalcón agr:53 (le faltan 13,7 cm a la correa 440),
+  y no llegan por poco la columna de la esquina Calle-Frente (8,3 cm al borde de techo), la agr:14 (4,8 cm) y la agr:20
+  (1,9 cm). Si en la obra están soldadas, tocá "Pegar" en cada una (⚠ sin soldar → lista).
+
 ## 🙋 Para confirmar (25/12): Patio y Calle se armaron con la misma matriz
 Las dos se levantaron juntas el 22/11. En la app no quedaron iguales: solera Patio 4,90 m (alero 44 cm) y Calle 5,00 m
-(alero 58 cm). Columnas: Patio 5,01 (Frente) y 5,385 (Vecino); Calle 5,09 y 5,415 (medida real 4,92). Si son iguales en
-la obra, ¿cuál es la buena? Con eso armo "Igualar a…" (copiar largo, alero y caída de una a la otra, en espejo).
+(alero 58 cm). Columnas: Patio 5,01 (Frente) y 5,385 (Vecino); Calle 5,09 y 5,415 (medida real 4,92). Leandro: son iguales
+(se construyeron juntas). ¿Cuál es la buena? Con eso armo "Igualar a…" (copiar largo, alero y caída de una a la otra, en espejo).
 
 ## 📷 Fotos de la obra contra la app (25/12) — sin arreglar, para confirmar
 Fotos desde la esquina Calle-Frente y desde la Calle, contra el 3D (solo hierro) con el archivo del 25/12.

@@ -86,3 +86,12 @@ describe('v1.208: fuera de la chapa medida', () => {
     expect(fuera[0].texto).toMatch(/arriba de la chapa/);
   });
 });
+
+describe('v1.210: colocar entre perfiles no suma dos avisos hacia el mismo lado', () => {
+  it('la misma correa arriba de dos chapas baja lo que pide la mayor', async () => {
+    const { colocarEntrePerfiles } = await import('./asomanDelRevestimiento.js');
+    const pieza = { id: 'correa-techo:399', tipo: 'correa-techo', desde: [-3.7, 5.5, -2.2], hasta: [3.7, 5.5, -2.2] };
+    const r = colocarEntrePerfiles([{ pieza, mover: [0, -0.12, 0] }, { pieza, mover: [0, -0.09, 0] }], {}, [], { moverX: 0, moverY: 0, moverZ: 0 });
+    expect(r.piezasEditadas['correa-techo:399'].moverY).toBeCloseTo(-0.12, 4);
+  });
+});
