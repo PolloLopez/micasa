@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.213.0] - 2026-12-25
+### Agregado
+- **📐 en cada renglón de la app del celular** (Leandro: "al tocar 1.7b, que me muestre ese plano y el perfil
+  resaltado, y se cierre esa ventana"): abre el plano de esa pared (mirándola desde afuera) o del techo/piso (en
+  planta), con todos sus perfiles y el elegido en rojo con su código. Se cierra con ✕ o tocando afuera.
+- **De costado / parado para cualquier perfil C acostado** (Leandro: "¿puedo seleccionar varios perfiles C y poner Va
+  de costado? Siempre la cara lisa va para arriba"): con una pieza elegida, "▭ De costado ✓ / ▯ Parado ✓" la cambia;
+  con varias, "▭ De costado (N)" y "▯ Parados". De costado = cara lisa arriba, 4 cm de alto y 8 de ancho. Las fajas
+  siguen de costado sin tocar nada.
+### Cambiado
+- **Las diagonales se miden por el lado más largo** (Leandro: "las diagonales siempre las voy a medir desde el lado más
+  largo"): en la app del celular y en "Cargar a mano" se pide y se muestra el lado largo; la app lo pasa al eje sola.
 ## [1.212.0] - 2026-12-25
 ### Corregido
 - **La chapa en centímetros no se cargaba** (Leandro guardó "475"): la mini app y "📥 Cargar el archivo de medidas"

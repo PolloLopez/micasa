@@ -110,6 +110,19 @@ export function dondeEsta(p, { base = 0, entrepisoY = null, largo = 7.4, ancho =
 }
 
 /**
+ * v1.212 (Leandro: "al tocar 1.7b, que me muestre ese plano y el perfil resaltado"): la pieza como una línea en el
+ * plano de su zona, en metros. En una pared: [desde la esquina izquierda, altura desde abajo del borde] de cada punta
+ * (mirándola desde afuera). En el techo y los pisos, en planta: [desde Calle, desde el Frente].
+ */
+export function dibujoDePieza(p, zona, { base = 0, largo = 7.4, ancho = 4.4 } = {}) {
+  const r = (v) => Number(v.toFixed(3));
+  const punto = PAREDES.includes(zona)
+    ? (q) => [aLoLargoDePared(zona, q, largo, ancho), q[1] - base]
+    : (q) => [q[0] + largo / 2, ancho / 2 - q[2]];
+  return [...punto(p.desde), ...punto(p.hasta)].map(r);
+}
+
+/**
  * Todo lo que hay que verificar, numerado y en el orden del recorrido.
  * @param piezas   listarPiezas(estructura)
  * @param avance   params.avancePiezas
@@ -140,6 +153,13 @@ export function medidasQueFaltan(piezas = [], avance = {}, params = {}, paredes 
       const d = dondeEsta(p, ctx);
       const fila = { id: p.id, tipo: p.tipo, largo: Number((p.largoPlano ?? p.largo).toFixed(3)), codigo: codigo(p.id), ...d,
         verificada: Boolean(avance[p.id]?.verificada), medidaReal: avance[p.id]?.medidaReal ?? null };
+      fila.dib = dibujoDePieza(p, d.zona, { base, largo, ancho });
+      // v1.212 (Leandro: "las diagonales siempre las voy a medir desde el lado más largo"): con cortes en ángulo, el
+      // largo que se mide es el del lado largo; `sobra` es cuánto más que el eje (para pasar lo medido al eje).
+      if (p.ladoLargo && p.ladoLargo > fila.largo + 0.002) {
+        fila.ladoLargo = Number(p.ladoLargo.toFixed(3));
+        fila.sobra = Number((p.ladoLargo - (p.largoPlano ?? p.largo)).toFixed(4));
+      }
       if (d.zona === 'techo') {
         const mitad = medidaVista(p, catalogo) / 2;
         fila.puntas = ['desde', 'hasta'].map((punta) => ({ punta, lado: ladoDePunta(p, punta), actual: Number((p[punta][1] + mitad - base).toFixed(3)) }));
@@ -181,9 +201,9 @@ export function hojaHTML({ chapa, piezas }, { titulo = 'Verificar medidas', nomb
     const alturas = (p.puntas ?? []).map((q) => `<label>Cara de arriba, lado ${escapar(nombreZona(q.lado))} <small>(app ${q.actual.toFixed(2).replace('.', ',')})</small>
 <input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="alto-${q.punta}" placeholder="${q.actual.toFixed(2).replace('.', ',')}"></label>`).join('');
     return `${encabezado}<div class="fila${p.verificada ? ' ya' : ''}" data-fila="${escapar(p.id)}">
-<div class="cab"><b>${p.n}</b> <span class="cod">${escapar(p.codigo || '—')}</span> ${escapar(tipo(p.tipo))} · <b>${p.largo.toFixed(2).replace('.', ',')} m</b>${p.verificada ? ' <span class="ok">✓ ya medida</span>' : ''}</div>
+<div class="cab"><button type="button" class="ver" data-ver="${escapar(p.id)}" aria-label="Ver en el plano">📐</button> <b>${p.n}</b> <span class="cod">${escapar(p.codigo || '—')}</span> ${escapar(tipo(p.tipo))} · <b>${(p.ladoLargo ?? p.largo).toFixed(2).replace('.', ',')} m</b>${p.ladoLargo ? ' <small>(lado largo)</small>' : ''}${p.verificada ? ' <span class="ok">✓ ya medida</span>' : ''}</div>
 <div class="donde">${escapar(p.donde)}</div>
-<div class="campos"><label>Largo medido <input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="largo" placeholder="${p.largo.toFixed(2).replace('.', ',')}"></label>
+<div class="campos"><label>${p.ladoLargo ? 'Lado más largo' : 'Largo medido'} <input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="${p.ladoLargo ? 'ladoLargo' : 'largo'}" placeholder="${(p.ladoLargo ?? p.largo).toFixed(2).replace('.', ',')}"></label>
 <button type="button" class="igual" data-igual="${escapar(p.id)}">✓ igual</button>${alturas}</div></div>`;
   };
   const filaChapa = (c) => `<div class="fila" data-fila="chapa:${c.lado}"><div class="cab"><b>${c.n}</b> Chapa de ${escapar(nombreZona(c.lado))}</div>
@@ -202,6 +222,11 @@ main{padding:8px 10px 80px}h2{font-size:15px;margin:16px 0 6px;color:#0f172a;bor
 .campos{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}label{font-size:12px;color:#334155;display:flex;flex-direction:column}
 input{font-size:17px;width:7.5em;padding:6px;border:1px solid #94a3b8;border-radius:6px}button.igual{font-size:14px;padding:8px 10px;border-radius:6px;border:1px solid #16a34a;background:#fff;color:#16a34a}
 .ok{color:#16a34a;font-size:12px}small{color:#64748b}
+button.ver{font-size:16px;padding:2px 6px;border-radius:6px;border:1px solid #38bdf8;background:#f0f9ff;float:right}
+#plano{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;z-index:5;align-items:center;justify-content:center}
+#plano.abierto{display:flex}#plano .caja{background:#fff;border-radius:12px;width:96vw;max-height:92vh;padding:8px;box-sizing:border-box}
+#plano .tit{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:6px}#plano .tit button{font-size:18px;border:0;background:#e2e8f0;border-radius:8px;padding:4px 12px}
+#plano svg{width:100%;height:auto;max-height:78vh;display:block}
 </style></head><body>
 <header><h1>${escapar(titulo)}</h1><p>${escapar(proyecto)} · ${escapar(fecha)} · <span id="cuenta"></span></p>
 <div class="barra"><button type="button" id="guardar">📤 Guardar el archivo de medidas</button><button type="button" id="solo">Solo las que faltan</button></div></header>
@@ -209,12 +234,46 @@ input{font-size:17px;width:7.5em;padding:6px;border:1px solid #94a3b8;border-rad
 <p style="font-size:13px;color:#334155"><b>Todas las alturas se miden desde abajo del borde de piso</b> (como la chapa). Recorré pared por pared, de abajo hacia arriba y de izquierda a derecha (mirando la pared desde afuera).
 Medí de punta a punta. Si da lo mismo que la app, tocá <b>✓ igual</b>. Lo que escribís queda guardado en este teléfono aunque cierres.
 Al terminar, <b>📤 Guardar el archivo de medidas</b> y cargalo en la app: Obra → Armado → Medidas → 📥 Cargar el archivo.</p>
+<div id="plano" role="dialog" aria-modal="true"><div class="caja"><div class="tit"><span id="planoTitulo"></span><button type="button" id="planoCerrar" aria-label="Cerrar">✕</button></div>
+<svg id="planoSvg" xmlns="http://www.w3.org/2000/svg"></svg><small id="planoPie"></small></div></div>
 <h2>Chapa de cada pared</h2>
 ${chapa.map(filaChapa).join('\n')}
 ${piezas.map(filaPieza).join('\n')}
 </main>
 <script>
 (function () {
+  // v1.212: el plano de cada zona (para 📐): { id: [zona, x1, y1, x2, y2, código, nombre de la zona] }.
+  var DIB = ${JSON.stringify(Object.fromEntries(piezas.filter((p) => p.dib).map((p) => [p.id, [p.zona, ...p.dib, p.codigo || String(p.n), nombreZona(p.zona)]])))};
+  var ESQ = ${JSON.stringify(Object.fromEntries(PAREDES.map((l) => [l, ESQUINAS[l].map((x) => nombreZona(x))])))};
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; return e; }
+  function verPlano(id) {
+    var d = DIB[id]; if (!d) return;
+    var zona = d[0], pared = ESQ[zona] != null;
+    var de = Object.keys(DIB).filter(function (k) { return DIB[k][0] === zona; });
+    var xs = [], ys = []; de.forEach(function (k) { xs.push(DIB[k][1], DIB[k][3]); ys.push(DIB[k][2], DIB[k][4]); });
+    var x0 = Math.min.apply(null, xs) - 0.3, x1 = Math.max.apply(null, xs) + 0.3, y0 = Math.min.apply(null, ys) - 0.3, y1 = Math.max.apply(null, ys) + 0.3;
+    var svg = document.getElementById('planoSvg'); while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute('viewBox', x0 + ' ' + (-y1) + ' ' + (x1 - x0) + ' ' + (y1 - y0));
+    // y para arriba: en la pared la altura; en planta, el Frente abajo.
+    function Y(v) { return -v; }
+    svg.appendChild(el('rect', { x: x0, y: -y1, width: x1 - x0, height: y1 - y0, fill: '#f8fafc' }));
+    de.forEach(function (k) { if (k === id) return; var q = DIB[k];
+      svg.appendChild(el('line', { x1: q[1], y1: Y(q[2]), x2: q[3], y2: Y(q[4]), stroke: '#94a3b8', 'stroke-width': 0.05, 'stroke-linecap': 'square' })); });
+    svg.appendChild(el('line', { x1: d[1], y1: Y(d[2]), x2: d[3], y2: Y(d[4]), stroke: '#dc2626', 'stroke-width': 0.12, 'stroke-linecap': 'square' }));
+    var fs = (x1 - x0) / 22;
+    svg.appendChild(el('text', { x: (d[1] + d[3]) / 2, y: Y((d[2] + d[4]) / 2) - 0.12, 'font-size': fs, 'text-anchor': 'middle', fill: '#dc2626', 'font-weight': 'bold', stroke: '#fff', 'stroke-width': fs / 8, 'paint-order': 'stroke' }, d[5]));
+    var izq = pared ? ESQ[zona][0] : 'Calle', der = pared ? ESQ[zona][1] : 'Patio';
+    svg.appendChild(el('text', { x: x0 + 0.05, y: -y0 - 0.08, 'font-size': fs * 0.8, fill: '#334155' }, '← ' + izq));
+    svg.appendChild(el('text', { x: x1 - 0.05, y: -y0 - 0.08, 'font-size': fs * 0.8, fill: '#334155', 'text-anchor': 'end' }, der + ' →'));
+    document.getElementById('planoTitulo').textContent = d[5] + ' · ' + d[6] + (pared ? ' (mirando la pared desde afuera)' : ' (en planta, el Frente abajo)');
+    document.getElementById('planoPie').textContent = 'En rojo, el perfil. Tocá ✕ o afuera para cerrar.';
+    document.getElementById('plano').classList.add('abierto');
+  }
+  function cerrarPlano() { document.getElementById('plano').classList.remove('abierto'); }
+  document.querySelectorAll('button[data-ver]').forEach(function (b) { b.addEventListener('click', function () { verPlano(b.getAttribute('data-ver')); }); });
+  document.getElementById('planoCerrar').addEventListener('click', cerrarPlano);
+  document.getElementById('plano').addEventListener('click', function (e) { if (e.target === this) cerrarPlano(); });
   var CLAVE = ${JSON.stringify(clave)};
   var datos = {};
   try { datos = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { datos = {}; }
@@ -306,8 +365,10 @@ export function cambiosDeLaHoja(archivo, piezasPorId, datos) {
     const pieza = piezasPorId.get(id);
     const fila = porId.get(id);
     if (!pieza || !fila) { resumen.noEstan += 1; return; }
-    if (valido(d.largo) && Math.abs(d.largo - fila.largo) >= 0.0005) { avance[id] = { medidaReal: Number(d.largo.toFixed(3)), verificada: true }; resumen.largos += 1; }
-    else if (d.igual || valido(d.largo)) { avance[id] = { verificada: true }; resumen.iguales += 1; }
+    // v1.212: una diagonal se mide por el lado largo: se pasa al eje restándole lo que sobra.
+    const medido = valido(d.ladoLargo) && fila.ladoLargo ? d.ladoLargo - fila.sobra : d.largo;
+    if (valido(medido) && Math.abs(medido - fila.largo) >= 0.0005) { avance[id] = { medidaReal: Number(medido.toFixed(3)), verificada: true }; resumen.largos += 1; }
+    else if (d.igual || valido(medido)) { avance[id] = { verificada: true }; resumen.iguales += 1; }
     const subir = { desde: 0, hasta: 0 };
     (fila.puntas ?? []).forEach((q) => {
       const v = d[`alto-${q.punta}`];

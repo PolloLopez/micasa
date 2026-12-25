@@ -1,0 +1,39 @@
+// v1.212/v1.213: perfiles C de costado (cara lisa arriba), el plano de la mini app y las diagonales por el lado largo.
+import { describe, it, expect } from 'vitest';
+import { vaDeCostado, medidaAlto, puedeIrDeCostado } from './uniones.js';
+import { revisarEdicion, EDICION_VACIA, esEdicionVacia } from './edicionPiezas.js';
+import { dibujoDePieza, cambiosDeLaHoja } from './hojaDeMedidas.js';
+
+const CAT = [{ id: 'correa', perfilId: 'p4' }, { id: 'correaTecho', perfilId: 'p4' }, { id: 'p4', categoria: 'hierro', tipo: 'c', a: 80, b: 40 }];
+const faja = { tipo: 'horizontal', insumo: 'correa', desde: [0, 2, 0], hasta: [3, 2, 0] };
+const correa = { tipo: 'correa-techo', insumo: 'correaTecho', desde: [0, 5, 0], hasta: [3, 5, 0] };
+
+describe('perfil C de costado', () => {
+  it('las fajas van de costado (4 cm); lo demás parado (8 cm), salvo que se elija', () => {
+    expect(medidaAlto(faja, CAT)).toBe(0.04);
+    expect(medidaAlto(correa, CAT)).toBe(0.08);
+    expect(medidaAlto({ ...correa, deCostado: true }, CAT)).toBe(0.04);
+    expect(medidaAlto({ ...faja, deCostado: false }, CAT)).toBe(0.08);
+  });
+  it('solo se elige en un C acostado; la edición lo acepta', () => {
+    expect(puedeIrDeCostado(correa, CAT)).toBe(true);
+    expect(puedeIrDeCostado({ ...correa, hasta: [0, 8, 0] }, CAT)).toBe(false);
+    expect(vaDeCostado({ tipo: 'horizontal', desde: [0, 0, 0], hasta: [0, 3, 0] }, CAT[2])).toBe(false);
+    expect(revisarEdicion({ ...EDICION_VACIA, deCostado: true })).toBe(null);
+    expect(revisarEdicion({ ...EDICION_VACIA, deCostado: 'si' })).toBeTruthy();
+    expect(esEdicionVacia({ ...EDICION_VACIA, deCostado: true })).toBe(false);
+  });
+});
+
+describe('mini app: plano y lado largo', () => {
+  it('en una pared, la pieza va desde la esquina izquierda y a su altura; en el techo, en planta', () => {
+    const col = { desde: [-3.7, 0.5, 2.2], hasta: [-3.7, 2.5, 2.2] };
+    expect(dibujoDePieza(col, 'A', { base: 0.41 })).toEqual([0, 0.09, 0, 2.09]);
+    expect(dibujoDePieza({ desde: [0, 5, 2.2], hasta: [0, 5.4, -2.2] }, 'techo')).toEqual([3.7, 0, 3.7, 4.4]);
+  });
+  it('la diagonal medida por el lado largo se guarda al eje', () => {
+    const datos = { chapa: [], piezas: [{ id: 'jab', largo: 1.093, ladoLargo: 1.18, sobra: 0.087 }] };
+    const r = cambiosDeLaHoja({ formato: 'micasa-medidas', medidas: { jab: { ladoLargo: 120 } } }, new Map([['jab', {}]]), datos);
+    expect(r.avance.jab.medidaReal).toBe(1.113);
+  });
+});

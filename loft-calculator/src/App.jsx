@@ -1268,6 +1268,15 @@ export default function App() {
       ['sostenes', sostenes],
     ]);
   };
+  /**
+   * v1.212 (Leandro: "¿puedo seleccionar varios perfiles C y poner Va de costado? Siempre la cara lisa va para arriba"):
+   * de costado (true: cara lisa arriba, 4 cm de alto) o parados (false: 8 cm) las elegidas. Un solo Ctrl+Z.
+   */
+  const deCostadoVarias = (ids, valor) => {
+    const editadas = { ...(params.piezasEditadas ?? {}) };
+    ids.forEach((id) => { editadas[id] = { ...EDICION_VACIA, ...(editadas[id] ?? {}), deCostado: valor }; });
+    return cambiarVarios([['piezasEditadas', editadas]]);
+  };
   /** v1.117: los sostenes de una faja ({ cantidad } | { cada } | null = sin). */
   const cambiarSostenes = (faja, valor) => {
     const { [faja]: _x, ...resto } = params.sostenes ?? {}; // eslint-disable-line no-unused-vars
@@ -2411,7 +2420,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onAlzarPunta={alzarPunta} onAlzarPuntas={alzarPuntas} onEliminarVarias={eliminarVarias} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onAlzarPunta={alzarPunta} onAlzarPuntas={alzarPuntas} onEliminarVarias={eliminarVarias} onDeCostado={deCostadoVarias} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}

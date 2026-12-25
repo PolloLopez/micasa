@@ -42,6 +42,10 @@ export const EDICION_VACIA = {
   // punta (cambia la inclinación). Lo de "mover" corre la pieza entera.
   subirInicio: 0, // metros que sube la punta `desde` (- baja)
   subirFin: 0, // metros que sube la punta `hasta` (- baja)
+  // v1.212 (Leandro: "¿puedo seleccionar varios perfiles C y poner Va de costado? Siempre la cara lisa va para arriba"):
+  // un perfil C acostado, de costado (cara lisa arriba: 4 cm de alto) o parado (8 cm). null = como va siempre
+  // (las fajas, de costado; lo demás, parado).
+  deCostado: null,
 };
 
 /** Renglones de perfil a los que se puede pasar una pieza de una construcción. */
@@ -80,6 +84,7 @@ export function revisarEdicion(edicion) {
   }
   if (campos.perfil !== null && !PERFILES_ASIGNABLES.includes(campos.perfil)) return 'Perfil inválido';
   if (campos.perfilLista !== null && !(typeof campos.perfilLista === 'string' && campos.perfilLista.length <= 60)) return 'Perfil inválido';
+  if (campos.deCostado !== null && typeof campos.deCostado !== 'boolean') return 'De costado: sí o no';
   return null;
 }
 
@@ -102,7 +107,7 @@ export function revisarEdicionDePieza(original, edicion) {
 export function esEdicionVacia(edicion) {
   const e = { ...EDICION_VACIA, ...edicion };
   return e.recorteInicio === 0 && e.recorteFin === 0 && e.moverX === 0 && e.moverY === 0 && e.moverZ === 0 && e.perfil === null && e.perfilLista === null
-    && e.subirInicio === 0 && e.subirFin === 0;
+    && e.subirInicio === 0 && e.subirFin === 0 && (e.deCostado ?? null) === null;
 }
 
 /** v1.88: lo que dice QUÉ es una pieza (no dónde está): se conserva al editarla. */
@@ -183,6 +188,7 @@ export function aplicarEdicion(original, edicion) {
     original: { desde, hasta, largo }, // para el formulario: los recortes se miden sobre la pieza original
     ...(insumo ? { insumo } : {}),
     ...(e.perfilLista ? { perfilPared: e.perfilLista, ladoPared: 'editada a mano' } : {}), // v1.72
+    ...(typeof e.deCostado === 'boolean' ? { deCostado: e.deCostado } : {}), // v1.212
     ...(recortesValidos ? {} : { recorteIgnorado: true }),
   };
 }

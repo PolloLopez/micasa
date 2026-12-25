@@ -15,6 +15,10 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 💡 Pedido (25/12): instalaciones marcadas en el 3D
+- Elegir en el 3D hasta dónde llega cada mueble (plato de ducha, inodoro, vanitory, lavarropas, bacha de cocina), los
+  desagües, los tomacorrientes y las luminarias. Primero ver lo que ya hay en Instalaciones y proponer cómo, sin tocar nada.
+
 ## 🙋 De tu lado (25/12, v1.212)
 - Volvé a cargar `micasa-medidas-2026-12-25.json` (Obra → Armado → "📥 Cargar el archivo de medidas"): ahora entran las 4 chapas.
 - Pagos a Zopapa: cargá 11/12 $400.000 y 23/12 $250.000 en "💸 Registrar un pago" (el 04/12 $800.000 y el 24/11 $700.000 ya

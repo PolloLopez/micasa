@@ -81,7 +81,7 @@ import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
 import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
 import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
-import { medidaVista } from './motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
+import { medidaVista, vaDeCostado, puedeIrDeCostado, perfilDeListaDePieza } from './motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
 import { esHorizontal, caraDeArriba, diferenciaDeNivel, aPlomoCon } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo, paredesDePieza } from './motor/gruposDeObra.js'; // v1.149
 import { puntasSueltas, nombreDePunta, noLleganPorPoco } from './motor/puntasSueltas.js'; // v1.150
@@ -185,7 +185,7 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onAlzarPunta = null, onAlzarPuntas = null, onEliminarVarias = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onAlzarPunta = null, onAlzarPuntas = null, onEliminarVarias = null, onDeCostado = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
   // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
@@ -2548,6 +2548,16 @@ export default function LoftCanvas({
               <button type="button" className="btn-mini" title="Las inclinadas: cada punta sobre lo que tiene debajo"
                 onClick={() => apoyarPorPuntas(varias)}>⤓ Cada punta</button>
             )}
+            {onDeCostado && (() => {
+              // v1.212: los perfiles C acostados de las elegidas: de costado (cara lisa arriba) o parados.
+              const deC = varias.filter((id) => { const p = piezasPorId.get(id); return p && puedeIrDeCostado(p, catalogo); });
+              return deC.length > 0 && (<>
+                <button type="button" className="btn-mini" title="Perfil C acostado con la cara lisa para arriba: 4 cm de alto y 8 cm de ancho"
+                  onClick={() => onDeCostado(deC, true)}>▭ De costado ({deC.length})</button>
+                <button type="button" className="btn-mini" title="Perfil C parado: 8 cm de alto y 4 cm de ancho"
+                  onClick={() => onDeCostado(deC, false)}>▯ Parados</button>
+              </>);
+            })()}
             {onEliminarVarias && (
               <button type="button" className={`btn-del-texto${confirmarEliminar ? ' activo' : ''}`}
                 title="Se pueden volver con Ctrl+Z o desde Piezas a mano → eliminadas"
@@ -3028,6 +3038,14 @@ export default function LoftCanvas({
               <button className="btn-ctrl" title="Una sola vez: sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas([piezaSeleccionada.id])}>⤓ Apoyar sobre lo de abajo</button>
             )}
+            {/* v1.212: un perfil C acostado: de costado (cara lisa arriba) o parado. */}
+            {onDeCostado && puedeIrDeCostado(piezaSeleccionada, catalogo) && (() => {
+              const deCostado = vaDeCostado(piezaSeleccionada, perfilDeListaDePieza(piezaSeleccionada, catalogo));
+              return (
+                <button className="btn-ctrl" title={deCostado ? 'Ahora: de costado, cara lisa arriba (4 cm de alto). Tocá para ponerlo parado (8 cm)' : 'Ahora: parado (8 cm de alto). Tocá para ponerlo de costado, cara lisa arriba (4 cm)'}
+                  onClick={() => onDeCostado([piezaSeleccionada.id], !deCostado)}>{deCostado ? '▭ De costado ✓' : '▯ Parado ✓'}</button>
+              );
+            })()}
             {/* v1.209: una inclinada (solera de los costados, viga): cada punta en su apoyo. */}
             {onAlzarPuntas && inclinada(piezaSeleccionada) && (
               <button className="btn-ctrl" title="Cada punta sube o baja hasta lo que tiene debajo (la columna de su esquina): queda con la caída que le dan sus apoyos"

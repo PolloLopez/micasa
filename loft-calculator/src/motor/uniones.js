@@ -236,7 +236,20 @@ export function protegidaFrente(p, q, pTermina, catalogo) {
  * chico (b, 40 mm) para arriba y el grande (a, 80 mm) hacia adentro de la pared.
  */
 export function vaDeCostado(p, perfil) {
-  return p?.tipo === 'horizontal' && perfil?.tipo === 'c' && perfil.a > 0 && perfil.b > 0 && perfil.a !== perfil.b;
+  if (!p || !(perfil?.tipo === 'c' && perfil.a > 0 && perfil.b > 0 && perfil.a !== perfil.b)) return false;
+  // v1.212: solo una pieza acostada (una columna de C no va "de costado"); la elegida a mano manda.
+  const L = Math.hypot(...[0, 1, 2].map((i) => (p.hasta?.[i] ?? 0) - (p.desde?.[i] ?? 0)));
+  if (p.desde && p.hasta && L > 0 && Math.abs(p.hasta[1] - p.desde[1]) > 0.7 * L) return false;
+  if (typeof p.deCostado === 'boolean') return p.deCostado;
+  return p.tipo === 'horizontal';
+}
+
+/** v1.212: ¿se puede elegir si va de costado? (un perfil C acostado) */
+export function puedeIrDeCostado(p, catalogo) {
+  const perfil = perfilDeListaDePieza(p, catalogo);
+  if (!(perfil?.tipo === 'c' && perfil.a !== perfil.b)) return false;
+  const L = Math.hypot(...[0, 1, 2].map((i) => p.hasta[i] - p.desde[i]));
+  return L > 0 && Math.abs(p.hasta[1] - p.desde[1]) <= 0.7 * L;
 }
 
 /** El perfil de la lista que usa la pieza (el elegido en ella o en su pared, o el de su uso). */

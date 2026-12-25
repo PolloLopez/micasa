@@ -633,6 +633,14 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Ver el perfil en el plano** (v1.213): en la app del celular, el botón 📐 de cada renglón abre el plano de esa pared
+(o del techo o piso) con el perfil en rojo. ✕ o tocar afuera lo cierra.
+
+**Diagonales** (v1.213): se miden por el lado más largo. La app pide ese largo y lo pasa al eje sola.
+
+**De costado o parado** (v1.213): elegí uno o varios perfiles C acostados → "▭ De costado" (cara lisa arriba, 4 cm de alto)
+o "▯ Parado" (8 cm). Las fajas ya vienen de costado.
+
 **Medidas en cm** (v1.212): en la app de verificación podés escribir 4,75, 475 o 4750: todo se toma como 4,75 m.
 
 **Fajas de C** (v1.212): las horizontales de Perfil C 80x40 van de costado: 4 cm de alto y 8 cm hacia adentro.

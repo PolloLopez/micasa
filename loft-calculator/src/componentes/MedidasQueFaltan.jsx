@@ -94,10 +94,14 @@ export default function MedidasQueFaltan({ datos, nombreZona, piezasPorId, unida
             return [titulo, (
               <li key={p.id} className="fila-medida">
                 <span className="numero">{p.n}</span>
-                <span className="que-pieza"><strong>{p.codigo || '—'}</strong> {NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo} · {m(p.largo)} m
+                <span className="que-pieza"><strong>{p.codigo || '—'}</strong> {NOMBRE_TIPO_PIEZA[p.tipo] ?? p.tipo} · {m(p.ladoLargo ?? p.largo)} m{p.ladoLargo ? ' (lado largo)' : ''}
                   {p.verificada && <small> · ✓ ya medida</small>}<br /><small>{p.donde}</small></span>
-                {pieza && <CampoNumero etiqueta="largo medido" unidad={unidad} decimales={3} valor={p.medidaReal ?? p.largo}
-                  onCambio={(v) => revisar(v) ?? onMedidaReal(pieza, v)} />}
+                {pieza && (p.ladoLargo
+                  // v1.212: las diagonales, por el lado más largo (se guarda al eje: lo medido menos lo que sobra).
+                  ? <CampoNumero etiqueta="lado más largo" unidad={unidad} decimales={3} valor={(p.medidaReal ?? p.largo) + p.sobra}
+                    onCambio={(v) => revisar(v) ?? onMedidaReal(pieza, Number((v - p.sobra).toFixed(3)))} />
+                  : <CampoNumero etiqueta="largo medido" unidad={unidad} decimales={3} valor={p.medidaReal ?? p.largo}
+                    onCambio={(v) => revisar(v) ?? onMedidaReal(pieza, v)} />)}
                 {pieza && (p.puntas ?? []).map((q) => (
                   <CampoNumero key={q.punta} etiqueta={`arriba, lado ${nombreZona(q.lado)}`} unidad={unidad} decimales={3} valor={q.actual}
                     onCambio={(v) => revisar(v) ?? onAlzarPuntas([{ pieza, [q.punta === 'desde' ? 'subirInicio' : 'subirFin']: Number((v - q.actual).toFixed(4)) }])} />
