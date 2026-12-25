@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.206.0] - 2026-12-25
+### Agregado
+- **Una pieza también del techo** (Leandro: "la solera también es borde de techo: debería poder seleccionarlas como del
+  panel techo, además de las paredes"). En el panel de la pieza ("Pared: … Cambiar…") y en "Varias" hay
+  "＋ Techo (también es del techo)" y "− Techo". Queda en su pared Y en el techo (se guarda en `paredesAMano`).
+### Arreglado
+- **Las vigas de techo no se apoyaban sobre la solera superior ni sobre el borde de techo** ("⤓ Apoyar sobre lo de
+  abajo"). Una viga dibujada un poco metida en la solera no la tomaba como apoyo (miraba solo que el eje estuviera más
+  abajo), y a veces tomaba una correa, que va encima. Ahora el techo tiene un orden de apilado: columnas → solera / borde
+  de techo → vigas → correas. Con tu obra, la viga 370 ahora se apoya en la solera del Frente y en los dos bordes de techo
+  (sube 11,8 cm), y las vigas agregadas ya no se apoyan sobre una correa.
+
 ## [1.205.0] - 2026-12-23
 ### Arreglado
 - **Al cambiar una medida aparecían jabalcones y diagonales que habías sacado** (Leandro: "cambié medidas y aparecieron

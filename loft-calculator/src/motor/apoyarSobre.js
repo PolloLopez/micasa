@@ -15,6 +15,15 @@ import { medidaAlto, medidaVista } from './uniones.js';
 const EPS = 1e-6;
 import { APOYO_HASTA_ABAJO as VENTANA_ABAJO, APOYO_HASTA_ADENTRO as VENTANA_ARRIBA } from './reglasDeObra.js'; // v1.203
 
+/**
+ * v1.206 (Leandro: "las vigas de techo no se apoyan sobre la solera superior ni sobre el borde de techo"): el orden en que
+ * se apilan las piezas del techo. Entre dos con orden, solo la de abajo (número menor) es apoyo de la otra, aunque se
+ * metan una en la otra (una viga dibujada adentro de la solera sube hasta su cara de arriba). Sin orden: lo de siempre
+ * (el apoyo tiene que tener su eje más abajo).
+ */
+const ORDEN = { columna: 0, 'columna-entrepiso': 0, solera: 1, 'borde-techo': 1, horizontal: 1, 'marco-piso': 1, 'marco-piso2': 1,
+  'viga-cierre': 1, 'viga-techo': 2, 'correa-techo': 3 };
+
 const esVertical = (p) => Math.hypot(p.hasta[0] - p.desde[0], p.hasta[2] - p.desde[2]) < 0.02;
 const yEn = (p, t) => p.desde[1] + (p.hasta[1] - p.desde[1]) * t;
 
@@ -67,9 +76,11 @@ export function apoyoDePieza(p, piezas, catalogo) {
       centro = yEn(q, c.u);
       arriba = centro + medidaAlto(q, catalogo) / 2;
     }
-    // Solo lo que está DEBAJO: su eje (o el pie de la columna) más abajo que el de la pieza. Lo que va encima (ej. las
-    // vigas sobre la solera) no es apoyo.
-    if (centro >= yEn(p, t) - EPS) return;
+    // Solo lo que está DEBAJO. Con orden de techo (v1.206), lo dice el orden; si no, su eje (o el pie de la columna) más
+    // abajo que el de la pieza. Lo que va encima (ej. las vigas sobre la solera) no es apoyo.
+    const [oP, oQ] = [ORDEN[p.tipo], ORDEN[q.tipo]];
+    if (oP !== undefined && oQ !== undefined && !esVertical(q)) { if (oQ >= oP) return; }
+    else if (centro >= yEn(p, t) - EPS) return;
     const abajo = yEn(p, t) - medio; // la cara de abajo de la pieza ahí
     const falta = arriba - abajo; // > 0: se mete; < 0: hay hueco
     if (falta < -VENTANA_ABAJO || falta > VENTANA_ARRIBA) return;

@@ -32,4 +32,14 @@ describe('apoyar sobre lo de abajo (v1.198)', () => {
     expect(apoyoDePieza(correa, [pieza('pasa', 'columna', [0, 0.5, 0], [0, 6, 0])], [])).toBeNull();
     expect(apoyoDePieza(pieza('c', 'columna', [0, 0, 0], [0, 3, 0]), [correa], [])).toBeNull();
   });
+
+  it('v1.206: una viga dibujada adentro de la solera sube hasta su cara de arriba (la solera no sube a la viga)', () => {
+    const solera = pieza('s', 'solera', [-3.7, 5.05, 2.2], [3.7, 5.05, 2.2]);
+    const borde = pieza('b', 'borde-techo', [-3.7, 5.35, -2.16], [3.7, 5.35, -2.16]);
+    const viga = pieza('v', 'viga-techo', [0.7, 5.02, 2.78], [0.7, 5.44, -2.2]);
+    const r = apoyoDePieza(viga, [solera, borde], []);
+    expect(r.apoyos.map((a) => a.id).sort()).toEqual(['b', 's']);
+    expect(r.subir).toBeGreaterThan(0.05);
+    expect(apoyoDePieza(solera, [viga], [])).toBeNull();
+  });
 });

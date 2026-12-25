@@ -633,6 +633,12 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Una pieza también del techo** (v1.206): elegí la pieza (o varias), en "Pared: … Cambiar…" tocá **＋ Techo**. Queda en
+su pared y en el techo (ej. la solera que hace de borde de techo). **− Techo** la saca.
+
+**Apoyar las vigas de techo** (v1.206): "⤓ Apoyar sobre lo de abajo" respeta el orden del techo: la viga se apoya en la
+solera y el borde de techo (aunque esté dibujada un poco metida), nunca en una correa.
+
 **Cambiar una medida sin que reaparezcan jabalcones** (v1.205): la app fija los jabalcones como están antes de aplicar
 la medida (avisa cuántos). Para cambiar solo la chapa, sin tocar la estructura, usá "Lo que cubre la chapa, medido".
 

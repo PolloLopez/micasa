@@ -1444,7 +1444,7 @@ export default function App() {
     const cuantas = new Set(ids.map((id) => String(id).split('~')[0])).size;
     const que = { sumar: `sumada${cuantas === 1 ? '' : 's'} a`, sacar: `sacada${cuantas === 1 ? '' : 's'} de`, app: 'como las arma la app en' }[accion];
     setAviso(error ? { tipo: 'error', texto: `No se pudo: ${error}` }
-      : { tipo: 'ok', texto: `🧱 ${cuantas} pieza${cuantas === 1 ? '' : 's'} ${que} ${nombreDePared(lado, params)}: cuenta para elegir por pared, la firmeza y los planos (Ctrl+Z lo vuelve).` });
+      : { tipo: 'ok', texto: `🧱 ${cuantas} pieza${cuantas === 1 ? '' : 's'} ${que} ${lado === 'techo' ? 'el techo' : nombreDePared(lado, params)}: cuenta para elegir por pared${lado === 'techo' ? ' o techo' : ''}, la firmeza y los planos (Ctrl+Z lo vuelve).`.replace(' a el ', ' al ').replace(' de el ', ' del ') });
   };
   const fijarLosJabalcones = () => {
     const r = fijarJabalcones(params, piezasDeLaEstructura);

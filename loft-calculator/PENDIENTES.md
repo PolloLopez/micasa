@@ -237,6 +237,7 @@ contás lo que falla mientras sigo trabajando; subís a GitHub cuando podés.
 2. 🟡 **Partir `App.jsx`** (1.800 líneas) en pocos hooks por tema (`useObra`, `useCompras`…), con su test.
 
 ## 🙋 De tu lado (Leandro)
+- (v1.206) **Vigas de techo sobre la solera:** elegí las 3 vigas (viga-techo 370 y las agregadas 56 y 57) en Varias y tocá "⤓ Apoyar sobre lo de abajo" (suben entre 3 y 12 cm hasta la cara de arriba del borde de techo). Si querés, sumá la solera del Frente al techo con "＋ Techo".
 - (v1.205) **Chapa pedida al proveedor (23/12):** 11 × 5,10 + 10 × 5,00 + 8 × 4,75 + 3 × 4,50 (32 tiras). Cubre todo: Vecino y puntas altas en las de 5,10; techo y 4,83/4,92 en las de 5,00; Frente en las de 4,75; los pedazos de al lado de las ventanas en las de 4,50. Cuando llegue, cargalas en "Lo que ya compraste".
 - (v1.204) **Chapa de las paredes medida:** el Frente ya tiene 4,75 m. Faltan Vecino y, en Patio y Calle, la punta del lado del Frente (también 4,75) y la del lado de Vecino. Con eso la cuenta de "Lo que ya compraste" queda con medidas de obra.
 - (v1.202) **Tirantes del entrepiso sacados en la app**: los de cada 60 cm (piso2:60, 120, 240, 300, 360, 420, en tramos ~1~2~3) están en "sacadas", aunque los marcaste puestos el 17/12. Con eso la app ve 1,80 m sin tirantes y pide 7 placas en vez de 5. Si están en la obra, devolvelos (Piezas a mano → sacadas).

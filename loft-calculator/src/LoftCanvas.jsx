@@ -2434,7 +2434,8 @@ export default function LoftCanvas({
             const aMano = elegidas.some((p) => p.paredManual?.length || p.paredSacada?.length);
             return (
               <div className="paredes-varias">
-                <small>Están en: {enCada.length ? enCada.map(([w, n]) => `${nombreZonaDe(w)} ${n}`).join(' · ') : 'ninguna pared'}</small>
+                <small>Están en: {enCada.length ? enCada.map(([w, n]) => `${nombreZonaDe(w)} ${n}`).join(' · ') : 'ninguna pared'}
+                  {elegidas.some((p) => p.grupos?.includes('techo')) ? ` · techo ${elegidas.filter((p) => p.grupos?.includes('techo')).length}` : ''}</small>
                 <select aria-label="Pared de las elegidas" value="" onChange={(e) => {
                   const [accion, lado] = e.target.value.split(':');
                   if (accion) onParedesVarias(varias, lado, accion);
@@ -2442,9 +2443,11 @@ export default function LoftCanvas({
                   <option value="">Pared de las {elegidas.length}…</option>
                   <optgroup label="Sumarlas (quedan también en las suyas)">
                     {PAREDES.map((w) => <option key={w} value={`sumar:${w}`}>＋ {nombreZonaDe(w)}</option>)}
+                    <option value="sumar:techo">＋ Techo (también son del techo)</option>
                   </optgroup>
                   <optgroup label="Sacarlas de">
                     {enCada.map(([w]) => <option key={w} value={`sacar:${w}`}>− {nombreZonaDe(w)}</option>)}
+                    {elegidas.some((p) => p.grupos?.includes('techo')) && <option value="sacar:techo">− Techo</option>}
                   </optgroup>
                   {aMano && (
                     <optgroup label="Volver a como las arma la app">
@@ -2580,7 +2583,7 @@ export default function LoftCanvas({
             const aMano = Boolean(p.paredManual?.length || p.paredSacada?.length);
             return (
               <div className="paredes-de-pieza">
-                <small>Pared: {estaEn.length ? estaEn.map((w) => nombreZonaDe(w)).join(' y ') : 'ninguna'}</small>
+                <small>Pared: {estaEn.length ? estaEn.map((w) => nombreZonaDe(w)).join(' y ') : 'ninguna'}{p.grupos?.includes('techo') ? ' · y del techo' : ''}</small>
                 <select aria-label="Pared de esta pieza" value="" onChange={(e) => {
                   const [accion, lado] = e.target.value.split(':');
                   if (accion) onParedesVarias([p.id], lado, accion);
@@ -2588,10 +2591,13 @@ export default function LoftCanvas({
                   <option value="">Cambiar…</option>
                   <optgroup label="Sumarla (queda también donde está)">
                     {PAREDES.filter((w) => !estaEn.includes(w)).map((w) => <option key={w} value={`sumar:${w}`}>＋ {nombreZonaDe(w)}</option>)}
+                    {/* v1.206: también del techo (ej. la solera que hace de borde de techo). */}
+                    {!p.grupos?.includes('techo') && <option value="sumar:techo">＋ Techo (también es del techo)</option>}
                   </optgroup>
-                  {estaEn.length > 0 && (
+                  {(estaEn.length > 0 || p.grupos?.includes('techo')) && (
                     <optgroup label="Sacarla de">
                       {estaEn.map((w) => <option key={w} value={`sacar:${w}`}>− {nombreZonaDe(w)}</option>)}
+                      {p.grupos?.includes('techo') && <option value="sacar:techo">− Techo</option>}
                     </optgroup>
                   )}
                   {aMano && (

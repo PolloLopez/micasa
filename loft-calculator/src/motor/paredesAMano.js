@@ -11,7 +11,9 @@
  * eliminadas por pared. El revestimiento no cambia (sale de dónde están las piezas, no de su pared).
  */
 
-export const LADOS_A_MANO = ['A', 'B', 'C', 'D'];
+// v1.206 (Leandro: "la solera también es borde de techo: debería poder seleccionarlas como del techo, además de las
+// paredes"): también 'techo' (la pieza queda en su pared Y en el techo).
+export const LADOS_A_MANO = ['A', 'B', 'C', 'D', 'techo'];
 const idBase = (id) => String(id).split('~')[0];
 const sinRepetir = (l) => [...new Set(l)];
 
