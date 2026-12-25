@@ -15,6 +15,20 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 📷 Fotos de la obra contra la app (25/12) — sin arreglar, para confirmar
+Fotos desde la esquina Calle-Frente y desde la Calle, contra el 3D (solo hierro) con el archivo del 25/12.
+- 🔴 **Calle, columna del medio (a 2,20 m):** la app tiene 4 jabalcones cortos (2 al pie, 31–32 cm, y 2 debajo del
+  entrepiso, 37–40 cm). En la foto desde la Calle la columna no tiene ninguno, y en la app no están marcados puestos.
+  Si no van, sacalos (jabu:D:220:45:arriba p1/p2 y jabu:D:220:279:abajo p1/p2).
+- 🟡 **Patio, ventana de arriba (hab frente patio):** está puesta (se ve el marco amarillo), pero su dintel (agr:47) y su
+  jamba (agr:49) no están marcados puestos.
+- 🟡 **Vecino:** 5 jabalcones de 1,09 m y 1 de 0,66 m sin marcar (desde las fotos no se ve esa pared): ¿están?
+- 🟡 **Frente:** 3 jabalcones sin marcar en la columna de 4,40 m (al lado de la puerta) y en la esquina de Calle
+  (0,23 m arriba), y la faja de 2,90 m de la izquierda (horiz:A:1:1). ¿Están?
+- 🟡 **Entrepiso:** 2 transversales de 4,40 m sin marcar (fila 60 y 180).
+- 🟢 Techo: las 11 piezas (4 vigas, 4 correas, 2 bordes y el tramo de la correa 100) están marcadas puestas, igual que
+  en la foto. Desde la Calle se ven perfiles que salen unos 40 cm del lado Frente (el alero): coincide con la app.
+
 ## 📏 Comparación de la app con la chapa medida (25/12, archivo del 25/12) — sin arreglar, para decidir
 De abajo del borde de piso a arriba de la última pieza del techo, la app da **7 a 9 cm de más** en las 4 paredes:
 Frente 4,82 (4,75) · Vecino 5,17 (5,10) · Patio/Calle lado Frente 4,82 (4,75), lado Vecino 5,19 (5,10).
