@@ -15,6 +15,13 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🙋 De tu lado (25/12): compras de caño 80x80
+- Hay cargadas 30 barras de Caño 80x80x2.0 y vos compraste 25 (24 Rionda + 1 Hierros Mercedes). Sobran dos compras del
+  22/12 marcadas desde la lista: "4 barras · jabalcón · Rionda $394.700" y "1 barra · borde de techo · Rionda $98.675".
+  Si no existieron, borralas en Obra → Compras.
+- 🟡 La app pide 29 barras de 80x80 y en la obra alcanzaron 25: revisar en la hoja de corte qué piezas sobran o se
+  cortaron de retazos (pendiente de auditar).
+
 ## 💡 Pedido (25/12): instalaciones marcadas en el 3D
 - Elegir en el 3D hasta dónde llega cada mueble (plato de ducha, inodoro, vanitory, lavarropas, bacha de cocina), los
   desagües, los tomacorrientes y las luminarias. Primero ver lo que ya hay en Instalaciones y proponer cómo, sin tocar nada.

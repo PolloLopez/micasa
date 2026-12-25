@@ -64,6 +64,20 @@ export const MATERIALES_PERFIL = {
 /** Un cajón de dos C se compra como dos barras de C por cada pieza. */
 export const BARRAS_POR_PIEZA = (p) => (p?.tipo === 'cajon' ? 2 : 1);
 
+/**
+ * v1.215 (Leandro: "el cajón de dos perfiles C debe sumar dos perfiles C… la cuenta es por todos los perfiles C de la
+ * construcción"; "no hay un proveedor para poner el precio" del cajón): un cajón se arma con dos barras del perfil C de
+ * la lista que tiene sus mismas medidas (alto, ala y espesor; el labio, el más parecido). Se compra, se corta y se
+ * cotiza con ESE C: sus barras, su precio y sus proveedores, junto con los demás C de la obra.
+ * @returns el C de la lista, o null si no hay ninguno igual (el cajón se compra solo, como antes)
+ */
+export function cDelCajon(cajon, lista = []) {
+  if (cajon?.tipo !== 'cajon') return null;
+  const ala = (p) => p.b || p.a;
+  const iguales = lista.filter((q) => q.categoria === 'hierro' && q.tipo === 'c' && q.a === cajon.a && ala(q) === ala(cajon) && q.espesor === cajon.espesor);
+  return iguales.sort((x, y) => Math.abs((x.c || 0) - (cajon.c || 0)) - Math.abs((y.c || 0) - (cajon.c || 0)))[0] ?? null;
+}
+
 /** Límites de cada medida (mm), largo de barra (m) y kg/m. */
 export const LIMITES_PERFIL = {
   medida: { min: 5, max: 400 },

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.215.0] - 2026-12-25
+### Cambiado
+- **El cajón de 2 C se compra con tu Perfil C** (Leandro: "no hay un proveedor para poner el precio del cajón"; "la
+  cuenta es por todos los perfiles C de la construcción"): cada pieza en cajón son dos barras del C de la lista con sus
+  mismas medidas (C 80x40x15x1.6). Se cortan, se cuentan y se cotizan junto con los demás C, con sus barras de 12 m, su
+  precio y sus proveedores. Con tu archivo: el renglón aparte "6 barras de 5 m de Cajón" desaparece y el Perfil C pasa
+  de 19 a 22 barras de 12 m. El renglón dice "· en cajón de 2 C".
 ## [1.214.0] - 2026-12-25
 ### Agregado
 - **La app de verificación, en la web** (Leandro: "no tengo espacio en el teléfono y prefiero que sea web"): la misma

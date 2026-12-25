@@ -12,7 +12,7 @@
 // ==========================================================
 
 import { panosDeLaPared, panosDelTecho } from './tramosPanel.js'; // v1.96
-import { armarListaDePerfiles, resolverCatalogo, nombrePerfil, kgPorMetro, BARRAS_POR_PIEZA } from './perfiles.js';
+import { armarListaDePerfiles, resolverCatalogo, nombrePerfil, kgPorMetro, BARRAS_POR_PIEZA, cDelCajon } from './perfiles.js';
 import { conProveedores, aplicarProveedor, renglonesDeFlete } from './proveedores.js';
 import { compartirCortes } from './cortesCompartidos.js';
 import { optimizarCortes } from './optimizadorCortes.js';
@@ -359,7 +359,7 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
       porPerfil.get(p.perfilPared).push(p);
     });
     derivados.set(id, [...porPerfil.entries()].map(([perfilId, ps]) => itemPerfil(
-      renglonDePared(producto, perfilDeLista(perfilId), ps), ps, excedenteBarras, corte, todas)));
+      renglonDePared(producto, perfilDeLista(perfilId), ps, catalogo), ps, excedenteBarras, corte, todas)));
     const resto = deEsteRenglon.filter((p) => !otroPerfil(p));
     return itemPerfil(producto, resto, excedenteBarras, corte, todas);
   };
@@ -621,15 +621,18 @@ function calcularRenglones(estructura, catalogo, excedenteBarras, corte = {}) {
  * mismo renglón de origen, pero con el nombre de las paredes y el perfil elegido.
  * `perfilId` apunta al perfil: cambiar su precio en el presupuesto cambia el del perfil.
  */
-function renglonDePared(producto, perfilElegido, piezas) {
+function renglonDePared(producto, perfilPedido, piezas, catalogo = []) {
+  // v1.215: un cajón de dos C se compra con el C de la lista (dos barras por pieza).
+  const delCajon = cDelCajon(perfilPedido, catalogo);
+  const perfilElegido = delCajon ?? perfilPedido;
   const lados = [...new Set(piezas.map((p) => p.ladoPared).filter(Boolean))].sort();
   return {
     ...producto,
     id: `${producto.id}@${perfilElegido.id}`,
     // v1.33: el marco propio de una abertura dice de cuál es ("abertura #3"), no "lado".
-    nombre: lados.some((l) => l.length > 1)
+    nombre: (lados.some((l) => l.length > 1)
       ? `${producto.nombre} (${lados.join(', ')})`
-      : `${producto.nombre} (${lados.length > 1 ? 'lados' : 'lado'} ${lados.join(', ')})`,
+      : `${producto.nombre} (${lados.length > 1 ? 'lados' : 'lado'} ${lados.join(', ')})`) + (delCajon ? ' · en cajón de 2 C' : ''),
     perfilId: perfilElegido.id,
     perfil: nombrePerfil(perfilElegido),
     largoBarra: perfilElegido.largoBarra,
@@ -638,7 +641,7 @@ function renglonDePared(producto, perfilElegido, piezas) {
     proveedorDelPrecio: perfilElegido.proveedorDelPrecio,
     idProveedorDelPrecio: perfilElegido.idProveedorDelPrecio,
     kgm: kgPorMetro(perfilElegido),
-    barrasPorPieza: BARRAS_POR_PIEZA(perfilElegido), // v1.188: el cajón de dos C
+    barrasPorPieza: BARRAS_POR_PIEZA(perfilPedido), // v1.188: el cajón de dos C (v1.215: dos barras de su C)
     derivadoDe: producto.id,
   };
 }

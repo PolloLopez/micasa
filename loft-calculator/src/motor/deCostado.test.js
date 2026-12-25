@@ -37,3 +37,17 @@ describe('mini app: plano y lado largo', () => {
     expect(r.avance.jab.medidaReal).toBe(1.113);
   });
 });
+
+describe('v1.215: el cajón de dos C se compra con el C de la lista', () => {
+  it('busca el C de las mismas medidas (el labio, el más parecido)', async () => {
+    const { cDelCajon } = await import('./perfiles.js');
+    const lista = [
+      { id: 'p4', categoria: 'hierro', tipo: 'c', a: 80, b: 40, c: 15, espesor: 1.6 },
+      { id: 'p5', categoria: 'hierro', tipo: 'c', a: 80, b: 50, c: 0, espesor: 2 },
+      { id: 'p16', categoria: 'hierro', tipo: 'cajon', a: 80, b: 40, c: 16, espesor: 1.6 },
+    ];
+    expect(cDelCajon(lista[2], lista).id).toBe('p4');
+    expect(cDelCajon({ ...lista[2], espesor: 2 }, lista)).toBe(null);
+    expect(cDelCajon(lista[0], lista)).toBe(null);
+  });
+});
