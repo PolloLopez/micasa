@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.209.0] - 2026-12-25
+### Agregado
+- **Eliminar varias de una vez** (Leandro: "cuando selecciono varias piezas no me permite eliminarlas"). En Varias:
+  "🗑 Eliminar las N" (se toca dos veces para confirmar). Las agregadas se borran, las de la app van a "eliminadas" y los
+  sostenes quedan uno menos en su faja. Todo en un solo Ctrl+Z.
+- **"⤓ Apoyar cada punta"** (Leandro: "la solera de Calle no la puedo apoyar como corresponde en sus dos columnas"):
+  una pieza inclinada (solera de los costados, viga) apoya cada punta en lo que tiene debajo de esa mitad, la columna de
+  su esquina. Queda con la caída que le dan sus apoyos. También en Varias ("⤓ Cada punta"). Con tu archivo: la
+  solera de Calle baja 4,5 cm en la punta de Vecino (estaba en el aire sobre su columna) y la de Patio ya apoya (0,5 cm).
+### Arreglado
+- Subir o bajar dos puntas seguidas pisaba la primera (la segunda partía de los datos viejos): ahora va todo en un paso.
+
 ## [1.208.0] - 2026-12-25 — Etapa 1 de 3
 ### Agregado
 - **Puesta, "no recuerdo el día"** (Leandro: "las vigas ya están todas instaladas, pero no tengo fechas"). En la pieza,

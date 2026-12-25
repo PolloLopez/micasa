@@ -15,6 +15,11 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🙋 Para confirmar (25/12): Patio y Calle se armaron con la misma matriz
+Las dos se levantaron juntas el 22/11. En la app no quedaron iguales: solera Patio 4,90 m (alero 44 cm) y Calle 5,00 m
+(alero 58 cm). Columnas: Patio 5,01 (Frente) y 5,385 (Vecino); Calle 5,09 y 5,415 (medida real 4,92). Si son iguales en
+la obra, ¿cuál es la buena? Con eso armo "Igualar a…" (copiar largo, alero y caída de una a la otra, en espejo).
+
 ## 📷 Fotos de la obra contra la app (25/12) — sin arreglar, para confirmar
 Fotos desde la esquina Calle-Frente y desde la Calle, contra el 3D (solo hierro) con el archivo del 25/12.
 - 🔴 **Calle, columna del medio (a 2,20 m):** la app tiene 4 jabalcones cortos (2 al pie, 31–32 cm, y 2 debajo del

@@ -88,8 +88,9 @@ export function apoyoDePieza(p, piezas, catalogo, { elegida = false } = {}) {
     const abajo = yEn(p, t) - medio; // la cara de abajo de la pieza ahí
     const falta = arriba - abajo; // > 0: se mete; < 0: hay hueco
     if (elegida ? Math.abs(falta) > DESDE_LEJOS : falta < -VENTANA_ABAJO || falta > VENTANA_ARRIBA) return;
-    candidatos.push({ id: q.id, tipo: q.tipo, falta });
+    candidatos.push({ id: q.id, tipo: q.tipo, falta, t });
   });
+  apoyoDePieza.ultimos = candidatos; // v1.209: para apoyoPorPuntas (los apoyos con su lugar en la pieza)
   if (!candidatos.length) return null;
   const subir = Math.max(...candidatos.map((c) => c.falta));
   return {
@@ -98,3 +99,33 @@ export function apoyoDePieza(p, piezas, catalogo, { elegida = false } = {}) {
       .sort((a, b) => a.hueco - b.hueco),
   };
 }
+
+/**
+ * v1.209 (Leandro: "la solera de Calle no la puedo apoyar como corresponde en sus dos columnas"): una pieza INCLINADA
+ * (una solera de los costados, una viga) apoya cada punta en lo que tiene debajo de esa mitad: las dos puntas suben o
+ * bajan por separado y la pieza queda con la inclinación que le dan sus apoyos (no se corre entera).
+ * Con apoyo en una sola mitad, se corre entera (como "Apoyar sobre lo de abajo").
+ * @returns {{ subirInicio, subirFin, apoyos: { punta, id, tipo, falta }[] } | null}  null = nada debajo
+ */
+export function apoyoPorPuntas(p, piezas, catalogo, opciones = {}) {
+  const r = apoyoDePieza(p, piezas, catalogo, opciones);
+  if (!r) return null;
+  const candidatos = apoyoDePieza.ultimos ?? [];
+  // En cada mitad, el apoyo más cerca de esa punta (la columna de la esquina, no una jamba del medio).
+  const deDesde = candidatos.filter((c) => c.t < 0.5).sort((a, b) => a.t - b.t)[0];
+  const deHasta = candidatos.filter((c) => c.t >= 0.5).sort((a, b) => b.t - a.t)[0];
+  const r4 = (v) => Number(v.toFixed(4));
+  if (!deDesde || !deHasta || Math.abs(deHasta.t - deDesde.t) < 0.2) {
+    return { subirInicio: r4(r.subir), subirFin: r4(r.subir), apoyos: r.apoyos.slice(0, 1).map((a) => ({ punta: 'las dos', ...a })) };
+  }
+  // La recta que pasa por los dos apoyos: cuánto sube la pieza en cada punto (0 = desde, 1 = hasta).
+  const pendiente = (deHasta.falta - deDesde.falta) / (deHasta.t - deDesde.t);
+  const enT = (t) => deDesde.falta + pendiente * (t - deDesde.t);
+  return {
+    subirInicio: r4(enT(0)),
+    subirFin: r4(enT(1)),
+    apoyos: [{ punta: 'desde', id: deDesde.id, tipo: deDesde.tipo, falta: r4(deDesde.falta) },
+      { punta: 'hasta', id: deHasta.id, tipo: deHasta.tipo, falta: r4(deHasta.falta) }],
+  };
+}
+

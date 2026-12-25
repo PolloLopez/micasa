@@ -633,6 +633,11 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Eliminar varias** (v1.209): en Varias, "🗑 Eliminar las N" y tocá de nuevo para confirmar (Ctrl+Z las vuelve).
+
+**Apoyar cada punta** (v1.209): en una pieza inclinada (la solera de los costados, una viga), "⤓ Apoyar cada punta":
+cada punta baja o sube hasta la columna de su esquina.
+
 **Puesta sin día** (v1.208): si no te acordás cuándo la pusiste, tildá "no recuerdo" al lado del día (o en Varias,
 "✓ Puestas (no recuerdo el día)").
 

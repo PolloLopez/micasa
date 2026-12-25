@@ -53,3 +53,16 @@ describe('apoyar sobre lo de abajo (v1.198)', () => {
     expect(r.subir).toBeGreaterThan(0.4);
   });
 });
+
+describe('v1.209: apoyar cada punta', () => {
+  it('una solera inclinada apoya cada punta en la columna de su esquina (cambia la caída)', async () => {
+    const { apoyoPorPuntas } = await import('./apoyarSobre.js');
+    const col = (id, z, arriba) => ({ id, tipo: 'columna', desde: [-3.7, 0.5, z], hasta: [-3.7, arriba, z], largo: arriba - 0.5 });
+    // Solera de Calle: punta de Vecino (z -2,2) a 5,50; la de Frente (z 2,78) a 5,08. Columnas: Vecino 5,415, Frente 5,09.
+    const solera = { id: 's', tipo: 'solera', desde: [-3.7, 5.5, -2.2], hasta: [-3.7, 5.081, 2.782], largo: 5 };
+    const r = apoyoPorPuntas(solera, [col('cv', -2.2, 5.415), col('cf', 2.2, 5.09)], []);
+    expect(r.apoyos.map((a) => a.id)).toEqual(['cv', 'cf']);
+    expect(r.subirInicio).toBeCloseTo(-0.045, 2); // baja 4,5 cm sobre la de Vecino
+    expect(Math.abs(r.subirFin)).toBeLessThan(0.01);
+  });
+});

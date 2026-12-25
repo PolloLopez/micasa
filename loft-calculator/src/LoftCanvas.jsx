@@ -47,7 +47,7 @@ import PiezaNueva from './componentes/PiezaNueva.jsx'; // v1.191
 import { PIEZA_NUEVA_INICIAL, dondeDeLaPiezaNueva } from './motor/partesDeObra.js';
 import { INSUMO } from './motor/constantes.js';
 import EditorPieza from './componentes/EditorPieza.jsx';
-import { apoyoDePieza } from './motor/apoyarSobre.js'; // v1.198
+import { apoyoDePieza, apoyoPorPuntas } from './motor/apoyarSobre.js'; // v1.198; v1.209 por puntas
 import { nombresExtremos } from './motor/extremosPieza.js'; // v1.184.3
 import { PieDeLaEscalera } from './componentes/PanelEscalera.jsx'; // v1.183.3
 import { arranqueEnPlanta, largoDelLarguero } from './motor/pieDeEscalera.js'; // v1.183.4; v1.184.1
@@ -185,7 +185,7 @@ export default function LoftCanvas({
   opacidades, onCambiarOpacidad, capturaRef, onMedidasFijas,
   onActualizarAbertura, onQuitarAbertura, onPegarAbertura, onDuplicarPieza, onMoverAbertura = null,
   onMarcarAvance = null, onMedidaReal = null, // v1.83: armado en obra (fierros puestos y medidas)
-  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onAlzarPunta = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
+  empalmes = null, onCruces = null, onSostenes = null, onAgregadas = null, onPerfilVarias = null, onPerfilNuevoVarias = null, onMoverPieza = null, onAlzarPunta = null, onAlzarPuntas = null, onEliminarVarias = null, onMoverVarias = null, // v1.198: onMoverVarias([{ pieza, mover }])
   // v1.117; v1.118; v1.122 // v1.86: dónde está empalmada cada pieza; enteras, uniones y empalmes elegidos a mano
   perfilesDeTrabajo = [], // v1.87: los perfiles con botón propio al editar una pieza (80×80, C 80×40)
   resaltado = null, cartelResaltado = null, onSoltarResaltado, onElegir, onMoverMueble, onGirarMueble,
@@ -1898,6 +1898,24 @@ export default function LoftCanvas({
       + (sinApoyo ? ` · ${sinApoyo} sin nada debajo (no se movieron)` : '')
       + (conHueco && resultados.length > 1 ? ` · ${conHueco} apoyan en una y en otra queda hueco (no están parejas)` : '') + '.');
   };
+  // v1.209 (Leandro: "la solera de Calle no la puedo apoyar como corresponde en sus dos columnas"): las inclinadas apoyan
+  // cada punta en lo que tienen debajo de esa mitad (cambia la inclinación); las otras no se tocan.
+  const inclinada = (p) => !esVerticalPieza(p) && Math.abs(p.hasta[1] - p.desde[1]) > 0.005;
+  const apoyarPorPuntas = (ids) => {
+    if (!onAlzarPuntas) return;
+    const resultados = ids.map((id) => piezasDeLaVista.find((p) => p.id === id)).filter((p) => p && inclinada(p))
+      .map((p) => ({ pieza: p, r: apoyoPorPuntas(p, piezasDeLaVista, catalogo) }));
+    const lista = resultados.filter((x) => x.r).map((x) => ({ pieza: x.pieza, subirInicio: x.r.subirInicio, subirFin: x.r.subirFin }));
+    if (lista.length) onAlzarPuntas(lista);
+    const cm = (m) => `${m >= 0 ? 'sube' : 'baja'} ${(Math.abs(m) * 100).toFixed(1).replace('.', ',')} cm`;
+    const una = resultados.length === 1 && resultados[0].r;
+    setAvisoApoyo(!resultados.length ? 'Ninguna de las elegidas va inclinada (usá "Apoyar sobre lo de abajo").'
+      : `${lista.length} apoyada${lista.length === 1 ? '' : 's'} por sus dos puntas`
+        + (una ? `: ${nombreDePunta(resultados[0].pieza, 'desde')} ${cm(una.subirInicio)} y ${nombreDePunta(resultados[0].pieza, 'hasta')} ${cm(una.subirFin)} (sobre ${una.apoyos.map((a) => a.id.split('~')[0]).join(' y ')})` : '')
+        + (resultados.length - lista.length ? ` · ${resultados.length - lista.length} sin nada debajo` : '') + '.');
+  };
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false); // v1.209: dos toques para eliminar varias
+  useEffect(() => { setConfirmarEliminar(false); }, [varias]);
   // v1.149: elegir de un toque por pared (las columnas de esquina son de las dos), piso, techo… y por clase de pieza.
   const planosParedes = useMemo(() => planosDeParedes(piezasDeLaVista), [piezasDeLaVista]);
   const cuantasDeGrupo = useMemo(() => cuantasPorGrupo(piezasDeLaVista, planosParedes), [piezasDeLaVista, planosParedes]);
@@ -2516,6 +2534,19 @@ export default function LoftCanvas({
               <button type="button" className="btn-mini" title="Una sola vez: cada una sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas(varias)}>⤓ Apoyar sobre lo de abajo</button>
             )}
+            {onAlzarPuntas && varias.some((id) => { const p = piezasPorId.get(id); return p && inclinada(p); }) && (
+              <button type="button" className="btn-mini" title="Las inclinadas: cada punta sobre lo que tiene debajo"
+                onClick={() => apoyarPorPuntas(varias)}>⤓ Cada punta</button>
+            )}
+            {onEliminarVarias && (
+              <button type="button" className={`btn-del-texto${confirmarEliminar ? ' activo' : ''}`}
+                title="Se pueden volver con Ctrl+Z o desde Piezas a mano → eliminadas"
+                onClick={() => {
+                  if (!confirmarEliminar) { setConfirmarEliminar(true); return; }
+                  const error = onEliminarVarias(varias);
+                  if (!error) { setAvisoApoyo(`🗑 ${varias.length} eliminada${varias.length === 1 ? '' : 's'} (Ctrl+Z las vuelve).`); setVarias([]); }
+                }}>{confirmarEliminar ? `¿Seguro? Tocá de nuevo para eliminar las ${varias.length}` : `🗑 Eliminar las ${varias.length}`}</button>
+            )}
             {onMoverVarias && (
               <button type="button" className={`btn-mini${alineando?.modo === 'apoyar' ? ' activo' : ''}`} title="Tocá después la pieza sobre la que se apoyan (y se sueldan)"
                 onClick={() => setAlineando(alineando ? null : { ids: [...varias], modo: 'apoyar' })}>⤓ Sobre la que toque…</button>
@@ -2986,6 +3017,11 @@ export default function LoftCanvas({
             {onMoverVarias && (
               <button className="btn-ctrl" title="Una sola vez: sube o baja hasta tocar lo que tiene debajo. Para que quede apoyada aunque cambies medidas, elegí “Apoyada encima” en Cómo termina."
                 onClick={() => apoyarElegidas([piezaSeleccionada.id])}>⤓ Apoyar sobre lo de abajo</button>
+            )}
+            {/* v1.209: una inclinada (solera de los costados, viga): cada punta en su apoyo. */}
+            {onAlzarPuntas && inclinada(piezaSeleccionada) && (
+              <button className="btn-ctrl" title="Cada punta sube o baja hasta lo que tiene debajo (la columna de su esquina): queda con la caída que le dan sus apoyos"
+                onClick={() => apoyarPorPuntas([piezaSeleccionada.id])}>⤓ Apoyar cada punta</button>
             )}
             {/* v1.208: elegís sobre cuál se apoya (y se suelda) tocándola en el 3D. */}
             {onMoverVarias && !esVerticalPieza(piezaSeleccionada) && (

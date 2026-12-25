@@ -1185,21 +1185,52 @@ export default function App() {
    * v1.208 (Leandro: "en vigas de techo las medidas son 510 y 475: no me deja ingresar esas medidas"): sube o baja UNA
    * punta de la pieza (la otra queda): cambia la inclinación. Agregada: su punta guardada; de la app: subirInicio/subirFin.
    */
-  const alzarPunta = (pieza, punta, dy) => {
-    if (!Number.isFinite(dy) || Math.abs(dy) < 0.0005) return null;
-    const base = String(pieza.id).split('~')[0];
+  const alzarPunta = (pieza, punta, dy) => alzarPuntas([{ pieza, [punta === 'desde' ? 'subirInicio' : 'subirFin']: dy }]);
+  /**
+   * v1.209: varias a la vez y en un solo paso (un Ctrl+Z): [{ pieza, subirInicio?, subirFin? }] (lo que sube cada punta).
+   * Antes de esto, dos llamadas seguidas a alzarPunta pisaban la primera (la segunda partía de los datos viejos).
+   */
+  const alzarPuntas = (lista) => {
     const r4 = (v) => Number(v.toFixed(4));
-    const agregada = pieza.agregada && params.piezasAgregadas.find((g) => g.id === base);
-    if (agregada) {
-      // La punta guardada que está donde está esa punta de la pieza (las puntas se pueden haber cortado contra otra).
-      const lejos = (q) => Math.hypot(q[0] - pieza[punta][0], q[2] - pieza[punta][2]);
-      const cual = lejos(agregada.desde) <= lejos(agregada.hasta) ? 'desde' : 'hasta';
-      return cambiar('piezasAgregadas')(params.piezasAgregadas.map((g) => (g.id !== base ? g
-        : { ...g, [cual]: g[cual].map((v, i) => (i === 1 ? r4(v + dy) : v)) })));
-    }
-    const campo = punta === 'desde' ? 'subirInicio' : 'subirFin';
-    const e = { ...EDICION_VACIA, ...(params.piezasEditadas[pieza.id] ?? {}) };
-    return cambiar('piezasEditadas')({ ...params.piezasEditadas, [pieza.id]: { ...e, [campo]: r4(e[campo] + dy) } });
+    let agregadas = params.piezasAgregadas;
+    const editadas = { ...params.piezasEditadas };
+    lista.forEach(({ pieza, subirInicio = 0, subirFin = 0 }) => {
+      if (![subirInicio, subirFin].every(Number.isFinite) || (Math.abs(subirInicio) < 0.0005 && Math.abs(subirFin) < 0.0005)) return;
+      const base = String(pieza.id).split('~')[0];
+      const agregada = pieza.agregada && agregadas.find((g) => g.id === base);
+      if (agregada) {
+        // Cada punta guardada con la punta de la pieza que está en su lugar (las puntas se pueden haber cortado contra otra).
+        const lejos = (q, punta) => Math.hypot(q[0] - pieza[punta][0], q[2] - pieza[punta][2]);
+        const desdeEsDesde = lejos(agregada.desde, 'desde') <= lejos(agregada.hasta, 'desde');
+        const [dDesde, dHasta] = desdeEsDesde ? [subirInicio, subirFin] : [subirFin, subirInicio];
+        agregadas = agregadas.map((g) => (g.id !== base ? g : {
+          ...g, desde: g.desde.map((v, i) => (i === 1 ? r4(v + dDesde) : v)), hasta: g.hasta.map((v, i) => (i === 1 ? r4(v + dHasta) : v)) }));
+        return;
+      }
+      const e = { ...EDICION_VACIA, ...(editadas[pieza.id] ?? {}) };
+      editadas[pieza.id] = { ...e, subirInicio: r4(e.subirInicio + subirInicio), subirFin: r4(e.subirFin + subirFin) };
+    });
+    return cambiarVarios([['piezasEditadas', editadas], ['piezasAgregadas', agregadas]]);
+  };
+  /** v1.209 (Leandro: "cuando selecciono varias piezas no me permite eliminarlas"): todas de una vez (un Ctrl+Z). */
+  const eliminarVarias = (ids) => {
+    const unicos = [...new Set(ids)];
+    const agregadasFuera = new Set(unicos.filter((id) => id.startsWith(PREFIJO_AGREGADA) && !id.includes('~')));
+    // Los sostenes se generan: uno menos en su faja por cada uno elegido.
+    const sostenes = { ...(params.sostenes ?? {}) };
+    unicos.filter((id) => id.startsWith('sost:')).forEach((id) => {
+      const faja = id.slice('sost:'.length).replace(/:\d+$/, '');
+      const actual = sostenes[faja];
+      if (!actual) return;
+      const ahora = actual.cantidad ?? (estructura.sostenes ?? []).filter((p) => p.sostenDe === faja).length;
+      if (ahora > 1) sostenes[faja] = { cantidad: ahora - 1 }; else delete sostenes[faja];
+    });
+    const deLaApp = unicos.filter((id) => !id.startsWith('sost:') && !agregadasFuera.has(id));
+    return cambiarVarios([
+      ['piezasAgregadas', params.piezasAgregadas.filter((p) => !agregadasFuera.has(p.id))],
+      ['piezasEliminadas', [...new Set([...params.piezasEliminadas, ...deLaApp])]],
+      ['sostenes', sostenes],
+    ]);
   };
   /** v1.117: los sostenes de una faja ({ cantidad } | { cada } | null = sin). */
   const cambiarSostenes = (faja, valor) => {
@@ -2270,7 +2301,7 @@ export default function App() {
             onMoverMueble={moverMuebleDesde3D} onGirarMueble={girarMuebleDesde3D}
             onActualizarAbertura={actualizarAbertura} onQuitarAbertura={quitarAbertura} onMoverAbertura={moverAberturaDesde3D}
             onPegarAbertura={pegarAbertura} onDuplicarPieza={duplicarPiezaElegida} onMarcarAvance={marcarAvance} onMedidaReal={ponerMedidaReal}
-            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onAlzarPunta={alzarPunta} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
+            empalmes={empalmesDePiezas} onCruces={cambiarCruces} onSostenes={cambiarSostenes} onAgregadas={cambiar('piezasAgregadas')} onPerfilVarias={perfilDeVarias} onPerfilNuevoVarias={perfilNuevoDeVarias} onParedesVarias={paredesDeVarias} onMoverPieza={moverPieza} onAlzarPunta={alzarPunta} onAlzarPuntas={alzarPuntas} onEliminarVarias={eliminarVarias} onMoverVarias={moverVarias} perfilesDeTrabajo={perfilesDeTrabajo}
             resaltado={resaltado} cartelResaltado={cartelResaltado} piezaPedida={piezaPedida}
             onIrArmado={() => { setVistaMovil('datos'); setPestanaGuardada('obra'); setSubObra('armado'); setFoco(null); }}
             avanceObra={params.avanceObra ?? {}} onMarcarObra={marcarObra}
