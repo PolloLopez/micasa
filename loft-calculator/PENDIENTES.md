@@ -15,6 +15,15 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🙋 De tu lado (26/12, v1.222): plata
+- Cargar la deuda con tu papá: los fenólicos de los dos pisos (en Finanzas → Materiales → el proveedor de las maderas →
+  + Pago → "Lo pagó Papá") y las cuotas del terreno en dólares (Finanzas → "+ Compra en cuotas (terreno)", moneda Dólares;
+  en cada cuota que pagó él, "Lo pagó Papá"). Primero "+ Acreedor" → Papá.
+- Gowland Corralón dice "falta pagar $ 150.880" (pagado $ 180.000 de $ 330.880): si está todo pago, cargá ese pago o
+  bajá el contratado.
+- Pilotines+Pilar (José): pagado $ 1.800.000 de $ 900.000. Puede haber pagos repetidos al juntar con "Albañil"
+  (dos de $ 100.000 el 30/10): revisalos.
+
 ## 🔴 Firmeza: sugerencias (26/12, revisado en v1.221; sin tocar todavía)
 - 🔴 Las sugerencias no ven los jabalcones agregados a mano (agr:71…90): proponen poner jabalcones donde ya hay uno
   (ej. Frente, esquina izquierda abajo = agr:72). Deben contar las piezas reales y proponer solo lugares libres.

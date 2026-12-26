@@ -3426,7 +3426,10 @@ export default function App() {
               motivos={motivosHuerfanas} onVerPiezas={(ids, nombre) => { setResaltadoFijo({ tipo: 'pieza', id: ids, nombre }); if (window.matchMedia?.('(max-width: 1000px)').matches) setVistaMovil('3d'); }}
               onBuscarHuerfanas={() => cambiar('avancePiezas')(reubicarAvance(params.avancePiezas ?? {}, piezasDeLaEstructura, params.piezasEliminadas ?? []).avance)} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="seguimiento"><PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} partesObra={partesObra} avanceDeHierros={avanceDeHierros} /></PanelSub>
-            <PanelSub grupo="obra" activa={subObra} clave="finanzas"><PanelFinanzas params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} /></PanelSub>
+            <PanelSub grupo="obra" activa={subObra} clave="finanzas">
+              {/* v1.222 (Leandro: "en avance y contratistas tengo materiales comprados… conviene moverlos a finanzas"). */}
+              <PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} vista="materiales" />
+              <PanelFinanzas params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} /></PanelSub>
           </section>
         </div>
       </main>

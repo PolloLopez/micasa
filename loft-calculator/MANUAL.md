@@ -603,6 +603,8 @@ tabiques se abren cuando pasa una persona.
   dice cuántos metros hay de cada perfil.
 - Un mueble arrastrado contra la pared **se frena** (no queda medio afuera).
 - Una ventana con ✥ Mover y → se corre por su pared; ↑ sube el antepecho.
+- (v1.222) **Materiales por proveedor** está en Obra → 💰 Finanzas (antes, mezclado con los contratistas). Ahí también se
+  carga lo que te pagó otra persona: en el pago, "Lo pagó … (se lo debo)", y queda en Acreedores.
 - (v1.221) Si por una abertura no entra el sol, revisá que en el 3D se vea el hueco recortado en la pared: hasta la v1.220, según sus medidas, alguna (como la puerta del Frente) quedaba tapada por el panel.
 - **☀ Sol + 🏠 Ver adentro**: la luz entra **solo por las ventanas y puertas** (no por la pared ni el techo que se
   ocultaron; hasta la v1.99 lo oculto no daba sombra y al mediodía entraba sol por todos lados).

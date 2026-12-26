@@ -1,8 +1,8 @@
 // Tests de las compras hechas y los contratistas (v1.69). Correr con: npm test
 import { describe, it, expect } from 'vitest';
-import { partesDeCompras, comprasFiltradas, proveedoresDeCompras, SIN_PARTE, compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras, trabajosPorContratista,
+import { seguimientoDe, esParteDeMateriales, partesDeCompras, comprasFiltradas, proveedoresDeCompras, SIN_PARTE, compraNueva, renglonNuevo, cuentasDeCompra, resumenDeCompras, trabajosPorContratista,
   contratistasDesdeQuien, errorDeCompra, contratistaNuevo } from './compras.js';
-import { completarSeguimiento, validarSeguimiento, cuentasDelRubro } from './seguimiento.js';
+import { completarSeguimiento, validarSeguimiento, cuentasDelRubro, resumenSeguimiento } from './seguimiento.js';
 
 const lista = [
   { clave: 'cemento', nombre: 'Cemento', cantidad: 20, unidad: 'bolsas', precio: 12000, subtotal: 240000 },
@@ -91,5 +91,28 @@ describe('v1.147: compras por parte de la obra y por proveedor', () => {
     expect(comprasFiltradas(compras, 'Pilotines', 'Gowland Corralón')).toEqual([]);
     expect(comprasFiltradas(compras, SIN_PARTE).map((x) => x.compra.id)).toEqual([3]);
     expect(proveedoresDeCompras(compras)).toEqual(['Gowland Corralón', 'Rionda']);
+  });
+});
+
+describe('v1.222: trabajos en Avance y contratistas, materiales en Finanzas', () => {
+  const rubro = (id, origen, pagos = []) => ({ ...completarSeguimiento({ rubros: [{ id, nombre: `r${id}`, origen, quien: id === 2 ? 'SEF' : '', pagos }] }).rubros[0] });
+  const seguimiento = {
+    rubros: [rubro(1, '', [{ id: 1, fecha: '2026-12-04', monto: 800000, medio: 'transferencia', nota: '' }]), rubro(2, 'proveedor:prov-5'), rubro(3, 'manoDeObra:8'), rubro(4, 'instalacion:electrica')],
+    compras: [{ id: 1, fecha: '2026-12-22', proveedor: 'SEF', nota: '', pagada: true, faltaPagar: 0, renglones: [{ id: 1, material: '', nombre: 'Discos', cantidad: 1, unidad: 'u', monto: 25000, para: '' }] }],
+    contratistas: [],
+  };
+  it('separa los rubros: los de proveedor e instalación son materiales', () => {
+    expect(seguimientoDe(seguimiento, 'trabajos').rubros.map((r) => r.id)).toEqual([1, 3]);
+    expect(seguimientoDe(seguimiento, 'materiales').rubros.map((r) => r.id)).toEqual([2, 4]);
+  });
+  it('los trabajos no suman compras; los materiales sí; entre los dos, lo mismo que todo junto', () => {
+    const pagado = (s) => resumenSeguimiento(s, []).pagado;
+    expect(pagado(seguimientoDe(seguimiento, 'trabajos'))).toBe(800000);
+    expect(pagado(seguimientoDe(seguimiento, 'materiales'))).toBe(25000);
+    expect(pagado(seguimiento)).toBe(825000);
+  });
+  it('las partes del presupuesto se separan igual', () => {
+    expect(['materiales', 'proveedor:prov-3', 'instalacion:agua', 'manoDeObra:1', 'manoDeObra'].map((o) => esParteDeMateriales({ origen: o })))
+      .toEqual([true, true, true, false, false]);
   });
 });

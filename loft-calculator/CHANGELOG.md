@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.222.0] - 2026-12-26
+### Cambiado
+- **Los materiales pasan a 💰 Finanzas** (Leandro: "en avance y contratistas tengo materiales comprados… conviene
+  moverlos a finanzas"). Avance y contratistas queda con los trabajos (la gente); Finanzas arranca con "Materiales por
+  proveedor": cada proveedor con lo contratado, lo pagado (sus compras de Obra → Compras) y lo que falta. Un proveedor no
+  tiene "% hecho" ni fechas de contrato o de fin: dice "Pagado" o "Falta pagar $ …". Los totales de cada lado son los de
+  sus rubros (los trabajos sin las compras; los materiales con todas): entre los dos, lo mismo que antes.
 ## [1.221.0] - 2026-12-26
 ### Corregido
 - **Por la puerta del Frente no entraba el sol** (Leandro: "por las aberturas no ingresa sol"): el panel de la pared se

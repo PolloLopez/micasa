@@ -16,7 +16,7 @@ import CampoNumero from './CampoNumero.jsx';
 import { juntarRubros, MEDIOS_PAGO, hoy, rubroNuevo, pagoNuevo, rubrosDesdePresupuesto, cuentasDelRubro, resumenSeguimiento,
   etapaDelRubro, estadoSegunAvance, partesDelTrabajo, conPartes } from '../motor/seguimiento.js';
 import { PlanDeCuotas, EstadoDeCuotas, SelectorCuota, SelectorAcreedor } from './Cuotas.jsx';
-import { esDeMateriales, trabajosPorContratista, contratistaNuevo } from '../motor/compras.js';
+import { esDeMateriales, esParteDeMateriales, seguimientoDe, trabajosPorContratista, contratistaNuevo } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
 import PagoRapido from './PagoRapido.jsx';
 
@@ -79,7 +79,11 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
   const quitarPago = (id) => cambiar(`${ruta}.pagos`)(r.pagos.filter((p) => p.id !== id));
   // v1.54: la etapa sale sola del avance (a mano) y de lo pagado. Al llegar a 100 % se anota la fecha de hoy si no
   // tenía (se puede cambiar). El estado viejo se mantiene al día para los proyectos de antes.
-  const etapa = etapaDelRubro(r, c);
+  // v1.222: un proveedor de materiales no tiene "% hecho": solo si está pagado o cuánto falta.
+  const material = esDeMateriales(r);
+  const etapa = material
+    ? { etapa: c.pagadoTodo ? 'finalizadoPagado' : c.pagado > 0 ? 'enProceso' : 'presupuestado', texto: c.pagadoTodo ? 'Pagado' : c.pagado > 0 ? `Falta pagar ${pesos(c.saldo)}` : 'Sin pagos' }
+    : etapaDelRubro(r, c);
   const cambiarAvance = (avance) => {
     if (!(avance >= 0 && avance <= 100)) return 'De 0 a 100 %';
     return cambiar(ruta)({ ...r, avance, estado: estadoSegunAvance(avance, r.estado),
@@ -97,7 +101,7 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
       acciones={<button type="button" className="btn-del" onClick={onQuitar} aria-label={`Quitar ${r.nombre}`} title="Quitar">✕</button>}>
       <p className="etapa-rubro" role="status">{etapa.texto}</p>
       <BarraPagado pagado={c.pagado} contratado={c.contratado} />
-      <div className="barra-avance" role="img" aria-label={`Hecho ${Math.round(r.avance ?? 0)} %`}><span style={{ width: `${r.avance ?? 0}%` }} /></div>
+      {!material && <div className="barra-avance" role="img" aria-label={`Hecho ${Math.round(r.avance ?? 0)} %`}><span style={{ width: `${r.avance ?? 0}%` }} /></div>}
       <div className="grid-params">
         <div className="group">
           <label>Nombre
@@ -138,7 +142,7 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
             ))}
           </fieldset>
         )}
-        {r.avanceDelArmado
+        {material ? null : r.avanceDelArmado
           ? <p className="nota">Avance: <strong>{Math.round(r.avance ?? 0)} % de la estructura de hierro</strong> puesta (los metros de fierro marcados en Obra → Armado; no cuenta paneles, OSB ni terminaciones)</p>
           : <CampoNumero etiqueta="Avance (cuánto está hecho)" sufijo="%" decimales={0} valor={r.avance ?? 0} onCambio={cambiarAvance} />}
         {/* v1.93 (Leandro: "Zopapa me dice 0 % hecho, cuando ya registré caños instalados"): el avance del herrero, del armado.
@@ -166,8 +170,8 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
         )}
         <CampoNumero etiqueta="Monto contratado" sufijo="$" decimales={0} valor={c.contratado}
           onCambio={(v) => cambiar(`${ruta}.contratado`)(v)} />
-        <CampoFecha etiqueta="Fecha de contrato" valor={r.fechaContrato} onCambio={cambiar(`${ruta}.fechaContrato`)} />
-        <CampoFecha etiqueta="Terminado el" valor={r.fechaFin} onCambio={cambiar(`${ruta}.fechaFin`)} />
+        {!material && <CampoFecha etiqueta="Fecha de contrato" valor={r.fechaContrato} onCambio={cambiar(`${ruta}.fechaContrato`)} />}
+        {!material && <CampoFecha etiqueta="Terminado el" valor={r.fechaFin} onCambio={cambiar(`${ruta}.fechaFin`)} />}
       </div>
       <NotaPlegable>
         {r.origen ? `Presupuestado: ${pesos(c.presupuestado)} (sale del presupuesto, se actualiza solo)` : `Presupuestado: ${pesos(c.presupuestado)}`}
@@ -218,13 +222,18 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
  * @param partes  lo que dice el presupuesto de cada parte (partesDelPresupuesto)
  * @param precioObra el precio de la obra (cierre), para comparar
  */
-export default function PanelSeguimiento({ params, partes, precioObra, cambiar, partesObra = [], avanceDeHierros = null }) {
+export default function PanelSeguimiento({ params, partes, precioObra, cambiar, partesObra = [], avanceDeHierros = null, vista = 'trabajos' }) {
   const seguimiento = params.seguimiento ?? { rubros: [] };
+  // Todos los rubros (para guardar los cambios) y los de esta vista (v1.222: trabajos acá, materiales en Finanzas).
   const rubros = seguimiento.rubros;
+  const deMateriales = vista === 'materiales';
+  const visto = seguimientoDe(seguimiento, vista);
+  const deLaVista = visto.rubros;
+  const partesDeLaVista = partes.filter((p) => esParteDeMateriales(p) === deMateriales);
   const [recien, setRecien] = useState(null);
   const [aviso, setAviso] = useState(null);
-  const resumen = resumenSeguimiento(seguimiento, partes);
-  const faltanDelPresupuesto = partes.filter((p) => !rubros.some((r) => r.origen === p.origen));
+  const resumen = resumenSeguimiento(visto, partesDeLaVista);
+  const faltanDelPresupuesto = partesDeLaVista.filter((p) => !rubros.some((r) => r.origen === p.origen));
   const armar = () => setAviso(cambiar('seguimiento.rubros')(rubrosDesdePresupuesto(rubros, partes)));
   const agregar = () => {
     const nuevo = rubroNuevo(rubros, {});
@@ -245,32 +254,33 @@ export default function PanelSeguimiento({ params, partes, precioObra, cambiar, 
   const compras = seguimiento.compras ?? [];
   const contratistas = seguimiento.contratistas ?? [];
   const etapaDe = (r) => etapaDelRubro(r, cuentasDelRubro(r, partes, compras)).etapa;
-  const ordenados = rubros.map((r, i) => ({ r, i })).sort((a, b) => orden[etapaDe(a.r)] - orden[etapaDe(b.r)] || a.i - b.i);
+  const ordenados = rubros.map((r, i) => ({ r, i })).filter(({ r }) => deLaVista.includes(r)).sort((a, b) => orden[etapaDe(a.r)] - orden[etapaDe(b.r)] || a.i - b.i);
 
   return (
-    <Tarjeta id="seguimiento" titulo="Seguimiento de la obra">
+    <Tarjeta id={deMateriales ? 'materiales-proveedores' : 'seguimiento'} titulo={deMateriales ? 'Materiales por proveedor' : 'Seguimiento de la obra'}>
       <NotaPlegable>
-        Lo contratado, lo pagado (en partes o todo) y lo terminado, por rubro. Se guarda con el proyecto. No es
-        contabilidad: es para saber cuánto se pagó y cuánto falta.
+        {deMateriales
+          ? 'Lo que se le compró y pagó a cada proveedor. Suma solo las compras de Obra → Compras hechas a ese proveedor (por el nombre); un pago que hizo otra persona por vos ("lo pagó…") queda como deuda con ella.'
+          : 'Lo contratado, lo pagado (en partes o todo) y lo terminado, por trabajo. Los materiales están en 💰 Finanzas. Se guarda con el proyecto. No es contabilidad: es para saber cuánto se pagó y cuánto falta.'}
       </NotaPlegable>
       {/* v1.104 (Leandro: "ingresar de forma sencilla que le pagué a un contratista por un trabajo hecho"). */}
-      <PagoRapido seguimiento={seguimiento} cambiar={cambiar} />
+      {!deMateriales && <PagoRapido seguimiento={seguimiento} cambiar={cambiar} />}
       <div className="resumen-seguimiento">
         <div><small>Presupuestado</small><strong>{pesos(resumen.presupuestado)}</strong></div>
         <div><small>Contratado</small><strong>{pesos(resumen.contratado)}</strong></div>
         <div><small>Pagado</small><strong>{pesos(resumen.pagado)}</strong></div>
         <div><small>Falta pagar</small><strong>{pesos(resumen.saldo)}</strong></div>
-        <div><small>Finalizados</small><strong>{resumen.terminados} de {resumen.rubros}</strong></div>
+        {!deMateriales && <div><small>Finalizados</small><strong>{resumen.terminados} de {resumen.rubros}</strong></div>}
       </div>
       {resumen.rubros > 0 && <BarraPagado pagado={resumen.pagado} contratado={resumen.contratado} />}
-      {precioObra > 0 && Math.abs(precioObra - resumen.presupuestado) > 1 && resumen.rubros > 0 && (
+      {!deMateriales && precioObra > 0 && Math.abs(precioObra - resumen.presupuestado) > 1 && resumen.rubros > 0 && (
         <NotaPlegable>El precio de la obra es {pesos(precioObra)}: la diferencia con lo presupuestado acá son los
           imprevistos, la ganancia y el IVA (o rubros que todavía no agregaste).</NotaPlegable>
       )}
-      {rubros.length === 0 && <p className="vacio">Todavía no hay rubros. Armalos desde el presupuesto o agregá uno a mano.</p>}
+      {deLaVista.length === 0 && <p className="vacio">{deMateriales ? 'Todavía no hay proveedores. Armalos desde el presupuesto.' : 'Todavía no hay trabajos. Armalos desde el presupuesto o agregá uno a mano.'}</p>}
       {ordenados.map(({ r, i }) => (
         <Rubro key={r.id} r={r} i={i} partes={partes} acreedores={acreedores} cambiar={cambiar} onQuitar={() => quitar(r.id)} abiertaAlInicio={r.id === recien} avanceDeHierros={avanceDeHierros}
-          otros={rubros.filter((o) => o.id !== r.id)} onJuntar={(en) => juntar(r.id, en)}
+          otros={deLaVista.filter((o) => o.id !== r.id)} onJuntar={(en) => juntar(r.id, en)}
           contratistas={contratistas} compras={compras} partesObra={partesObra} />
       ))}
       <div className="acciones-seguimiento">
@@ -280,15 +290,15 @@ export default function PanelSeguimiento({ params, partes, precioObra, cambiar, 
             Armar desde el presupuesto ({faltanDelPresupuesto.length})
           </button>
         )}
-        <button type="button" className="btn-sec" onClick={agregar}>+ Rubro a mano</button>
+        {!deMateriales && <button type="button" className="btn-sec" onClick={agregar}>+ Rubro a mano</button>}
       </div>
       {aviso && <p className="error" role="alert">{aviso}</p>}
-      <Contratistas seguimiento={seguimiento} partes={partes} cambiar={cambiar} onNuevoTrabajo={(id) => {
+      {!deMateriales && <Contratistas seguimiento={seguimiento} partes={partes} cambiar={cambiar} onNuevoTrabajo={(id) => {
         const nombre = contratistas.find((x) => x.id === id)?.nombre ?? '';
         const nuevo = { ...rubroNuevo(rubros, {}), contratista: id, quien: nombre };
         setRecien(nuevo.id);
         setAviso(cambiar('seguimiento.rubros')([...rubros, nuevo]));
-      }} />
+      }} />}
     </Tarjeta>
   );
 }

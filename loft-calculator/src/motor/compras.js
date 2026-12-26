@@ -116,6 +116,24 @@ export function trabajosPorContratista(seguimiento, cuentasDe) {
 /** ¿Es un rubro de materiales (de un proveedor o de una instalación)? Esos no son trabajos de un contratista. */
 export const esDeMateriales = (r) => r.origen === 'materiales' || r.origen.startsWith('proveedor:') || r.origen.startsWith('instalacion:');
 
+/** ¿Lo que dice el presupuesto de esa parte es de materiales? (mismo criterio que esDeMateriales, por el origen) */
+export const esParteDeMateriales = (p) => esDeMateriales({ origen: p.origen ?? '' });
+
+/**
+ * v1.222 (Leandro: "en avance y contratistas tengo materiales comprados… conviene moverlos a finanzas"):
+ * el seguimiento visto de a una parte.
+ *   - 'trabajos': los rubros de la gente que trabaja (los de Avance y contratistas), sin las compras de materiales;
+ *   - 'materiales': los rubros de cada proveedor, con todas las compras (las que no son de ningún rubro también son
+ *     plata pagada en materiales; ver resumenSeguimiento).
+ * Devuelve un seguimiento con esos rubros, para usar las mismas cuentas (resumenSeguimiento, cuentasDelRubro).
+ */
+export function seguimientoDe(seguimiento, vista) {
+  const rubros = seguimiento?.rubros ?? [];
+  if (vista === 'trabajos') return { ...seguimiento, rubros: rubros.filter((r) => !esDeMateriales(r)), compras: [] };
+  if (vista === 'materiales') return { ...seguimiento, rubros: rubros.filter(esDeMateriales) };
+  return seguimiento;
+}
+
 /**
  * Para los proyectos de antes: una lista de contratistas armada con los nombres de "Quién" de los trabajos
  * (no de los de materiales), y cada trabajo apuntando al suyo.
