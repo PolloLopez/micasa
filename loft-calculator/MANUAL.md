@@ -603,6 +603,7 @@ tabiques se abren cuando pasa una persona.
   dice cuántos metros hay de cada perfil.
 - Un mueble arrastrado contra la pared **se frena** (no queda medio afuera).
 - Una ventana con ✥ Mover y → se corre por su pared; ↑ sube el antepecho.
+- (v1.223) **🤝 Lo pagó otro por mí**: en Finanzas, arriba de todo. "Lo pagó Papá $ 650.000 el día … a Maderas Itati por fenólicos" → queda en ese proveedor como pagado y en Acreedores como deuda con Papá. Para el terreno en dólares: "+ Compra en cuotas (terreno)" y, en cada pago, "Lo pagó Papá".
 - (v1.222) **Materiales por proveedor** está en Obra → 💰 Finanzas (antes, mezclado con los contratistas). Ahí también se
   carga lo que te pagó otra persona: en el pago, "Lo pagó … (se lo debo)", y queda en Acreedores.
 - (v1.221) Si por una abertura no entra el sol, revisá que en el 3D se vea el hueco recortado en la pared: hasta la v1.220, según sus medidas, alguna (como la puerta del Frente) quedaba tapada por el panel.

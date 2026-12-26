@@ -19,6 +19,7 @@ import { PlanDeCuotas, EstadoDeCuotas, SelectorCuota, SelectorAcreedor } from '.
 import { esDeMateriales, esParteDeMateriales, seguimientoDe, trabajosPorContratista, contratistaNuevo } from '../motor/compras.js';
 import NotaPlegable from './NotaPlegable.jsx';
 import PagoRapido from './PagoRapido.jsx';
+import PagoDeOtro from './PagoDeOtro.jsx';
 
 
 /** Una fecha (input nativo del navegador: en el celular abre el calendario). */
@@ -222,7 +223,7 @@ function Rubro({ r, i, partes, acreedores, cambiar, onQuitar, abiertaAlInicio, c
  * @param partes  lo que dice el presupuesto de cada parte (partesDelPresupuesto)
  * @param precioObra el precio de la obra (cierre), para comparar
  */
-export default function PanelSeguimiento({ params, partes, precioObra, cambiar, partesObra = [], avanceDeHierros = null, vista = 'trabajos' }) {
+export default function PanelSeguimiento({ params, partes, precioObra, cambiar, partesObra = [], avanceDeHierros = null, vista = 'trabajos', proveedores = [], cambiarVarios = null }) {
   const seguimiento = params.seguimiento ?? { rubros: [] };
   // Todos los rubros (para guardar los cambios) y los de esta vista (v1.222: trabajos acá, materiales en Finanzas).
   const rubros = seguimiento.rubros;
@@ -265,6 +266,8 @@ export default function PanelSeguimiento({ params, partes, precioObra, cambiar, 
       </NotaPlegable>
       {/* v1.104 (Leandro: "ingresar de forma sencilla que le pagué a un contratista por un trabajo hecho"). */}
       {!deMateriales && <PagoRapido seguimiento={seguimiento} cambiar={cambiar} />}
+      {/* v1.223 (Leandro: los fenólicos los pagó su papá, "no encontré cómo cargar"). */}
+      {deMateriales && cambiarVarios && <PagoDeOtro params={params} proveedores={proveedores} cambiarVarios={cambiarVarios} />}
       <div className="resumen-seguimiento">
         <div><small>Presupuestado</small><strong>{pesos(resumen.presupuestado)}</strong></div>
         <div><small>Contratado</small><strong>{pesos(resumen.contratado)}</strong></div>

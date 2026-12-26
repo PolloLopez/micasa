@@ -16,9 +16,8 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
 ## 🙋 De tu lado (26/12, v1.222): plata
-- Cargar la deuda con tu papá: los fenólicos de los dos pisos (en Finanzas → Materiales → el proveedor de las maderas →
-  + Pago → "Lo pagó Papá") y las cuotas del terreno en dólares (Finanzas → "+ Compra en cuotas (terreno)", moneda Dólares;
-  en cada cuota que pagó él, "Lo pagó Papá"). Primero "+ Acreedor" → Papá.
+- Cargar la deuda con tu papá: los fenólicos con "🤝 Lo pagó otro por mí" (Finanzas, arriba; v1.223) y las cuotas del
+  terreno en dólares (Finanzas → "+ Compra en cuotas (terreno)", moneda Dólares; en cada cuota que pagó él, "Lo pagó Papá").
 - Gowland Corralón dice "falta pagar $ 150.880" (pagado $ 180.000 de $ 330.880): si está todo pago, cargá ese pago o
   bajá el contratado.
 - Pilotines+Pilar (José): pagado $ 1.800.000 de $ 900.000. Puede haber pagos repetidos al juntar con "Albañil"

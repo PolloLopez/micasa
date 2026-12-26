@@ -3428,7 +3428,8 @@ export default function App() {
             <PanelSub grupo="obra" activa={subObra} clave="seguimiento"><PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} partesObra={partesObra} avanceDeHierros={avanceDeHierros} /></PanelSub>
             <PanelSub grupo="obra" activa={subObra} clave="finanzas">
               {/* v1.222 (Leandro: "en avance y contratistas tengo materiales comprados… conviene moverlos a finanzas"). */}
-              <PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} vista="materiales" />
+              <PanelSeguimiento params={params} partes={partesSeguimiento} precioObra={cierre.total} cambiar={cambiar} vista="materiales" cambiarVarios={cambiarVarios}
+                proveedores={catalogo.filter((i) => i.categoria === 'proveedor' && !i.descartado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre))} />
               <PanelFinanzas params={params} cambiar={cambiar} cambiarVarios={cambiarVarios} /></PanelSub>
           </section>
         </div>

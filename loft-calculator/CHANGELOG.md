@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.223.0] - 2026-12-26
+### Agregado
+- **"🤝 Lo pagó otro por mí (y se lo debo)"** (Leandro: los fenólicos de los dos pisos los pagó su papá; "no encontré
+  cómo cargar"). Arriba de "Materiales por proveedor", en Finanzas, una frase: "Lo pagó [Papá] $ … el día … a
+  [proveedor] por […]". Si la persona o el rubro del proveedor no existen, se crean (sin duplicar: "papa" = "Papá").
+  El pago suma a lo pagado de ese proveedor y queda como deuda con esa persona en Acreedores. Antes eran cuatro pasos en
+  tres lugares, y el "¿quién lo pagó?" ni aparecía hasta crear el acreedor.
 ## [1.222.0] - 2026-12-26
 ### Cambiado
 - **Los materiales pasan a 💰 Finanzas** (Leandro: "en avance y contratistas tengo materiales comprados… conviene
