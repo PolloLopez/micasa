@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.217.0] - 2026-12-26
+### Corregido
+- **Chapa simple, no sándwich** (Leandro: "mis paneles no son sándwich, todo el revestimiento es ch - ch"; "todavía no
+  fueron colocadas las chapas"): en Paneles atornillados, "Qué se atornilla" elige entre chapa simple (de fábrica) y panel
+  sándwich. En una chapa simple, en el VALLE la chapa apoya plana en la faja (el tornillo trabaja apretado) y en la CRESTA
+  le queda la cresta hueca en el aire (se dobla). Se saca el espesor de espuma, que era de los sándwich.
+  Con tu archivo: terminada con chapas en la cresta 33 % (50 mm); en el valle 95 % (17 mm; el límite es 16).
 ## [1.216.0] - 2026-12-26
 ### Corregido
 - **La columna 1.9a (Frente y Calle) "no se podía soldar"**: termina contra la cara de abajo de la solera de Calle, que

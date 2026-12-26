@@ -65,19 +65,21 @@ function PanelesAtornillados({ params, cambiar, rigidez, rigidezConPaneles, nomb
         </label>
         <CampoNumero etiqueta="Tornillos por metro, en cada perfil que cruza" sufijo="por m" decimales={1} valor={config.tornillosPorMetro}
           onCambio={(v) => { if (!(v > 0 && v <= 10)) return 'De 0,5 a 10'; campo('tornillosPorMetro')(v); return null; }} />
-        <label className="casilla-opcional"><input type="checkbox" checked={config.chapaInterior} onChange={(e) => campo('chapaInterior')(e.target.checked)} />
-          Panel sándwich: la chapa de adentro apoya en el perfil (chapa - espuma - chapa)</label>
+        <label>Qué se atornilla
+          <select value={config.tipoChapa} onChange={(e) => campo('tipoChapa')(e.target.value)}>
+            <option value="simple">Chapa simple sobre los perfiles</option>
+            <option value="sandwich">Panel sándwich (chapa, espuma y chapa)</option>
+          </select>
+        </label>
         <label className="casilla-opcional"><input type="checkbox" checked={config.costura} onChange={(e) => campo('costura')(e.target.checked)} />
           Costura en los solapes (chapa con chapa cada 30 a 50 cm)</label>
-        <CampoNumero etiqueta="Espesor del panel (en el valle)" sufijo="mm" decimales={0} valor={config.espesor}
-          onCambio={(v) => { if (!(v >= 5 && v <= 200)) return 'De 5 a 200 mm'; campo('espesor')(v); return null; }} />
         <CampoNumero etiqueta="Alto de la cresta" sufijo="mm" decimales={0} valor={config.altoCresta}
           onCambio={(v) => { if (!(v >= 0 && v <= 100)) return 'De 0 a 100 mm'; campo('altoCresta')(v); return null; }} />
         <CampoNumero etiqueta="Cada tornillo frena (0 = calcularlo; el dato del fabricante, si lo hay)" sufijo="N/mm" decimales={0} valor={config.kTornillo}
           onCambio={(v) => { if (!(v >= 0 && v <= 20000)) return 'De 0 a 20000'; campo('kTornillo')(v); return null; }} />
       </div>
       <small className="nota">Cada tornillo frena unos <strong>{Math.round(tornillo.k)} N</strong> por mm que se corre la chapa
-        {tornillo.manual ? ' (dato a mano)' : tornillo.chapaInterior ? ' (la chapa de adentro apoya plana en el perfil: el tornillo trabaja apretado, sin tramo en el aire)' : <> (le quedan {cm(tornillo.libre)} mm en el aire{config.donde === 'cresta' ? ', con la cabeza apoyada en la cresta hueca: se dobla como un voladizo' : ', con la cabeza apretada contra la chapa plana'})</>}.</small>
+        {tornillo.manual ? ' (dato a mano)' : tornillo.libre === 0 ? ' (la chapa apoya plana en el perfil: el tornillo trabaja apretado, sin tramo en el aire)' : <> (le quedan {cm(tornillo.libre)} mm en el aire{config.donde === 'cresta' ? ', con la cabeza apoyada en la cresta hueca: se dobla como un voladizo' : ', con la cabeza apretada contra la chapa plana'})</>}.</small>
       {variantes.length > 0 && (
         <div className="table-wrap">
           <table className="tabla-plano tabla-rigidez">

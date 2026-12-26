@@ -43,12 +43,11 @@ export const PANELES_INICIALES = {
   diametroNucleo: 4.8, // mm: el alma del tornillo 14 (sin la rosca)
   anchoPanel: 1, // m: ancho útil
   kTornillo: 0, // N/mm: 0 = calcularlo; si el fabricante da el dato, se escribe acá
-  // v1.216 (Leandro: "es imposible que con esta estructura, y las chapas atornilladas cada 1,15 m, siga siendo 24 % de
-  // firme"): un panel SÁNDWICH (chapa - espuma - chapa) apoya su chapa de ADENTRO, plana, sobre el perfil, y el tornillo
-  // la aprieta ahí. La que frena es esa chapa contra el perfil, sin tramo en el aire: el tornillo trabaja al
-  // aplastamiento de la chapa (K_LOCAL), no doblado como un voladizo. Solo con una chapa simple (sin chapa de adentro)
-  // cuenta el largo en el aire (la espuma y la cresta).
-  chapaInterior: true,
+  // v1.217 (Leandro: "mis paneles no son sándwich, todo el revestimiento es ch - ch"): qué es lo que se atornilla.
+  //   'simple'   una chapa sola (trapezoidal o sinusoidal) sobre los perfiles: en el VALLE apoya plana y el tornillo la
+  //              aprieta contra el perfil (sin tramo en el aire); en la CRESTA le queda la cresta hueca en el aire.
+  //   'sandwich' panel de dos chapas con espuma: la chapa de adentro apoya plana en el perfil (como el valle).
+  tipoChapa: 'simple',
 };
 
 /** Lo guardado, completado con lo de fábrica (proyectos de antes no tienen nada). */
@@ -63,8 +62,9 @@ export function completarPaneles(guardado = {}) {
 export function rigidezDeTornillo(config = {}) {
   const c = completarPaneles(config);
   if (c.kTornillo > 0) return { k: c.kTornillo, libre: null, manual: true };
-  if (c.chapaInterior) return { k: K_LOCAL, libre: 0, manual: false, chapaInterior: true };
-  const libre = c.espesor + (c.donde === 'cresta' ? c.altoCresta : 0);
+  // Lo que queda en el aire: en una chapa simple, solo la cresta (en el valle, nada); en un sándwich, nada (apoya la de adentro).
+  const libre = c.tipoChapa === 'sandwich' || c.donde !== 'cresta' ? 0 : c.altoCresta;
+  if (!(libre > 0)) return { k: K_LOCAL, libre: 0, manual: false };
   const inercia = (Math.PI * c.diametroNucleo ** 4) / 64;
   const kFlexion = ((c.donde === 'cresta' ? 3 : 12) * E_ACERO * inercia) / libre ** 3;
   return { k: 1 / (1 / kFlexion + 1 / K_LOCAL), libre, manual: false };
