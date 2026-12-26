@@ -43,6 +43,12 @@ export const PANELES_INICIALES = {
   diametroNucleo: 4.8, // mm: el alma del tornillo 14 (sin la rosca)
   anchoPanel: 1, // m: ancho útil
   kTornillo: 0, // N/mm: 0 = calcularlo; si el fabricante da el dato, se escribe acá
+  // v1.216 (Leandro: "es imposible que con esta estructura, y las chapas atornilladas cada 1,15 m, siga siendo 24 % de
+  // firme"): un panel SÁNDWICH (chapa - espuma - chapa) apoya su chapa de ADENTRO, plana, sobre el perfil, y el tornillo
+  // la aprieta ahí. La que frena es esa chapa contra el perfil, sin tramo en el aire: el tornillo trabaja al
+  // aplastamiento de la chapa (K_LOCAL), no doblado como un voladizo. Solo con una chapa simple (sin chapa de adentro)
+  // cuenta el largo en el aire (la espuma y la cresta).
+  chapaInterior: true,
 };
 
 /** Lo guardado, completado con lo de fábrica (proyectos de antes no tienen nada). */
@@ -57,6 +63,7 @@ export function completarPaneles(guardado = {}) {
 export function rigidezDeTornillo(config = {}) {
   const c = completarPaneles(config);
   if (c.kTornillo > 0) return { k: c.kTornillo, libre: null, manual: true };
+  if (c.chapaInterior) return { k: K_LOCAL, libre: 0, manual: false, chapaInterior: true };
   const libre = c.espesor + (c.donde === 'cresta' ? c.altoCresta : 0);
   const inercia = (Math.PI * c.diametroNucleo ** 4) / 64;
   const kFlexion = ((c.donde === 'cresta' ? 3 : 12) * E_ACERO * inercia) / libre ** 3;

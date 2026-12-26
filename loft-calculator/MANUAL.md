@@ -633,6 +633,10 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Firmeza con paneles** (v1.216): Paredes → firmeza → Paneles atornillados. "Panel sándwich" viene tildado: la chapa de
+adentro apoya en el perfil y el tornillo frena mucho más. Destildalo solo si es una chapa simple. El indicador de arriba ya
+cuenta los paneles.
+
 **Verificar desde la web** (v1.214): abrí la página "Verificar medidas · Pollo Calculator" en claude.ai, desde el teléfono
 (navegador o app de Claude). Lo que escribís se guarda solo en la web. Al terminar, desde la compu, abrí la misma página →
 "📤 Guardar el archivo de medidas" → en Pollo Calculator, Obra → Armado → "📥 Cargar el archivo de medidas".

@@ -207,12 +207,19 @@ export const POR_POCO = { desde: 0.005, hasta: 0.12 }; // m: menos de 5 mm es so
  */
 function alAsDeUnaCara(p, extremo, acostadas, catalogo) {
   const x = p[extremo];
-  const sube = x[1] > (extremo === 'desde' ? p.hasta : p.desde)[1];
   const rp = radio(p, catalogo);
   return acostadas.some((q) => {
     if (base(q.id) === base(p.id)) return false;
-    const cara = q.desde[1] + (sube ? 1 : -1) * medidaAlto(q, catalogo) / 2;
-    if (Math.abs(cara - x[1]) > 0.01) return false;
+    // v1.216: también una inclinada (la solera de Calle, que sigue la caída del techo): su altura donde está la columna.
+    const dx = q.hasta[0] - q.desde[0];
+    const dz = q.hasta[2] - q.desde[2];
+    const enPlanta2 = dx * dx + dz * dz;
+    const t = enPlanta2 > 0 ? entre(((x[0] - q.desde[0]) * dx + (x[2] - q.desde[2]) * dz) / enPlanta2, 0, 1) : 0;
+    const yEje = q.desde[1] + (q.hasta[1] - q.desde[1]) * t;
+    const pendiente = enPlanta2 > 0 ? Math.abs(q.hasta[1] - q.desde[1]) / Math.sqrt(enPlanta2) : 0;
+    // Al ras de la cara del mismo lado (la solera al costado) o contra la cara de enfrente (la solera que le pasa por encima).
+    const medio = (medidaAlto(q, catalogo) / 2) * Math.sqrt(1 + pendiente * pendiente);
+    if (Math.min(Math.abs(yEje + medio - x[1]), Math.abs(yEje - medio - x[1])) > 0.012) return false;
     // En planta, la pieza llega al costado de la columna (cara contra cara).
     const enPlano = distanciaEntreTramos([x[0], 0, x[2]], [x[0], 0, x[2]], [q.desde[0], 0, q.desde[2]], [q.hasta[0], 0, q.hasta[2]]);
     return enPlano <= rp + radio(q, catalogo) + TOLERANCIA_TOQUE;
@@ -224,6 +231,8 @@ export function noLleganPorPoco(piezas = [], catalogo = []) {
   const parada = (p) => Math.abs(p.hasta[1] - p.desde[1]) > 0.9 * largoDe(resta(p.hasta, p.desde));
   const acostada = (q) => Math.abs(q.hasta[1] - q.desde[1]) < 0.02 && largoDe(resta(q.hasta, q.desde)) > 0.2;
   const contra = conEje.filter(acostada);
+  // v1.216: lo que va tendido (acostado o poco inclinado, como las soleras de los costados): donde termina al ras.
+  const tendidas = conEje.filter((q) => !parada(q) && Math.abs(q.hasta[1] - q.desde[1]) <= 0.3 * largoDe(resta(q.hasta, q.desde)));
   const casi = [];
   conEje.filter((p) => parada(p) && !String(p.id).startsWith('esc-')).forEach((p) => {
     ['desde', 'hasta'].forEach((extremo) => {
@@ -231,7 +240,7 @@ export function noLleganPorPoco(piezas = [], catalogo = []) {
       if (!arreglo) return;
       const alarga = extremo === 'hasta' ? arreglo.t > 0 : arreglo.t < 0;
       const falta = Math.abs(arreglo.t);
-      if (alAsDeUnaCara(p, extremo, contra.filter((q) => q !== arreglo.con), catalogo)) return;
+      if (alAsDeUnaCara(p, extremo, tendidas.filter((q) => q !== arreglo.con), catalogo)) return;
       if (alarga && falta > POR_POCO.desde && falta <= POR_POCO.hasta) casi.push({ pieza: p, extremo, arreglo, falta: r3(falta), casi: true });
     });
   });

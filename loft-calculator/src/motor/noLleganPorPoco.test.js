@@ -53,3 +53,16 @@ describe('v1.212: una columna que llega desde abajo a una faja de C (va de costa
     expect(noLleganPorPoco([borde, col], CAT)).toHaveLength(1);
   });
 });
+
+describe('v1.216: la columna que termina debajo de una solera inclinada', () => {
+  it('está soldada ahí: la cara de abajo de la solera, a la altura de la columna', () => {
+    // Solera de Calle de 80x80 que baja 38 cm en 5 m; la columna de la esquina del Frente llega a su cara de abajo.
+    const solera = { ...pieza('solera:D', 'solera', ['D'], [-3.7, 5.432, -2.24], [-3.7, 5.051, 2.745]), insumo: 'columna' };
+    const borde = { ...pieza('correa-techo:-50', 'correa-techo', ['techo'], [-3.7, 5.174, 2.2], [3.7, 5.174, 2.2]), insumo: 'correaTecho' };
+    const yEje = 5.432 + (5.051 - 5.432) * (4.44 / 4.985);
+    const alto = medidaAlto(solera, CAT);
+    const pend = 0.381 / 4.985;
+    const col = pieza('col:-370,220', 'columna', ['A', 'D'], [-3.7, 0.495, 2.2], [-3.7, yEje - (alto / 2) * Math.sqrt(1 + pend * pend), 2.2]);
+    expect(noLleganPorPoco([solera, borde, col], CAT)).toHaveLength(0);
+  });
+});

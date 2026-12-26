@@ -2489,8 +2489,8 @@ export default function App() {
           <BarraPestanas pestanas={pestanas} activa={vistaMovil === '3d' ? '3d' : pestanaActiva} onElegir={elegirPestana} />
           {/* v1.106 (Leandro: "la firmeza y el avance de obra deberían verse permanentemente en un rincón"). */}
           {esConstruccion && (
-            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles} refuerzosSueltos={refuerzosSueltos}
-              detallePaneles={(() => { const c = completarPaneles(params.panelesAtornillados); return `además, los paneles con sus tornillos: en ${c.donde === 'valle' ? 'el valle' : 'la cresta'}, ${String(c.tornillosPorMetro).replace('.', ',')} por m en cada perfil, ${c.costura ? 'con' : 'sin'} costura (Paredes → firmeza → Paneles atornillados)`; })()}
+            <IndicadorObra avance={avanceDeLaEstructura} rigidez={rigidez} rigidezHoy={rigidezHoy} rigidezPaneles={rigidezPaneles} conPaneles={LADOS.some((l) => params.paredes?.[l]?.panel)} refuerzosSueltos={refuerzosSueltos}
+              detallePaneles={(() => { const c = completarPaneles(params.panelesAtornillados); return `además, los paneles con sus tornillos: ${c.chapaInterior ? 'sándwich (la chapa de adentro apoya en el perfil)' : `en ${c.donde === 'valle' ? 'el valle' : 'la cresta'}`}, ${String(c.tornillosPorMetro).replace('.', ',')} por m en cada perfil, ${c.costura ? 'con' : 'sin'} costura (Paredes → firmeza → Paneles atornillados)`; })()}
               calcularSugerencias={calcularSugerencias} onAplicar={(cambios) => { setVistaPrevia(null); cambiarVarios(cambios); }} nombreDe={(l) => nombreDePared(l, params)}
               onVer={(cambios, texto) => {
                 // Las piezas que sumaría ese refuerzo: la obra con el cambio, menos las que ya están.

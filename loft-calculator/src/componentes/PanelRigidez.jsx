@@ -65,6 +65,8 @@ function PanelesAtornillados({ params, cambiar, rigidez, rigidezConPaneles, nomb
         </label>
         <CampoNumero etiqueta="Tornillos por metro, en cada perfil que cruza" sufijo="por m" decimales={1} valor={config.tornillosPorMetro}
           onCambio={(v) => { if (!(v > 0 && v <= 10)) return 'De 0,5 a 10'; campo('tornillosPorMetro')(v); return null; }} />
+        <label className="casilla-opcional"><input type="checkbox" checked={config.chapaInterior} onChange={(e) => campo('chapaInterior')(e.target.checked)} />
+          Panel sándwich: la chapa de adentro apoya en el perfil (chapa - espuma - chapa)</label>
         <label className="casilla-opcional"><input type="checkbox" checked={config.costura} onChange={(e) => campo('costura')(e.target.checked)} />
           Costura en los solapes (chapa con chapa cada 30 a 50 cm)</label>
         <CampoNumero etiqueta="Espesor del panel (en el valle)" sufijo="mm" decimales={0} valor={config.espesor}
@@ -75,7 +77,7 @@ function PanelesAtornillados({ params, cambiar, rigidez, rigidezConPaneles, nomb
           onCambio={(v) => { if (!(v >= 0 && v <= 20000)) return 'De 0 a 20000'; campo('kTornillo')(v); return null; }} />
       </div>
       <small className="nota">Cada tornillo frena unos <strong>{Math.round(tornillo.k)} N</strong> por mm que se corre la chapa
-        {tornillo.manual ? ' (dato a mano)' : <> (le quedan {cm(tornillo.libre)} mm en el aire{config.donde === 'cresta' ? ', con la cabeza apoyada en la cresta hueca: se dobla como un voladizo' : ', con la cabeza apretada contra la chapa plana'})</>}.</small>
+        {tornillo.manual ? ' (dato a mano)' : tornillo.chapaInterior ? ' (la chapa de adentro apoya plana en el perfil: el tornillo trabaja apretado, sin tramo en el aire)' : <> (le quedan {cm(tornillo.libre)} mm en el aire{config.donde === 'cresta' ? ', con la cabeza apoyada en la cresta hueca: se dobla como un voladizo' : ', con la cabeza apretada contra la chapa plana'})</>}.</small>
       {variantes.length > 0 && (
         <div className="table-wrap">
           <table className="tabla-plano tabla-rigidez">

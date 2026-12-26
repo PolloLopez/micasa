@@ -15,6 +15,13 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🙋 De tu lado (26/12)
+- Para fijar esta versión: Mis proyectos → "Versión del plano" → "📌 Guardar copia y congelar el plano" (guarda antes una copia con fecha).
+- Tu archivo del 26/12 no tiene cargadas las chapas: volvé a cargar `micasa-medidas-2026-12-25.json` (Obra → Armado → 📥) o
+  escribilas en la página web de verificación.
+- 🟡 Firmeza con paneles: 95 % (Frente, planta alta, es lo más flojo). Cálculo conservador: sin costura, sin contar el techo
+  ni el durlock de adentro. Si el fabricante del panel da el dato del tornillo, cargalo y manda.
+
 ## 🙋 De tu lado (25/12): compras de caño 80x80
 - Hay cargadas 30 barras de Caño 80x80x2.0 y vos compraste 25 (24 Rionda + 1 Hierros Mercedes). Sobran dos compras del
   22/12 marcadas desde la lista: "4 barras · jabalcón · Rionda $394.700" y "1 barra · borde de techo · Rionda $98.675".

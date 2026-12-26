@@ -7,7 +7,8 @@ import { CATALOGO_INICIAL } from './presupuesto.js';
 import { resolverCatalogo } from './perfiles.js';
 import { PARAMS_INICIALES as P, ABERTURAS_INICIALES } from './parametrosIniciales.js';
 
-const COVER = PANELES_INICIALES; // Cover LS de Leandro: 30 mm, cresta, 2,5 por m, sin costura
+// Cover LS de Leandro: 30 mm, cresta, 2,5 por m, sin costura (v1.216: estos casos, como chapa simple: sin chapa de adentro)
+const COVER = { ...PANELES_INICIALES, chapaInterior: false };
 // Una planta de 2,3 m y 4,4 m de largo, con perfiles abajo, a 0,75 m, a 1,90 m (cada 1,15) y arriba.
 const filas = [0, 0.75, 1.9, 2.3].map((y) => ({ desde: 0, hasta: 4.4, y }));
 const planta = { desde: 0, hasta: 2.3 };
@@ -70,3 +71,16 @@ describe('v1.167: en la obra', () => {
     });
   });
 });
+
+describe('v1.216: panel sándwich (la chapa de adentro apoya en el perfil)', () => {
+  it('el tornillo trabaja apretado (sin tramo en el aire) y frena decenas de veces más que en la cresta', () => {
+    const sandwich = rigidezDeTornillo(PANELES_INICIALES);
+    expect(sandwich.libre).toBe(0);
+    expect(sandwich.k).toBeGreaterThan(20 * rigidezDeTornillo(COVER).k);
+  });
+  it('con 4 tornillos por m en perfiles cada 1,15 m, una planta de 4,4 m traba más que su estructura sola', () => {
+    const r = rigidezDePanelesEnPlanta(filas, [], planta, 4.4, { ...PANELES_INICIALES, tornillosPorMetro: 4 });
+    expect(r.k).toBeGreaterThan(1000); // N/mm: del orden de la de varias diagonales
+  });
+});
+

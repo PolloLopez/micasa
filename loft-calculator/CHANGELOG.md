@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.216.0] - 2026-12-26
+### Corregido
+- **La columna 1.9a (Frente y Calle) "no se podía soldar"**: termina contra la cara de abajo de la solera de Calle, que
+  va inclinada siguiendo el techo, y está soldada ahí. La regla "al ras de una cara" ahora mira también las piezas poco
+  inclinadas y las dos caras (al costado o por encima). Con tu archivo del 26/12: 0 sin soldar.
+- **Firmeza con los paneles, en términos reales** (Leandro: "es imposible que con esta estructura y las chapas
+  atornilladas cada 1,15 m siga siendo 24 % de firme"): el panel sándwich apoya su chapa de adentro, plana, sobre cada
+  perfil; el tornillo trabaja apretado (unos 2000 N/mm), no doblado en el aire como en una chapa simple (unos 50 N/mm).
+  Con tus 4 tornillos por metro en cada perfil: la obra terminada con paneles pasa de 26 % a 95 % (17 mm con viento
+  fuerte; el límite es 16). Nueva casilla "Panel sándwich" en Paneles atornillados (para chapa simple, se destilda).
+- **El indicador de arriba cuenta los paneles** si las paredes los llevan (el detalle "Hoy / Terminada / con paneles"
+  sigue en el panel).
 ## [1.215.0] - 2026-12-25
 ### Cambiado
 - **El cajón de 2 C se compra con tu Perfil C** (Leandro: "no hay un proveedor para poner el precio del cajón"; "la

@@ -59,7 +59,7 @@ function Escenario({ titulo, detalle, r }) {
  * @param calcularSugerencias () => sugerenciasDeFirmeza(…) (se calcula al abrir: regenera la obra con cada refuerzo)
  * @param onAplicar     (cambios) => void
  */
-export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, calcularSugerencias = null, onAplicar,
+export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigidezPaneles = null, conPaneles = false, calcularSugerencias = null, onAplicar,
   nombreDe = (l) => l, onIrAvance, onIrFirmeza, asoman = [], onVerPiezas = null, describir = (p) => p.id, onColocar = null, onVer = null,
   repetidos = [], onSacarRepetidos = null, refuerzosSueltos = [], sinSoldar = [], noCierran = [],
   detallePaneles = 'además, los paneles atornillados (aproximado)' }) {
@@ -74,7 +74,10 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
   const idsCorridas = [...new Set(noCierran.map((x) => x.id))];
   const piezasAsoman = new Set(asoman.map((a) => a.pieza.id)).size; // v1.210: piezas, no avisos (una correa sobre dos chapas es una)
   const enOrden = asoman.length === 0 && sinSoldar.length === 0 && noCierran.length === 0;
-  const peor = rigidez?.peor;
+  // v1.216 (Leandro: "es imposible que, sumándole las chapas atornilladas, siga siendo 24 % de firme"): si las paredes
+  // llevan paneles, el número de arriba es el de la obra terminada CON los paneles atornillados (los otros, en el panel).
+  const usarPaneles = conPaneles && Boolean(rigidezPaneles?.peor);
+  const peor = (usarPaneles ? rigidezPaneles : rigidez)?.peor;
   return (
     <aside className={`indicador-obra no-print${chico ? ' chico' : ''}`} aria-label="Avance y firmeza de la obra">
       {abierto && (
@@ -234,7 +237,7 @@ export default function IndicadorObra({ avance, rigidez, rigidezHoy = null, rigi
       )}
       {peor && (
         <button type="button" className="dato-indicador" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
-          title={`Terminada, con viento fuerte se movería ${mm(peor.desplazamiento)} arriba (${pct(peor.firmeza)} de lo necesario). Tocá para ver qué mejorar`}>
+          title={`Terminada${usarPaneles ? ' con los paneles atornillados' : ''}, con viento fuerte se movería ${mm(peor.desplazamiento)} arriba (${pct(peor.firmeza)} de lo necesario). Tocá para ver qué mejorar`}>
           {SEMAFORO[peor.estado]}{!chico && <> <strong>{TEXTO[peor.estado]}</strong> <small>{pct(peor.firmeza)}</small></>}
         </button>
       )}
