@@ -38,7 +38,7 @@ describe('v1.211: verificar medidas (la mini app y su archivo)', () => {
     expect(datos.piezas.map((p) => [p.n, p.id, p.zona, p.planta])).toEqual([
       [5, 'c1', 'A', 'baja'], [6, 'h1', 'A', 'baja'], [7, 'c2', 'A', 'alta'], [8, 'marco-piso:A', 'piso', null], [9, 'v', 'techo', null]]);
     expect(datos.piezas[0].donde).toBe('a 3,03 m de la esquina de Calle · de 0,08 a 2,38 m de alto');
-    expect(datos.piezas[1].donde).toBe('cara de arriba a 1,22 m de alto · desde la esquina de Calle hasta 2,95 m de la esquina de Calle');
+    expect(datos.piezas[1].donde).toBe('cara de arriba a 1,22 m de alto · desde la esquina de Calle hasta 2,95 m de la esquina de Calle · 1,09 m sobre el borde de piso');
     expect(datos.piezas[0].codigo).toBe('1.5b');
     expect(datos.piezas[4].puntas.map((q) => q.lado)).toEqual(['A', 'C']);
   });
@@ -60,7 +60,7 @@ describe('v1.211: verificar medidas (la mini app y su archivo)', () => {
     expect(r.puntas).toHaveLength(1);
     expect(r.puntas[0].subirInicio).toBeCloseTo(0.1, 4);
     expect(r.puntas[0].subirFin).toBe(0);
-    expect(r.resumen).toEqual({ largos: 1, iguales: 1, alturas: 1, chapas: 1, noEstan: 1 });
+    expect(r.resumen).toEqual({ largos: 1, iguales: 1, alturas: 1, chapas: 1, correas: 0, noEstan: 1 });
     expect(cambiosDeLaHoja({ formato: 'otro' }, porId, datos).error).toBeTruthy();
   });
 

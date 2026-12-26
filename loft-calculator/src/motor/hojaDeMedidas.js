@@ -21,7 +21,7 @@
 
 import { zonaDePieza } from './armado.js';
 import { NOMBRE_TIPO_PIEZA } from './estructura.js';
-import { medidaVista } from './uniones.js';
+import { medidaVista, medidaAlto } from './uniones.js';
 
 const PAREDES = ['A', 'B', 'C', 'D'];
 const ORDEN_ZONAS = ['A', 'B', 'C', 'D', 'piso', 'entrepiso', 'piso2', 'techo'];
@@ -94,7 +94,9 @@ export function dondeEsta(p, { base = 0, entrepisoY = null, largo = 7.4, ancho =
     const desdeCalle = (q) => q[0] + largo / 2;
     const desdeFrente = (q) => ancho / 2 - q[2];
     const aLoLargo = Math.abs(p.hasta[0] - p.desde[0]) >= Math.abs(p.hasta[2] - p.desde[2]);
-    return { zona, planta: null, donde: aLoLargo ? `a ${m(desdeFrente(p.desde))} m del Frente (va de Calle a Patio)` : `a ${m(desdeCalle(p.desde))} m de Calle (va de Frente a Vecino)`,
+    // v1.220: lo que sale afuera de la pared (el alero) se dice así, no con una distancia negativa.
+    const aDe = (v, de) => (v < -0.005 ? `en el alero, ${m(-v)} m afuera de${de === 'Calle' ? '' : 'l'} ${de}` : `a ${m(v)} m de${de === 'Calle' ? '' : 'l'} ${de}`);
+    return { zona, planta: null, donde: aLoLargo ? `${aDe(desdeFrente(p.desde), 'Frente')} (va de Calle a Patio)` : `${aDe(desdeCalle(p.desde), 'Calle')} (va de Frente a Vecino)`,
       orden: [DEL_TECHO.indexOf(p.tipo) + (p.tipo === 'solera' ? -1 : 0), aLoLargo ? desdeFrente(p.desde) : desdeCalle(p.desde)] };
   }
   // Pisos y lo demás: dónde está en planta (sin "planta baja / alta": el nombre ya lo dice).
@@ -146,6 +148,7 @@ export function medidasQueFaltan(piezas = [], avance = {}, params = {}, paredes 
   });
   const base = caraAbajoDelBorde(piezas, catalogo);
   const ctx = { base, entrepisoY, largo, ancho, nombre, catalogo };
+  const ctxDistancias = contextoDeDistancias(piezas, params, catalogo, { largo, ancho, nombre });
   const plantaN = { baja: 0, 'las dos': 1, alta: 2 };
   const lista = piezas
     .filter((p) => p.desde && !['mesada', 'tabique', 'escalera'].some((g) => p.grupos?.includes(g)) && !/^esc/.test(p.tipo) && p.tipo !== 'zanca')
@@ -154,6 +157,9 @@ export function medidasQueFaltan(piezas = [], avance = {}, params = {}, paredes 
       const fila = { id: p.id, tipo: p.tipo, largo: Number((p.largoPlano ?? p.largo).toFixed(3)), codigo: codigo(p.id), ...d,
         verificada: Boolean(avance[p.id]?.verificada), medidaReal: avance[p.id]?.medidaReal ?? null };
       fila.dib = dibujoDePieza(p, d.zona, { base, largo, ancho });
+      fila.medio = medidaVista(p, catalogo) / 2; // v1.220: para las distancias cara a cara
+      // v1.220: la cara de abajo (una vertical, su punta de abajo; una acostada, la cara de abajo del perfil).
+      fila.abajoAbs = esVertical(p) ? Math.min(p.desde[1], p.hasta[1]) : Math.min(p.desde[1], p.hasta[1]) - medidaAlto(p, catalogo) / 2;
       // v1.212 (Leandro: "las diagonales siempre las voy a medir desde el lado más largo"): con cortes en ángulo, el
       // largo que se mide es el del lado largo; `sobra` es cuánto más que el eje (para pasar lo medido al eje).
       if (p.ladoLargo && p.ladoLargo > fila.largo + 0.002) {
@@ -166,12 +172,14 @@ export function medidasQueFaltan(piezas = [], avance = {}, params = {}, paredes 
       }
       return fila;
     })
+    .map((fila) => conDistancias(fila, ctxDistancias))
     .sort((a, b) => {
       const lugarZona = (z) => (ORDEN_ZONAS.includes(z) ? ORDEN_ZONAS.indexOf(z) : ORDEN_ZONAS.length); // las demás, al final
       const z = lugarZona(a.zona) - lugarZona(b.zona);
       if (z) return z;
       const pl = (plantaN[a.planta] ?? 0) - (plantaN[b.planta] ?? 0);
       if (pl) return pl;
+      if (a.correa && b.correa) return a.correa.orden - b.correa.orden; // v1.220: desde la pared alta
       for (let i = 0; i < Math.max(a.orden.length, b.orden.length); i += 1) {
         const dif = (a.orden[i] ?? 0) - (b.orden[i] ?? 0);
         if (Math.abs(dif) > 0.02) return dif;
@@ -179,7 +187,81 @@ export function medidasQueFaltan(piezas = [], avance = {}, params = {}, paredes 
       return 0;
     })
     .map((x) => { n += 1; return { ...x, n }; });
-  return { chapa, piezas: lista, techo: lista.filter((x) => x.zona === 'techo') };
+  return { chapa, piezas: lista, techo: lista.filter((x) => x.zona === 'techo'), correas: ctxDistancias.correas };
+}
+
+const esColumna = (p) => /^columna/.test(p.tipo) && p.tipo !== 'columna-escalera';
+
+/**
+ * v1.220 (Leandro: "con las distancias también a las columnas y bordes de piso"; "las correas de techo, a la pared más
+ * alta (ahí empieza la primera) y luego las distancias de las otras; la última está en la parte más baja de las vigas"):
+ * lo que hace falta para decir cada distancia como se mide en la obra.
+ */
+function contextoDeDistancias(piezas, params, catalogo, { largo, ancho }) {
+  // Columnas de cada pared: dónde están a lo largo de la pared (desde la esquina izquierda) y su medio ancho.
+  const columnas = {};
+  PAREDES.forEach((lado) => {
+    columnas[lado] = piezas.filter((p) => p.desde && esColumna(p) && esVertical(p) && zonaDePieza(p) === lado)
+      .map((p) => ({ x: aLoLargoDePared(lado, p.desde, largo, ancho), medio: medidaVista(p, catalogo) / 2, id: p.id }));
+  });
+  // La cara de arriba del borde de piso (planta baja).
+  const arribaDe = (tipo) => {
+    const bordes = piezas.filter((p) => p.tipo === tipo && p.desde);
+    return bordes.length ? Math.max(...bordes.map((p) => Math.max(p.desde[1], p.hasta[1]) + medidaAlto(p, catalogo) / 2)) : null;
+  };
+  const arribaDelBorde = arribaDe('marco-piso');
+  const arribaDelBorde2 = arribaDe('marco-piso2');
+  // Correas del techo, desde la pared más alta (la contraria a la caída) hacia la más baja.
+  const caida = params.caidaTecho ?? 'A';
+  const alta = { A: 'C', C: 'A', B: 'D', D: 'B' }[caida];
+  const eje = caida === 'A' || caida === 'C' ? 2 : 0;
+  const signo = caida === 'A' || caida === 'B' ? 1 : -1; // hacia dónde baja
+  const colsAltas = piezas.filter((p) => p.desde && esColumna(p) && esVertical(p) && zonaDePieza(p) === alta);
+  const caraAlta = colsAltas.length
+    ? (signo > 0 ? Math.min(...colsAltas.map((p) => p.desde[eje] - medidaVista(p, catalogo) / 2)) : Math.max(...colsAltas.map((p) => p.desde[eje] + medidaVista(p, catalogo) / 2)))
+    : -signo * (eje === 2 ? ancho : largo) / 2;
+  const pendiente = (params.pendienteTecho ?? 0) / 100;
+  const deCorrea = (p) => ({ id: p.id, s: signo * ((p.desde[eje] + p.hasta[eje]) / 2 - caraAlta), medio: medidaVista(p, catalogo) / 2 });
+  const atraviesan = (p) => p.desde && Math.abs(p.hasta[eje] - p.desde[eje]) < 0.05;
+  const propias = piezas.filter((p) => p.tipo === 'correa-techo' && atraviesan(p)).map(deCorrea);
+  const primera = Math.min(...propias.map((c) => c.s));
+  // Los bordes de techo que van sobre las vigas (el del Frente y el de la punta del alero) también cuentan; el de la pared
+  // alta, no (va debajo de la primera correa).
+  const bordes = piezas.filter((p) => p.tipo === 'borde-techo' && atraviesan(p)).map(deCorrea).filter((c) => c.s > primera + 0.2);
+  const lista = [...propias, ...bordes].sort((a, b) => a.s - b.s);
+  // Distancia de cada una, medida sobre la viga (en la pendiente): la 1ª desde la cara de afuera de la pared alta a su
+  // borde del lado de esa pared; las otras, del mismo borde de la anterior al de esta (eje a eje).
+  const enPendiente = Math.sqrt(1 + pendiente * pendiente);
+  const correas = lista.map((c, i) => ({ ...c, orden: i + 1, dist: Number(((i === 0 ? c.s - c.medio : c.s - lista[i - 1].s) * enPendiente).toFixed(3)) }));
+  return { columnas, arribaDelBorde, arribaDelBorde2, correas: { alta, eje, signo, caraAlta, pendiente, lista: correas }, catalogo };
+}
+
+function conDistancias(fila, ctx) {
+  const m2 = (v) => v.toFixed(2).replace('.', ',');
+  // Correas del techo: su número desde la pared alta y la distancia a medir.
+  const correa = ctx.correas.lista.find((c) => c.id === fila.id);
+  if (correa) {
+    return { ...fila, correa: { orden: correa.orden, dist: correa.dist, desde: correa.orden === 1 ? 'pared' : 'anterior' } };
+  }
+  if (!PAREDES.includes(fila.zona) || !fila.dib) return fila;
+  const extra = [];
+  const [x1, , x2] = fila.dib;
+  const cols = ctx.columnas[fila.zona] ?? [];
+  // Una vertical: cara a cara hasta la columna de cada lado.
+  if (Math.abs(x1 - x2) < 0.03 && !/^columna/.test(fila.tipo)) {
+    const medio = (fila.medio ?? 0.02);
+    const izq = cols.filter((c) => c.x < x1 - 0.03).sort((a, b) => b.x - a.x)[0];
+    const der = cols.filter((c) => c.x > x1 + 0.03).sort((a, b) => a.x - b.x)[0];
+    if (izq) extra.push(`${m2(x1 - izq.x - izq.medio - medio)} m libres a la columna de la izquierda`);
+    if (der) extra.push(`${m2(der.x - x1 - der.medio - medio)} m a la de la derecha`);
+  }
+  // Planta alta: desde el borde del piso 2; lo demás, desde el borde de piso de abajo.
+  const alta = fila.planta === 'alta' && ctx.arribaDelBorde2 !== null;
+  const borde = alta ? ctx.arribaDelBorde2 : ctx.arribaDelBorde;
+  if (borde !== null && fila.abajoAbs !== undefined && fila.abajoAbs > borde + 0.02 && !/^columna/.test(fila.tipo)) {
+    extra.push(`${m2(fila.abajoAbs - borde)} m sobre el borde de piso${alta ? ' 2' : ''}`);
+  }
+  return extra.length ? { ...fila, donde: `${fila.donde} · ${extra.join(' · ')}` } : fila;
 }
 
 const escapar = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -188,7 +270,7 @@ const escapar = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<':
  * La mini app de verificación (un .html que se abre en el celular). Lo escrito se guarda en el teléfono mientras se usa;
  * "Guardar el archivo de medidas" baja micasa-medidas.json (o lo comparte) para cargarlo en la app.
  */
-export function hojaHTML({ chapa, piezas }, { titulo = 'Verificar medidas', nombreZona = (z) => z, fecha = '', proyecto = '' } = {}) {
+export function hojaHTML({ chapa, piezas, correas: datosCorreas = { alta: 'C' } }, { titulo = 'Verificar medidas', nombreZona = (z) => z, fecha = '', proyecto = '' } = {}) {
   const tipo = (t) => NOMBRE_TIPO_PIEZA[t] ?? t;
   const titulos = new Map();
   piezas.forEach((p) => {
@@ -201,9 +283,10 @@ export function hojaHTML({ chapa, piezas }, { titulo = 'Verificar medidas', nomb
     const alturas = (p.puntas ?? []).map((q) => `<label>Cara de arriba, lado ${escapar(nombreZona(q.lado))} <small>(app ${q.actual.toFixed(2).replace('.', ',')})</small>
 <input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="alto-${q.punta}" placeholder="${q.actual.toFixed(2).replace('.', ',')}"></label>`).join('');
     return `${encabezado}<div class="fila${p.verificada ? ' ya' : ''}" data-fila="${escapar(p.id)}">
-<div class="cab"><button type="button" class="ver" data-ver="${escapar(p.id)}" aria-label="Ver en el plano">📐</button> <b>${p.n}</b> <span class="cod">${escapar(p.codigo || '—')}</span> ${escapar(tipo(p.tipo))} · <b>${(p.ladoLargo ?? p.largo).toFixed(2).replace('.', ',')} m</b>${p.ladoLargo ? ' <small>(lado largo)</small>' : ''}${p.verificada ? ' <span class="ok">✓ ya medida</span>' : ''}</div>
+<div class="cab"><button type="button" class="ver" data-ver="${escapar(p.id)}" aria-label="Ver en el plano">📐</button> <b>${p.n}</b> <span class="cod">${escapar(p.codigo || '—')}</span> ${escapar(tipo(p.tipo))}${p.correa ? ` ${p.correa.orden}ª desde ${escapar(nombreZona(datosCorreas.alta))}` : ''} · <b>${(p.ladoLargo ?? p.largo).toFixed(2).replace('.', ',')} m</b>${p.ladoLargo ? ' <small>(lado largo)</small>' : ''}${p.verificada ? ' <span class="ok">✓ ya medida</span>' : ''}</div>
 <div class="donde">${escapar(p.donde)}</div>
-<div class="campos"><label>${p.ladoLargo ? 'Lado más largo' : 'Largo medido'} <input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="${p.ladoLargo ? 'ladoLargo' : 'largo'}" placeholder="${(p.ladoLargo ?? p.largo).toFixed(2).replace('.', ',')}"></label>
+<div class="campos">${p.correa ? `<label>${p.correa.desde === 'pared' ? `Desde la pared ${escapar(nombreZona(datosCorreas.alta))} <small>(cara de afuera al borde de la correa)</small>` : 'Desde la correa anterior <small>(borde a borde, del mismo lado)</small>'} <small>(app ${p.correa.dist.toFixed(2).replace('.', ',')})</small>
+<input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="dist" placeholder="${p.correa.dist.toFixed(2).replace('.', ',')}"></label>` : ''}<label>${p.ladoLargo ? 'Lado más largo' : 'Largo medido'} <input inputmode="decimal" data-id="${escapar(p.id)}" data-campo="${p.ladoLargo ? 'ladoLargo' : 'largo'}" placeholder="${(p.ladoLargo ?? p.largo).toFixed(2).replace('.', ',')}"></label>
 <button type="button" class="igual" data-igual="${escapar(p.id)}">✓ igual</button>${alturas}</div></div>`;
   };
   const filaChapa = (c) => `<div class="fila" data-fila="chapa:${c.lado}"><div class="cab"><b>${c.n}</b> Chapa de ${escapar(nombreZona(c.lado))}</div>
@@ -389,7 +472,7 @@ export function cambiosDeLaHoja(archivo, piezasPorId, datos) {
   const avance = {};
   const chapa = {};
   const puntas = [];
-  const resumen = { largos: 0, iguales: 0, alturas: 0, chapas: 0, noEstan: 0 };
+  const resumen = { largos: 0, iguales: 0, alturas: 0, chapas: 0, correas: 0, noEstan: 0 };
   const porId = new Map(datos.piezas.map((p) => [p.id, p]));
   const valido = (v) => Number.isFinite(v) && v > 0.02 && v < 10;
   Object.entries(archivo.medidas).forEach(([id, d0]) => {
@@ -419,5 +502,29 @@ export function cambiosDeLaHoja(archivo, piezasPorId, datos) {
     });
     if (subir.desde || subir.hasta) puntas.push({ pieza, subirInicio: subir.desde, subirFin: subir.hasta });
   });
-  return { avance, chapa, puntas, resumen };
+  // v1.220: las correas del techo, una tras otra desde la pared alta (cada medida cuenta desde donde quedó la anterior).
+  const movidas = [];
+  const c = datos.correas;
+  if (c?.lista?.length) {
+    const enPendiente = Math.sqrt(1 + (c.pendiente ?? 0) ** 2);
+    let anterior = null;
+    let medidas = 0;
+    c.lista.forEach((x, i) => {
+      const medida = aMetros(archivo.medidas[x.id]?.dist);
+      if (valido(medida)) medidas += 1;
+      const dist = (valido(medida) ? medida : x.dist) / enPendiente;
+      const s = i === 0 ? dist + x.medio : anterior + dist;
+      const delta = s - x.s;
+      const pieza = piezasPorId.get(x.id);
+      if (pieza && Math.abs(delta) > 0.002) {
+        const mover = [0, 0, 0];
+        mover[c.eje] = Number((c.signo * delta).toFixed(4));
+        mover[1] = Number((-(c.pendiente ?? 0) * delta).toFixed(4)); // sobre las vigas: baja hacia la pared baja
+        movidas.push({ pieza, mover });
+      }
+      anterior = s;
+    });
+    resumen.correas = medidas;
+  }
+  return { avance, chapa, puntas, movidas, resumen };
 }

@@ -60,3 +60,20 @@ describe('v1.219: un C parado (sostén vertical) también se elige', () => {
   });
 });
 
+
+describe('v1.220: correas del techo desde la pared alta', () => {
+  it('cada distancia cuenta desde donde quedó la anterior y corre la correa sobre las vigas', async () => {
+    const { cambiosDeLaHoja } = await import('./hojaDeMedidas.js');
+    // Caída hacia el Frente (A): la pared alta es Vecino (C), su cara de afuera en z = -2,24. Correas de 4 cm de ancho.
+    const correas = { alta: 'C', eje: 2, signo: 1, caraAlta: -2.24, pendiente: 0, lista: [
+      { id: 'c1', s: 0.02, medio: 0.02, orden: 1, dist: 0 },
+      { id: 'c2', s: 1.02, medio: 0.02, orden: 2, dist: 1 },
+      { id: 'c3', s: 2.02, medio: 0.02, orden: 3, dist: 1 },
+    ] };
+    const piezas = new Map(['c1', 'c2', 'c3'].map((id) => [id, { id }]));
+    // La 2ª está a 1,10 de la 1ª: se corre 10 cm, y la 3ª (sin medir) la sigue a 1 m.
+    const r = cambiosDeLaHoja({ formato: 'micasa-medidas', medidas: { c2: { dist: 110 } } }, piezas, { chapa: [], piezas: [], correas });
+    expect(r.movidas.map((x) => [x.pieza.id, x.mover[2]])).toEqual([['c2', 0.1], ['c3', 0.1]]);
+    expect(r.resumen.correas).toBe(1);
+  });
+});

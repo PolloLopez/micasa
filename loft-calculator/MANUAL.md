@@ -633,6 +633,10 @@ cargan en US$ (con centavos, "300,50") y debajo ves cuánto da en pesos. El flet
 **Por metro lineal** (v1.193): en el revestimiento, paso 3 **Cómo te lo cobran: por metro lineal de tira** (la chapa
 cortada a medida); el precio de cada proveedor va por metro.
 
+**Correas del techo** (v1.220): en la app de verificación van numeradas desde la pared más alta (Vecino). La 1ª: desde la
+cara de afuera de Vecino hasta el borde de la correa. Las otras: desde la correa anterior, borde a borde del mismo lado,
+midiendo sobre la viga. Al cargar el archivo, cada correa se corre a lo medido.
+
 **Firmeza con chapas** (v1.217): Paredes → firmeza → Paneles atornillados. "Qué se atornilla": chapa simple (de fábrica) o
 panel sándwich. "Dónde va el tornillo": en el valle la chapa apoya plana en la faja y traba mucho más que en la cresta. El
 indicador de arriba ya cuenta las chapas.

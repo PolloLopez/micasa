@@ -1245,7 +1245,13 @@ export default function App() {
       avance[id] = { ...resto, ...cambio };
     });
     const alzadas = conPuntasAlzadas(r.puntas, params.piezasEditadas, params.piezasAgregadas);
-    const error = cambiarVarios([['avancePiezas', avance], ['piezasEditadas', alzadas.editadas], ['piezasAgregadas', alzadas.agregadas],
+    // v1.220: las correas del techo corridas a lo medido (desde la pared alta), en el mismo cambio.
+    const editadas = { ...alzadas.editadas };
+    (r.movidas ?? []).forEach(({ pieza, mover }) => {
+      const ed = { ...EDICION_VACIA, ...(editadas[pieza.id] ?? {}) };
+      editadas[pieza.id] = { ...ed, moverX: Number((ed.moverX + mover[0]).toFixed(4)), moverY: Number((ed.moverY + mover[1]).toFixed(4)), moverZ: Number((ed.moverZ + mover[2]).toFixed(4)) };
+    });
+    const error = cambiarVarios([['avancePiezas', avance], ['piezasEditadas', editadas], ['piezasAgregadas', alzadas.agregadas],
       ...Object.entries(r.chapa).map(([lado, v]) => [`paredes.${lado}.altoChapa`, v])]);
     return error ? { error } : { resumen: r.resumen };
   };

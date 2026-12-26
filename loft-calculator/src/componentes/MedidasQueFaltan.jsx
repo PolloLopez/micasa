@@ -69,7 +69,7 @@ export default function MedidasQueFaltan({ datos, nombreZona, piezasPorId, unida
       </div>
       {resultado && (resultado.error ? <p className="aviso">⚠ {resultado.error}</p>
         : <p className="aviso ok" role="status">✓ Cargado: {resultado.largos} largos distintos a la app, {resultado.iguales} iguales, {resultado.alturas} alturas del
-          techo y {resultado.chapas} chapas{resultado.noEstan ? ` · ${resultado.noEstan} piezas que ya no están (no se cargaron)` : ''}. Ctrl+Z lo vuelve.</p>)}
+          techo, {resultado.chapas} chapas{resultado.correas ? ` y ${resultado.correas} distancias de correas` : ''}{resultado.noEstan ? ` · ${resultado.noEstan} piezas que ya no están (no se cargaron)` : ''}. Ctrl+Z lo vuelve.</p>)}
       {cargando && (<>
         <label className="casilla-opcional"><input type="checkbox" checked={soloFaltan} onChange={(e) => setSoloFaltan(e.target.checked)} /> solo las que faltan</label>
         <ol className="lista-cargar-medidas">

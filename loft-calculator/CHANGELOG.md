@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.220.0] - 2026-12-26
+### Agregado
+- **Verificar medidas: distancias a columnas y bordes de piso** (Leandro: "con las distancias también a las columnas y
+  bordes de piso"): cada vertical de una pared dice cuánto libre tiene hasta la columna de cada lado (cara a cara) y
+  cada pieza cuánto está sobre el borde de piso (el del piso 2 en la planta alta).
+- **Correas del techo desde la pared alta** (Leandro: "a la pared más alta, ahí empieza la primera, y luego las
+  distancias de las otras; la última está en la parte más baja de las vigas"): numeradas desde Vecino (1ª, 2ª…), incluidos
+  los bordes de techo del Frente y del alero. La 1ª se mide desde la cara de afuera de Vecino; las otras, desde la
+  anterior (borde a borde, sobre la viga). Al cargar el archivo, cada correa se corre a lo medido sobre las vigas, y las
+  que siguen la acompañan.
+- Lo que sale al alero se dice "en el alero, 0,50 m afuera del Frente" (no "a -0,50 m").
 ## [1.219.0] - 2026-12-26
 ### Agregado
 - **De costado / parado también en los C verticales** (Leandro: "en el Sostén vertical de Perfil C no puedo cambiar de
