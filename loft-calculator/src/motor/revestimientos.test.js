@@ -175,6 +175,15 @@ describe('descontar aberturas (v1.24)', () => {
 
 describe('pared con huecos para el 3D (v1.24)', () => {
   const area = (pedazos) => pedazos.reduce((a, [p0, p1, p2, p3]) => a + (p1[0] - p0[0]) * ((p2[1] - p1[1]) + (p3[1] - p0[1])) / 2, 0);
+  it('v1.221: un hueco no se pierde por el redondeo de sus puntas (la puerta del Frente tapada en el 3D)', () => {
+    // Las puntas de la puerta corridas 0,040125 m (lo que se estira el panel): 4,310125 se redondea a 4,31013.
+    const puerta = { desde: 3.100125, hasta: 4.310125, abajo: 0.04, arriba: 2.24 };
+    const pedazos = pedazosDePared(7.48025, () => 4.8, [puerta]);
+    const enLaPuerta = pedazos.filter(([a, b]) => a[0] >= 3.1 && b[0] <= 4.3102);
+    // En el ancho de la puerta: un pedazo abajo (0 a 0,04) y uno arriba (2,24 al techo); nada en el medio.
+    expect(enLaPuerta.map(([a, , , d]) => [a[1], d[1]])).toEqual([[0, 0.04], [2.24, 4.8]]);
+  });
+
   it('el área dibujada = pared − huecos (también una puerta que toca el piso)', () => {
     const huecos = [{ desde: 1, hasta: 2.5, abajo: 1, arriba: 2 }, { desde: 3, hasta: 3.9, abajo: 0, arriba: 2.05 }];
     const pedazos = pedazosDePared(5, () => 3, huecos);

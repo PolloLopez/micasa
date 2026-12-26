@@ -15,6 +15,19 @@ Manual: `MANUAL.md` y el doc "Pollo Calculator — Manual de usuario" (Claude Do
   para atornillar las chapas. Un botón para llevar el techo a las medidas de la chapa.
 - ⏳ Etapa 3: simplificar la pantalla (más agrupado en botones). Primero te propongo cómo, sin tocar nada.
 
+## 🔴 Firmeza: sugerencias (26/12, revisado en v1.221; sin tocar todavía)
+- 🔴 Las sugerencias no ven los jabalcones agregados a mano (agr:71…90): proponen poner jabalcones donde ya hay uno
+  (ej. Frente, esquina izquierda abajo = agr:72). Deben contar las piezas reales y proponer solo lugares libres.
+- 🔴 Se calculan de una vez al abrir el panel (≈25 obras regeneradas): 3,5 s al abrir y 5 s al tocar "solo cortos", con la
+  pantalla congelada. Mostrar "Calculando…" e ir pared por pared.
+- 🟡 "+999 % (alcanza)" con jabalcones en todas las uniones: el tope de tramo libre (15 %) exagera. Poner un tope realista.
+- Lo real: lo flojo es la planta alta de Patio y Calle (19 %): 2 columnas que trabajan de 2,79 a 5,38 m.
+
+## 🙋 De tu lado (26/12): 2.12f "corrida"
+- El travesaño del tragaluz (2.12f) está a plomo con 1.5a; el aviso es por altura: verificado a 4,00 m, en el plano a
+  4,04 m. Al subir 4 cm el borde de piso, el tragaluz (su antepecho se mide desde ahí) subió con él. Si en la obra
+  no se movió: en la abertura Tragaluz, antepecho 3,00 → 2,96 m. Si está a 4,04: volvé a marcar ✓ medida.
+
 ## 🙋 De tu lado (26/12)
 - Para fijar esta versión: Mis proyectos → "Versión del plano" → "📌 Guardar copia y congelar el plano" (guarda antes una copia con fecha).
 - Tu archivo del 26/12 no tiene cargadas las chapas: volvé a cargar `micasa-medidas-2026-12-25.json` (Obra → Armado → 📥) o

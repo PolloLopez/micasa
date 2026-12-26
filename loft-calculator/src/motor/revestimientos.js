@@ -606,6 +606,11 @@ export function juntasDePano(pano, tipo) {
  * @returns {Array<[[x,y],[x,y],[x,y],[x,y]]>} cuadriláteros (abajo-izq, abajo-der, arriba-der, arriba-izq)
  */
 export function pedazosDePared(largo, altoEn, huecos) {
+  // v1.221 (Leandro: "por las aberturas no ingresa sol"): las x se redondean a 5 decimales (para juntar las que son casi
+  // iguales) y eso las corre hasta 0,000005 m. Con una tolerancia de 0,000001 m, el redondeo podía dejar un hueco afuera de
+  // su propio tramo: la puerta del Frente quedaba tapada por el panel (en el 3D no se veía el hueco y no entraba el sol).
+  // La tolerancia ahora es 0,1 mm, bastante más que el redondeo y mucho menos que cualquier medida de obra.
+  const TOLERANCIA = 1e-4;
   const dentro = huecos
     .map((h) => ({ ...h, desde: Math.max(0, h.desde), hasta: Math.min(largo, h.hasta) }))
     .filter((h) => h.hasta - h.desde > 1e-6);
@@ -615,7 +620,7 @@ export function pedazosDePared(largo, altoEn, huecos) {
   for (let i = 0; i < xs.length - 1; i++) {
     const [a, b] = [xs[i], xs[i + 1]];
     if (b - a < 1e-6) continue;
-    const queTapan = dentro.filter((h) => h.desde <= a + 1e-6 && h.hasta >= b - 1e-6).sort((p, q) => p.abajo - q.abajo);
+    const queTapan = dentro.filter((h) => h.desde <= a + TOLERANCIA && h.hasta >= b - TOLERANCIA).sort((p, q) => p.abajo - q.abajo);
     let y = 0;
     queTapan.forEach((h) => {
       if (h.abajo - y > 1e-3) pedazos.push([[a, y], [b, y], [b, h.abajo], [a, h.abajo]]);

@@ -256,6 +256,23 @@ export default function LoftCanvas({
       return lista;
     };
     // v1.126: para las pruebas, mirar de cerca un punto ([x, y, z], a `d` metros, desde `desde` = [dx, dy, dz] sin normalizar).
+    // Solo para las pruebas: desde cada punto, hacia el sol, la primera malla que tira sombra (lo que lo tapa).
+    window.__queTapaElSol = (puntos) => {
+      const visor = visorRef.current;
+      const hacia = visor.sol.position.clone().sub(visor.sol.target.position).normalize();
+      const mallas = [];
+      visor.escena.traverse((o) => { if (o.isMesh && o.castShadow && o.visible) mallas.push(o); });
+      const rayo = new THREE.Raycaster();
+      return puntos.map((p) => {
+        rayo.set(new THREE.Vector3(...p), hacia);
+        const tope = rayo.intersectObjects(mallas, false)[0];
+        if (!tope) return { p, tapa: null };
+        const o = tope.object;
+        const nombre = Object.entries(visor.materiales).find(([, m]) => m === o.material)?.[0]
+          ?? Object.entries(visor.materialesPanel ?? {}).find(([, m]) => m === o.material || Object.values(m ?? {}).includes?.(o.material))?.[0] ?? o.material?.type;
+        return { p, tapa: nombre, d: Number(tope.distance.toFixed(2)), donde: tope.point.toArray().map((v) => Number(v.toFixed(2))), datos: JSON.stringify(o.userData).slice(0, 120) };
+      });
+    };
     window.__mirarA3D = (punto, d = 1.5, desde = [1, 0.4, 1]) => {
       const visor = visorRef.current;
       if (!visor?.controles) return;

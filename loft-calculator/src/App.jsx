@@ -353,9 +353,10 @@ export default function App() {
   }, [params.tipoProyecto, params.uniones, piezasDeLaEstructura, catalogo]);
   // v1.212: para las pruebas (como window.__elegirPieza3D): la lista de sin soldar con lo que le falta a cada una.
   useEffect(() => {
+    window.__faltaPoner = () => piezasDeLaEstructura.filter((p) => !p.madera && !(params.avancePiezas ?? {})[p.id]?.instalada).map((p) => ({ id: p.id, tipo: p.tipo, largo: p.largo, grupos: p.grupos }));
     window.__noCierran = () => noCierran.map((x) => ({ id: x.id, tipo: x.tipo, pieza: x.pieza.tipo, dy: x.dy, distancia: x.distancia }));
     window.__sinSoldar = () => sinSoldar.map((x) => ({ id: x.pieza.id, tipo: x.pieza.tipo, extremo: x.extremo, falta: x.falta, con: x.arreglo?.con?.id ?? x.con?.id }));
-  }, [sinSoldar, noCierran]);
+  }, [sinSoldar, noCierran, piezasDeLaEstructura, params.avancePiezas]);
   // v1.129: por qué quedó cada una (eliminada, repetida, vieja o perdida), para explicarlo en Armado.
   const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
     [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);
@@ -562,6 +563,10 @@ export default function App() {
     [trabanDeLaObra, estructura, catalogoResuelto, params.viento, params.avancePiezas]);
   const rigidezPaneles = useMemo(() => (trabanDeLaObra ? rigidezDeLaObra(estructura, trabanDeLaObra.piezas, catalogoResuelto, params.viento ?? 1, { paneles: completarPaneles(params.panelesAtornillados) }) : null), // v1.167: contando los tornillos
     [trabanDeLaObra, estructura, catalogoResuelto, params.viento, params.panelesAtornillados]);
+  // Solo para las pruebas (Playwright): la firmeza y los refuerzos que traban.
+  useEffect(() => {
+    window.__rigidez = () => ({ huecos: estructura.paredes?.map((w) => ({ lado: w.lado, esquinas: w.esquinas, huecos: w.huecos, muecas: w.muecas })), terminada: rigidez, hoy: rigidezHoy, traban: trabanDeLaObra?.piezas.filter((p) => ['jabalcon','diagonal','riostra'].includes(p.tipo)).map((p) => ({ id: p.id, grupos: p.grupos, desde: p.desde, hasta: p.hasta })), sueltos: trabanDeLaObra?.sueltos ?? [], todas: trabanDeLaObra?.piezas.map((p) => ({ id: p.id, tipo: p.tipo, grupos: p.grupos, desde: p.desde, hasta: p.hasta })) });
+  }, [rigidez, rigidezHoy, trabanDeLaObra, estructura]);
   // v1.136 (Leandro: "siempre debe ir actualizando la rigidez… y alertar cuando cambia de nivel"): la firmeza se recalcula
   // sola con cada cambio (los useMemo de arriba); acá, si "terminada" u "hoy" pasa a otro color, se avisa unos segundos.
   const [avisoFirmeza, setAvisoFirmeza] = useState(null);

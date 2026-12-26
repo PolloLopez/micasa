@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.221.0] - 2026-12-26
+### Corregido
+- **Por la puerta del Frente no entraba el sol** (Leandro: "por las aberturas no ingresa sol"): el panel de la pared se
+  dibujaba entero, sin el hueco de la puerta. Al armar los pedazos del panel, las puntas de cada hueco se redondean a
+  5 decimales y la tolerancia era de 0,000001 m: con el panel corrido 0,040125 m (su espesor), la punta 4,310125 quedaba
+  en 4,31013 y la puerta se salía de su propio tramo. Tolerancia nueva: 0,1 mm. Puede pasar con cualquier abertura
+  según dónde caigan sus puntas; ahora entra el sol por todas.
+### Para las pruebas
+- `window.__rigidez()` (firmeza y refuerzos que traban, huecos de cada pared), `window.__faltaPoner()` (el hierro sin marcar
+  como puesto) y `window.__queTapaElSol(puntos)` (qué pieza tapa el sol desde cada punto).
 ## [1.220.0] - 2026-12-26
 ### Agregado
 - **Verificar medidas: distancias a columnas y bordes de piso** (Leandro: "con las distancias también a las columnas y
