@@ -37,7 +37,7 @@ import { puertasTapadas } from '../motor/recorrido.js';
 
 import { moduloActivo } from '../modulos.js';
 
-import { medidaVista, medidaAlto, vaDeCostado, perfilDeListaDePieza } from '../motor/uniones.js';
+import { medidaVista, medidaAlto, vaDeCostado, perfilDeListaDePieza, esParada } from '../motor/uniones.js';
 import { carpinteria3D } from './carpinteria3d.js'; // v1.187 // v1.120; v1.184: el 3D con las medidas de las cuentas
 import { INSUMO_DE_TIPO } from '../motor/piezasAgregadas.js'; // v1.184
 
@@ -151,7 +151,8 @@ export function seccionDe(p, catalogo, estilo) {
   }
   // v1.212: la faja de C va de costado: 4 cm de alto y los 8 cm hacia adentro de la pared.
   const perfil = perfilDeListaDePieza(p, catalogo ?? []);
-  if (vaDeCostado(p, perfil)) return { ancho: perfil.a / 1000, alto: perfil.b / 1000 };
+  // (una parada de costado ya sale bien de medidaVista y medidaAlto: 8 cm a lo ancho de la pared, 4 de fondo)
+  if (vaDeCostado(p, perfil) && !esParada(p)) return { ancho: perfil.a / 1000, alto: perfil.b / 1000 };
   return { ancho: medidaVista(p, catalogo), alto: medidaAlto(p, catalogo) };
 }
 /** La sección agrandada (para la pieza elegida o resaltada), o un número si se pasó un número. */
@@ -494,7 +495,9 @@ export function barra(pieza, seccion, material) {
   const esVertical = Math.hypot(hasta[0] - desde[0], hasta[2] - desde[2]) < 1e-6;
   // v1.184: ancho y alto del perfil (las mismas medidas que las cuentas). Acostada: el alto, para arriba.
   const s = typeof seccion === 'number' ? { ancho: seccion, alto: seccion } : seccion;
-  const normalX = pieza.normalPared && Math.abs(pieza.normalPared[0]) > Math.abs(pieza.normalPared[2]);
+  // v1.219: una pieza sin normalPared (una agregada a mano) toma la de su pared: Patio y Calle miran hacia x.
+  const normalX = pieza.normalPared ? Math.abs(pieza.normalPared[0]) > Math.abs(pieza.normalPared[2])
+    : (pieza.grupos ?? []).some((g) => g === 'B' || g === 'D');
   const malla = esVertical
     ? new THREE.Mesh(normalX ? new THREE.BoxGeometry(s.alto, largo, s.ancho) : new THREE.BoxGeometry(s.ancho, largo, s.alto), material)
     : new THREE.Mesh(new THREE.BoxGeometry(s.ancho, s.alto, largo), material);

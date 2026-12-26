@@ -198,8 +198,10 @@ export function medidaVista(p, catalogo) {
   }
   if (perfil && perfil.tipo !== 'otro') {
     // v1.188: los macizos y el de construcción, su diámetro o lado; el cajón de dos C, dos alas.
+    // v1.219: un C PARADO (columna, sostén, jamba) puesto de costado muestra su alma (a, 8 cm) a lo ancho de la pared.
     const mm = ['cuadrado', 'redondo', 'macizoRedondo', 'macizoCuadrado', 'construccion'].includes(perfil.tipo) ? perfil.a
-      : perfil.tipo === 'cajon' ? 2 * (perfil.b || perfil.a) : (perfil.b || perfil.a);
+      : perfil.tipo === 'cajon' ? 2 * (perfil.b || perfil.a)
+        : esParada(p) && vaDeCostado(p, perfil) ? perfil.a : (perfil.b || perfil.a);
     if (mm > 0) return mm / 1000;
   }
   return seccionDesdePerfil(texto) ?? 0.05; // sin datos: 5 cm (un perfil chico)
@@ -237,19 +239,26 @@ export function protegidaFrente(p, q, pTermina, catalogo) {
  */
 export function vaDeCostado(p, perfil) {
   if (!p || !(perfil?.tipo === 'c' && perfil.a > 0 && perfil.b > 0 && perfil.a !== perfil.b)) return false;
-  // v1.212: solo una pieza acostada (una columna de C no va "de costado"); la elegida a mano manda.
-  const L = Math.hypot(...[0, 1, 2].map((i) => (p.hasta?.[i] ?? 0) - (p.desde?.[i] ?? 0)));
-  if (p.desde && p.hasta && L > 0 && Math.abs(p.hasta[1] - p.desde[1]) > 0.7 * L) return false;
+  // La elegida a mano manda; si no, las fajas (acostadas) de costado y lo demás parado.
   if (typeof p.deCostado === 'boolean') return p.deCostado;
-  return p.tipo === 'horizontal';
+  return p.tipo === 'horizontal' && !esParada(p);
 }
 
-/** v1.212: ¿se puede elegir si va de costado? (un perfil C acostado) */
+/**
+ * ¿Va parada (vertical o casi)? v1.219 (Leandro: "en el sostén vertical de Perfil C no puedo cambiar de costado -
+ * parado"): en una parada, "de costado" es con el alma (la cara lisa, 8 cm) a lo ancho de la pared y 4 cm de fondo;
+ * "parado", 4 cm a lo ancho y 8 de fondo.
+ */
+export function esParada(p) {
+  if (!p?.desde || !p?.hasta) return false;
+  const L = Math.hypot(...[0, 1, 2].map((i) => p.hasta[i] - p.desde[i]));
+  return L > 0 && Math.abs(p.hasta[1] - p.desde[1]) > 0.7 * L;
+}
+
+/** v1.212: ¿se puede elegir si va de costado? (cualquier perfil C; v1.219: también los parados) */
 export function puedeIrDeCostado(p, catalogo) {
   const perfil = perfilDeListaDePieza(p, catalogo);
-  if (!(perfil?.tipo === 'c' && perfil.a !== perfil.b)) return false;
-  const L = Math.hypot(...[0, 1, 2].map((i) => p.hasta[i] - p.desde[i]));
-  return L > 0 && Math.abs(p.hasta[1] - p.desde[1]) <= 0.7 * L;
+  return Boolean(perfil?.tipo === 'c' && perfil.a > 0 && perfil.b > 0 && perfil.a !== perfil.b);
 }
 
 /** El perfil de la lista que usa la pieza (el elegido en ella o en su pared, o el de su uso). */

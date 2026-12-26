@@ -1,6 +1,6 @@
 // v1.212/v1.213: perfiles C de costado (cara lisa arriba), el plano de la mini app y las diagonales por el lado largo.
 import { describe, it, expect } from 'vitest';
-import { vaDeCostado, medidaAlto, puedeIrDeCostado } from './uniones.js';
+import { vaDeCostado, medidaAlto, medidaVista, puedeIrDeCostado } from './uniones.js';
 import { revisarEdicion, EDICION_VACIA, esEdicionVacia } from './edicionPiezas.js';
 import { dibujoDePieza, cambiosDeLaHoja } from './hojaDeMedidas.js';
 
@@ -17,7 +17,6 @@ describe('perfil C de costado', () => {
   });
   it('solo se elige en un C acostado; la edición lo acepta', () => {
     expect(puedeIrDeCostado(correa, CAT)).toBe(true);
-    expect(puedeIrDeCostado({ ...correa, hasta: [0, 8, 0] }, CAT)).toBe(false);
     expect(vaDeCostado({ tipo: 'horizontal', desde: [0, 0, 0], hasta: [0, 3, 0] }, CAT[2])).toBe(false);
     expect(revisarEdicion({ ...EDICION_VACIA, deCostado: true })).toBe(null);
     expect(revisarEdicion({ ...EDICION_VACIA, deCostado: 'si' })).toBeTruthy();
@@ -51,3 +50,13 @@ describe('v1.215: el cajón de dos C se compra con el C de la lista', () => {
     expect(cDelCajon(lista[0], lista)).toBe(null);
   });
 });
+
+describe('v1.219: un C parado (sostén vertical) también se elige', () => {
+  const sosten = { tipo: 'sosten', insumo: 'correa', desde: [0, 2.8, 0], hasta: [0, 3.9, 0] };
+  it('parado (de fábrica): 4 cm a lo ancho de la pared y 8 de fondo; de costado: 8 a lo ancho y 4 de fondo', () => {
+    expect(puedeIrDeCostado(sosten, CAT)).toBe(true);
+    expect([medidaVista(sosten, CAT), medidaAlto(sosten, CAT)]).toEqual([0.04, 0.08]);
+    expect([medidaVista({ ...sosten, deCostado: true }, CAT), medidaAlto({ ...sosten, deCostado: true }, CAT)]).toEqual([0.08, 0.04]);
+  });
+});
+

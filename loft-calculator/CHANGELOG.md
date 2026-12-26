@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.219.0] - 2026-12-26
+### Agregado
+- **De costado / parado también en los C verticales** (Leandro: "en el Sostén vertical de Perfil C no puedo cambiar de
+  costado - parado"): sostenes, columnas y jambas de Perfil C. Parado (como venía): 4 cm a lo ancho de la pared y 8 de
+  fondo. De costado: la cara lisa hacia la chapa, 8 cm a lo ancho y 4 de fondo. Las cuentas (cara a cara, sostenes,
+  apoyos) usan la medida elegida.
+### Corregido
+- Las piezas agregadas a mano en Patio y Calle se dibujaban con el fondo cruzado (8 cm a lo largo de la pared en vez de
+  hacia adentro): ahora toman la orientación de su pared.
 ## [1.218.0] - 2026-12-26
 ### Corregido
 - **"Corridas de su medida" en el techo** (Leandro: "entiendo que es un error de la app"): una pieza corrida a mano que

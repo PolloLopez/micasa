@@ -81,7 +81,7 @@ import EmpalmeDePieza from './componentes/EmpalmeDePieza.jsx'; // v1.112
 import SostenesDeFaja from './componentes/SostenesDeFaja.jsx'; // v1.117
 import QuePiezaEs from './componentes/QuePiezaEs.jsx'; // v1.117
 import { aceptaSostenes } from './motor/sostenes.js';
-import { medidaVista, vaDeCostado, puedeIrDeCostado, perfilDeListaDePieza } from './motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
+import { medidaVista, vaDeCostado, puedeIrDeCostado, perfilDeListaDePieza, esParada } from './motor/uniones.js'; // v1.120; v1.184: el 3D con las medidas de las cuentas
 import { esHorizontal, caraDeArriba, diferenciaDeNivel, aPlomoCon } from './motor/alinear.js'; // v1.148: nivelar arriba
 import { PAREDES, GRUPOS_FIJOS, CLASES, planosDeParedes, piezasDelGrupo, cuantasPorGrupo, alinearTodo, paredesDePieza } from './motor/gruposDeObra.js'; // v1.149
 import { puntasSueltas, nombreDePunta, noLleganPorPoco } from './motor/puntasSueltas.js'; // v1.150
@@ -3041,8 +3041,14 @@ export default function LoftCanvas({
             {/* v1.212: un perfil C acostado: de costado (cara lisa arriba) o parado. */}
             {onDeCostado && puedeIrDeCostado(piezaSeleccionada, catalogo) && (() => {
               const deCostado = vaDeCostado(piezaSeleccionada, perfilDeListaDePieza(piezaSeleccionada, catalogo));
+              // v1.219: en una parada (sostén, columna, jamba) se dice a lo ancho de la pared.
+              const parada = esParada(piezaSeleccionada);
+              const titulo = parada
+                ? (deCostado ? 'Ahora: de costado, cara lisa hacia la chapa (8 cm a lo ancho, 4 de fondo). Tocá para ponerlo parado (4 cm a lo ancho, 8 de fondo)'
+                  : 'Ahora: parado (4 cm a lo ancho de la pared, 8 de fondo). Tocá para ponerlo de costado, cara lisa hacia la chapa (8 cm a lo ancho)')
+                : (deCostado ? 'Ahora: de costado, cara lisa arriba (4 cm de alto). Tocá para ponerlo parado (8 cm)' : 'Ahora: parado (8 cm de alto). Tocá para ponerlo de costado, cara lisa arriba (4 cm)');
               return (
-                <button className="btn-ctrl" title={deCostado ? 'Ahora: de costado, cara lisa arriba (4 cm de alto). Tocá para ponerlo parado (8 cm)' : 'Ahora: parado (8 cm de alto). Tocá para ponerlo de costado, cara lisa arriba (4 cm)'}
+                <button className="btn-ctrl" title={titulo}
                   onClick={() => onDeCostado([piezaSeleccionada.id], !deCostado)}>{deCostado ? '▭ De costado ✓' : '▯ Parado ✓'}</button>
               );
             })()}

@@ -647,8 +647,9 @@ Para subir una versión nueva a GitHub: doble clic en `subir-micasa.bat` (carpet
 
 **Diagonales** (v1.213): se miden por el lado más largo. La app pide ese largo y lo pasa al eje sola.
 
-**De costado o parado** (v1.213): elegí uno o varios perfiles C acostados → "▭ De costado" (cara lisa arriba, 4 cm de alto)
-o "▯ Parado" (8 cm). Las fajas ya vienen de costado.
+**De costado o parado** (v1.213; v1.219 también los verticales): elegí uno o varios perfiles C → "▭ De costado" o "▯ Parado".
+Acostados: de costado = cara lisa arriba, 4 cm de alto (las fajas ya vienen así). Verticales: de costado = cara lisa hacia la
+chapa, 8 cm a lo ancho de la pared; parado = 4 cm a lo ancho.
 
 **Medidas en cm** (v1.212): en la app de verificación podés escribir 4,75, 475 o 4750: todo se toma como 4,75 m.
 
