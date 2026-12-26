@@ -353,8 +353,9 @@ export default function App() {
   }, [params.tipoProyecto, params.uniones, piezasDeLaEstructura, catalogo]);
   // v1.212: para las pruebas (como window.__elegirPieza3D): la lista de sin soldar con lo que le falta a cada una.
   useEffect(() => {
+    window.__noCierran = () => noCierran.map((x) => ({ id: x.id, tipo: x.tipo, pieza: x.pieza.tipo, dy: x.dy, distancia: x.distancia }));
     window.__sinSoldar = () => sinSoldar.map((x) => ({ id: x.pieza.id, tipo: x.pieza.tipo, extremo: x.extremo, falta: x.falta, con: x.arreglo?.con?.id ?? x.con?.id }));
-  }, [sinSoldar]);
+  }, [sinSoldar, noCierran]);
   // v1.129: por qué quedó cada una (eliminada, repetida, vieja o perdida), para explicarlo en Armado.
   const motivosHuerfanas = useMemo(() => motivosDeHuerfanas(params.avancePiezas ?? {}, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas ?? []),
     [params.avancePiezas, marcasHuerfanas, piezasDeLaEstructura, params.piezasEliminadas]);

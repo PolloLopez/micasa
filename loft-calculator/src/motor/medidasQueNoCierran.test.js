@@ -17,4 +17,12 @@ describe('medidas que no cierran (v1.200)', () => {
   it('sin marcas ni ediciones, nada', () => {
     expect(medidasQueNoCierran([p('solera:A', 'solera', 5)], {})).toEqual([]);
   });
+  it('v1.217: una del techo corrida a mano pero verificada donde está no es un error', () => {
+    const piezas = [p('correa-techo:199', 'correa-techo', 5.33), p('solera:B', 'solera', 5.2)];
+    const params = {
+      avancePiezas: { 'correa-techo:199': { verificada: true, donde: { desde: [0, 5.33, 0], hasta: [4, 5.33, 0] } } },
+      piezasEditadas: { 'correa-techo:199': { moverY: -0.13 }, 'solera:B': { moverY: -0.24 } },
+    };
+    expect(medidasQueNoCierran(piezas, params).map((x) => x.id)).toEqual(['solera:B']);
+  });
 });

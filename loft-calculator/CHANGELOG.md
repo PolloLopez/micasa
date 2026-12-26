@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.218.0] - 2026-12-26
+### Corregido
+- **"Corridas de su medida" en el techo** (Leandro: "entiendo que es un error de la app"): una pieza corrida a mano que
+  está verificada en obra y sigue donde la verificaste ya no se avisa: lo corrido es lo de la obra. Con tu archivo del
+  26/12: de 11 a 1 (el travesaño del tragaluz de Calle, que se corrió 4 cm desde que lo verificaste).
 ## [1.217.0] - 2026-12-26
 ### Corregido
 - **Chapa simple, no sándwich** (Leandro: "mis paneles no son sándwich, todo el revestimiento es ch - ch"; "todavía no

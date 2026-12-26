@@ -43,6 +43,14 @@ export function medidasQueNoCierran(piezas, params) {
     if (Math.abs(dy) <= TOLERANCIA || yaMovidas.has(id) || id.startsWith('agr:')) return;
     const p = porId.get(id) ?? piezas.find((q) => idBase(q.id) === id);
     if (!p || !DE_REFERENCIA.has(p.tipo)) return;
+    // v1.217 (Leandro: "Corridas de su medida: 11 piezas (techo), entiendo que es un error de la app"): si la pieza está
+    // verificada en obra y sigue donde la verificaste, lo corrido a mano es lo de la obra: no es un error.
+    const a = (params.avancePiezas ?? {})[p.id] ?? (params.avancePiezas ?? {})[id];
+    if (a?.verificada && a.donde?.desde && a.donde?.hasta) {
+      const antes = medio(a.donde.desde, a.donde.hasta);
+      const ahora = medio(p.desde, p.hasta);
+      if (Math.hypot(...ahora.map((v, i) => v - antes[i])) <= TOLERANCIA) return;
+    }
     lista.push({ tipo: 'corrida', id, pieza: p, dy: Number(dy.toFixed(4)), distancia: Math.abs(dy) });
   });
   return lista.sort((a, b) => b.distancia - a.distancia);
